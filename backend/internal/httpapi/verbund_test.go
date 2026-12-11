@@ -16,16 +16,18 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/store"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
 
 // fakeDB is an in-memory db.Querier. It enforces tenant isolation the way
 // the SQL queries do (tenant_id in every WHERE clause).
 type fakeDB struct {
-	rows map[uuid.UUID]db.Informationsverbund
+	db.Querier // unimplemented methods panic; audit logic is covered by integration tests
+	rows       map[uuid.UUID]db.Informationsverbund
 }
 
-func (f *fakeDB) InTenant(_ context.Context, _ string, fn func(q db.Querier) error) error {
+func (f *fakeDB) InTenant(_ context.Context, _ store.Scope, fn func(q db.Querier) error) error {
 	return fn(f)
 }
 

@@ -25,6 +25,9 @@ var (
 	ReadRoles   = []string{RoleAdmin, RoleISB, RoleEditor, RoleAuditor, RoleReader}
 	WriteRoles  = []string{RoleAdmin, RoleISB, RoleEditor}
 	DeleteRoles = []string{RoleAdmin, RoleISB}
+	// AuditRoles may read the tenant-wide change log. It records what each
+	// employee did, so access is restricted (works council / GDPR).
+	AuditRoles = []string{RoleAdmin, RoleISB, RoleAuditor}
 )
 
 type Principal struct {

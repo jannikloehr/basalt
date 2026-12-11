@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { AppShell, Badge, Button, Center, Group, Loader, NavLink, Stack, Text, Title } from "@mantine/core";
-import { IconBuildingFactory2, IconLogout, IconShieldCheck } from "@tabler/icons-react";
+import { IconBuildingFactory2, IconHistory, IconLogout, IconShieldCheck } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Link,
@@ -12,9 +12,10 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
-import { type Api, createApi } from "./api";
+import { type Api, canAudit, createApi } from "./api";
 import { VerbundListPage } from "./pages/VerbundListPage";
 import { VerbundDetailPage } from "./pages/VerbundDetailPage";
+import { AuditLogPage } from "./pages/AuditLogPage";
 
 const ApiContext = createContext<Api | null>(null);
 
@@ -68,6 +69,15 @@ function Layout() {
           leftSection={<IconBuildingFactory2 size={18} />}
           active={pathname === "/" || pathname.startsWith("/verbuende")}
         />
+        {canAudit(me) && (
+          <NavLink
+            component={Link}
+            to="/audit"
+            label="Änderungsprotokoll"
+            leftSection={<IconHistory size={18} />}
+            active={pathname.startsWith("/audit")}
+          />
+        )}
       </AppShell.Navbar>
       <AppShell.Main>
         <Outlet />
@@ -83,7 +93,8 @@ export const detailRoute = createRoute({
   path: "/verbuende/$id",
   component: VerbundDetailPage,
 });
-const router = createRouter({ routeTree: rootRoute.addChildren([listRoute, detailRoute]) });
+const auditRoute = createRoute({ getParentRoute: () => rootRoute, path: "/audit", component: AuditLogPage });
+const router = createRouter({ routeTree: rootRoute.addChildren([listRoute, detailRoute, auditRoute]) });
 
 declare module "@tanstack/react-router" {
   interface Register {

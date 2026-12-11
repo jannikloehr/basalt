@@ -11,10 +11,22 @@ import (
 type Querier interface {
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
+	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
+	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
+	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
+	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
 	ListVerbuende(ctx context.Context, tenantID string) ([]Informationsverbund, error)
+	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
+	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
+	// Re-creates a deleted Informationsverbund with its original id.
+	RestoreVerbundInsert(ctx context.Context, arg RestoreVerbundInsertParams) (Informationsverbund, error)
+	// Restores the content fields of an older version as a new version.
+	RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
+	// Recomputes every hash and checks the link to its predecessor.
+	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

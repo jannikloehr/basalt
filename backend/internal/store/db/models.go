@@ -5,10 +5,30 @@
 package db
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type ChangeEvent struct {
+	ID            int64           `json:"id"`
+	TenantID      string          `json:"tenantId"`
+	EntityType    string          `json:"entityType"`
+	EntityID      uuid.UUID       `json:"entityId"`
+	EntityVersion pgtype.Int4     `json:"entityVersion"`
+	Action        string          `json:"action"`
+	ActorSub      string          `json:"actorSub"`
+	ActorName     string          `json:"actorName"`
+	RequestID     string          `json:"requestId"`
+	Reason        string          `json:"reason"`
+	OccurredAt    time.Time       `json:"occurredAt"`
+	Before        json.RawMessage `json:"before"`
+	After         json.RawMessage `json:"after"`
+	PrevHash      []byte          `json:"prevHash"`
+	Hash          []byte          `json:"hash"`
+}
 
 type Informationsverbund struct {
 	ID             uuid.UUID `json:"id"`

@@ -29,7 +29,9 @@ cd backend
 export GRC_DATABASE_URL=postgres://grc:grc@localhost:5432/grc?sslmode=disable
 export GRC_OIDC_ISSUER=http://localhost:8180/realms/grc
 go run ./cmd/grc serve
-go test ./...
+go test ./...            # Unit-Tests
+# Integrationstests gegen echtes Postgres (legen Wegwerf-Datenbanken an):
+GRC_TEST_ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable go test ./...
 sqlc generate            # nach Änderungen an internal/store/queries oder migrations
 
 # Frontend (Node ≥ 24)
@@ -42,6 +44,13 @@ cd web && npm install && npm run dev   # http://localhost:5173, /api wird zum Ba
 - `web/`: React + TypeScript (Vite, Mantine, TanStack Router/Query). Login per OIDC mit PKCE.
 - `api/openapi.yaml`: der API-Vertrag.
 - `deploy/`: Compose für die Entwicklung, Helm-Chart für Kubernetes, Keycloak-Dev-Realm.
+
+### Änderungsprotokoll und Wiederherstellen
+
+- Jede Änderung wird per **Datenbank-Trigger** in `change_event` protokolliert: wer (Keycloak-`sub` und Name), wann, Aktion, Stand vorher und nachher sowie optionale Begründung. Änderungen ohne gesetzten Benutzer lehnt die Datenbank ab.
+- Das Protokoll ist **append-only** (UPDATE, DELETE und TRUNCATE werden abgewiesen) und pro Mandant **per SHA-256 hash-verkettet**. `GET /api/v1/audit/verify` erkennt nachträglich veränderte oder entfernte Einträge. **Grenze:** Ein DB-Superuser mit Detailwissen könnte ab der manipulierten Stelle alle folgenden Hashes neu berechnen. Dagegen hilft erst die geplante externe Verankerung des jeweils letzten Hashes (SIEM-Export, RFC-3161-Zeitstempel).
+- **Wiederherstellen** (`POST /verbuende/{id}/restore`) erzeugt eine neue Version mit dem alten Inhalt. Gelöschte Objekte kommen mit ihrer ursprünglichen ID zurück. Die Historie wird nie umgeschrieben.
+- Das mandantenweite Protokoll sehen nur `isb`, `auditor` und `grc-admin`; die Historie eines Objekts sehen alle mit Leserecht. Hinweis für den Betrieb: Das Protokoll zeigt, was Beschäftigte getan haben. Vor dem Produktivbetrieb sind Betriebsrat (§ 87 Abs. 1 Nr. 6 BetrVG) und Datenschutz einzubeziehen.
 
 ### Mandanten und Rollen (Keycloak)
 

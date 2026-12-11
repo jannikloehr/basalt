@@ -64,8 +64,9 @@ func (in *verbundInput) normalize() error {
 
 func (s *Server) listVerbuende(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
+	sc := scope(r)
 	var rows []db.Informationsverbund
-	err := s.tx.InTenant(r.Context(), p.TenantID, func(q db.Querier) (err error) {
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		rows, err = q.ListVerbuende(r.Context(), p.TenantID)
 		return err
 	})
@@ -82,6 +83,7 @@ func (s *Server) listVerbuende(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) createVerbund(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
+	sc := scope(r)
 	var in verbundInput
 	if err := decodeJSON(r, &in); err != nil {
 		writeProblem(w, http.StatusBadRequest, err.Error())
@@ -92,7 +94,7 @@ func (s *Server) createVerbund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var created db.Informationsverbund
-	err := s.tx.InTenant(r.Context(), p.TenantID, func(q db.Querier) (err error) {
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		created, err = q.CreateVerbund(r.Context(), db.CreateVerbundParams{
 			TenantID: p.TenantID, Name: in.Name, Beschreibung: in.Beschreibung,
 			Vorgehensweise: in.Vorgehensweise, CreatedBy: p.Username,
@@ -109,12 +111,13 @@ func (s *Server) createVerbund(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
+	sc := scope(r)
 	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
 	var v db.Informationsverbund
-	err := s.tx.InTenant(r.Context(), p.TenantID, func(q db.Querier) (err error) {
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		v, err = q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: p.TenantID, ID: id})
 		return err
 	})
@@ -133,6 +136,7 @@ var errVersionConflict = errors.New("version conflict")
 
 func (s *Server) updateVerbund(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
+	sc := scope(r)
 	id, ok := pathID(w, r)
 	if !ok {
 		return
@@ -151,7 +155,7 @@ func (s *Server) updateVerbund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var updated db.Informationsverbund
-	err := s.tx.InTenant(r.Context(), p.TenantID, func(q db.Querier) error {
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 		var err error
 		updated, err = q.UpdateVerbund(r.Context(), db.UpdateVerbundParams{
 			TenantID: p.TenantID, ID: id, Version: in.Version,
@@ -180,12 +184,14 @@ func (s *Server) updateVerbund(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) deleteVerbund(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
+	sc := scope(r)
 	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
+	sc.Reason = truncate(r.URL.Query().Get("reason"), maxReasonLen)
 	var n int64
-	err := s.tx.InTenant(r.Context(), p.TenantID, func(q db.Querier) (err error) {
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		n, err = q.DeleteVerbund(r.Context(), db.DeleteVerbundParams{TenantID: p.TenantID, ID: id})
 		return err
 	})

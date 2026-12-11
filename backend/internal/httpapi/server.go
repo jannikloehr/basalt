@@ -13,12 +13,28 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/store"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
 
-// TxRunner runs fn in a tenant-scoped transaction (implemented by store.Store).
+// TxRunner runs fn in a tenant- and actor-scoped transaction (implemented by store.Store).
 type TxRunner interface {
-	InTenant(ctx context.Context, tenantID string, fn func(q db.Querier) error) error
+	InTenant(ctx context.Context, sc store.Scope, fn func(q db.Querier) error) error
+}
+
+// scope derives the transaction scope from the authenticated request.
+func scope(r *http.Request) store.Scope {
+	p, _ := auth.FromContext(r.Context())
+	name := p.Name
+	if name == "" {
+		name = p.Username
+	}
+	return store.Scope{
+		TenantID:  p.TenantID,
+		ActorSub:  p.Subject,
+		ActorName: name,
+		RequestID: middleware.GetReqID(r.Context()),
+	}
 }
 
 type Pinger interface {
@@ -52,6 +68,13 @@ func (s *Server) Routes() http.Handler {
 			r.With(requireRole(auth.ReadRoles...)).Get("/{id}", s.getVerbund)
 			r.With(requireRole(auth.WriteRoles...)).Put("/{id}", s.updateVerbund)
 			r.With(requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteVerbund)
+			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/history", s.verbundHistory)
+			r.With(requireRole(auth.WriteRoles...)).Post("/{id}/restore", s.restoreVerbund)
+		})
+		r.Route("/audit", func(r chi.Router) {
+			r.Use(requireRole(auth.AuditRoles...))
+			r.Get("/", s.listAudit)
+			r.Get("/verify", s.verifyAudit)
 		})
 	})
 	return r

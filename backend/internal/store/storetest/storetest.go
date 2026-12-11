@@ -1,0 +1,79 @@
+// Package storetest provisions throwaway PostgreSQL databases for integration tests.
+//
+// Set GRC_TEST_ADMIN_URL to a superuser connection string, e.g.
+// postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
+// (the docker-compose Postgres works). Tests are skipped when it is unset.
+package storetest
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"net/url"
+	"os"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/grc-tool/grc-tool/backend/internal/store"
+)
+
+const appRole = "grc_test_app"
+
+// DB is a fresh, migrated database.
+type DB struct {
+	// AppURL connects as a non-superuser role, so row-level security applies.
+	AppURL string
+	// AdminURL connects to the same database as superuser (for tampering tests).
+	AdminURL string
+}
+
+func New(t *testing.T) DB {
+	t.Helper()
+	adminURL := os.Getenv("GRC_TEST_ADMIN_URL")
+	if adminURL == "" {
+		t.Skip("GRC_TEST_ADMIN_URL not set; skipping database integration test")
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, adminURL)
+	if err != nil {
+		t.Fatalf("connect admin: %v", err)
+	}
+	defer admin.Close(ctx)
+
+	buf := make([]byte, 6)
+	_, _ = rand.Read(buf)
+	name := "grc_test_" + hex.EncodeToString(buf)
+
+	if _, err := admin.Exec(ctx, `DO $$ BEGIN
+		IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '`+appRole+`') THEN
+			CREATE ROLE `+appRole+` LOGIN PASSWORD '`+appRole+`' NOSUPERUSER NOBYPASSRLS;
+		END IF; END $$`); err != nil {
+		t.Fatalf("create role: %v", err)
+	}
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name+" OWNER "+appRole); err != nil {
+		t.Fatalf("create database: %v", err)
+	}
+	t.Cleanup(func() {
+		c, err := pgx.Connect(context.Background(), adminURL)
+		if err != nil {
+			return
+		}
+		defer c.Close(context.Background())
+		_, _ = c.Exec(context.Background(), "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+	})
+
+	u, err := url.Parse(adminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.Path = "/" + name
+	adminDB := u.String()
+	u.User = url.UserPassword(appRole, appRole)
+	appDB := u.String()
+
+	if err := store.Migrate(ctx, appDB); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	return DB{AppURL: appDB, AdminURL: adminDB}
+}

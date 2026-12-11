@@ -28,6 +28,42 @@ export interface Me {
   roles: string[];
 }
 
+export type ChangeAction = "create" | "update" | "delete" | "restore";
+
+export interface FieldChange {
+  field: string;
+  before: unknown;
+  after: unknown;
+}
+
+export interface ChangeEvent {
+  id: number;
+  entityType: string;
+  entityId: string;
+  entityVersion: number | null;
+  action: ChangeAction;
+  actor: { sub: string; name: string };
+  at: string;
+  reason: string;
+  changes: FieldChange[];
+  snapshot?: Record<string, unknown>;
+  restorable: boolean;
+}
+
+export interface AuditFilter {
+  action?: string;
+  actor?: string;
+  entityType?: string;
+  beforeId?: number;
+  limit?: number;
+}
+
+export interface ChainVerification {
+  events: number;
+  valid: boolean;
+  firstBrokenId?: number;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -60,7 +96,18 @@ export function createApi(getToken: () => string | undefined) {
     getVerbund: (id: string) => request<Verbund>("GET", `/verbuende/${id}`),
     createVerbund: (v: VerbundInput) => request<Verbund>("POST", "/verbuende", v),
     updateVerbund: (id: string, v: VerbundInput) => request<Verbund>("PUT", `/verbuende/${id}`, v),
-    deleteVerbund: (id: string) => request<void>("DELETE", `/verbuende/${id}`),
+    deleteVerbund: (id: string, reason = "") =>
+      request<void>("DELETE", `/verbuende/${id}${reason ? `?reason=${encodeURIComponent(reason)}` : ""}`),
+    verbundHistory: (id: string) => request<ChangeEvent[]>("GET", `/verbuende/${id}/history`),
+    restoreVerbund: (id: string, eventId: number, reason: string) =>
+      request<Verbund>("POST", `/verbuende/${id}/restore`, { eventId, reason }),
+    audit: (f: AuditFilter = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(f).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]),
+      );
+      return request<ChangeEvent[]>("GET", `/audit${qs.size ? `?${qs}` : ""}`);
+    },
+    verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),
   };
 }
 
@@ -73,4 +120,25 @@ export const VORGEHENSWEISEN: { value: Vorgehensweise; label: string }[] = [
 ];
 
 export const canWrite = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb", "editor"].includes(r));
+export const canAudit = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb", "auditor"].includes(r));
 export const canDelete = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb"].includes(r));
+
+export const ACTION_LABELS: Record<ChangeAction, { label: string; color: string }> = {
+  create: { label: "Angelegt", color: "green" },
+  update: { label: "Geändert", color: "blue" },
+  delete: { label: "Gelöscht", color: "red" },
+  restore: { label: "Wiederhergestellt", color: "violet" },
+};
+
+export const FIELD_LABELS: Record<string, string> = {
+  name: "Name",
+  beschreibung: "Beschreibung",
+  vorgehensweise: "Vorgehensweise",
+  created_by: "Angelegt von",
+  created_at: "Angelegt am",
+  id: "ID",
+};
+
+export const ENTITY_LABELS: Record<string, string> = {
+  informationsverbund: "Informationsverbund",
+};

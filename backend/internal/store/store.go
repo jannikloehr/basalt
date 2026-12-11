@@ -33,11 +33,37 @@ func (s *Store) Close() { s.pool.Close() }
 
 func (s *Store) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
 
-// InTenant runs fn in a transaction scoped to tenantID.
-func (s *Store) InTenant(ctx context.Context, tenantID string, fn func(q db.Querier) error) error {
+// Scope identifies who acts in which tenant. It is applied to every
+// transaction: the tenant drives row-level security, the actor fields are
+// recorded by the audit trigger (changes without an actor are rejected).
+type Scope struct {
+	TenantID  string
+	ActorSub  string
+	ActorName string
+	RequestID string
+	Reason    string // optional justification, stored with each change event
+	Restore   bool   // marks changes in this transaction as "restore"
+}
+
+// InTenant runs fn in a transaction bound to scope.
+func (s *Store) InTenant(ctx context.Context, sc Scope, fn func(q db.Querier) error) error {
+	if sc.TenantID == "" {
+		return fmt.Errorf("store: empty tenant")
+	}
+	action := ""
+	if sc.Restore {
+		action = "restore"
+	}
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, "SELECT set_config('app.tenant_id', $1, true)", tenantID); err != nil {
-			return fmt.Errorf("set tenant: %w", err)
+		_, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true),
+		                              set_config('app.actor_sub', $2, true),
+		                              set_config('app.actor_name', $3, true),
+		                              set_config('app.request_id', $4, true),
+		                              set_config('app.change_reason', $5, true),
+		                              set_config('app.change_action', $6, true)`,
+			sc.TenantID, sc.ActorSub, sc.ActorName, sc.RequestID, sc.Reason, action)
+		if err != nil {
+			return fmt.Errorf("set scope: %w", err)
 		}
 		return fn(db.New(tx))
 	})

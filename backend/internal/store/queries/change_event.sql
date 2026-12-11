@@ -1,0 +1,40 @@
+-- name: ListEntityHistory :many
+SELECT * FROM change_event
+WHERE tenant_id = @tenant_id AND entity_type = @entity_type AND entity_id = @entity_id
+ORDER BY id DESC;
+
+-- name: GetChangeEvent :one
+SELECT * FROM change_event
+WHERE tenant_id = @tenant_id AND id = @id;
+
+-- name: ListChangeEvents :many
+-- Tenant-wide audit log, newest first, keyset-paginated via before_id.
+SELECT * FROM change_event
+WHERE tenant_id = @tenant_id
+  AND (sqlc.narg(entity_type)::text IS NULL OR entity_type = sqlc.narg(entity_type))
+  AND (sqlc.narg(entity_id)::uuid IS NULL OR entity_id = sqlc.narg(entity_id))
+  AND (sqlc.narg(actor_sub)::text IS NULL OR actor_sub = sqlc.narg(actor_sub))
+  AND (sqlc.narg(action)::text IS NULL OR action = sqlc.narg(action))
+  AND (sqlc.narg(before_id)::bigint IS NULL OR id < sqlc.narg(before_id))
+ORDER BY id DESC
+LIMIT @max_rows;
+
+-- name: MaxEntityVersion :one
+SELECT coalesce(max(entity_version), 0)::int
+FROM change_event
+WHERE tenant_id = @tenant_id AND entity_type = @entity_type AND entity_id = @entity_id;
+
+-- name: VerifyChangeChain :one
+-- Recomputes every hash and checks the link to its predecessor.
+WITH chain AS (
+    SELECT id, prev_hash, hash,
+           lag(hash) OVER (ORDER BY id) AS expected_prev,
+           change_event_hash(prev_hash, tenant_id, entity_type, entity_id, entity_version, action,
+                             actor_sub, actor_name, reason, occurred_at, before, after) AS recomputed
+    FROM change_event
+    WHERE tenant_id = @tenant_id
+)
+SELECT count(*)::bigint AS events,
+       coalesce(min(id) FILTER (WHERE hash <> recomputed
+                                   OR prev_hash IS DISTINCT FROM expected_prev), 0)::bigint AS first_broken_id
+FROM chain;

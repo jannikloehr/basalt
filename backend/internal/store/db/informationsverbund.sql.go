@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -127,6 +128,125 @@ func (q *Queries) ListVerbuende(ctx context.Context, tenantID string) ([]Informa
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockVerbund = `-- name: LockVerbund :one
+SELECT id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at FROM informationsverbund
+WHERE tenant_id = $1 AND id = $2
+FOR UPDATE
+`
+
+type LockVerbundParams struct {
+	TenantID string    `json:"tenantId"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error) {
+	row := q.db.QueryRow(ctx, lockVerbund, arg.TenantID, arg.ID)
+	var i Informationsverbund
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Beschreibung,
+		&i.Vorgehensweise,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const restoreVerbundInsert = `-- name: RestoreVerbundInsert :one
+INSERT INTO informationsverbund (id, tenant_id, name, beschreibung, vorgehensweise,
+                                 version, created_by, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5,
+        $6, $7, $8, now())
+RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at
+`
+
+type RestoreVerbundInsertParams struct {
+	ID             uuid.UUID `json:"id"`
+	TenantID       string    `json:"tenantId"`
+	Name           string    `json:"name"`
+	Beschreibung   string    `json:"beschreibung"`
+	Vorgehensweise string    `json:"vorgehensweise"`
+	NewVersion     int32     `json:"newVersion"`
+	CreatedBy      string    `json:"createdBy"`
+	CreatedAt      time.Time `json:"createdAt"`
+}
+
+// Re-creates a deleted Informationsverbund with its original id.
+func (q *Queries) RestoreVerbundInsert(ctx context.Context, arg RestoreVerbundInsertParams) (Informationsverbund, error) {
+	row := q.db.QueryRow(ctx, restoreVerbundInsert,
+		arg.ID,
+		arg.TenantID,
+		arg.Name,
+		arg.Beschreibung,
+		arg.Vorgehensweise,
+		arg.NewVersion,
+		arg.CreatedBy,
+		arg.CreatedAt,
+	)
+	var i Informationsverbund
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Beschreibung,
+		&i.Vorgehensweise,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const restoreVerbundUpdate = `-- name: RestoreVerbundUpdate :one
+UPDATE informationsverbund
+SET name = $1,
+    beschreibung = $2,
+    vorgehensweise = $3,
+    version = $4,
+    updated_at = now()
+WHERE tenant_id = $5 AND id = $6
+RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at
+`
+
+type RestoreVerbundUpdateParams struct {
+	Name           string    `json:"name"`
+	Beschreibung   string    `json:"beschreibung"`
+	Vorgehensweise string    `json:"vorgehensweise"`
+	NewVersion     int32     `json:"newVersion"`
+	TenantID       string    `json:"tenantId"`
+	ID             uuid.UUID `json:"id"`
+}
+
+// Restores the content fields of an older version as a new version.
+func (q *Queries) RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error) {
+	row := q.db.QueryRow(ctx, restoreVerbundUpdate,
+		arg.Name,
+		arg.Beschreibung,
+		arg.Vorgehensweise,
+		arg.NewVersion,
+		arg.TenantID,
+		arg.ID,
+	)
+	var i Informationsverbund
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Beschreibung,
+		&i.Vorgehensweise,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updateVerbund = `-- name: UpdateVerbund :one
