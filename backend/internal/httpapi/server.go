@@ -68,6 +68,8 @@ type Options struct {
 	// MFAPflicht rejects changing requests of administrators and ISB whose
 	// session was not authenticated with a second factor (amr claim).
 	MFAPflicht bool
+	// MCPAus disables the read-only MCP endpoint /api/v1/mcp.
+	MCPAus bool
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
@@ -105,6 +107,9 @@ func (s *Server) Routes() http.Handler {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(auth.Middleware(s.verifier, s.log, writeProblem))
 		r.Get("/me", s.me)
+		if !s.Options.MCPAus {
+			r.With(s.requireLeseRolle(auth.ReadRoles...)).Handle("/mcp", s.mcpHandler())
+		}
 		r.Route("/verbuende", func(r chi.Router) {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/", s.listVerbuende)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/", s.createVerbund)
@@ -218,6 +223,24 @@ func principal(r *http.Request) auth.Principal {
 }
 
 // requireRole enforces role-based access and logs denials as security events.
+// requireLeseRolle checks the role only. For endpoints that use POST for
+// reading (MCP); the MFA requirement for changes does not apply. A writing
+// MCP tool must check p.HasMFA() itself.
+func (s *Server) requireLeseRolle(roles ...string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			p, ok := auth.FromContext(r.Context())
+			if !ok || !p.HasAnyRole(roles...) {
+				s.log.Warn("security", "event", "authz_denied", "sub", p.Subject, "tenant", p.TenantID,
+					"method", r.Method, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
+				writeProblem(w, http.StatusForbidden, "insufficient role")
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 func (s *Server) requireRole(roles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

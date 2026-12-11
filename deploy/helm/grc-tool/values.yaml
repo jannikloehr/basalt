@@ -41,6 +41,9 @@ api:
   # Changes by grc-admin/isb require a second factor (amr claim, Keycloak flow
   # "browser-mfa" from deploy/keycloak/grc-realm.json).
   mfaPflicht: true
+  # Read-only MCP endpoint /api/v1/mcp for AI assistants (docs/mcp.md).
+  mcp:
+    enabled: true
   # Report the head of the audit hash chain to the log/SIEM (0 = off).
   auditAnchorInterval: 1h
   resources:
