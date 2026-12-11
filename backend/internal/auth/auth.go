@@ -45,6 +45,9 @@ var (
 	AuditRoles = []string{RoleAdmin, RoleISB, RoleAuditor}
 	// AuditPlanRoles plan audits and choose their checkpoints.
 	AuditPlanRoles = []string{RoleAdmin, RoleISB, RoleAuditor, RoleBerater}
+	// AlleVerbuendeRoles see every information domain of the tenant, also
+	// restricted ones (and the tenant-wide change log).
+	AlleVerbuendeRoles = []string{RoleAdmin, RoleISB, RoleAuditor}
 	// AuditResultRoles record results and findings of audit checkpoints.
 	AuditResultRoles = []string{RoleAdmin, RoleISB, RoleAuditor}
 )

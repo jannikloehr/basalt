@@ -1,4 +1,5 @@
 import { KatalogUpdates } from "../../components/KatalogUpdates";
+import { ZugriffKarte } from "../../components/VerbundZugriff";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
@@ -134,6 +135,7 @@ export function StammdatenPage() {
           />
         </Card>
         <KatalogUpdates vid={id} editable={canWrite(me)} />
+        <ZugriffKarte vid={id} editable={canDelete(me)} />
         <BrandingWahl
           vid={id}
           brandingId={v.brandingId ?? null}

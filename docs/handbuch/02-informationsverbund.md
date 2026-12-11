@@ -28,3 +28,7 @@ Name, Vorgehensweise und Beschreibung ändern; jede Änderung erscheint in der H
 ## Löschen
 
 *Stammdaten & Historie → Löschen*: Der Dialog zeigt, was mitgelöscht wird (Zielobjekte, Beziehungen, Umsetzungsstände, Risiken). Zur Bestätigung gibst du den Namen ein, optional einen Grund. Jede Löschung steht im Änderungsprotokoll; eigene Kataloge bleiben erhalten. Nur ISB und Administration dürfen löschen.
+
+## Zugriff
+
+„Zugriff beschränken“ beim Anlegen (Voreinstellung) macht den Verbund nur für dich sowie ISB, Administration und Auditoren sichtbar. Weitere Personen trägst du in den **Stammdaten** unter „Zugriff“ ein, mit „lesen“ oder „bearbeiten“. Ein Schloss-Symbol neben dem Namen zeigt beschränkte Verbünde. Einzelheiten stehen in [Rollen](../rollen.md).

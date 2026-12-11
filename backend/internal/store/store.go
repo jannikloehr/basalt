@@ -65,12 +65,21 @@ type Scope struct {
 	RequestID string
 	Reason    string // optional justification, stored with each change event
 	Restore   bool   // marks changes in this transaction as "restore"
+	// Username and AlleVerbuende drive the access per Verbund (row level
+	// security): restricted Verbünde are visible to listed people only,
+	// unless AlleVerbuende (ISB, administration, auditors).
+	Username      string
+	AlleVerbuende bool
 }
 
 // InTenant runs fn in a transaction bound to scope.
 func (s *Store) InTenant(ctx context.Context, sc Scope, fn func(q db.Querier) error) error {
 	if sc.TenantID == "" {
 		return fmt.Errorf("store: empty tenant")
+	}
+	alle := ""
+	if sc.AlleVerbuende {
+		alle = "on"
 	}
 	action := ""
 	if sc.Restore {
@@ -82,8 +91,10 @@ func (s *Store) InTenant(ctx context.Context, sc Scope, fn func(q db.Querier) er
 		                              set_config('app.actor_name', $3, true),
 		                              set_config('app.request_id', $4, true),
 		                              set_config('app.change_reason', $5, true),
-		                              set_config('app.change_action', $6, true)`,
-			sc.TenantID, sc.ActorSub, sc.ActorName, sc.RequestID, sc.Reason, action)
+		                              set_config('app.change_action', $6, true),
+		                              set_config('app.username', $7, true),
+		                              set_config('app.verbund_alle', $8, true)`,
+			sc.TenantID, sc.ActorSub, sc.ActorName, sc.RequestID, sc.Reason, action, sc.Username, alle)
 		if err != nil {
 			return fmt.Errorf("set scope: %w", err)
 		}

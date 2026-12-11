@@ -23,6 +23,8 @@ type Benutzer struct {
 	Name         string    `json:"name"`
 	Bearbeiten   bool      `json:"bearbeiten"` // may document implementation (write role)
 	ZuletztAktiv time.Time `json:"zuletztAktiv"`
+	// AlleVerbuende: sees every Verbund (ISB, administration, auditors).
+	AlleVerbuende bool `json:"alleVerbuende"`
 }
 
 type Aufgabe struct {
@@ -61,7 +63,8 @@ func (s *Server) listBenutzer(w http.ResponseWriter, r *http.Request) {
 		rows, err := q.ListBenutzer(r.Context(), sc.TenantID)
 		for _, b := range rows {
 			out = append(out, Benutzer{Username: b.Username, Name: b.Name, ZuletztAktiv: b.ZuletztAktiv,
-				Bearbeiten: slices.ContainsFunc(b.Rollen, func(x string) bool { return slices.Contains(auth.WriteRoles, x) })})
+				Bearbeiten:    slices.ContainsFunc(b.Rollen, func(x string) bool { return slices.Contains(auth.WriteRoles, x) }),
+				AlleVerbuende: slices.ContainsFunc(b.Rollen, func(x string) bool { return slices.Contains(auth.AlleVerbuendeRoles, x) })})
 		}
 		return err
 	})
@@ -105,7 +108,8 @@ func (s *Server) zuweisenUmsetzung(w http.ResponseWriter, r *http.Request) {
 	}
 	n := 0
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid})
+		if err != nil {
 			return err
 		}
 		if in.Benutzer != "" {
@@ -115,6 +119,12 @@ func (s *Server) zuweisenUmsetzung(w http.ResponseWriter, r *http.Request) {
 			}
 			if err != nil {
 				return err
+			}
+			// The person must be able to edit this Verbund (access list).
+			if ok, err := hatVerbundZugriff(r, q, v, b.Username, b.Rollen); err != nil {
+				return err
+			} else if !ok {
+				return errNichtZuweisbar
 			}
 		}
 		for _, e := range in.Eintraege {

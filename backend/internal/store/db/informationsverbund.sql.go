@@ -15,7 +15,7 @@ import (
 const createVerbund = `-- name: CreateVerbund :one
 INSERT INTO informationsverbund (tenant_id, name, beschreibung, vorgehensweise, created_by)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id
+RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id, zugriff_beschraenkt
 `
 
 type CreateVerbundParams struct {
@@ -46,6 +46,7 @@ func (q *Queries) CreateVerbund(ctx context.Context, arg CreateVerbundParams) (I
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BrandingID,
+		&i.ZugriffBeschraenkt,
 	)
 	return i, err
 }
@@ -69,7 +70,7 @@ func (q *Queries) DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (i
 }
 
 const getVerbund = `-- name: GetVerbund :one
-SELECT id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id FROM informationsverbund
+SELECT id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id, zugriff_beschraenkt FROM informationsverbund
 WHERE tenant_id = $1 AND id = $2
 `
 
@@ -92,12 +93,13 @@ func (q *Queries) GetVerbund(ctx context.Context, arg GetVerbundParams) (Informa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BrandingID,
+		&i.ZugriffBeschraenkt,
 	)
 	return i, err
 }
 
 const listVerbuende = `-- name: ListVerbuende :many
-SELECT id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id FROM informationsverbund
+SELECT id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id, zugriff_beschraenkt FROM informationsverbund
 WHERE tenant_id = $1
 ORDER BY name
 `
@@ -122,6 +124,7 @@ func (q *Queries) ListVerbuende(ctx context.Context, tenantID string) ([]Informa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.BrandingID,
+			&i.ZugriffBeschraenkt,
 		); err != nil {
 			return nil, err
 		}
@@ -134,7 +137,7 @@ func (q *Queries) ListVerbuende(ctx context.Context, tenantID string) ([]Informa
 }
 
 const lockVerbund = `-- name: LockVerbund :one
-SELECT id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id FROM informationsverbund
+SELECT id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id, zugriff_beschraenkt FROM informationsverbund
 WHERE tenant_id = $1 AND id = $2
 FOR UPDATE
 `
@@ -158,6 +161,7 @@ func (q *Queries) LockVerbund(ctx context.Context, arg LockVerbundParams) (Infor
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BrandingID,
+		&i.ZugriffBeschraenkt,
 	)
 	return i, err
 }
@@ -167,7 +171,7 @@ INSERT INTO informationsverbund (id, tenant_id, name, beschreibung, vorgehenswei
                                  version, created_by, created_at, updated_at)
 VALUES ($1, $2, $3, $4, $5,
         $6, $7, $8, now())
-RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id
+RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id, zugriff_beschraenkt
 `
 
 type RestoreVerbundInsertParams struct {
@@ -205,6 +209,7 @@ func (q *Queries) RestoreVerbundInsert(ctx context.Context, arg RestoreVerbundIn
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BrandingID,
+		&i.ZugriffBeschraenkt,
 	)
 	return i, err
 }
@@ -217,7 +222,7 @@ SET name = $1,
     version = $4,
     updated_at = now()
 WHERE tenant_id = $5 AND id = $6
-RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id
+RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id, zugriff_beschraenkt
 `
 
 type RestoreVerbundUpdateParams struct {
@@ -251,6 +256,7 @@ func (q *Queries) RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUp
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BrandingID,
+		&i.ZugriffBeschraenkt,
 	)
 	return i, err
 }
@@ -263,7 +269,7 @@ SET name = $1,
     version = version + 1,
     updated_at = now()
 WHERE tenant_id = $4 AND id = $5 AND version = $6
-RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id
+RETURNING id, tenant_id, name, beschreibung, vorgehensweise, version, created_by, created_at, updated_at, branding_id, zugriff_beschraenkt
 `
 
 type UpdateVerbundParams struct {
@@ -297,6 +303,7 @@ func (q *Queries) UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (I
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.BrandingID,
+		&i.ZugriffBeschraenkt,
 	)
 	return i, err
 }

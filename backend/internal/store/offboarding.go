@@ -53,7 +53,7 @@ func Offboarding(ctx context.Context, url, mandant, von string, daten, audit io.
 	errProbe := errors.New("probelauf")
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		for k, v := range map[string]string{"app.tenant_id": mandant, "app.actor_sub": "offboarding", "app.actor_name": von,
-			"app.change_reason": "Mandanten-Offboarding"} {
+			"app.change_reason": "Mandanten-Offboarding", "app.verbund_alle": "on"} {
 			if _, err := tx.Exec(ctx, `SELECT set_config($1, $2, true)`, k, v); err != nil {
 				return err
 			}

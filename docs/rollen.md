@@ -25,3 +25,18 @@ Keycloak-Namen: `isb`, `editor`, `berater`, `auditor`, `reader`, `grc-admin`.
 - **ISB** (`isb`): Verantwortet das ISMS im Mandanten und darf alles. Dazu gehört die Freigabe akzeptierter Risiken, aber nie die eigene Änderung (Vier-Augen-Prinzip).
 - **Administration** (`grc-admin`): technische Verwaltung des Mandanten, mit den Rechten des ISB.
 - **Änderungsprotokoll:** Es zeigt, wer was geändert hat. Weil das eine Leistungs- und Verhaltenskontrolle ermöglicht, sehen es nur ISB, Administration und Auditoren (Betriebsrat, DSGVO).
+
+## Zugriff je Informationsverbund
+
+Die Rolle legt fest, *was* jemand darf. Der Zugriff je Informationsverbund legt fest, *in welchen Verbünden*.
+
+- **Offen:** Alle Personen des Mandanten sehen den Verbund und arbeiten darin nach ihrer Rolle. So verhalten sich bestehende Verbünde.
+- **Beschränkt:** Nur die eingetragenen Personen sehen den Verbund, jeweils mit „lesen“ oder „bearbeiten“. ISB, Administration und Auditoren sehen alle Verbünde.
+- Neue Verbünde aus der Oberfläche sind standardmäßig beschränkt. Die anlegende Person bekommt „bearbeiten“. Über die API und bei Importen entstehen offene Verbünde; beschränken kannst du sie danach.
+- Den Zugriff pflegen ISB und Administration in den **Stammdaten** des Verbunds. Änderungen stehen im Änderungsprotokoll.
+- Wer nur „lesen“ hat, sieht den Verbund wie mit der Rolle Lesen, auch wenn die Rolle mehr erlaubt.
+- Anforderungen lassen sich nur Personen zuweisen, die den Verbund bearbeiten dürfen.
+
+Die Datenbank setzt das durch: Zeilenrechte (Row Level Security) gelten für jede Tabelle eines Verbunds, zusätzlich zur Trennung der Mandanten. Das betrifft Listen, Cockpit, „Meine Aufgaben“, Reports, Exporte, Kommentare und MCP gleichermaßen.
+
+Für eine strikte Trennung zwischen Kunden einer Beratung, bei der auch ISB und Auditoren nur einen Kunden sehen, nutze getrennte Mandanten.

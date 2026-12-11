@@ -75,6 +75,7 @@ export function VerbundForm({
       beschreibung: "",
       vorgehensweise: "standard",
       katalogIds: [],
+      zugriffBeschraenkt: true,
     },
   );
   const kataloge = useQuery({
@@ -226,6 +227,18 @@ export function VerbundForm({
           value={v.beschreibung}
           onChange={(e) => setV({ ...v, beschreibung: e.currentTarget.value })}
         />
+        {!initial && (
+          <Checkbox
+            label={t("Zugriff beschränken")}
+            description={t(
+              "Nur du sowie ISB, Administration und Auditoren sehen den Verbund. Weitere Personen gibst du danach in den Stammdaten frei.",
+            )}
+            checked={v.zugriffBeschraenkt ?? false}
+            onChange={(e) =>
+              setV({ ...v, zugriffBeschraenkt: e.currentTarget.checked })
+            }
+          />
+        )}
         {!readOnly && (
           <Group justify="flex-end">
             <Button type="submit" loading={pending}>

@@ -48,6 +48,7 @@ type Querier interface {
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteVerbundAusnahmen(ctx context.Context, arg DeleteVerbundAusnahmenParams) error
 	DeleteVerbundBcmRessourcen(ctx context.Context, arg DeleteVerbundBcmRessourcenParams) error
+	DeleteVerbundBerechtigungen(ctx context.Context, arg DeleteVerbundBerechtigungenParams) error
 	DeleteVerbundBeziehungen(ctx context.Context, arg DeleteVerbundBeziehungenParams) error
 	DeleteVerbundBia(ctx context.Context, arg DeleteVerbundBiaParams) error
 	DeleteVerbundKataloge(ctx context.Context, arg DeleteVerbundKatalogeParams) error
@@ -107,6 +108,7 @@ type Querier interface {
 	InsertSoa(ctx context.Context, arg InsertSoaParams) (SoaEintrag, error)
 	InsertTisax(ctx context.Context, arg InsertTisaxParams) (TisaxBewertung, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
+	InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbundBerechtigungParams) error
 	// Requirement pairs of two versions: both ids set = kept (changed when
 	// title or text differ); only alt = dropped; only neu = new.
 	KatalogDiff(ctx context.Context, arg KatalogDiffParams) ([]KatalogDiffRow, error)
@@ -167,12 +169,14 @@ type Querier interface {
 	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
 	ListUmsetzung(ctx context.Context, arg ListUmsetzungParams) ([]Umsetzung, error)
 	ListVerbuende(ctx context.Context, tenantID string) ([]Informationsverbund, error)
+	ListVerbundBerechtigungen(ctx context.Context, arg ListVerbundBerechtigungenParams) ([]ListVerbundBerechtigungenRow, error)
 	ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalogeParams) ([]Katalog, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
 	MappingStatistik(ctx context.Context) ([]MappingStatistikRow, error)
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
+	MeinVerbundZugriff(ctx context.Context, arg MeinVerbundZugriffParams) (string, error)
 	// Open requirements assigned to a person, across all Verbünde of the tenant.
 	MeineAufgaben(ctx context.Context, arg MeineAufgabenParams) ([]MeineAufgabenRow, error)
 	// Open questions that mention a person (in the root comment or a reply).
@@ -196,6 +200,7 @@ type Querier interface {
 	SetEinstellungen(ctx context.Context, arg SetEinstellungenParams) (int64, error)
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
 	SetKommentarErledigt(ctx context.Context, arg SetKommentarErledigtParams) (Kommentar, error)
+	SetVerbundBeschraenkt(ctx context.Context, arg SetVerbundBeschraenktParams) (int64, error)
 	SetVerbundBranding(ctx context.Context, arg SetVerbundBrandingParams) (int64, error)
 	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
 	StandardBrandingAus(ctx context.Context, tenantID string) error

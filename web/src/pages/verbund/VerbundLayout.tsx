@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import {
+  Alert,
   Anchor,
   Badge,
   Breadcrumbs,
@@ -12,7 +13,8 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useParams } from "@tanstack/react-router";
 import { VORGEHENSWEISEN } from "../../api";
-import { useApi } from "../../lib/context";
+import { NurLesenContext, useApi } from "../../lib/context";
+import { IconEye, IconLock } from "@tabler/icons-react";
 import { Fehler } from "../../components/Fehler";
 
 export function useVerbundId(): string {
@@ -54,9 +56,27 @@ export function VerbundLayout() {
                 ?.label ?? "",
             )}
           </Badge>
+          {v.zugriffBeschraenkt && (
+            <Badge
+              variant="outline"
+              color="gray"
+              size="lg"
+              leftSection={<IconLock size={12} />}
+              title={t("Nur freigegebene Personen sehen diesen Verbund")}
+            >
+              {t("beschränkt")}
+            </Badge>
+          )}
         </Group>
+        {v.meinZugriff === "lesen" && (
+          <Alert color="gray" icon={<IconEye size={18} />} py="xs">
+            {t("Du hast für diesen Informationsverbund nur Lesezugriff.")}
+          </Alert>
+        )}
       </Stack>
-      <Outlet />
+      <NurLesenContext.Provider value={v.meinZugriff === "lesen"}>
+        <Outlet />
+      </NurLesenContext.Provider>
     </Stack>
   );
 }

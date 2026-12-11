@@ -1,0 +1,21 @@
+{
+  "Aus: alle Personen des Mandanten sehen den Verbund (nach ihrer Rolle). An: nur die hier eingetragenen Personen sowie ISB, Administration und Auditoren.": "Off: everyone in the tenant sees the information domain (according to their role). On: only the people listed here plus the ISO, administrators and auditors.",
+  "Den Zugriff legen ISB und Administration fest.": "Access is set by the ISO and administrators.",
+  "Du hast für diesen Informationsverbund nur Lesezugriff.": "You have read-only access to this information domain.",
+  "Noch niemand eingetragen – nur ISB, Administration und Auditoren sehen den Verbund.": "Nobody listed yet – only the ISO, administrators and auditors see this information domain.",
+  "Nur du sowie ISB, Administration und Auditoren sehen den Verbund. Weitere Personen gibst du danach in den Stammdaten frei.": "Only you plus the ISO, administrators and auditors see the information domain. Grant access to others afterwards in the master data.",
+  "Nur freigegebene Personen sehen diesen Verbund": "Only people with access see this information domain",
+  "Person": "Person",
+  "Person hinzufügen": "Add person",
+  "Personen erscheinen hier nach ihrer ersten Anmeldung.": "People appear here after their first sign-in.",
+  "Zugriff": "Access",
+  "Zugriff beschränken": "Restrict access",
+  "Zugriff gespeichert": "Access saved",
+  "Zugriff speichern": "Save access",
+  "Zugriff von {{p}}": "Access of {{p}}",
+  "bearbeiten": "edit",
+  "beschränkt": "restricted",
+  "lesen": "read",
+  "{{p}} entfernen": "Remove {{p}}",
+  "Zugriff auf Informationsverbund": "Access to information domain"
+}

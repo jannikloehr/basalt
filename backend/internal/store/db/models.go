@@ -186,16 +186,17 @@ type ChangeEvent struct {
 }
 
 type Informationsverbund struct {
-	ID             uuid.UUID   `json:"id"`
-	TenantID       string      `json:"tenantId"`
-	Name           string      `json:"name"`
-	Beschreibung   string      `json:"beschreibung"`
-	Vorgehensweise string      `json:"vorgehensweise"`
-	Version        int32       `json:"version"`
-	CreatedBy      string      `json:"createdBy"`
-	CreatedAt      time.Time   `json:"createdAt"`
-	UpdatedAt      time.Time   `json:"updatedAt"`
-	BrandingID     pgtype.UUID `json:"brandingId"`
+	ID                 uuid.UUID   `json:"id"`
+	TenantID           string      `json:"tenantId"`
+	Name               string      `json:"name"`
+	Beschreibung       string      `json:"beschreibung"`
+	Vorgehensweise     string      `json:"vorgehensweise"`
+	Version            int32       `json:"version"`
+	CreatedBy          string      `json:"createdBy"`
+	CreatedAt          time.Time   `json:"createdAt"`
+	UpdatedAt          time.Time   `json:"updatedAt"`
+	BrandingID         pgtype.UUID `json:"brandingId"`
+	ZugriffBeschraenkt bool        `json:"zugriffBeschraenkt"`
 }
 
 type Katalog struct {
@@ -429,6 +430,17 @@ type Umsetzung struct {
 	UpdatedAt      time.Time   `json:"updatedAt"`
 	ZugewiesenAn   string      `json:"zugewiesenAn"`
 	UpdateHinweis  string      `json:"updateHinweis"`
+}
+
+type VerbundBerechtigung struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+	Username  string    `json:"username"`
+	Zugriff   string    `json:"zugriff"`
+	ID        uuid.UUID `json:"id"`
+	CreatedBy string    `json:"createdBy"`
+	CreatedAt time.Time `json:"createdAt"`
+	Version   int32     `json:"version"`
 }
 
 type VerbundKatalog struct {

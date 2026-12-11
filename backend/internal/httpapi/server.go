@@ -36,10 +36,12 @@ func scope(r *http.Request) store.Scope {
 		name = p.Username
 	}
 	return store.Scope{
-		TenantID:  p.TenantID,
-		ActorSub:  p.Subject,
-		ActorName: name,
-		RequestID: middleware.GetReqID(r.Context()),
+		TenantID:      p.TenantID,
+		ActorSub:      p.Subject,
+		ActorName:     name,
+		RequestID:     middleware.GetReqID(r.Context()),
+		Username:      p.Username,
+		AlleVerbuende: p.HasAnyRole(auth.AlleVerbuendeRoles...),
 	}
 }
 
@@ -142,6 +144,8 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/soa", s.getSoa)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/inhalt", s.getVerbundInhalt)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/katalog-updates", s.getKatalogUpdates)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/zugriff", s.getVerbundZugriff)
+			r.With(s.requireRole(auth.DeleteRoles...)).Put("/{id}/zugriff", s.putVerbundZugriff)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/kommentare", s.listKommentare)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/kommentare/offen", s.listOffeneKommentare)
 			r.With(s.requireRole(KommentarRoles...)).Post("/{id}/kommentare", s.createKommentar)
@@ -312,6 +316,13 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 }
 
 func (s *Server) internalError(w http.ResponseWriter, r *http.Request, err error) {
+	// Row level security rejected a write: the caller may read the
+	// Verbund but not edit it (or the row belongs to a Verbund they lack).
+	if pgCode(err) == "42501" {
+		s.log.Warn("security", "event", "rls_denied", "err", err, "request_id", middleware.GetReqID(r.Context()))
+		writeProblem(w, http.StatusForbidden, "Keine Schreibrechte für diesen Informationsverbund")
+		return
+	}
 	s.log.Error("internal error", "err", err, "request_id", middleware.GetReqID(r.Context()))
 	writeProblem(w, http.StatusInternalServerError, "internal error")
 }

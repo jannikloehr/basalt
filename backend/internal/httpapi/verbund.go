@@ -27,13 +27,18 @@ type Verbund struct {
 	CreatedAt      time.Time  `json:"createdAt"`
 	UpdatedAt      time.Time  `json:"updatedAt"`
 	BrandingID     *uuid.UUID `json:"brandingId"` // report branding; null = default
+	// ZugriffBeschraenkt: only listed people (and ISB, administration,
+	// auditors) see the Verbund. MeinZugriff (single Verbund only): alle |
+	// bearbeiten | lesen | offen.
+	ZugriffBeschraenkt bool   `json:"zugriffBeschraenkt"`
+	MeinZugriff        string `json:"meinZugriff,omitempty"`
 }
 
 func toVerbund(v db.Informationsverbund) Verbund {
 	return Verbund{
 		ID: v.ID, Name: v.Name, Beschreibung: v.Beschreibung, Vorgehensweise: v.Vorgehensweise,
 		Version: v.Version, CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt,
-		BrandingID: uuidPtr(v.BrandingID),
+		BrandingID: uuidPtr(v.BrandingID), ZugriffBeschraenkt: v.ZugriffBeschraenkt,
 	}
 }
 
@@ -45,6 +50,9 @@ type verbundInput struct {
 	// KatalogIDs (create only): frameworks assigned right away. Without a
 	// BSI catalog the approach defaults to "keine".
 	KatalogIDs []uuid.UUID `json:"katalogIds,omitempty"`
+	// ZugriffBeschraenkt (create only, default false): only the creator and
+	// roles that see all Verbünde get access.
+	ZugriffBeschraenkt *bool `json:"zugriffBeschraenkt,omitempty"`
 }
 
 // vorgehensweisen: IT-Grundschutz approaches (BSI 200-2) or none, for a
@@ -141,6 +149,12 @@ func (s *Server) createVerbund(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
+		// Restricted to the creator on request (the web form asks by default;
+		// API clients keep the previous, open behaviour).
+		if in.ZugriffBeschraenkt != nil && *in.ZugriffBeschraenkt {
+			created.ZugriffBeschraenkt = true
+			return beschraenkeNeuenVerbund(r, q, p.TenantID, created.ID)
+		}
 		return nil
 	})
 	switch {
@@ -167,8 +181,12 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var v db.Informationsverbund
+	var zugriff string
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
-		v, err = q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: p.TenantID, ID: id})
+		if v, err = q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: p.TenantID, ID: id}); err != nil {
+			return err
+		}
+		zugriff, err = meinZugriff(r, q, v)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -179,7 +197,9 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toVerbund(v))
+	out := toVerbund(v)
+	out.MeinZugriff = zugriff
+	writeJSON(w, http.StatusOK, out)
 }
 
 var errVersionConflict = errors.New("version conflict")

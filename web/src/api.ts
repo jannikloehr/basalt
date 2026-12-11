@@ -12,6 +12,19 @@ export interface Verbund {
   createdAt: string;
   updatedAt: string;
   brandingId?: string | null;
+  zugriffBeschraenkt?: boolean;
+  /** Access of the signed-in person (single Verbund only). */
+  meinZugriff?: "alle" | "bearbeiten" | "lesen" | "offen";
+}
+
+export interface VerbundZugriff {
+  beschraenkt: boolean;
+  personen: {
+    username: string;
+    name: string;
+    zugriff: "lesen" | "bearbeiten";
+  }[];
+  meinZugriff: string;
 }
 
 export interface VerbundInput {
@@ -20,6 +33,7 @@ export interface VerbundInput {
   vorgehensweise: Vorgehensweise | "";
   version?: number;
   katalogIds?: string[]; // create only: frameworks assigned right away
+  zugriffBeschraenkt?: boolean; // create only: only the creator gets access
 }
 
 export type Kategorie =
@@ -260,6 +274,7 @@ export interface Benutzer {
   name: string;
   bearbeiten: boolean;
   zuletztAktiv: string;
+  alleVerbuende: boolean;
 }
 
 export interface Aufgabe {
@@ -955,6 +970,15 @@ export function createApi(getToken: () => string | undefined) {
     me: () => request<Me>("GET", "/me"),
     listVerbuende: () => request<Verbund[]>("GET", "/verbuende"),
     getVerbund: (id: string) => request<Verbund>("GET", `/verbuende/${id}`),
+    verbundZugriff: (id: string) =>
+      request<VerbundZugriff>("GET", `/verbuende/${id}/zugriff`),
+    setVerbundZugriff: (
+      id: string,
+      z: {
+        beschraenkt: boolean;
+        personen: { username: string; zugriff: string }[];
+      },
+    ) => request<VerbundZugriff>("PUT", `/verbuende/${id}/zugriff`, z),
     createVerbund: (v: VerbundInput) =>
       request<Verbund>("POST", "/verbuende", v),
     updateVerbund: (id: string, v: VerbundInput) =>
@@ -1610,6 +1634,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   mandant_branding: "Branding",
   audit_vorhaben: "Audit",
   audit_pruefpunkt: "Audit-Prüfpunkt",
+  verbund_berechtigung: "Zugriff auf Informationsverbund",
   kommentar: "Kommentar",
   branding: "Branding",
   nis2_betroffenheit: "NIS2-Betroffenheit",
