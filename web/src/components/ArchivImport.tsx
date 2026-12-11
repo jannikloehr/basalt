@@ -83,7 +83,7 @@ export function ArchivImport() {
             <SimpleGrid cols={{ base: 2, md: 3 }}>
               {ZAEHLER.map(([k, l]) => (
                 <Card key={k} withBorder p="sm">
-                  <Text size="xs" c="dimmed" tt="uppercase">
+                  <Text size="sm" c="dimmed">
                     {l}
                   </Text>
                   <Text fz={24} fw={700}>

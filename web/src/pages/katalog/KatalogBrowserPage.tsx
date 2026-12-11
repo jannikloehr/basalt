@@ -26,7 +26,13 @@ import type { KatalogGruppe } from "../../api";
 import { useApi, useMe } from "../../lib/context";
 import { canDelete } from "../../api";
 import { KatalogLoeschen } from "../../components/KatalogLoeschen";
-import { AnforderungBadges, BEZIEHUNG_LABEL, KATALOG_NAMEN, MODALVERB_COLOR } from "../../lib/katalog";
+import {
+  AnforderungBadges,
+  BEZIEHUNG_LABEL,
+  KATALOG_NAMEN,
+  MODALVERB_COLOR,
+} from "../../lib/katalog";
+import { zeileOeffnet } from "../../lib/a11y";
 
 function GruppenBaum({
   gruppen,
@@ -62,7 +68,14 @@ function GruppenBaum({
               childrenOffset={12}
               py={4}
             >
-              {kinder ? <GruppenBaum gruppen={gruppen} parent={g.id} selected={selected} onSelect={onSelect} /> : undefined}
+              {kinder ? (
+                <GruppenBaum
+                  gruppen={gruppen}
+                  parent={g.id}
+                  selected={selected}
+                  onSelect={onSelect}
+                />
+              ) : undefined}
             </NavLink>
           );
         })}
@@ -81,15 +94,28 @@ export function KatalogBrowserPage() {
   const [zielobjekt, setZielobjekt] = useState<string | null>(null);
   const [offen, setOffen] = useState<string | null>(null);
 
-  const k = useQuery({ queryKey: ["kataloge", id], queryFn: () => api.katalog(id), staleTime: 5 * 60_000 });
+  const k = useQuery({
+    queryKey: ["kataloge", id],
+    queryFn: () => api.katalog(id),
+    staleTime: 5 * 60_000,
+  });
   const { data: me } = useMe();
-  const filter = { gruppe: gruppe ?? undefined, q, modalverb: modalverb ?? undefined, niveau: niveau ?? undefined, zielobjekt: zielobjekt ?? undefined };
+  const filter = {
+    gruppe: gruppe ?? undefined,
+    q,
+    modalverb: modalverb ?? undefined,
+    niveau: niveau ?? undefined,
+    zielobjekt: zielobjekt ?? undefined,
+  };
   const list = useQuery({
     queryKey: ["kataloge", id, "anforderungen", filter],
     queryFn: () => api.anforderungen(id, filter),
     placeholderData: (prev) => prev,
   });
-  const gruppenById = useMemo(() => new Map((k.data?.gruppen ?? []).map((g) => [g.id, g])), [k.data]);
+  const gruppenById = useMemo(
+    () => new Map((k.data?.gruppen ?? []).map((g) => [g.id, g])),
+    [k.data],
+  );
 
   if (k.isLoading) return <Loader />;
   if (!k.data) return null;
@@ -106,19 +132,32 @@ export function KatalogBrowserPage() {
         <Group justify="space-between">
           <Group gap="sm">
             <Title order={2}>{k.data.titel}</Title>
-            <Badge variant="light">{k.data.anzahlAnforderungen} Anforderungen</Badge>
+            <Badge variant="light">
+              {k.data.anzahlAnforderungen} Anforderungen
+            </Badge>
           </Group>
-          {!k.data.system && canDelete(me) && <KatalogLoeschen id={id} titel={k.data.titel} />}
+          {!k.data.system && canDelete(me) && (
+            <KatalogLoeschen id={id} titel={k.data.titel} />
+          )}
         </Group>
       </Stack>
 
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 4, lg: 3 }}>
           <Card p="xs">
-            <NavLink label={<Text fw={600}>Alle Gruppen</Text>} active={gruppe === null} onClick={() => setGruppe(null)} />
+            <NavLink
+              label={<Text fw={600}>Alle Gruppen</Text>}
+              active={gruppe === null}
+              onClick={() => setGruppe(null)}
+            />
             <Divider my={4} />
             <ScrollArea.Autosize mah="calc(100vh - 300px)">
-              <GruppenBaum gruppen={k.data.gruppen} parent={null} selected={gruppe} onSelect={setGruppe} />
+              <GruppenBaum
+                gruppen={k.data.gruppen}
+                parent={null}
+                selected={gruppe}
+                onSelect={setGruppe}
+              />
             </ScrollArea.Autosize>
           </Card>
         </Grid.Col>
@@ -131,7 +170,14 @@ export function KatalogBrowserPage() {
                 value={suche}
                 onChange={(e) => setSuche(e.currentTarget.value)}
               />
-              <Select placeholder="Modalverb" clearable data={["MUSS", "SOLLTE", "KANN"]} value={modalverb} onChange={setModalverb} maw={150} />
+              <Select
+                placeholder="Modalverb"
+                clearable
+                data={["MUSS", "SOLLTE", "KANN"]}
+                value={modalverb}
+                onChange={setModalverb}
+                maw={150}
+              />
               <Select
                 placeholder="Niveau"
                 clearable
@@ -168,9 +214,16 @@ export function KatalogBrowserPage() {
                   </Table.Thead>
                   <Table.Tbody>
                     {(list.data ?? []).map((a) => (
-                      <Table.Tr key={a.id} className="clickable-row" onClick={() => setOffen(a.id)}>
+                      <Table.Tr
+                        key={a.id}
+                        {...zeileOeffnet(() => setOffen(a.id))}
+                      >
                         <Table.Td>
-                          <Text ff="monospace" size="sm" pl={a.parentId ? 12 : 0}>
+                          <Text
+                            ff="monospace"
+                            size="sm"
+                            pl={a.parentId ? 12 : 0}
+                          >
                             {a.kennung}
                           </Text>
                         </Table.Td>
@@ -202,7 +255,13 @@ export function KatalogBrowserPage() {
   );
 }
 
-function AnforderungDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
+function AnforderungDrawer({
+  id,
+  onClose,
+}: {
+  id: string | null;
+  onClose: () => void;
+}) {
   const api = useApi();
   const { data: a, isLoading } = useQuery({
     queryKey: ["anforderungen", id],
@@ -231,7 +290,14 @@ function AnforderungDrawer({ id, onClose }: { id: string | null; onClose: () => 
       {a && (
         <Stack>
           <AnforderungBadges a={a} />
-          <Card withBorder p="md" radius="md" style={{ borderLeft: `4px solid var(--mantine-color-${MODALVERB_COLOR[a.modalverb] ?? "gray"}-6)` }}>
+          <Card
+            withBorder
+            p="md"
+            radius="md"
+            style={{
+              borderLeft: `4px solid var(--mantine-color-${MODALVERB_COLOR[a.modalverb] ?? "gray"}-6)`,
+            }}
+          >
             <Text style={{ whiteSpace: "pre-wrap" }}>{a.text}</Text>
           </Card>
           {a.erlaeuterung && (
@@ -299,17 +365,22 @@ function AnforderungDrawer({ id, onClose }: { id: string | null; onClose: () => 
             )}
             <Stack gap={4}>
               {a.mappings.map((m, i) => {
-                const fremd = m.zielKatalog === a.katalogKuerzel && m.zielKennung === a.kennung;
+                const fremd =
+                  m.zielKatalog === a.katalogKuerzel &&
+                  m.zielKennung === a.kennung;
                 return (
                   <Group key={i} gap="xs" wrap="nowrap">
                     <Badge variant="light" color="gray" w={190}>
-                      {KATALOG_NAMEN[fremd ? m.quelleKatalog : m.zielKatalog] ?? (fremd ? m.quelleKatalog : m.zielKatalog)}
+                      {KATALOG_NAMEN[fremd ? m.quelleKatalog : m.zielKatalog] ??
+                        (fremd ? m.quelleKatalog : m.zielKatalog)}
                     </Badge>
                     <Text ff="monospace" size="sm">
                       {fremd ? m.quelleKennung : m.zielKennung}
                     </Text>
                     <Text size="xs" c="dimmed">
-                      {fremd ? `ist ${BEZIEHUNG_LABEL[m.beziehung] ?? m.beziehung} dieser Anforderung` : BEZIEHUNG_LABEL[m.beziehung]}
+                      {fremd
+                        ? `ist ${BEZIEHUNG_LABEL[m.beziehung] ?? m.beziehung} dieser Anforderung`
+                        : BEZIEHUNG_LABEL[m.beziehung]}
                     </Text>
                   </Group>
                 );

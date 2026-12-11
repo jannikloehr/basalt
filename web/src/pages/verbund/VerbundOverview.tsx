@@ -1,7 +1,6 @@
-import { Badge, Card, Group, SimpleGrid, Stack, Stepper, Text, ThemeIcon, Title } from "@mantine/core";
-import { IconArrowsJoin2 } from "@tabler/icons-react";
+import { Card, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useApi } from "../../lib/context";
 import { KATEGORIEN, useRegistry } from "../../lib/registry";
 import { useVerbundId } from "./VerbundLayout";
@@ -9,7 +8,10 @@ import { useVerbundId } from "./VerbundLayout";
 // BSI 200-2 Vorgehensweise; steps become available milestone by milestone.
 const SCHRITTE = [
   { label: "Strukturanalyse", description: "Zielobjekte und Abhängigkeiten" },
-  { label: "Schutzbedarf", description: "Vertraulichkeit, Integrität, Verfügbarkeit" },
+  {
+    label: "Schutzbedarf",
+    description: "Vertraulichkeit, Integrität, Verfügbarkeit",
+  },
   { label: "Modellierung", description: "Bausteine zuordnen" },
   { label: "IT-Grundschutz-Check", description: "Umsetzungsstand erheben" },
   { label: "Risikoanalyse", description: "nach BSI 200-3" },
@@ -19,19 +21,31 @@ const SCHRITTE = [
 export function VerbundOverview() {
   const id = useVerbundId();
   const api = useApi();
-  const navigate = useNavigate();
   const reg = useRegistry();
-  const { data: ov } = useQuery({ queryKey: ["verbuende", id, "uebersicht"], queryFn: () => api.uebersicht(id) });
-  const { data: sb } = useQuery({ queryKey: ["verbuende", id, "schutzbedarf"], queryFn: () => api.schutzbedarf(id) });
-  const { data: mod } = useQuery({ queryKey: ["verbuende", id, "modellierung"], queryFn: () => api.modellierung(id) });
+  const { data: ov } = useQuery({
+    queryKey: ["verbuende", id, "uebersicht"],
+    queryFn: () => api.uebersicht(id),
+  });
+  const { data: sb } = useQuery({
+    queryKey: ["verbuende", id, "schutzbedarf"],
+    queryFn: () => api.schutzbedarf(id),
+  });
+  const { data: mod } = useQuery({
+    queryKey: ["verbuende", id, "modellierung"],
+    queryFn: () => api.modellierung(id),
+  });
   const checkBegonnen = !!mod && mod.statistik.gesamt > mod.statistik.offen;
   const sbBegonnen = (sb ?? []).some((s) => s.gesamt !== null);
   const sbFertig =
     (sb ?? []).length > 0 &&
-    (sb ?? []).every((s) => Object.values(s.werte).every((w) => w.effektiv !== null));
+    (sb ?? []).every((s) =>
+      Object.values(s.werte).every((w) => w.effektiv !== null),
+    );
 
   const byKat = KATEGORIEN.map((k) => {
-    const typen = reg.objekttypen.filter((t) => t.kategorie === k.key).map((t) => t.key);
+    const typen = reg.objekttypen
+      .filter((t) => t.kategorie === k.key)
+      .map((t) => t.key);
     const rows = ov?.typen.filter((t) => typen.includes(t.typ)) ?? [];
     return {
       ...k,
@@ -41,79 +55,112 @@ export function VerbundOverview() {
   });
   const total = byKat.reduce((a, k) => a + k.objekte, 0);
 
+  const aktiv = checkBegonnen
+    ? 3
+    : sbFertig
+      ? 2
+      : sbBegonnen
+        ? 1
+        : total > 0
+          ? 0
+          : -1;
+  const ziele = [
+    "struktur",
+    "schutzbedarf",
+    "check",
+    "check",
+    "risiko",
+    "reports",
+  ] as const;
+
   return (
     <Stack gap="lg">
-      <Card>
-        <Title order={4} mb="md">
+      <section aria-labelledby="vorgehen">
+        <Title order={2} size="h4" id="vorgehen" mb="sm">
           Vorgehen nach BSI-Standard 200-2
         </Title>
-        <Stepper active={checkBegonnen ? 3 : sbFertig ? 2 : sbBegonnen ? 1 : total > 0 ? 0 : -1} size="sm" allowNextStepsSelect={false}>
-          {SCHRITTE.map((s, i) => (
-            <Stepper.Step
-              key={s.label}
-              label={s.label}
-              description={s.description}
-              onClick={
-                i === 0
-                  ? () => navigate({ to: "/verbuende/$id/struktur", params: { id } })
-                  : i === 1
-                    ? () => navigate({ to: "/verbuende/$id/schutzbedarf", params: { id } })
-                    : i === 2 || i === 3
-                      ? () => navigate({ to: "/verbuende/$id/check", params: { id } })
-                      : undefined
-              }
-            />
-          ))}
-        </Stepper>
-      </Card>
+        <ol className="saeulen">
+          {SCHRITTE.map((s, i) => {
+            const stand =
+              i < aktiv ? "fertig" : i === aktiv ? "aktiv" : "offen";
+            return (
+              <li key={s.label} className="saeule" data-stand={stand}>
+                <Link
+                  to={`/verbuende/$id/${ziele[i]}`}
+                  params={{ id }}
+                  className="saeule-link"
+                >
+                  <span className="saeule-koerper" aria-hidden="true" />
+                  <span className="saeule-text">
+                    <Text span fw={700} size="sm" display="block">
+                      {i + 1}. {s.label}
+                    </Text>
+                    <Text span size="xs" c="dimmed" display="block">
+                      {s.description}
+                    </Text>
+                    <span className="sr-only">
+                      {stand === "fertig"
+                        ? " – erledigt"
+                        : stand === "aktiv"
+                          ? " – in Arbeit"
+                          : " – offen"}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
-      <SimpleGrid cols={{ base: 1, xs: 2, md: 3 }}>
-        {byKat.map((k) => (
-          <Card
-            key={k.key}
-            className="stat-card"
-            onClick={() => navigate({ to: "/verbuende/$id/struktur", params: { id }, search: { kategorie: k.key } })}
-            style={{ cursor: "pointer" }}
-          >
-            <Group justify="space-between" align="flex-start">
-              <Stack gap={2}>
-                <Text size="sm" c="dimmed" fw={500}>
-                  {k.label}
-                </Text>
-                <Text fz={32} fw={700} lh={1.1}>
-                  {k.objekte}
-                </Text>
-                {k.gesamt > k.objekte && (
-                  <Text size="xs" c="dimmed">
-                    {k.gesamt} Einheiten in Gruppen
-                  </Text>
-                )}
-              </Stack>
-              <Badge color={k.color} variant="light" size="lg" circle>
+      <Card padding={0} component="section" aria-labelledby="bestand" style={{ overflow: "hidden" }}>
+        <Group justify="space-between" px="lg" pt="md" pb="xs">
+          <Title order={2} size="h4" id="bestand">
+            Bestand
+          </Title>
+          <Text size="sm" c="dimmed">
+            {total} Zielobjekte, {ov?.beziehungen ?? 0} Beziehungen
+          </Text>
+        </Group>
+        <SimpleGrid
+          cols={{ base: 1, sm: 2, lg: 4 }}
+          spacing={0}
+          className="bestand"
+        >
+          {byKat.map((k) => (
+            <Link
+              key={k.key}
+              to="/verbuende/$id/struktur"
+              params={{ id }}
+              search={{ kategorie: k.key } as never}
+              className="bestand-zelle"
+            >
+              <Text fz={28} fw={700} lh={1.1}>
                 {k.objekte}
-              </Badge>
-            </Group>
-          </Card>
-        ))}
-        <Card className="stat-card" onClick={() => navigate({ to: "/verbuende/$id/graph", params: { id } })} style={{ cursor: "pointer" }}>
-          <Group justify="space-between" align="flex-start">
-            <Stack gap={2}>
-              <Text size="sm" c="dimmed" fw={500}>
-                Beziehungen
               </Text>
-              <Text fz={32} fw={700} lh={1.1}>
-                {ov?.beziehungen ?? 0}
-              </Text>
-              <Text size="xs" c="dimmed">
-                Grundlage der Schutzbedarfsvererbung
-              </Text>
-            </Stack>
-            <ThemeIcon variant="light" size="lg" radius="xl">
-              <IconArrowsJoin2 size={18} />
-            </ThemeIcon>
-          </Group>
-        </Card>
-      </SimpleGrid>
+              <Text size="sm">{k.label}</Text>
+              {k.gesamt > k.objekte && (
+                <Text size="xs" c="dimmed">
+                  {k.gesamt} Einheiten in Gruppen
+                </Text>
+              )}
+            </Link>
+          ))}
+          <Link
+            to="/verbuende/$id/graph"
+            params={{ id }}
+            className="bestand-zelle"
+          >
+            <Text fz={28} fw={700} lh={1.1}>
+              {ov?.beziehungen ?? 0}
+            </Text>
+            <Text size="sm">Beziehungen</Text>
+            <Text size="xs" c="dimmed">
+              Grundlage der Schutzbedarfsvererbung
+            </Text>
+          </Link>
+        </SimpleGrid>
+      </Card>
     </Stack>
   );
 }

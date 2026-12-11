@@ -331,7 +331,7 @@ function BeziehungenPanel({
       )}
       {ausgehend.length > 0 && (
         <div>
-          <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+          <Text size="sm" fw={700}>
             Ausgehend
           </Text>
           {ausgehend.map((b) => row(b, true))}
@@ -339,7 +339,7 @@ function BeziehungenPanel({
       )}
       {eingehend.length > 0 && (
         <div>
-          <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+          <Text size="sm" fw={700}>
             Eingehend
           </Text>
           {eingehend.map((b) => row(b, false))}

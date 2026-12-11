@@ -349,7 +349,7 @@ function Kennzahl({
 }) {
   return (
     <Card withBorder p="sm" radius="md">
-      <Text size="xs" c="dimmed" tt="uppercase">
+      <Text size="sm" c="dimmed">
         {titel}
       </Text>
       <Text fz={26} fw={700}>

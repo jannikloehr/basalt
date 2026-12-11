@@ -1,4 +1,14 @@
-import { Alert, Anchor, Badge, Breadcrumbs, Group, Loader, Stack, Text, Title } from "@mantine/core";
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Breadcrumbs,
+  Group,
+  Loader,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useParams } from "@tanstack/react-router";
 import { VORGEHENSWEISEN } from "../../api";
@@ -11,7 +21,14 @@ export function useVerbundId(): string {
 export function VerbundLayout() {
   const id = useVerbundId();
   const api = useApi();
-  const { data: v, isLoading, error } = useQuery({ queryKey: ["verbuende", id], queryFn: () => api.getVerbund(id) });
+  const {
+    data: v,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["verbuende", id],
+    queryFn: () => api.getVerbund(id),
+  });
 
   if (isLoading) return <Loader />;
   if (error) return <Alert color="red">{error.message}</Alert>;

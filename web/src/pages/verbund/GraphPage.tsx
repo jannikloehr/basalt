@@ -12,19 +12,38 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { Badge, Button, Card, Checkbox, Group, SegmentedControl, Stack, Text, Title, useComputedColorScheme } from "@mantine/core";
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Group,
+  SegmentedControl,
+  Stack,
+  Text,
+  Title,
+  useComputedColorScheme,
+} from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
 import { notifications } from "@mantine/notifications";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { Objekttyp, Zielobjekt } from "../../api";
 import { useApi } from "../../lib/context";
-import { KATEGORIEN, TypIcon, kategorieColor, useRegistry } from "../../lib/registry";
+import {
+  KATEGORIEN,
+  TypIcon,
+  kategorieColor,
+  useRegistry,
+} from "../../lib/registry";
 import { GRUNDWERTE, STUFEN, stufe } from "../../lib/schutzbedarf";
 import type { Grundwert } from "../../api";
 import { useVerbundId } from "./VerbundLayout";
 
-type ObjNode = Node<{ z: Zielobjekt; t?: Objekttyp; sb?: number | null }, "obj">;
+type ObjNode = Node<
+  { z: Zielobjekt; t?: Objekttyp; sb?: number | null },
+  "obj"
+>;
 
 const NODE_W = 210;
 const NODE_H = 56;
@@ -32,13 +51,20 @@ const NODE_H = 56;
 function ObjektNode({ data }: NodeProps<ObjNode>) {
   // Overlay mode: color by protection requirement instead of category.
   const color =
-    data.sb !== undefined ? (stufe(data.sb)?.color ?? "gray") : data.t ? kategorieColor(data.t.kategorie) : "gray";
+    data.sb !== undefined
+      ? (stufe(data.sb)?.color ?? "gray")
+      : data.t
+        ? kategorieColor(data.t.kategorie)
+        : "gray";
   return (
     <div
       className="graph-node"
       style={{
         borderLeft: `4px solid var(--mantine-color-${color}-6)`,
-        ...(data.sb !== undefined && data.sb !== null && { background: `var(--mantine-color-${color}-light)` }),
+        ...(data.sb !== undefined &&
+          data.sb !== null && {
+            background: `var(--mantine-color-${color}-light)`,
+          }),
       }}
     >
       <Handle type="target" position={Position.Left} />
@@ -82,10 +108,18 @@ export function GraphPage() {
   const scheme = useComputedColorScheme("light");
   const [showPersonen, setShowPersonen] = useState(false);
   const [showKommunikation, setShowKommunikation] = useState(true);
-  const [faerbung, setFaerbung] = useState<"kategorie" | Grundwert>("kategorie");
+  const [faerbung, setFaerbung] = useState<"kategorie" | Grundwert>(
+    "kategorie",
+  );
 
-  const objekte = useQuery({ queryKey: ["verbuende", id, "zielobjekte"], queryFn: () => api.listZielobjekte(id) });
-  const beziehungen = useQuery({ queryKey: ["verbuende", id, "beziehungen"], queryFn: () => api.listBeziehungen(id) });
+  const objekte = useQuery({
+    queryKey: ["verbuende", id, "zielobjekte"],
+    queryFn: () => api.listZielobjekte(id),
+  });
+  const beziehungen = useQuery({
+    queryKey: ["verbuende", id, "beziehungen"],
+    queryFn: () => api.listBeziehungen(id),
+  });
   const sb = useQuery({
     queryKey: ["verbuende", id, "schutzbedarf"],
     queryFn: () => api.schutzbedarf(id),
@@ -93,7 +127,9 @@ export function GraphPage() {
   });
 
   const { nodes, edges } = useMemo(() => {
-    const visible = (objekte.data ?? []).filter((z) => showPersonen || reg.typ(z.typ)?.kategorie !== "organisation");
+    const visible = (objekte.data ?? []).filter(
+      (z) => showPersonen || reg.typ(z.typ)?.kategorie !== "organisation",
+    );
     const ids = new Set(visible.map((z) => z.id));
     const es: Edge[] = (beziehungen.data ?? [])
       .filter((b) => ids.has(b.quelleId) && ids.has(b.zielId))
@@ -120,12 +156,22 @@ export function GraphPage() {
         z,
         t: reg.typ(z.typ),
         ...(faerbung !== "kategorie" && {
-          sb: sb.data?.find((s) => s.zielobjektId === z.id)?.werte[faerbung].effektiv ?? null,
+          sb:
+            sb.data?.find((s) => s.zielobjektId === z.id)?.werte[faerbung]
+              .effektiv ?? null,
         }),
       },
     }));
     return { nodes: layout(ns, es), edges: es };
-  }, [objekte.data, beziehungen.data, sb.data, reg, showPersonen, showKommunikation, faerbung]);
+  }, [
+    objekte.data,
+    beziehungen.data,
+    sb.data,
+    reg,
+    showPersonen,
+    showKommunikation,
+    faerbung,
+  ]);
 
   return (
     <Stack>
@@ -133,7 +179,8 @@ export function GraphPage() {
         <div>
           <Title order={3}>Abhängigkeiten</Title>
           <Text size="sm" c="dimmed">
-            Durchgezogene Kanten sind für die Schutzbedarfsvererbung relevant, gestrichelte informativ.
+            Durchgezogene Kanten sind für die Schutzbedarfsvererbung relevant,
+            gestrichelte informativ.
           </Text>
         </div>
         <Group>
@@ -141,11 +188,21 @@ export function GraphPage() {
             size="xs"
             variant="light"
             leftSection={<IconDownload size={14} />}
-            onClick={() => api.downloadAbhaengigkeiten(id).catch((e) => notifications.show({ color: "red", message: e.message }))}
+            onClick={() =>
+              api
+                .downloadAbhaengigkeiten(id)
+                .catch((e) =>
+                  notifications.show({ color: "red", message: e.message }),
+                )
+            }
           >
             Export SVG
           </Button>
-          <Checkbox label="Personen & Dienstleister" checked={showPersonen} onChange={(e) => setShowPersonen(e.currentTarget.checked)} />
+          <Checkbox
+            label="Personen & Dienstleister"
+            checked={showPersonen}
+            onChange={(e) => setShowPersonen(e.currentTarget.checked)}
+          />
           <Checkbox
             label="Kommunikation"
             checked={showKommunikation}
@@ -173,7 +230,10 @@ export function GraphPage() {
           onChange={(v) => setFaerbung(v as typeof faerbung)}
           data={[
             { value: "kategorie", label: "Kategorie" },
-            ...GRUNDWERTE.map((g) => ({ value: g.key, label: `Schutzbedarf ${g.short}` })),
+            ...GRUNDWERTE.map((g) => ({
+              value: g.key,
+              label: `Schutzbedarf ${g.short}`,
+            })),
           ]}
         />
       </Group>
@@ -192,7 +252,11 @@ export function GraphPage() {
             minZoom={0.2}
             nodesConnectable={false}
             onNodeClick={(_, n) =>
-              navigate({ to: "/verbuende/$id/struktur", params: { id }, search: { objekt: n.id } })
+              navigate({
+                to: "/verbuende/$id/struktur",
+                params: { id },
+                search: { objekt: n.id },
+              })
             }
           >
             <Background gap={20} />

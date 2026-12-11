@@ -24,8 +24,14 @@ import { canWrite, type ZielobjektInput } from "../../api";
 import { ZielobjektDrawer } from "../../components/ZielobjektDrawer";
 import { ZielobjektForm } from "../../components/ZielobjektForm";
 import { useApi, useMe } from "../../lib/context";
-import { KATEGORIEN, TypIcon, kategorieColor, useRegistry } from "../../lib/registry";
+import {
+  KATEGORIEN,
+  TypIcon,
+  kategorieColor,
+  useRegistry,
+} from "../../lib/registry";
 import { useVerbundId } from "./VerbundLayout";
+import { zeileOeffnet } from "../../lib/a11y";
 
 export function StrukturPage() {
   const id = useVerbundId();
@@ -39,8 +45,14 @@ export function StrukturPage() {
   const [creating, setCreating] = useState(false);
   const kategorie = search.kategorie ?? "alle";
 
-  const objekte = useQuery({ queryKey: ["verbuende", id, "zielobjekte"], queryFn: () => api.listZielobjekte(id) });
-  const beziehungen = useQuery({ queryKey: ["verbuende", id, "beziehungen"], queryFn: () => api.listBeziehungen(id) });
+  const objekte = useQuery({
+    queryKey: ["verbuende", id, "zielobjekte"],
+    queryFn: () => api.listZielobjekte(id),
+  });
+  const beziehungen = useQuery({
+    queryKey: ["verbuende", id, "beziehungen"],
+    queryFn: () => api.listBeziehungen(id),
+  });
   const all = useMemo(() => objekte.data ?? [], [objekte.data]);
   const edges = useMemo(() => beziehungen.data ?? [], [beziehungen.data]);
 
@@ -54,15 +66,30 @@ export function StrukturPage() {
   }, [edges]);
 
   const katOf = (typ: string) => reg.typ(typ)?.kategorie;
-  const counts = Object.fromEntries(KATEGORIEN.map((k) => [k.key, all.filter((z) => katOf(z.typ) === k.key).length]));
+  const counts = Object.fromEntries(
+    KATEGORIEN.map((k) => [
+      k.key,
+      all.filter((z) => katOf(z.typ) === k.key).length,
+    ]),
+  );
   const q = filter.trim().toLowerCase();
   // BSI order: processes → applications → systems → networks → rooms → people; then by Kürzel.
-  const typOrder = (typ: string) => reg.objekttypen.findIndex((t) => t.key === typ);
-  const rows = [...all].sort((a, b) => typOrder(a.typ) - typOrder(b.typ) || a.kuerzel.localeCompare(b.kuerzel, "de", { numeric: true })).filter(
-    (z) =>
-      (kategorie === "alle" || katOf(z.typ) === kategorie) &&
-      (!q || `${z.kuerzel} ${z.name} ${z.verantwortlich} ${z.beschreibung}`.toLowerCase().includes(q)),
-  );
+  const typOrder = (typ: string) =>
+    reg.objekttypen.findIndex((t) => t.key === typ);
+  const rows = [...all]
+    .sort(
+      (a, b) =>
+        typOrder(a.typ) - typOrder(b.typ) ||
+        a.kuerzel.localeCompare(b.kuerzel, "de", { numeric: true }),
+    )
+    .filter(
+      (z) =>
+        (kategorie === "alle" || katOf(z.typ) === kategorie) &&
+        (!q ||
+          `${z.kuerzel} ${z.name} ${z.verantwortlich} ${z.beschreibung}`
+            .toLowerCase()
+            .includes(q)),
+    );
 
   const create = useMutation({
     mutationFn: (v: ZielobjektInput) => api.createZielobjekt(id, v),
@@ -70,11 +97,15 @@ export function StrukturPage() {
       qc.invalidateQueries({ queryKey: ["verbuende", id] });
       qc.invalidateQueries({ queryKey: ["audit"] });
       setCreating(false);
-      notifications.show({ color: "green", message: `${z.kuerzel} „${z.name}“ angelegt` });
+      notifications.show({
+        color: "green",
+        message: `${z.kuerzel} „${z.name}“ angelegt`,
+      });
     },
   });
 
-  const open = (objekt?: string) => navigate({ search: (s) => ({ ...s, objekt }) });
+  const open = (objekt?: string) =>
+    navigate({ search: (s) => ({ ...s, objekt }) });
   const selected = all.find((z) => z.id === search.objekt);
 
   return (
@@ -83,11 +114,15 @@ export function StrukturPage() {
         <div>
           <Title order={3}>Strukturanalyse</Title>
           <Text size="sm" c="dimmed">
-            Erfasse Geschäftsprozesse, Anwendungen, Systeme, Netze und Räume und verknüpfe sie über Abhängigkeiten.
+            Erfasse Geschäftsprozesse, Anwendungen, Systeme, Netze und Räume und
+            verknüpfe sie über Abhängigkeiten.
           </Text>
         </div>
         {canWrite(me) && (
-          <Button leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)}>
+          <Button
+            leftSection={<IconPlus size={16} />}
+            onClick={() => setCreating(true)}
+          >
             Zielobjekt anlegen
           </Button>
         )}
@@ -96,10 +131,20 @@ export function StrukturPage() {
       <Group justify="space-between" wrap="wrap">
         <SegmentedControl
           value={kategorie}
-          onChange={(k) => navigate({ search: (s) => ({ ...s, kategorie: k === "alle" ? undefined : k }) })}
+          onChange={(k) =>
+            navigate({
+              search: (s) => ({
+                ...s,
+                kategorie: k === "alle" ? undefined : k,
+              }),
+            })
+          }
           data={[
             { value: "alle", label: `Alle (${all.length})` },
-            ...KATEGORIEN.map((k) => ({ value: k.key, label: `${k.short} (${counts[k.key] ?? 0})` })),
+            ...KATEGORIEN.map((k) => ({
+              value: k.key,
+              label: `${k.short} (${counts[k.key] ?? 0})`,
+            })),
           ]}
           style={{ overflowX: "auto" }}
         />
@@ -124,11 +169,16 @@ export function StrukturPage() {
               </ThemeIcon>
               <Title order={4}>Noch keine Zielobjekte</Title>
               <Text c="dimmed" ta="center" size="sm">
-                Beginne mit den Geschäftsprozessen und arbeite dich über Anwendungen und IT-Systeme bis zu Netzen und
-                Räumen vor. Gleichartige Objekte kannst du als Gruppe mit Anzahl erfassen.
+                Beginne mit den Geschäftsprozessen und arbeite dich über
+                Anwendungen und IT-Systeme bis zu Netzen und Räumen vor.
+                Gleichartige Objekte kannst du als Gruppe mit Anzahl erfassen.
               </Text>
               {canWrite(me) && (
-                <Button mt="sm" leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)}>
+                <Button
+                  mt="sm"
+                  leftSection={<IconPlus size={16} />}
+                  onClick={() => setCreating(true)}
+                >
                   Erstes Zielobjekt anlegen
                 </Button>
               )}
@@ -159,7 +209,7 @@ export function StrukturPage() {
                 {rows.map((z) => {
                   const t = reg.typ(z.typ);
                   return (
-                    <Table.Tr key={z.id} className="clickable-row" onClick={() => open(z.id)}>
+                    <Table.Tr key={z.id} {...zeileOeffnet(() => open(z.id))}>
                       <Table.Td>
                         <Text ff="monospace" size="sm">
                           {z.kuerzel}
@@ -184,9 +234,14 @@ export function StrukturPage() {
                           {t?.label ?? z.typ}
                         </Badge>
                       </Table.Td>
-                      <Table.Td ta="right">{z.anzahl > 1 ? z.anzahl : ""}</Table.Td>
+                      <Table.Td ta="right">
+                        {z.anzahl > 1 ? z.anzahl : ""}
+                      </Table.Td>
                       <Table.Td>
-                        <Text size="sm" c={z.verantwortlich ? undefined : "dimmed"}>
+                        <Text
+                          size="sm"
+                          c={z.verantwortlich ? undefined : "dimmed"}
+                        >
                           {z.verantwortlich || "—"}
                         </Text>
                       </Table.Td>
@@ -199,12 +254,20 @@ export function StrukturPage() {
           </Table.ScrollContainer>
         </Card>
       )}
-      {all.length > 0 && rows.length === 0 && <Text c="dimmed">Keine Treffer.</Text>}
+      {all.length > 0 && rows.length === 0 && (
+        <Text c="dimmed">Keine Treffer.</Text>
+      )}
 
-      <Modal opened={creating} onClose={() => setCreating(false)} title="Zielobjekt anlegen" size="lg">
+      <Modal
+        opened={creating}
+        onClose={() => setCreating(false)}
+        title="Zielobjekt anlegen"
+        size="lg"
+      >
         <ZielobjektForm
           initial={{
-            typ: reg.objekttypen.find((t) => t.kategorie === kategorie)?.key ?? "",
+            typ:
+              reg.objekttypen.find((t) => t.kategorie === kategorie)?.key ?? "",
             kuerzel: "",
             name: "",
             beschreibung: "",

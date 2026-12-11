@@ -1,36 +1,67 @@
 :root {
-  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Subtle app background so cards stand out in both color schemes. */
+/* Secondary text meets WCAG AA (4.5:1) in both schemes. */
+[data-mantine-color-scheme="light"] {
+  --mantine-color-dimmed: #55616c;
+  --mantine-color-body: #ffffff;
+}
+[data-mantine-color-scheme="dark"] {
+  --mantine-color-dimmed: var(--mantine-color-dark-2);
+  --mantine-color-anchor: var(--mantine-color-brand-3);
+  --mantine-color-body: var(--mantine-color-dark-7);
+}
+
+/* Page background: Kalkweiß / Basalt. */
 [data-mantine-color-scheme="light"] .app-main {
-  background: var(--mantine-color-gray-0);
+  background: #f3f5f6;
 }
 [data-mantine-color-scheme="dark"] .app-main {
   background: var(--mantine-color-dark-8);
 }
 
+/* Keyboard focus is always visible, also on custom controls. */
+:focus-visible {
+  outline: 2px solid var(--mantine-color-brand-5);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 1000;
+  padding: 8px 12px;
+  background: var(--mantine-color-brand-6);
+  color: #fff;
+  border-radius: var(--mantine-radius-sm);
+}
+.skip-link:focus {
+  top: 8px;
+}
+
 .app-brand {
-  background: linear-gradient(135deg, var(--mantine-color-brand-5), var(--mantine-color-violet-6));
-  color: white;
-  border-radius: var(--mantine-radius-md);
-  width: 32px;
-  height: 32px;
+  color: var(--mantine-color-brand-6);
   display: grid;
   place-items: center;
 }
-
-.stat-card {
-  transition: transform 120ms ease, box-shadow 120ms ease;
-}
-.stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--mantine-shadow-md);
+[data-mantine-color-scheme="dark"] .app-brand {
+  color: var(--mantine-color-brand-3);
 }
 
 .clickable-row {
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* React Flow follows the Mantine color scheme. */
@@ -38,11 +69,86 @@
   --xy-background-color: transparent;
 }
 .graph-node {
-  border-radius: 10px;
+  border-radius: 6px;
   padding: 8px 12px;
   border: 1px solid var(--mantine-color-default-border);
   background: var(--mantine-color-body);
-  box-shadow: var(--mantine-shadow-xs);
   font-size: 13px;
   min-width: 170px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 200-2 process as basalt columns: the fill shows the state of each step. */
+.saeulen {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 900px) {
+  .saeulen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.saeule-link {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 0 0 4px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--mantine-radius-sm);
+}
+.saeule-koerper {
+  display: block;
+  height: 56px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: 2px;
+  clip-path: polygon(0 10px, 50% 0, 100% 10px, 100% 100%, 0 100%);
+  background: linear-gradient(to top, var(--mantine-color-brand-6) var(--fuellung, 0%), transparent var(--fuellung, 0%));
+}
+.saeule[data-stand="fertig"] .saeule-koerper {
+  --fuellung: 100%;
+}
+.saeule[data-stand="aktiv"] .saeule-koerper {
+  --fuellung: 45%;
+}
+.saeule[data-stand="offen"] .saeule-koerper {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--mantine-color-default-border) 6px 7px);
+}
+.saeule-link:hover .saeule-koerper {
+  border-color: var(--mantine-color-brand-5);
+}
+[data-mantine-color-scheme="dark"] .saeule-koerper {
+  --mantine-color-brand-6: var(--mantine-color-brand-5);
+}
+
+.bestand {
+  border-top: 1px solid var(--mantine-color-default-border);
+  margin: 0 -1px -1px 0; /* outer cell borders coincide with the card border */
+}
+.bestand-zelle {
+  display: block;
+  padding: 16px 20px;
+  color: inherit;
+  text-decoration: none;
+  border-right: 1px solid var(--mantine-color-default-border);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.bestand-zelle:hover {
+  background: var(--mantine-color-default-hover);
+}
+.clickable-row:focus-visible {
+  outline-offset: -2px;
 }

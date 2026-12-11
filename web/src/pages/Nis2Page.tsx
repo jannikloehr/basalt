@@ -96,7 +96,7 @@ export function Nis2Page() {
           <Group>
             <IconScale size={28} />
             <div>
-              <Text size="xs" c="dimmed" tt="uppercase">
+              <Text size="sm" c="dimmed">
                 Einstufung {d.ergebnis ? "" : "(Vorschau)"}
               </Text>
               <Badge size="xl" color={k.color}>

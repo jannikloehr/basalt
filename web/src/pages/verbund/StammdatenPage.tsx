@@ -1,10 +1,29 @@
 import { useState } from "react";
-import { Alert, Button, Card, Grid, Group, List, Loader, Modal, Stack, Text, TextInput, Title } from "@mantine/core";
+import {
+  Alert,
+  Button,
+  Card,
+  Grid,
+  Group,
+  List,
+  Loader,
+  Modal,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
-import { ApiError, canDelete, canWrite, type ChangeEvent, type VerbundInput } from "../../api";
+import {
+  ApiError,
+  canDelete,
+  canWrite,
+  type ChangeEvent,
+  type VerbundInput,
+} from "../../api";
 import { HistoryTimeline, RestoreDialog } from "../../components/History";
 import { useApi, useMe } from "../../lib/context";
 import { VerbundForm } from "../VerbundForm";
@@ -20,10 +39,20 @@ export function StammdatenPage() {
   const [loeschen, setLoeschen] = useState(false);
   const [bestaetigung, setBestaetigung] = useState("");
   const [grund, setGrund] = useState("");
-  const inhalt = useQuery({ queryKey: ["verbuende", id, "inhalt"], queryFn: () => api.verbundInhalt(id), enabled: loeschen });
+  const inhalt = useQuery({
+    queryKey: ["verbuende", id, "inhalt"],
+    queryFn: () => api.verbundInhalt(id),
+    enabled: loeschen,
+  });
 
-  const { data: v } = useQuery({ queryKey: ["verbuende", id], queryFn: () => api.getVerbund(id) });
-  const history = useQuery({ queryKey: ["verbuende", id, "history"], queryFn: () => api.verbundHistory(id) });
+  const { data: v } = useQuery({
+    queryKey: ["verbuende", id],
+    queryFn: () => api.getVerbund(id),
+  });
+  const history = useQuery({
+    queryKey: ["verbuende", id, "history"],
+    queryFn: () => api.verbundHistory(id),
+  });
 
   const afterChange = () => {
     qc.invalidateQueries({ queryKey: ["verbuende"] });
@@ -31,26 +60,33 @@ export function StammdatenPage() {
   };
 
   const update = useMutation({
-    mutationFn: (input: VerbundInput) => api.updateVerbund(id, { ...input, version: v!.version }),
+    mutationFn: (input: VerbundInput) =>
+      api.updateVerbund(id, { ...input, version: v!.version }),
     onSuccess: (saved) => {
       qc.setQueryData(["verbuende", id], saved);
       afterChange();
       notifications.show({ color: "green", message: "Gespeichert" });
     },
     onError: (err) => {
-      if (err instanceof ApiError && err.status === 409) qc.invalidateQueries({ queryKey: ["verbuende", id] });
+      if (err instanceof ApiError && err.status === 409)
+        qc.invalidateQueries({ queryKey: ["verbuende", id] });
     },
   });
 
   const restore = useMutation({
-    mutationFn: ({ eventId, reason }: { eventId: number; reason: string }) => api.restoreVerbund(id, eventId, reason),
+    mutationFn: ({ eventId, reason }: { eventId: number; reason: string }) =>
+      api.restoreVerbund(id, eventId, reason),
     onSuccess: (saved) => {
       setRestoring(null);
       qc.setQueryData(["verbuende", id], saved);
       afterChange();
-      notifications.show({ color: "green", message: `Stand wiederhergestellt (Version ${saved.version})` });
+      notifications.show({
+        color: "green",
+        message: `Stand wiederhergestellt (Version ${saved.version})`,
+      });
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
 
   const remove = useMutation({
@@ -61,7 +97,8 @@ export function StammdatenPage() {
       notifications.show({ message: "Informationsverbund gelöscht" });
       void navigate({ to: "/" });
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
 
   if (!v) return <Loader />;
@@ -78,7 +115,11 @@ export function StammdatenPage() {
           {/* key forces a fresh form after save, reload or restore so it shows server state */}
           <VerbundForm
             key={v.version}
-            initial={{ name: v.name, beschreibung: v.beschreibung, vorgehensweise: v.vorgehensweise }}
+            initial={{
+              name: v.name,
+              beschreibung: v.beschreibung,
+              vorgehensweise: v.vorgehensweise,
+            }}
             submitLabel="Speichern"
             readOnly={!canWrite(me)}
             pending={update.isPending}
@@ -91,9 +132,10 @@ export function StammdatenPage() {
             <Stack gap="xs">
               <Title order={5}>Löschen</Title>
               <Text size="sm" c="dimmed">
-                Löscht den Informationsverbund mit allen Zielobjekten, Abhängigkeiten, Schutzbedarfen, Umsetzungsständen,
-                Risiken und Bewertungen. Jede Löschung wird im Änderungsprotokoll festgehalten; eigene Kataloge bleiben
-                erhalten.
+                Löscht den Informationsverbund mit allen Zielobjekten,
+                Abhängigkeiten, Schutzbedarfen, Umsetzungsständen, Risiken und
+                Bewertungen. Jede Löschung wird im Änderungsprotokoll
+                festgehalten; eigene Kataloge bleiben erhalten.
               </Text>
               <Group>
                 <Button
@@ -119,11 +161,23 @@ export function StammdatenPage() {
             Historie
           </Title>
           {history.isLoading && <Loader size="sm" />}
-          {history.error && <Alert color="yellow">Keine Historie vorhanden.</Alert>}
-          {history.data && <HistoryTimeline events={history.data} canRestore={canWrite(me)} onRestore={setRestoring} />}
+          {history.error && (
+            <Alert color="yellow">Keine Historie vorhanden.</Alert>
+          )}
+          {history.data && (
+            <HistoryTimeline
+              events={history.data}
+              canRestore={canWrite(me)}
+              onRestore={setRestoring}
+            />
+          )}
         </Card>
       </Grid.Col>
-      <Modal opened={loeschen} onClose={() => setLoeschen(false)} title={`„${v.name}“ löschen`}>
+      <Modal
+        opened={loeschen}
+        onClose={() => setLoeschen(false)}
+        title={`„${v.name}“ löschen`}
+      >
         <Stack>
           {inhalt.data && (
             <Alert color="red" variant="light">
@@ -131,19 +185,31 @@ export function StammdatenPage() {
               <List size="sm" mt={4}>
                 <List.Item>{inhalt.data.zielobjekte} Zielobjekte</List.Item>
                 <List.Item>{inhalt.data.beziehungen} Beziehungen</List.Item>
-                <List.Item>{inhalt.data.umsetzungen} erfasste Umsetzungsstände</List.Item>
+                <List.Item>
+                  {inhalt.data.umsetzungen} erfasste Umsetzungsstände
+                </List.Item>
                 <List.Item>{inhalt.data.risiken} Risiken</List.Item>
               </List>
             </Alert>
           )}
-          <TextInput label="Grund (wird protokolliert)" value={grund} onChange={(e) => setGrund(e.currentTarget.value)} maxLength={500} />
+          <TextInput
+            label="Grund (wird protokolliert)"
+            value={grund}
+            onChange={(e) => setGrund(e.currentTarget.value)}
+            maxLength={500}
+          />
           <TextInput
             label={`Zur Bestätigung den Namen eingeben: ${v.name}`}
             value={bestaetigung}
             onChange={(e) => setBestaetigung(e.currentTarget.value)}
           />
           <Group justify="flex-end">
-            <Button color="red" disabled={bestaetigung !== v.name} loading={remove.isPending} onClick={() => remove.mutate()}>
+            <Button
+              color="red"
+              disabled={bestaetigung !== v.name}
+              loading={remove.isPending}
+              onClick={() => remove.mutate()}
+            >
               Endgültig löschen
             </Button>
           </Group>
@@ -153,7 +219,9 @@ export function StammdatenPage() {
         event={restoring}
         pending={restore.isPending}
         onClose={() => setRestoring(null)}
-        onConfirm={(reason) => restoring && restore.mutate({ eventId: restoring.id, reason })}
+        onConfirm={(reason) =>
+          restoring && restore.mutate({ eventId: restoring.id, reason })
+        }
       />
     </Grid>
   );

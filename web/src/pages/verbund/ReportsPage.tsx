@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { Badge, Button, Card, Group, Select, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
+import {
+  Badge,
+  Button,
+  Card,
+  Group,
+  Select,
+  SimpleGrid,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from "@mantine/core";
 import {
   IconFileExport,
   IconFileSpreadsheet,
@@ -21,14 +32,26 @@ const FORMAT = {
   csv: { label: "CSV", icon: IconFileTypeCsv, color: "gray" },
 } as const;
 
-const EINSTUFUNGEN = ["Öffentlich", "Intern", "Vertraulich", "Streng vertraulich", "VS-NfD"];
+const EINSTUFUNGEN = [
+  "Öffentlich",
+  "Intern",
+  "Vertraulich",
+  "Streng vertraulich",
+  "VS-NfD",
+];
 
 export function ReportsPage() {
   const vid = useVerbundId();
   const api = useApi();
   // Only reports whose catalogs are assigned to this Verbund.
-  const { data: typen } = useQuery({ queryKey: ["verbuende", vid, "reports"], queryFn: () => api.reportsFuer(vid) });
-  const { data: branding } = useQuery({ queryKey: ["branding"], queryFn: api.branding });
+  const { data: typen } = useQuery({
+    queryKey: ["verbuende", vid, "reports"],
+    queryFn: () => api.reportsFuer(vid),
+  });
+  const { data: branding } = useQuery({
+    queryKey: ["branding"],
+    queryFn: api.branding,
+  });
   const [einstufung, setEinstufung] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState<string | null>(null);
 
@@ -50,13 +73,18 @@ export function ReportsPage() {
         <div>
           <Title order={3}>Reports</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Referenzdokumente nach BSI-Zertifizierungsschema und Management Summary – immer mit dem aktuellen Stand
-            und im Corporate Design deiner Organisation (Einstellungen → Branding).
+            Referenzdokumente nach BSI-Zertifizierungsschema und Management
+            Summary – immer mit dem aktuellen Stand und im Corporate Design
+            deiner Organisation (Einstellungen → Branding).
           </Text>
         </div>
         <Select
           label="Einstufung"
-          placeholder={branding?.einstufung ? `Standard: ${branding.einstufung}` : "Standard"}
+          placeholder={
+            branding?.einstufung
+              ? `Standard: ${branding.einstufung}`
+              : "Standard"
+          }
           data={EINSTUFUNGEN}
           value={einstufung}
           onChange={setEinstufung}
@@ -69,7 +97,11 @@ export function ReportsPage() {
           <Card key={t.key}>
             <Group align="flex-start" wrap="nowrap" mb="md">
               <ThemeIcon size={42} radius="md" variant="light">
-                {t.kennung ? <IconFileText size={22} /> : <IconReportAnalytics size={22} />}
+                {t.kennung ? (
+                  <IconFileText size={22} />
+                ) : (
+                  <IconReportAnalytics size={22} />
+                )}
               </ThemeIcon>
               <div>
                 <Group gap={6}>
@@ -126,7 +158,15 @@ export function ReportsPage() {
   );
 }
 
-function ExportKarte({ titel, text, format }: { titel: string; text: string; format: "basalt" | "oscal-ssp" | "oscal-poam" }) {
+function ExportKarte({
+  titel,
+  text,
+  format,
+}: {
+  titel: string;
+  text: string;
+  format: "basalt" | "oscal-ssp" | "oscal-poam";
+}) {
   const api = useApi();
   const vid = useVerbundId();
   const [laeuft, setLaeuft] = useState(false);
@@ -147,7 +187,10 @@ function ExportKarte({ titel, text, format }: { titel: string; text: string; for
             try {
               await api.downloadExport(vid, format);
             } catch (e) {
-              notifications.show({ color: "red", message: (e as Error).message });
+              notifications.show({
+                color: "red",
+                message: (e as Error).message,
+              });
             } finally {
               setLaeuft(false);
             }

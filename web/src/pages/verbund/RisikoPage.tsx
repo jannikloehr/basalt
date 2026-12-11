@@ -473,7 +473,7 @@ function Kennzahl({
 }) {
   return (
     <Card p="sm" miw={120}>
-      <Text size="xs" c="dimmed" tt="uppercase">
+      <Text size="sm" c="dimmed">
         {titel}
       </Text>
       <Text fz={26} fw={700} c={warn && wert > 0 ? "red" : undefined}>

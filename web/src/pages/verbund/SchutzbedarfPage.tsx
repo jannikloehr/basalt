@@ -22,10 +22,24 @@ import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
-import { canWrite, type Grundwert, type SbMethode, type SchutzbedarfObjekt, type Zielobjekt } from "../../api";
+import {
+  canWrite,
+  type Grundwert,
+  type SbMethode,
+  type SchutzbedarfObjekt,
+  type Zielobjekt,
+} from "../../api";
 import { useApi, useMe } from "../../lib/context";
 import { TypIcon, useRegistry } from "../../lib/registry";
-import { DEFINITIONEN, GRUNDWERTE, HINWEISE, METHODEN, STUFEN, SbCell, stufe } from "../../lib/schutzbedarf";
+import {
+  DEFINITIONEN,
+  GRUNDWERTE,
+  HINWEISE,
+  METHODEN,
+  STUFEN,
+  SbCell,
+  stufe,
+} from "../../lib/schutzbedarf";
 import { useVerbundId } from "./VerbundLayout";
 
 interface Editing {
@@ -41,30 +55,47 @@ export function SchutzbedarfPage() {
   const [nurHinweise, setNurHinweise] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
 
-  const objekte = useQuery({ queryKey: ["verbuende", id, "zielobjekte"], queryFn: () => api.listZielobjekte(id) });
-  const sb = useQuery({ queryKey: ["verbuende", id, "schutzbedarf"], queryFn: () => api.schutzbedarf(id) });
+  const objekte = useQuery({
+    queryKey: ["verbuende", id, "zielobjekte"],
+    queryFn: () => api.listZielobjekte(id),
+  });
+  const sb = useQuery({
+    queryKey: ["verbuende", id, "schutzbedarf"],
+    queryFn: () => api.schutzbedarf(id),
+  });
 
-  const byId = useMemo(() => new Map((objekte.data ?? []).map((z) => [z.id, z])), [objekte.data]);
-  const typOrder = (typ: string) => reg.objekttypen.findIndex((t) => t.key === typ);
+  const byId = useMemo(
+    () => new Map((objekte.data ?? []).map((z) => [z.id, z])),
+    [objekte.data],
+  );
+  const typOrder = (typ: string) =>
+    reg.objekttypen.findIndex((t) => t.key === typ);
   const rows = useMemo(() => {
     const list = (sb.data ?? [])
       .map((s) => ({ s, z: byId.get(s.zielobjektId) }))
       .filter((r): r is { s: SchutzbedarfObjekt; z: Zielobjekt } => !!r.z)
       .sort(
-        (a, b) => typOrder(a.z.typ) - typOrder(b.z.typ) || a.z.kuerzel.localeCompare(b.z.kuerzel, "de", { numeric: true }),
+        (a, b) =>
+          typOrder(a.z.typ) - typOrder(b.z.typ) ||
+          a.z.kuerzel.localeCompare(b.z.kuerzel, "de", { numeric: true }),
       );
     return nurHinweise
-      ? list.filter((r) => GRUNDWERTE.some((g) => r.s.werte[g.key].hinweise.length > 0))
+      ? list.filter((r) =>
+          GRUNDWERTE.some((g) => r.s.werte[g.key].hinweise.length > 0),
+        )
       : list;
   }, [sb.data, byId, nurHinweise]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = (sb.data?.length ?? 0) * 3;
   const bewertet = (sb.data ?? []).reduce(
-    (n, s) => n + GRUNDWERTE.filter((g) => s.werte[g.key].effektiv !== null).length,
+    (n, s) =>
+      n + GRUNDWERTE.filter((g) => s.werte[g.key].effektiv !== null).length,
     0,
   );
   const mitHinweis = (sb.data ?? []).filter((s) =>
-    GRUNDWERTE.some((g) => s.werte[g.key].hinweise.some((h) => h !== "nicht_bewertet")),
+    GRUNDWERTE.some((g) =>
+      s.werte[g.key].hinweise.some((h) => h !== "nicht_bewertet"),
+    ),
   ).length;
 
   if (sb.error) return <Alert color="red">{sb.error.message}</Alert>;
@@ -76,9 +107,10 @@ export function SchutzbedarfPage() {
         <div>
           <Title order={3}>Schutzbedarfsfeststellung</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Lege den Schutzbedarf der Geschäftsprozesse und Informationen fest. Anwendungen, Systeme, Netze und Räume
-            erben ihn über die Abhängigkeiten nach dem Maximumprinzip. Abweichungen (Kumulations- oder
-            Verteilungseffekt) werden begründet.
+            Lege den Schutzbedarf der Geschäftsprozesse und Informationen fest.
+            Anwendungen, Systeme, Netze und Räume erben ihn über die
+            Abhängigkeiten nach dem Maximumprinzip. Abweichungen (Kumulations-
+            oder Verteilungseffekt) werden begründet.
           </Text>
         </div>
         <Card p="sm" miw={260}>
@@ -91,7 +123,8 @@ export function SchutzbedarfPage() {
           <Progress value={total ? (bewertet / total) * 100 : 0} mt={6} />
           {mitHinweis > 0 && (
             <Text size="xs" c="yellow.8" mt={6}>
-              <IconAlertTriangle size={12} /> {mitHinweis} Objekte mit Prüfhinweisen
+              <IconAlertTriangle size={12} /> {mitHinweis} Objekte mit
+              Prüfhinweisen
             </Text>
           )}
         </Card>
@@ -99,21 +132,28 @@ export function SchutzbedarfPage() {
 
       <Accordion variant="contained" radius="lg">
         <Accordion.Item value="def">
-          <Accordion.Control icon={<IconInfoCircle size={18} />}>Schutzbedarfskategorien</Accordion.Control>
+          <Accordion.Control icon={<IconInfoCircle size={18} />}>
+            Schutzbedarfskategorien
+          </Accordion.Control>
           <Accordion.Panel>
             <Stack gap={6}>
               {DEFINITIONEN.map((d) => (
                 <Group key={d.stufe} gap="sm" wrap="nowrap">
-                  <Badge color={STUFEN.find((s) => s.label === d.stufe)?.color} w={90}>
+                  <Badge
+                    color={STUFEN.find((s) => s.label === d.stufe)?.color}
+                    w={90}
+                  >
                     {d.stufe}
                   </Badge>
                   <Text size="sm">{d.text}</Text>
                 </Group>
               ))}
               <Text size="xs" c="dimmed">
-                Bewertet werden mögliche Schäden u. a. bei Verstößen gegen Gesetze und Verträge, Beeinträchtigung des
-                informationellen Selbstbestimmungsrechts, der persönlichen Unversehrtheit oder der Aufgabenerfüllung
-                sowie negativen Innen- und Außenwirkungen und finanziellen Auswirkungen.
+                Bewertet werden mögliche Schäden u. a. bei Verstößen gegen
+                Gesetze und Verträge, Beeinträchtigung des informationellen
+                Selbstbestimmungsrechts, der persönlichen Unversehrtheit oder
+                der Aufgabenerfüllung sowie negativen Innen- und Außenwirkungen
+                und finanziellen Auswirkungen.
               </Text>
             </Stack>
           </Accordion.Panel>
@@ -121,7 +161,11 @@ export function SchutzbedarfPage() {
       </Accordion>
 
       <Group>
-        <Checkbox label="Nur Objekte mit Hinweisen" checked={nurHinweise} onChange={(e) => setNurHinweise(e.currentTarget.checked)} />
+        <Checkbox
+          label="Nur Objekte mit Hinweisen"
+          checked={nurHinweise}
+          onChange={(e) => setNurHinweise(e.currentTarget.checked)}
+        />
       </Group>
 
       <Card p={0}>
@@ -157,7 +201,9 @@ export function SchutzbedarfPage() {
                   {GRUNDWERTE.map((g) => (
                     <Table.Td key={g.key}>
                       <UnstyledButton
-                        onClick={() => setEditing({ objekt: z, grundwert: g.key })}
+                        onClick={() =>
+                          setEditing({ objekt: z, grundwert: g.key })
+                        }
                         aria-label={`${g.label} von ${z.name} bearbeiten`}
                       >
                         <SbCell w={s.werte[g.key]} />
@@ -171,7 +217,9 @@ export function SchutzbedarfPage() {
         </Table.ScrollContainer>
         {rows.length === 0 && (
           <Text c="dimmed" p="lg">
-            {nurHinweise ? "Keine Hinweise – sehr gut." : "Noch keine Zielobjekte mit Schutzbedarf vorhanden."}
+            {nurHinweise
+              ? "Keine Hinweise – sehr gut."
+              : "Noch keine Zielobjekte mit Schutzbedarf vorhanden."}
           </Text>
         )}
       </Card>
@@ -203,7 +251,11 @@ function SchutzbedarfDialog({
   writable: boolean;
   onClose: () => void;
 }) {
-  const w = editing ? daten.find((d) => d.zielobjektId === editing.objekt.id)?.werte[editing.grundwert] : undefined;
+  const w = editing
+    ? daten.find((d) => d.zielobjektId === editing.objekt.id)?.werte[
+        editing.grundwert
+      ]
+    : undefined;
   return (
     <Modal
       opened={!!editing && !!w}
@@ -212,7 +264,8 @@ function SchutzbedarfDialog({
       title={
         editing && (
           <Text fw={700}>
-            {GRUNDWERTE.find((g) => g.key === editing.grundwert)?.label} · {editing.objekt.kuerzel} {editing.objekt.name}
+            {GRUNDWERTE.find((g) => g.key === editing.grundwert)?.label} ·{" "}
+            {editing.objekt.kuerzel} {editing.objekt.name}
           </Text>
         )
       }
@@ -264,15 +317,22 @@ function DialogBody({
         version: w.version,
       }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["verbuende", verbundId, "schutzbedarf"] });
+      qc.invalidateQueries({
+        queryKey: ["verbuende", verbundId, "schutzbedarf"],
+      });
       qc.invalidateQueries({ queryKey: ["audit"] });
-      notifications.show({ color: "green", message: "Schutzbedarf gespeichert" });
+      notifications.show({
+        color: "green",
+        message: "Schutzbedarf gespeichert",
+      });
       onClose();
     },
   });
 
   const needsReason = methode === "kumulation" || methode === "verteilung";
-  const invalid = (methode !== "maximum" && methode !== "manuell" && wert === null) || (needsReason && !begruendung.trim());
+  const invalid =
+    (methode !== "maximum" && methode !== "manuell" && wert === null) ||
+    (needsReason && !begruendung.trim());
   const vererbt = stufe(w.vererbt);
 
   return (
@@ -280,7 +340,10 @@ function DialogBody({
       <Card withBorder p="sm" radius="md">
         <Group justify="space-between">
           <Text size="sm">Vererbter Wert (Maximumprinzip)</Text>
-          <Badge color={vererbt?.color ?? "gray"} variant={vererbt ? "filled" : "outline"}>
+          <Badge
+            color={vererbt?.color ?? "gray"}
+            variant={vererbt ? "filled" : "outline"}
+          >
             {vererbt?.label ?? "keiner"}
           </Badge>
         </Group>
@@ -298,7 +361,11 @@ function DialogBody({
                     c="brand"
                     style={{ cursor: "pointer" }}
                     onClick={() =>
-                      navigate({ to: "/verbuende/$id/struktur", params: { id: verbundId }, search: { objekt: q } })
+                      navigate({
+                        to: "/verbuende/$id/struktur",
+                        params: { id: verbundId },
+                        search: { objekt: q },
+                      })
                     }
                   >
                     {z ? `${z.kuerzel} ${z.name}` : q}
@@ -338,7 +405,10 @@ function DialogBody({
             fullWidth
             value={wert ? String(wert) : ""}
             onChange={(v) => setWert(Number(v))}
-            data={STUFEN.map((s) => ({ value: String(s.value), label: s.label }))}
+            data={STUFEN.map((s) => ({
+              value: String(s.value),
+              label: s.label,
+            }))}
             disabled={!writable}
           />
         </div>
@@ -346,7 +416,11 @@ function DialogBody({
 
       <Textarea
         label="Begründung"
-        description={needsReason ? "Pflicht bei Kumulations- und Verteilungseffekt" : "Warum ist dieser Schutzbedarf angemessen?"}
+        description={
+          needsReason
+            ? "Pflicht bei Kumulations- und Verteilungseffekt"
+            : "Warum ist dieser Schutzbedarf angemessen?"
+        }
         required={needsReason}
         autosize
         minRows={3}
@@ -356,11 +430,19 @@ function DialogBody({
         readOnly={!writable}
       />
 
-      {w.hinweise.filter((h) => h !== "nicht_bewertet").map((h) => (
-        <Alert key={h} color="yellow" variant="light" icon={<IconAlertTriangle size={16} />} p="xs">
-          {HINWEISE[h] ?? h}
-        </Alert>
-      ))}
+      {w.hinweise
+        .filter((h) => h !== "nicht_bewertet")
+        .map((h) => (
+          <Alert
+            key={h}
+            color="yellow"
+            variant="light"
+            icon={<IconAlertTriangle size={16} />}
+            p="xs"
+          >
+            {HINWEISE[h] ?? h}
+          </Alert>
+        ))}
       {save.error && <Alert color="red">{save.error.message}</Alert>}
 
       {writable && (
@@ -368,7 +450,11 @@ function DialogBody({
           <Button variant="default" onClick={onClose}>
             Abbrechen
           </Button>
-          <Button onClick={() => save.mutate()} loading={save.isPending} disabled={invalid}>
+          <Button
+            onClick={() => save.mutate()}
+            loading={save.isPending}
+            disabled={invalid}
+          >
             Speichern
           </Button>
         </Group>

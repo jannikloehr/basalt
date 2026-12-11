@@ -24,6 +24,7 @@ import { canWrite, type SoaEintrag } from "../../api";
 import { useApi, useMe } from "../../lib/context";
 import { StatusBadge } from "../../lib/check";
 import { useVerbundId } from "./VerbundLayout";
+import { zeileOeffnet } from "../../lib/a11y";
 
 export const SOA_STATUS: Record<string, { label: string; color: string }> = {
   umgesetzt: { label: "umgesetzt", color: "green" },
@@ -49,11 +50,20 @@ export function SoaPage() {
   const { data: me } = useMe();
   const [filter, setFilter] = useState("alle");
   const [offen, setOffen] = useState<SoaEintrag | null>(null);
-  const q = useQuery({ queryKey: ["verbuende", vid, "soa"], queryFn: () => api.soa(vid) });
+  const q = useQuery({
+    queryKey: ["verbuende", vid, "soa"],
+    queryFn: () => api.soa(vid),
+  });
   const rows = useMemo(
     () =>
       (q.data?.eintraege ?? []).filter((e) =>
-        filter === "alle" ? true : filter === "luecken" ? ["nicht_umgesetzt", "teilweise", "offen", ""].includes(e.statusEffektiv) : !e.anwendbar,
+        filter === "alle"
+          ? true
+          : filter === "luecken"
+            ? ["nicht_umgesetzt", "teilweise", "offen", ""].includes(
+                e.statusEffektiv,
+              )
+            : !e.anwendbar,
       ),
     [q.data, filter],
   );
@@ -67,22 +77,29 @@ export function SoaPage() {
       <div>
         <Title order={3}>ISO/IEC 27001 – Erklärung zur Anwendbarkeit</Title>
         <Text size="sm" c="dimmed" maw={780}>
-          Maßnahmen aus Anhang A mit Anwendbarkeit, Begründung und Umsetzungsstand. Der Umsetzungsstand wird aus dem
-          IT-Grundschutz-Check abgeleitet (BSI-Zuordnung ISO 27001 → Grundschutz++, bei Kompendium-Verbünden über
-          Kompendium → Grundschutz++) und kann manuell festgelegt werden.
-          {!q.data!.titel && " Control-Titel erscheinen, wenn die Norm als eigener Katalog (Typ iso27001) importiert ist."}
+          Maßnahmen aus Anhang A mit Anwendbarkeit, Begründung und
+          Umsetzungsstand. Der Umsetzungsstand wird aus dem IT-Grundschutz-Check
+          abgeleitet (BSI-Zuordnung ISO 27001 → Grundschutz++, bei
+          Kompendium-Verbünden über Kompendium → Grundschutz++) und kann manuell
+          festgelegt werden.
+          {!q.data!.titel &&
+            " Control-Titel erscheinen, wenn die Norm als eigener Katalog (Typ iso27001) importiert ist."}
         </Text>
       </div>
       <SimpleGrid cols={{ base: 2, md: 5 }}>
         {[
           ["Anwendbar", 93 - (s.nicht_anwendbar ?? 0), "blue"],
           ["umgesetzt", s.umgesetzt ?? 0, "green"],
-          ["teilweise / geplant", (s.teilweise ?? 0) + (s.geplant ?? 0), "yellow"],
+          [
+            "teilweise / geplant",
+            (s.teilweise ?? 0) + (s.geplant ?? 0),
+            "yellow",
+          ],
           ["nicht umgesetzt", s.nicht_umgesetzt ?? 0, "red"],
           ["ohne Begründung der Aufnahme", s.ohne_grund ?? 0, "orange"],
         ].map(([l, n, c]) => (
           <Card key={l as string} p="sm">
-            <Text size="xs" c="dimmed" tt="uppercase">
+            <Text size="sm" c="dimmed">
               {l}
             </Text>
             <Text fz={26} fw={700} c={c as string}>
@@ -123,10 +140,21 @@ export function SoaPage() {
                 .map((e) => {
                   const st = SOA_STATUS[e.statusEffektiv] ?? SOA_STATUS[""];
                   return (
-                    <Table.Tr key={e.control} style={{ cursor: "pointer" }} onClick={() => setOffen(e)}>
+                    <Table.Tr
+                      key={e.control}
+                      {...zeileOeffnet(() => setOffen(e))}
+                    >
                       <Table.Td ff="monospace">A.{e.control}</Table.Td>
-                      <Table.Td>{e.titel || <Text span c="dimmed">–</Text>}</Table.Td>
-                      <Table.Td>{e.anwendbar ? "ja" : <Badge color="gray">nein</Badge>}</Table.Td>
+                      <Table.Td>
+                        {e.titel || (
+                          <Text span c="dimmed">
+                            –
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        {e.anwendbar ? "ja" : <Badge color="gray">nein</Badge>}
+                      </Table.Td>
                       <Table.Td>
                         <Group gap={4}>
                           {e.gruende.map((g) => (
@@ -142,13 +170,17 @@ export function SoaPage() {
                         </Group>
                       </Table.Td>
                       <Table.Td>
-                        <Badge color={st.color} variant={e.status ? "outline" : "light"}>
+                        <Badge
+                          color={st.color}
+                          variant={e.status ? "outline" : "light"}
+                        >
                           {st.label}
                         </Badge>
                       </Table.Td>
                       <Table.Td>
                         <Text size="xs" c="dimmed">
-                          {e.anforderungen.length} Anforderungen · {e.zuordnungen} Zuordnungen
+                          {e.anforderungen.length} Anforderungen ·{" "}
+                          {e.zuordnungen} Zuordnungen
                         </Text>
                       </Table.Td>
                     </Table.Tr>
@@ -158,36 +190,76 @@ export function SoaPage() {
           </Table>
         </Card>
       ))}
-      {offen && <SoaDrawer e={offen} edit={canWrite(me)} onClose={() => setOffen(null)} />}
+      {offen && (
+        <SoaDrawer
+          e={offen}
+          edit={canWrite(me)}
+          onClose={() => setOffen(null)}
+        />
+      )}
     </Stack>
   );
 }
 
-function SoaDrawer({ e, edit, onClose }: { e: SoaEintrag; edit: boolean; onClose: () => void }) {
+function SoaDrawer({
+  e,
+  edit,
+  onClose,
+}: {
+  e: SoaEintrag;
+  edit: boolean;
+  onClose: () => void;
+}) {
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
-  const [f, setF] = useState({ anwendbar: e.anwendbar, gruende: e.gruende, begruendung: e.begruendung, status: e.status, bemerkung: e.bemerkung });
+  const [f, setF] = useState({
+    anwendbar: e.anwendbar,
+    gruende: e.gruende,
+    begruendung: e.begruendung,
+    status: e.status,
+    bemerkung: e.bemerkung,
+  });
   const save = useMutation({
     mutationFn: () => api.putSoa(vid, e.control, { ...f, version: e.version }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["verbuende", vid, "soa"] });
       onClose();
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
   return (
-    <Drawer opened onClose={onClose} position="right" size="lg" title={<Text fw={700}>A.{e.control} {e.titel}</Text>}>
+    <Drawer
+      opened
+      onClose={onClose}
+      position="right"
+      size="lg"
+      title={
+        <Text fw={700}>
+          A.{e.control} {e.titel}
+        </Text>
+      }
+    >
       <Stack>
         <Text size="sm" c="dimmed">
           {e.thema}
         </Text>
-        <Switch label="anwendbar" checked={f.anwendbar} disabled={!edit} onChange={(ev) => setF({ ...f, anwendbar: ev.currentTarget.checked })} />
+        <Switch
+          label="anwendbar"
+          checked={f.anwendbar}
+          disabled={!edit}
+          onChange={(ev) => setF({ ...f, anwendbar: ev.currentTarget.checked })}
+        />
         <div>
           <Text size="sm" fw={500} mb={4}>
             Gründe für die Aufnahme
           </Text>
-          <Chip.Group multiple value={f.gruende} onChange={(v) => setF({ ...f, gruende: v })}>
+          <Chip.Group
+            multiple
+            value={f.gruende}
+            onChange={(v) => setF({ ...f, gruende: v })}
+          >
             <Group gap="xs">
               {GRUENDE.map((g) => (
                 <Chip key={g.value} value={g.value} size="xs" disabled={!edit}>
@@ -199,7 +271,11 @@ function SoaDrawer({ e, edit, onClose }: { e: SoaEintrag; edit: boolean; onClose
         </div>
         <Textarea
           label="Begründung"
-          description={f.anwendbar ? "Warum und wie das Control umgesetzt wird" : "Pflicht: Begründung des Ausschlusses"}
+          description={
+            f.anwendbar
+              ? "Warum und wie das Control umgesetzt wird"
+              : "Pflicht: Begründung des Ausschlusses"
+          }
           withAsterisk={!f.anwendbar}
           autosize
           minRows={2}
@@ -215,14 +291,25 @@ function SoaDrawer({ e, edit, onClose }: { e: SoaEintrag; edit: boolean; onClose
           placeholder="aus dem Check übernehmen"
           readOnly={!edit}
           value={f.status}
-          data={["umgesetzt", "teilweise", "geplant", "nicht_umgesetzt"].map((v) => ({ value: v, label: SOA_STATUS[v].label }))}
+          data={["umgesetzt", "teilweise", "geplant", "nicht_umgesetzt"].map(
+            (v) => ({ value: v, label: SOA_STATUS[v].label }),
+          )}
           onChange={(v) => setF({ ...f, status: v })}
         />
-        <Textarea label="Bemerkung" autosize minRows={1} maxLength={4000} value={f.bemerkung} readOnly={!edit}
-          onChange={(ev) => setF({ ...f, bemerkung: ev.currentTarget.value })} />
+        <Textarea
+          label="Bemerkung"
+          autosize
+          minRows={1}
+          maxLength={4000}
+          value={f.bemerkung}
+          readOnly={!edit}
+          onChange={(ev) => setF({ ...f, bemerkung: ev.currentTarget.value })}
+        />
         <Card withBorder p="xs">
           <Text size="sm" fw={500} mb={4}>
-            Grundlage im IT-Grundschutz-Check: {e.anforderungen.length} modellierte Anforderungen zu {e.zuordnungen} zugeordneten Grundschutz++-Anforderungen
+            Grundlage im IT-Grundschutz-Check: {e.anforderungen.length}{" "}
+            modellierte Anforderungen zu {e.zuordnungen} zugeordneten
+            Grundschutz++-Anforderungen
           </Text>
           <Stack gap={2}>
             {e.anforderungen.map((a, i) => (
@@ -238,14 +325,19 @@ function SoaDrawer({ e, edit, onClose }: { e: SoaEintrag; edit: boolean; onClose
             ))}
             {e.anforderungen.length === 0 && (
               <Text size="xs" c="dimmed">
-                Keine der zugeordneten Grundschutz++-Anforderungen ist in diesem Verbund modelliert.
+                Keine der zugeordneten Grundschutz++-Anforderungen ist in diesem
+                Verbund modelliert.
               </Text>
             )}
           </Stack>
         </Card>
         {edit && (
           <Group justify="flex-end">
-            <Button loading={save.isPending} disabled={!f.anwendbar && !f.begruendung.trim()} onClick={() => save.mutate()}>
+            <Button
+              loading={save.isPending}
+              disabled={!f.anwendbar && !f.begruendung.trim()}
+              onClick={() => save.mutate()}
+            >
               Speichern
             </Button>
           </Group>

@@ -21,6 +21,7 @@ import { notifications } from "@mantine/notifications";
 import { canWrite, type Bcm, type Bia, type BcmRessource } from "../../api";
 import { useApi, useMe } from "../../lib/context";
 import { useVerbundId } from "./VerbundLayout";
+import { zeileOeffnet } from "../../lib/a11y";
 
 const STUFE_FARBE = ["gray", "green", "yellow", "orange", "red"];
 
@@ -39,10 +40,18 @@ export function BcmPage() {
   const edit = canWrite(me);
   const [bia, setBia] = useState<Bia | null>(null);
   const [res, setRes] = useState<BcmRessource | null>(null);
-  const q = useQuery({ queryKey: ["verbuende", vid, "bcm"], queryFn: () => api.bcm(vid) });
-  const objekte = useQuery({ queryKey: ["verbuende", vid, "zielobjekte"], queryFn: () => api.listZielobjekte(vid) });
+  const q = useQuery({
+    queryKey: ["verbuende", vid, "bcm"],
+    queryFn: () => api.bcm(vid),
+  });
+  const objekte = useQuery({
+    queryKey: ["verbuende", vid, "zielobjekte"],
+    queryFn: () => api.listZielobjekte(vid),
+  });
   const name = useMemo(() => {
-    const m = new Map((objekte.data ?? []).map((z) => [z.id, `${z.kuerzel} ${z.name}`]));
+    const m = new Map(
+      (objekte.data ?? []).map((z) => [z.id, `${z.kuerzel} ${z.name}`]),
+    );
     return (id: string) => m.get(id) ?? "?";
   }, [objekte.data]);
   if (q.isLoading || objekte.isLoading) return <Loader />;
@@ -53,11 +62,15 @@ export function BcmPage() {
   return (
     <Stack>
       <div>
-        <Title order={3}>Business Continuity Management (BSI-Standard 200-4)</Title>
+        <Title order={3}>
+          Business Continuity Management (BSI-Standard 200-4)
+        </Title>
         <Text size="sm" c="dimmed" maw={800}>
-          Business-Impact-Analyse je Geschäftsprozess: Die Schadensentwicklung über die Zeit ergibt die maximal tolerierbare
-          Ausfallzeit (MTA, erstes Zeitfenster mit „sehr hoch“). Die Wiederanlaufzeit (RTO) wird nach dem Minimumprinzip auf
-          die unterstützenden Ressourcen übertragen und mit deren tatsächlicher Wiederanlaufzeit (WAZ) verglichen.
+          Business-Impact-Analyse je Geschäftsprozess: Die Schadensentwicklung
+          über die Zeit ergibt die maximal tolerierbare Ausfallzeit (MTA, erstes
+          Zeitfenster mit „sehr hoch“). Die Wiederanlaufzeit (RTO) wird nach dem
+          Minimumprinzip auf die unterstützenden Ressourcen übertragen und mit
+          deren tatsächlicher Wiederanlaufzeit (WAZ) verglichen.
         </Text>
       </div>
       <SimpleGrid cols={{ base: 2, md: 4 }}>
@@ -68,7 +81,7 @@ export function BcmPage() {
           ["Wiederanlauf-Lücken", s.luecken ?? 0, "red"],
         ].map(([l, n, c]) => (
           <Card key={l as string} p="sm">
-            <Text size="xs" c="dimmed" tt="uppercase">
+            <Text size="sm" c="dimmed">
               {l}
             </Text>
             <Text fz={26} fw={700} c={c as string}>
@@ -93,7 +106,7 @@ export function BcmPage() {
           </Table.Thead>
           <Table.Tbody>
             {d.prozesse.map((p) => (
-              <Table.Tr key={p.zielobjektId} style={{ cursor: "pointer" }} onClick={() => setBia(p)}>
+              <Table.Tr key={p.zielobjektId} {...zeileOeffnet(() => setBia(p))}>
                 <Table.Td fw={600}>{name(p.zielobjektId)}</Table.Td>
                 <Table.Td>
                   {dauer(p.mta)}
@@ -125,7 +138,8 @@ export function BcmPage() {
         </Table>
         {d.prozesse.length === 0 && (
           <Text p="md" size="sm" c="dimmed">
-            Lege in der Strukturanalyse Geschäftsprozesse an, um eine BIA durchzuführen.
+            Lege in der Strukturanalyse Geschäftsprozesse an, um eine BIA
+            durchzuführen.
           </Text>
         )}
       </Card>
@@ -146,7 +160,7 @@ export function BcmPage() {
           </Table.Thead>
           <Table.Tbody>
             {d.ressourcen.map((r) => (
-              <Table.Tr key={r.zielobjektId} style={{ cursor: "pointer" }} onClick={() => setRes(r)}>
+              <Table.Tr key={r.zielobjektId} {...zeileOeffnet(() => setRes(r))}>
                 <Table.Td fw={600}>{name(r.zielobjektId)}</Table.Td>
                 <Table.Td>{dauer(r.rtoBenoetigt)}</Table.Td>
                 <Table.Td>
@@ -157,7 +171,17 @@ export function BcmPage() {
                   {dauer(r.rpoBenoetigt)} / {dauer(r.rpoIst)}
                 </Table.Td>
                 <Table.Td>
-                  {r.luecke ? <Badge color="red">Lücke</Badge> : r.waz === null ? <Badge color="yellow" variant="light">WAZ fehlt</Badge> : <Badge color="green" variant="light">ausreichend</Badge>}
+                  {r.luecke ? (
+                    <Badge color="red">Lücke</Badge>
+                  ) : r.waz === null ? (
+                    <Badge color="yellow" variant="light">
+                      WAZ fehlt
+                    </Badge>
+                  ) : (
+                    <Badge color="green" variant="light">
+                      ausreichend
+                    </Badge>
+                  )}
                 </Table.Td>
               </Table.Tr>
             ))}
@@ -165,30 +189,62 @@ export function BcmPage() {
         </Table>
         {d.ressourcen.length === 0 && (
           <Text p="md" size="sm" c="dimmed">
-            Sobald Prozesse eine RTO haben, erscheinen hier die Anwendungen, Systeme und Räume, von denen sie abhängen.
+            Sobald Prozesse eine RTO haben, erscheinen hier die Anwendungen,
+            Systeme und Räume, von denen sie abhängen.
           </Text>
         )}
       </Card>
-      {bia && <BiaDrawer b={bia} bcm={d} titel={name(bia.zielobjektId)} edit={edit} onClose={() => setBia(null)} />}
-      {res && <RessourceDrawer r={res} titel={name(res.zielobjektId)} edit={edit} onClose={() => setRes(null)} />}
+      {bia && (
+        <BiaDrawer
+          b={bia}
+          bcm={d}
+          titel={name(bia.zielobjektId)}
+          edit={edit}
+          onClose={() => setBia(null)}
+        />
+      )}
+      {res && (
+        <RessourceDrawer
+          r={res}
+          titel={name(res.zielobjektId)}
+          edit={edit}
+          onClose={() => setRes(null)}
+        />
+      )}
     </Stack>
   );
 }
 
-function BiaDrawer({ b, bcm, titel, edit, onClose }: { b: Bia; bcm: Bcm; titel: string; edit: boolean; onClose: () => void }) {
+function BiaDrawer({
+  b,
+  bcm,
+  titel,
+  edit,
+  onClose,
+}: {
+  b: Bia;
+  bcm: Bcm;
+  titel: string;
+  edit: boolean;
+  onClose: () => void;
+}) {
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
   const [f, setF] = useState({ ...b, schaden: structuredClone(b.schaden) });
   const mtaAbgeleitet = (() => {
-    for (let i = 0; i < bcm.zeitfenster.length; i++) for (const k of bcm.kategorien) if ((f.schaden[k.key]?.[i] ?? 0) >= 4) return bcm.zeitfenster[i].stunden;
+    for (let i = 0; i < bcm.zeitfenster.length; i++)
+      for (const k of bcm.kategorien)
+        if ((f.schaden[k.key]?.[i] ?? 0) >= 4)
+          return bcm.zeitfenster[i].stunden;
     return null;
   })();
   const mta = f.mtaManuell ?? mtaAbgeleitet;
   const setZelle = (k: string, i: number, v: number) => {
     const n = structuredClone(f.schaden);
     const row = [...(n[k] ?? [])];
-    while (row.length < bcm.zeitfenster.length) row.push(row.length ? row[row.length - 1] : 0);
+    while (row.length < bcm.zeitfenster.length)
+      row.push(row.length ? row[row.length - 1] : 0);
     row[i] = v;
     for (let j = i + 1; j < row.length; j++) row[j] = Math.max(row[j], v); // damage does not decrease over time
     for (let j = i - 1; j >= 0; j--) row[j] = Math.min(row[j], v);
@@ -198,7 +254,13 @@ function BiaDrawer({ b, bcm, titel, edit, onClose }: { b: Bia; bcm: Bcm; titel: 
   const save = useMutation({
     mutationFn: () =>
       api.putBia(vid, b.zielobjektId, {
-        schaden: f.schaden, mtaManuell: f.mtaManuell, rto: f.rto, rpo: f.rpo, notbetrieb: f.notbetrieb, begruendung: f.begruendung, version: b.version,
+        schaden: f.schaden,
+        mtaManuell: f.mtaManuell,
+        rto: f.rto,
+        rpo: f.rpo,
+        notbetrieb: f.notbetrieb,
+        begruendung: f.begruendung,
+        version: b.version,
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["verbuende", vid, "bcm"] });
@@ -208,7 +270,13 @@ function BiaDrawer({ b, bcm, titel, edit, onClose }: { b: Bia; bcm: Bcm; titel: 
   });
   const rtoZuHoch = f.rto !== null && mta !== null && f.rto > mta;
   return (
-    <Drawer opened onClose={onClose} position="right" size="xl" title={<Text fw={700}>BIA – {titel}</Text>}>
+    <Drawer
+      opened
+      onClose={onClose}
+      position="right"
+      size="xl"
+      title={<Text fw={700}>BIA – {titel}</Text>}
+    >
       <Stack>
         <Text size="sm" fw={500}>
           Schadensentwicklung bei Ausfall
@@ -229,14 +297,25 @@ function BiaDrawer({ b, bcm, titel, edit, onClose }: { b: Bia; bcm: Bcm; titel: 
                 {bcm.zeitfenster.map((z, i) => {
                   const v = f.schaden[k.key]?.[i] ?? 0;
                   return (
-                    <Table.Td key={z.stunden} p={0} style={{ background: v ? `var(--mantine-color-${STUFE_FARBE[v]}-light)` : undefined }}>
+                    <Table.Td
+                      key={z.stunden}
+                      p={0}
+                      style={{
+                        background: v
+                          ? `var(--mantine-color-${STUFE_FARBE[v]}-light)`
+                          : undefined,
+                      }}
+                    >
                       <Select
                         size="xs"
                         variant="unstyled"
                         allowDeselect={false}
                         readOnly={!edit}
                         value={String(v)}
-                        data={bcm.stufen.map((l, j) => ({ value: String(j), label: l }))}
+                        data={bcm.stufen.map((l, j) => ({
+                          value: String(j),
+                          label: l,
+                        }))}
                         onChange={(x) => setZelle(k.key, i, Number(x))}
                         pl={6}
                       />
@@ -248,21 +327,76 @@ function BiaDrawer({ b, bcm, titel, edit, onClose }: { b: Bia; bcm: Bcm; titel: 
           </Table.Tbody>
         </Table>
         <Group grow align="flex-start">
-          <NumberInput label="MTA abgeleitet" value={mtaAbgeleitet ?? ""} readOnly description={dauer(mtaAbgeleitet)} />
-          <NumberInput label="MTA manuell (h)" min={1} max={100000} value={f.mtaManuell ?? ""} readOnly={!edit}
-            onChange={(v) => setF({ ...f, mtaManuell: typeof v === "number" ? v : null })} description="übersteuert, Begründung nötig" />
-          <NumberInput label="RTO (h)" min={0} max={100000} value={f.rto ?? ""} readOnly={!edit} error={rtoZuHoch ? "größer als MTA" : undefined}
-            onChange={(v) => setF({ ...f, rto: typeof v === "number" ? v : null })} description="Wiederanlaufzeit" />
-          <NumberInput label="RPO (h)" min={0} max={100000} value={f.rpo ?? ""} readOnly={!edit}
-            onChange={(v) => setF({ ...f, rpo: typeof v === "number" ? v : null })} description="max. Datenverlust" />
+          <NumberInput
+            label="MTA abgeleitet"
+            value={mtaAbgeleitet ?? ""}
+            readOnly
+            description={dauer(mtaAbgeleitet)}
+          />
+          <NumberInput
+            label="MTA manuell (h)"
+            min={1}
+            max={100000}
+            value={f.mtaManuell ?? ""}
+            readOnly={!edit}
+            onChange={(v) =>
+              setF({ ...f, mtaManuell: typeof v === "number" ? v : null })
+            }
+            description="übersteuert, Begründung nötig"
+          />
+          <NumberInput
+            label="RTO (h)"
+            min={0}
+            max={100000}
+            value={f.rto ?? ""}
+            readOnly={!edit}
+            error={rtoZuHoch ? "größer als MTA" : undefined}
+            onChange={(v) =>
+              setF({ ...f, rto: typeof v === "number" ? v : null })
+            }
+            description="Wiederanlaufzeit"
+          />
+          <NumberInput
+            label="RPO (h)"
+            min={0}
+            max={100000}
+            value={f.rpo ?? ""}
+            readOnly={!edit}
+            onChange={(v) =>
+              setF({ ...f, rpo: typeof v === "number" ? v : null })
+            }
+            description="max. Datenverlust"
+          />
         </Group>
-        <Textarea label="Notbetrieb" description="Mindestniveau und Vorgehen im Notbetrieb" autosize minRows={2} maxLength={4000} value={f.notbetrieb}
-          readOnly={!edit} onChange={(e) => setF({ ...f, notbetrieb: e.currentTarget.value })} />
-        <Textarea label="Begründung" withAsterisk={f.mtaManuell !== null} autosize minRows={2} maxLength={4000} value={f.begruendung}
-          readOnly={!edit} onChange={(e) => setF({ ...f, begruendung: e.currentTarget.value })} />
+        <Textarea
+          label="Notbetrieb"
+          description="Mindestniveau und Vorgehen im Notbetrieb"
+          autosize
+          minRows={2}
+          maxLength={4000}
+          value={f.notbetrieb}
+          readOnly={!edit}
+          onChange={(e) => setF({ ...f, notbetrieb: e.currentTarget.value })}
+        />
+        <Textarea
+          label="Begründung"
+          withAsterisk={f.mtaManuell !== null}
+          autosize
+          minRows={2}
+          maxLength={4000}
+          value={f.begruendung}
+          readOnly={!edit}
+          onChange={(e) => setF({ ...f, begruendung: e.currentTarget.value })}
+        />
         {edit && (
           <Group justify="flex-end">
-            <Button loading={save.isPending} disabled={rtoZuHoch || (f.mtaManuell !== null && !f.begruendung.trim())} onClick={() => save.mutate()}>
+            <Button
+              loading={save.isPending}
+              disabled={
+                rtoZuHoch || (f.mtaManuell !== null && !f.begruendung.trim())
+              }
+              onClick={() => save.mutate()}
+            >
               Speichern
             </Button>
           </Group>
@@ -272,13 +406,28 @@ function BiaDrawer({ b, bcm, titel, edit, onClose }: { b: Bia; bcm: Bcm; titel: 
   );
 }
 
-function RessourceDrawer({ r, titel, edit, onClose }: { r: BcmRessource; titel: string; edit: boolean; onClose: () => void }) {
+function RessourceDrawer({
+  r,
+  titel,
+  edit,
+  onClose,
+}: {
+  r: BcmRessource;
+  titel: string;
+  edit: boolean;
+  onClose: () => void;
+}) {
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
-  const [f, setF] = useState({ waz: r.waz, rpoIst: r.rpoIst, bemerkung: r.bemerkung });
+  const [f, setF] = useState({
+    waz: r.waz,
+    rpoIst: r.rpoIst,
+    bemerkung: r.bemerkung,
+  });
   const save = useMutation({
-    mutationFn: () => api.putBcmRessource(vid, r.zielobjektId, { ...f, version: r.version }),
+    mutationFn: () =>
+      api.putBcmRessource(vid, r.zielobjektId, { ...f, version: r.version }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["verbuende", vid, "bcm"] });
       onClose();
@@ -286,17 +435,48 @@ function RessourceDrawer({ r, titel, edit, onClose }: { r: BcmRessource; titel: 
     onError: (e) => notifications.show({ color: "red", message: e.message }),
   });
   return (
-    <Drawer opened onClose={onClose} position="right" size="md" title={<Text fw={700}>{titel}</Text>}>
+    <Drawer
+      opened
+      onClose={onClose}
+      position="right"
+      size="md"
+      title={<Text fw={700}>{titel}</Text>}
+    >
       <Stack>
         <Text size="sm">
-          Benötigte Wiederanlaufzeit: <b>{dauer(r.rtoBenoetigt)}</b>, benötigter Datenstand: <b>{dauer(r.rpoBenoetigt)}</b>
+          Benötigte Wiederanlaufzeit: <b>{dauer(r.rtoBenoetigt)}</b>, benötigter
+          Datenstand: <b>{dauer(r.rpoBenoetigt)}</b>
         </Text>
-        <NumberInput label="Tatsächliche Wiederanlaufzeit (WAZ, h)" min={0} max={100000} value={f.waz ?? ""} readOnly={!edit}
-          onChange={(v) => setF({ ...f, waz: typeof v === "number" ? v : null })} />
-        <NumberInput label="Tatsächlicher Datenverlust (RPO ist, h)" description="z. B. Sicherungsintervall" min={0} max={100000} value={f.rpoIst ?? ""} readOnly={!edit}
-          onChange={(v) => setF({ ...f, rpoIst: typeof v === "number" ? v : null })} />
-        <Textarea label="Bemerkung" autosize minRows={2} maxLength={4000} value={f.bemerkung} readOnly={!edit}
-          onChange={(e) => setF({ ...f, bemerkung: e.currentTarget.value })} />
+        <NumberInput
+          label="Tatsächliche Wiederanlaufzeit (WAZ, h)"
+          min={0}
+          max={100000}
+          value={f.waz ?? ""}
+          readOnly={!edit}
+          onChange={(v) =>
+            setF({ ...f, waz: typeof v === "number" ? v : null })
+          }
+        />
+        <NumberInput
+          label="Tatsächlicher Datenverlust (RPO ist, h)"
+          description="z. B. Sicherungsintervall"
+          min={0}
+          max={100000}
+          value={f.rpoIst ?? ""}
+          readOnly={!edit}
+          onChange={(v) =>
+            setF({ ...f, rpoIst: typeof v === "number" ? v : null })
+          }
+        />
+        <Textarea
+          label="Bemerkung"
+          autosize
+          minRows={2}
+          maxLength={4000}
+          value={f.bemerkung}
+          readOnly={!edit}
+          onChange={(e) => setF({ ...f, bemerkung: e.currentTarget.value })}
+        />
         {edit && (
           <Group justify="flex-end">
             <Button loading={save.isPending} onClick={() => save.mutate()}>

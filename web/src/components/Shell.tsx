@@ -26,6 +26,7 @@ import {
   IconLayoutDashboard,
   IconListDetails,
   IconLogout,
+  IconLanguage,
   IconMoon,
   IconSettings,
   IconChecklist,
@@ -41,7 +42,6 @@ import {
   IconAdjustments,
   IconFileImport,
   IconShieldHalfFilled,
-  IconShieldLock,
   IconSun,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -49,6 +49,9 @@ import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
 import { canAudit, canDelete } from "../api";
 import { useApi, useMe } from "../lib/context";
+import { BasaltMark } from "./BasaltMark";
+import { useTranslation } from "react-i18next";
+import { SPRACHEN } from "../i18n";
 
 const ROLE_LABELS: Record<string, string> = {
   "grc-admin": "Administration",
@@ -65,12 +68,17 @@ function ColorSchemeToggle() {
     { value: "dark", label: "Dunkel", icon: IconMoon },
     { value: "auto", label: "System", icon: IconDeviceDesktop },
   ] as const;
-  const Current = items.find((i) => i.value === colorScheme)?.icon ?? IconDeviceDesktop;
+  const Current =
+    items.find((i) => i.value === colorScheme)?.icon ?? IconDeviceDesktop;
   return (
     <Menu position="bottom-end" width={160}>
       <Menu.Target>
         <Tooltip label="Darstellung">
-          <ActionIcon variant="default" size="lg" aria-label="Darstellung wählen">
+          <ActionIcon
+            variant="default"
+            size="lg"
+            aria-label="Darstellung wählen"
+          >
             <Current size={18} />
           </ActionIcon>
         </Tooltip>
@@ -93,6 +101,7 @@ function ColorSchemeToggle() {
 
 function UserMenu() {
   const auth = useAuth();
+  const { i18n } = useTranslation();
   const { data: me } = useMe();
   if (!me) return null;
   const display = me.name || me.username;
@@ -134,8 +143,25 @@ function UserMenu() {
               </Badge>
             ))}
         </Group>
+        <Menu.Label>Sprache / Language</Menu.Label>
+        {SPRACHEN.map((l) => (
+          <Menu.Item
+            key={l.code}
+            leftSection={<IconLanguage size={16} />}
+            fw={i18n.language === l.code ? 700 : undefined}
+            aria-current={i18n.language === l.code ? "true" : undefined}
+            onClick={() => void i18n.changeLanguage(l.code)}
+            lang={l.code}
+          >
+            {l.label}
+          </Menu.Item>
+        ))}
         <Menu.Divider />
-        <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={() => auth.signoutRedirect()}>
+        <Menu.Item
+          color="red"
+          leftSection={<IconLogout size={16} />}
+          onClick={() => auth.signoutRedirect()}
+        >
           Abmelden
         </Menu.Item>
       </Menu.Dropdown>
@@ -146,24 +172,97 @@ function UserMenu() {
 /** Navigation inside an Informationsverbund. */
 function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
   const api = useApi();
-  const { data: v } = useQuery({ queryKey: ["verbuende", id], queryFn: () => api.getVerbund(id) });
+  const { data: v } = useQuery({
+    queryKey: ["verbuende", id],
+    queryFn: () => api.getVerbund(id),
+  });
   // Pages depend on the catalogs assigned to the Verbund.
-  const { data: mod } = useQuery({ queryKey: ["verbuende", id, "module"], queryFn: () => api.module(id) });
+  const { data: mod } = useQuery({
+    queryKey: ["verbuende", id, "module"],
+    queryFn: () => api.module(id),
+  });
   const base = `/verbuende/${id}`;
   const items = [
-    { to: "/verbuende/$id", label: "Übersicht", icon: IconLayoutDashboard, active: pathname === base },
-    { to: "/verbuende/$id/struktur", label: "Strukturanalyse", icon: IconListDetails, active: pathname.startsWith(`${base}/struktur`) },
-    { to: "/verbuende/$id/graph", label: "Abhängigkeiten", icon: IconChartDots3, active: pathname.startsWith(`${base}/graph`) },
-    { to: "/verbuende/$id/netzplan", label: "Netzplan", icon: IconTopologyStar3, active: pathname.startsWith(`${base}/netzplan`) },
-    { to: "/verbuende/$id/schutzbedarf", label: "Schutzbedarf", icon: IconShieldHalfFilled, active: pathname.startsWith(`${base}/schutzbedarf`) },
-    { to: "/verbuende/$id/check", label: "Modellierung & Check", icon: IconChecklist, active: pathname.startsWith(`${base}/check`) },
-    { to: "/verbuende/$id/risiko", label: "Risikoanalyse", icon: IconAlertTriangle, active: pathname.startsWith(`${base}/risiko`) },
-    { to: "/verbuende/$id/iso27001", label: "ISO 27001 (SoA)", icon: IconCertificate, active: pathname.startsWith(`${base}/iso27001`), modul: "iso27001" },
-    { to: "/verbuende/$id/bcm", label: "BCM (200-4)", icon: IconHeartbeat, active: pathname.startsWith(`${base}/bcm`) },
-    { to: "/verbuende/$id/tisax", label: "TISAX (ISA)", icon: IconCar, active: pathname.startsWith(`${base}/tisax`), modul: "tisax" },
-    { to: "/verbuende/$id/methodik", label: "Methodik-Check", icon: IconListCheck, active: pathname.startsWith(`${base}/methodik`) },
-    { to: "/verbuende/$id/reports", label: "Reports", icon: IconFileAnalytics, active: pathname.startsWith(`${base}/reports`) },
-    { to: "/verbuende/$id/stammdaten", label: "Stammdaten & Historie", icon: IconSettings, active: pathname.startsWith(`${base}/stammdaten`) },
+    {
+      to: "/verbuende/$id",
+      label: "Übersicht",
+      icon: IconLayoutDashboard,
+      active: pathname === base,
+    },
+    {
+      to: "/verbuende/$id/struktur",
+      label: "Strukturanalyse",
+      icon: IconListDetails,
+      active: pathname.startsWith(`${base}/struktur`),
+    },
+    {
+      to: "/verbuende/$id/graph",
+      label: "Abhängigkeiten",
+      icon: IconChartDots3,
+      active: pathname.startsWith(`${base}/graph`),
+    },
+    {
+      to: "/verbuende/$id/netzplan",
+      label: "Netzplan",
+      icon: IconTopologyStar3,
+      active: pathname.startsWith(`${base}/netzplan`),
+    },
+    {
+      to: "/verbuende/$id/schutzbedarf",
+      label: "Schutzbedarf",
+      icon: IconShieldHalfFilled,
+      active: pathname.startsWith(`${base}/schutzbedarf`),
+    },
+    {
+      to: "/verbuende/$id/check",
+      label: "Modellierung & Check",
+      icon: IconChecklist,
+      active: pathname.startsWith(`${base}/check`),
+    },
+    {
+      to: "/verbuende/$id/risiko",
+      label: "Risikoanalyse",
+      icon: IconAlertTriangle,
+      active: pathname.startsWith(`${base}/risiko`),
+    },
+    {
+      to: "/verbuende/$id/iso27001",
+      label: "ISO 27001 (SoA)",
+      icon: IconCertificate,
+      active: pathname.startsWith(`${base}/iso27001`),
+      modul: "iso27001",
+    },
+    {
+      to: "/verbuende/$id/bcm",
+      label: "BCM (200-4)",
+      icon: IconHeartbeat,
+      active: pathname.startsWith(`${base}/bcm`),
+    },
+    {
+      to: "/verbuende/$id/tisax",
+      label: "TISAX (ISA)",
+      icon: IconCar,
+      active: pathname.startsWith(`${base}/tisax`),
+      modul: "tisax",
+    },
+    {
+      to: "/verbuende/$id/methodik",
+      label: "Methodik-Check",
+      icon: IconListCheck,
+      active: pathname.startsWith(`${base}/methodik`),
+    },
+    {
+      to: "/verbuende/$id/reports",
+      label: "Reports",
+      icon: IconFileAnalytics,
+      active: pathname.startsWith(`${base}/reports`),
+    },
+    {
+      to: "/verbuende/$id/stammdaten",
+      label: "Stammdaten & Historie",
+      icon: IconSettings,
+      active: pathname.startsWith(`${base}/stammdaten`),
+    },
   ];
   const sichtbar = items.filter((i) => {
     const m = (i as { modul?: "iso27001" | "tisax" }).modul;
@@ -172,7 +271,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
   return (
     <>
       <Divider my="sm" />
-      <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" mb={4} lineClamp={1}>
+      <Text size="sm" fw={700} px="sm" mb={4} lineClamp={1}>
         {v?.name ?? "Informationsverbund"}
       </Text>
       {sichtbar.map((i) => (
@@ -203,21 +302,30 @@ export function Shell() {
       navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !opened } }}
       padding="lg"
     >
+      <a className="skip-link" href="#inhalt">
+        Zum Inhalt springen
+      </a>
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between">
           <Group gap="sm">
-            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Navigation" />
+            <Burger
+              opened={opened}
+              onClick={toggle}
+              hiddenFrom="sm"
+              size="sm"
+              aria-label="Navigation"
+            />
             <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
               <Group gap={10}>
                 <div className="app-brand">
-                  <IconShieldLock size={20} />
+                  <BasaltMark />
                 </div>
                 <div>
                   <Text fw={700} size="md" lh={1.1}>
                     Basalt
                   </Text>
                   <Text size="xs" c="dimmed" lh={1.1} visibleFrom="sm">
-                    ISMS · Grundschutz · Compliance
+                    Informationssicherheit nach IT-Grundschutz
                   </Text>
                 </div>
               </Group>
@@ -230,7 +338,7 @@ export function Shell() {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="sm">
+      <AppShell.Navbar p="sm" aria-label="Hauptnavigation">
         <AppShell.Section grow component={ScrollArea} onClick={close}>
           <NavLink
             component={Link}
@@ -298,7 +406,12 @@ export function Shell() {
         <RechtlicheLinks />
       </AppShell.Navbar>
 
-      <AppShell.Main className="app-main">
+      <AppShell.Main
+        className="app-main"
+        id="inhalt"
+        tabIndex={-1}
+        style={{ outline: "none" }}
+      >
         <Outlet />
       </AppShell.Main>
     </AppShell>
@@ -311,12 +424,24 @@ function RechtlicheLinks() {
   return (
     <Group gap="md" px="sm" pt="xs">
       {privacyUrl && (
-        <Anchor href={privacyUrl} target="_blank" rel="noopener noreferrer" size="xs" c="dimmed">
+        <Anchor
+          href={privacyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          size="xs"
+          c="dimmed"
+        >
           Datenschutz
         </Anchor>
       )}
       {imprintUrl && (
-        <Anchor href={imprintUrl} target="_blank" rel="noopener noreferrer" size="xs" c="dimmed">
+        <Anchor
+          href={imprintUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          size="xs"
+          c="dimmed"
+        >
           Impressum
         </Anchor>
       )}
