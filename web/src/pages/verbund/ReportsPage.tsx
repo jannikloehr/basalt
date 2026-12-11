@@ -115,12 +115,17 @@ export function ReportsPage() {
           text="Austauschformat OSCAL 1.1.3 (NIST): Zielobjekte als Komponenten, Schutzbedarf als Impact Level, Umsetzungsstand je Anforderung und Komponente."
           format="oscal-ssp"
         />
+        <ExportKarte
+          titel="OSCAL Plan of Action and Milestones"
+          text="Realisierungsplan als OSCAL POA&M: offene Anforderungen mit Verantwortlichen und Terminen sowie die Risiken der Risikoanalyse mit Behandlungsstatus und elementaren Gefährdungen."
+          format="oscal-poam"
+        />
       </SimpleGrid>
     </Stack>
   );
 }
 
-function ExportKarte({ titel, text, format }: { titel: string; text: string; format: "basalt" | "oscal-ssp" }) {
+function ExportKarte({ titel, text, format }: { titel: string; text: string; format: "basalt" | "oscal-ssp" | "oscal-poam" }) {
   const api = useApi();
   const vid = useVerbundId();
   const [laeuft, setLaeuft] = useState(false);

@@ -157,6 +157,12 @@ func TestArchivRundreise(t *testing.T) {
 	}
 	if out := os.Getenv("GRC_TEST_SSP_OUT"); out != "" { // schema validation outside the test
 		_ = os.WriteFile(out, ssp, 0o600)
+		_, poam := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/export?format=oscal-poam", "")
+		_ = os.WriteFile(strings.TrimSuffix(out, ".json")+"-poam.json", poam, 0o600)
+	}
+	code, poam := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/export?format=oscal-poam", "")
+	if code != 200 || !strings.Contains(string(poam), `"status": "remediating"`) || !strings.Contains(string(poam), "KI.1.A1") {
+		t.Errorf("poam: %d %.400s", code, poam)
 	}
 	if doc.SSP.Metadata.OSCALVersion != "1.1.3" || doc.SSP.SystemCharacteristics.SecurityImpactLevel["security-objective-confidentiality"] != "fips-199-moderate" ||
 		len(doc.SSP.SystemImplementation.Components) != 4 {

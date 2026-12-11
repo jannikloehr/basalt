@@ -8,6 +8,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/grc-tool/grc-tool/backend/internal/risiko"
+	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
 
 // OSCAL System Security Plan (1.1.3) of a Verbund: target objects become
@@ -169,4 +172,103 @@ func oscalSSP(a *Archiv, d *VerbundDaten) ([]byte, error) {
 		},
 	}}
 	return json.MarshalIndent(ssp, "", "  ")
+}
+
+var risikoStatus = map[string]string{"offen": "open", "reduktion": "remediating", "vermeidung": "remediating", "transfer": "deviation-approved", "akzeptanz": "deviation-approved"}
+
+func rfc3339Datum(d *string) string {
+	if d == nil {
+		return ""
+	}
+	return *d + "T23:59:59Z"
+}
+
+// oscalPOAM builds the Plan of Action and Milestones (OSCAL 1.1.3): risks of
+// the risk analysis (200-3) and the open measures of the Realisierungsplan.
+func oscalPOAM(a *Archiv, d *VerbundDaten, ra *RisikoanalyseResponse) ([]byte, error) {
+	vid := d.Verbund.ID.String()
+	b := reportBuilder{d: d, objekte: map[uuid.UUID]db.Zielobjekt{}, ra: ra}
+	for _, o := range d.Objekte {
+		b.objekte[o.ID] = o
+	}
+	m := ra.Matrix
+	risks := []map[string]any{}
+	items := []map[string]any{}
+	for _, o := range ra.Objekte {
+		for _, g := range o.Gefaehrdungen {
+			x := g.Risiko
+			if x == nil {
+				continue
+			}
+			ziel := b.zielName(o.ZielobjektID)
+			rid := uuidV5(vid, "risk", x.ID.String())
+			titel := strings.TrimSpace(g.Kennung + " " + cmpOr(g.Titel, x.Titel))
+			props := []oProp{{Name: "behandlung", NS: oscalNS, Value: x.Behandlung}}
+			if x.Kategorie > 0 {
+				props = append(props, oProp{Name: "risikokategorie", NS: oscalNS, Value: m.Kategorien[x.Kategorie-1]},
+					oProp{Name: "haeufigkeit", NS: oscalNS, Value: stufeText(m.Haeufigkeiten, x.Haeufigkeit)},
+					oProp{Name: "auswirkung", NS: oscalNS, Value: stufeText(m.Auswirkungen, x.Auswirkung)})
+			}
+			if x.KategorieRest > 0 {
+				props = append(props, oProp{Name: "restrisiko", NS: oscalNS, Value: m.Kategorien[x.KategorieRest-1]})
+			}
+			risk := map[string]any{
+				"uuid": rid, "title": titel + " – " + ziel,
+				"description": cmpOr(x.Beschreibung, "Gefährdung "+titel+" für "+ziel+" (Risikoanalyse nach BSI-Standard 200-3)."),
+				"statement":   cmpOr(strings.TrimSpace(x.Massnahmen+"\n"+x.Begruendung), "Bewertung nach BSI-Standard 200-3."),
+				"status":      risikoStatus[x.Behandlung], "props": props,
+			}
+			if risiko.IstElementar(g.Kennung) {
+				risk["threat-ids"] = []map[string]string{{"system": "urn:bsi:it-grundschutz:elementare-gefaehrdungen", "id": g.Kennung}}
+			}
+			if dl := rfc3339Datum(x.Termin); dl != "" {
+				risk["deadline"] = dl
+			}
+			if x.Massnahmen != "" {
+				risk["remediations"] = []map[string]any{{"uuid": uuidV5(vid, "remediation", x.ID.String()), "lifecycle": "planned",
+					"title": "Maßnahmen zu " + titel, "description": x.Massnahmen}}
+			}
+			risks = append(risks, risk)
+			if x.Behandlung == "reduktion" || x.Behandlung == "vermeidung" || x.Behandlung == "offen" && x.Kategorie > m.AkzeptanzBis {
+				items = append(items, map[string]any{"uuid": uuidV5(vid, "poam-risk", x.ID.String()), "title": "Risiko behandeln: " + titel + " – " + ziel,
+					"description": cmpOr(x.Massnahmen, "Behandlung des Risikos festlegen."), "related-risks": []map[string]string{{"risk-uuid": rid}},
+					"props": []oProp{{Name: "verantwortlich", NS: oscalNS, Value: cmpOr(x.Verantwortlich, "-")}, {Name: "termin", NS: oscalNS, Value: cmpOr(derefStr(x.Termin), "-")}}})
+			}
+		}
+	}
+	for _, c := range b.zeilen(func(c checkZeile) bool { return c.e.Status == "nein" || c.e.Status == "teilweise" }) {
+		key := "verbund"
+		if c.ziel != nil {
+			key = c.ziel.String()
+		}
+		items = append(items, map[string]any{
+			"uuid":        uuidV5(vid, "poam", key, c.e.AnforderungID.String()),
+			"title":       c.a.Kennung + " " + c.a.Titel + " – " + b.zielName(c.ziel),
+			"description": cmpOr(c.u.Beschreibung, "Anforderung "+statusLabel[c.e.Status].label+" umgesetzt."),
+			"props": []oProp{{Name: "umsetzungsstatus", NS: oscalNS, Value: c.e.Status}, {Name: "modalverb", NS: oscalNS, Value: cmpOr(c.a.Modalverb, "-")},
+				{Name: "verantwortlich", NS: oscalNS, Value: cmpOr(c.u.Verantwortlich, "-")}, {Name: "termin", NS: oscalNS, Value: cmpOr(derefStr(c.u.Termin), "-")}},
+		})
+	}
+	if len(items) == 0 {
+		items = append(items, map[string]any{"uuid": uuidV5(vid, "poam", "leer"), "title": "Keine offenen Maßnahmen",
+			"description": "Zum Zeitpunkt des Exports sind keine Maßnahmen offen."})
+	}
+	poam := map[string]any{
+		"uuid": uuidV5(vid, "poam", a.Erstellt.Format(time.RFC3339)),
+		"metadata": map[string]any{"title": "Realisierungsplan (POA&M) – " + a.Verbund.Name, "last-modified": a.Erstellt.Format(time.RFC3339),
+			"version": a.Erstellt.Format("2006-01-02"), "oscal-version": "1.1.3"},
+		"system-id":  map[string]string{"identifier-type": "urn:basalt:verbund", "id": vid},
+		"poam-items": items,
+	}
+	if len(risks) > 0 {
+		poam["risks"] = risks
+	}
+	return json.MarshalIndent(map[string]any{"plan-of-action-and-milestones": poam}, "", "  ")
+}
+
+func derefStr(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

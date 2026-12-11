@@ -602,7 +602,7 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    downloadExport: async (vid: string, format: "basalt" | "oscal-ssp") => {
+    downloadExport: async (vid: string, format: "basalt" | "oscal-ssp" | "oscal-poam") => {
       const res = await fetch(`/api/v1/verbuende/${vid}/export?format=${format}`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
       if (!res.ok) {
         const problem = await res.json().catch(() => null);

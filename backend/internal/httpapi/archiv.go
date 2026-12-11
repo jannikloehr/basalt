@@ -356,6 +356,17 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 			}
 			body, err = oscalSSP(a, d)
 			name, ctype = fmt.Sprintf("%s - OSCAL SSP - %s.json", a.Verbund.Name, datum), "application/json"
+		case "oscal-poam":
+			d, err := ladeVerbundDatenIn(r, q, vid)
+			if err != nil {
+				return err
+			}
+			ra, err := ladeRisikoanalyse(r, q, vid)
+			if err != nil {
+				return err
+			}
+			body, err = oscalPOAM(a, d, ra)
+			name, ctype = fmt.Sprintf("%s - OSCAL POAM - %s.json", a.Verbund.Name, datum), "application/json"
 		default:
 			return errUnbekanntesFormat
 		}
@@ -363,7 +374,7 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, errUnbekanntesFormat):
-		writeProblem(w, http.StatusBadRequest, "format must be basalt or oscal-ssp")
+		writeProblem(w, http.StatusBadRequest, "format must be basalt, oscal-ssp or oscal-poam")
 		return
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
