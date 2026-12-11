@@ -26,6 +26,7 @@ import {
   IconLogout,
   IconMoon,
   IconSettings,
+  IconShieldHalfFilled,
   IconShieldLock,
   IconSun,
 } from "@tabler/icons-react";
@@ -137,6 +138,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     { to: "/verbuende/$id", label: "Übersicht", icon: IconLayoutDashboard, active: pathname === base },
     { to: "/verbuende/$id/struktur", label: "Strukturanalyse", icon: IconListDetails, active: pathname.startsWith(`${base}/struktur`) },
     { to: "/verbuende/$id/graph", label: "Abhängigkeiten", icon: IconChartDots3, active: pathname.startsWith(`${base}/graph`) },
+    { to: "/verbuende/$id/schutzbedarf", label: "Schutzbedarf", icon: IconShieldHalfFilled, active: pathname.startsWith(`${base}/schutzbedarf`) },
     { to: "/verbuende/$id/stammdaten", label: "Stammdaten & Historie", icon: IconSettings, active: pathname.startsWith(`${base}/stammdaten`) },
   ] as const;
   return (

@@ -12,23 +12,33 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { Badge, Card, Checkbox, Group, Stack, Text, Title, useComputedColorScheme } from "@mantine/core";
+import { Badge, Card, Checkbox, Group, SegmentedControl, Stack, Text, Title, useComputedColorScheme } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { Objekttyp, Zielobjekt } from "../../api";
 import { useApi } from "../../lib/context";
 import { KATEGORIEN, TypIcon, kategorieColor, useRegistry } from "../../lib/registry";
+import { GRUNDWERTE, STUFEN, stufe } from "../../lib/schutzbedarf";
+import type { Grundwert } from "../../api";
 import { useVerbundId } from "./VerbundLayout";
 
-type ObjNode = Node<{ z: Zielobjekt; t?: Objekttyp }, "obj">;
+type ObjNode = Node<{ z: Zielobjekt; t?: Objekttyp; sb?: number | null }, "obj">;
 
 const NODE_W = 210;
 const NODE_H = 56;
 
 function ObjektNode({ data }: NodeProps<ObjNode>) {
-  const color = data.t ? kategorieColor(data.t.kategorie) : "gray";
+  // Overlay mode: color by protection requirement instead of category.
+  const color =
+    data.sb !== undefined ? (stufe(data.sb)?.color ?? "gray") : data.t ? kategorieColor(data.t.kategorie) : "gray";
   return (
-    <div className="graph-node" style={{ borderLeft: `4px solid var(--mantine-color-${color}-6)` }}>
+    <div
+      className="graph-node"
+      style={{
+        borderLeft: `4px solid var(--mantine-color-${color}-6)`,
+        ...(data.sb !== undefined && data.sb !== null && { background: `var(--mantine-color-${color}-light)` }),
+      }}
+    >
       <Handle type="target" position={Position.Left} />
       <Group gap={8} wrap="nowrap">
         <TypIcon typ={data.t} size={16} />
@@ -70,9 +80,15 @@ export function GraphPage() {
   const scheme = useComputedColorScheme("light");
   const [showPersonen, setShowPersonen] = useState(false);
   const [showKommunikation, setShowKommunikation] = useState(true);
+  const [faerbung, setFaerbung] = useState<"kategorie" | Grundwert>("kategorie");
 
   const objekte = useQuery({ queryKey: ["verbuende", id, "zielobjekte"], queryFn: () => api.listZielobjekte(id) });
   const beziehungen = useQuery({ queryKey: ["verbuende", id, "beziehungen"], queryFn: () => api.listBeziehungen(id) });
+  const sb = useQuery({
+    queryKey: ["verbuende", id, "schutzbedarf"],
+    queryFn: () => api.schutzbedarf(id),
+    enabled: faerbung !== "kategorie",
+  });
 
   const { nodes, edges } = useMemo(() => {
     const visible = (objekte.data ?? []).filter((z) => showPersonen || reg.typ(z.typ)?.kategorie !== "organisation");
@@ -98,10 +114,16 @@ export function GraphPage() {
       id: z.id,
       type: "obj",
       position: { x: 0, y: 0 },
-      data: { z, t: reg.typ(z.typ) },
+      data: {
+        z,
+        t: reg.typ(z.typ),
+        ...(faerbung !== "kategorie" && {
+          sb: sb.data?.find((s) => s.zielobjektId === z.id)?.werte[faerbung].effektiv ?? null,
+        }),
+      },
     }));
     return { nodes: layout(ns, es), edges: es };
-  }, [objekte.data, beziehungen.data, reg, showPersonen, showKommunikation]);
+  }, [objekte.data, beziehungen.data, sb.data, reg, showPersonen, showKommunikation, faerbung]);
 
   return (
     <Stack>
@@ -121,12 +143,29 @@ export function GraphPage() {
           />
         </Group>
       </Group>
-      <Group gap="xs">
-        {KATEGORIEN.map((k) => (
-          <Badge key={k.key} color={k.color} variant="dot">
-            {k.label}
-          </Badge>
-        ))}
+      <Group justify="space-between">
+        <Group gap="xs">
+          {faerbung === "kategorie"
+            ? KATEGORIEN.map((k) => (
+                <Badge key={k.key} color={k.color} variant="dot">
+                  {k.label}
+                </Badge>
+              ))
+            : STUFEN.map((s) => (
+                <Badge key={s.value} color={s.color} variant="dot">
+                  {s.label}
+                </Badge>
+              ))}
+        </Group>
+        <SegmentedControl
+          size="xs"
+          value={faerbung}
+          onChange={(v) => setFaerbung(v as typeof faerbung)}
+          data={[
+            { value: "kategorie", label: "Kategorie" },
+            ...GRUNDWERTE.map((g) => ({ value: g.key, label: `Schutzbedarf ${g.short}` })),
+          ]}
+        />
       </Group>
       <Card p={0} h="calc(100vh - 290px)" mih={420}>
         {nodes.length === 0 ? (

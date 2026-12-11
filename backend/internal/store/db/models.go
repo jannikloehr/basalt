@@ -58,6 +58,21 @@ type Informationsverbund struct {
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
+type Schutzbedarf struct {
+	ID           uuid.UUID   `json:"id"`
+	TenantID     string      `json:"tenantId"`
+	VerbundID    uuid.UUID   `json:"verbundId"`
+	ZielobjektID uuid.UUID   `json:"zielobjektId"`
+	Grundwert    string      `json:"grundwert"`
+	Methode      string      `json:"methode"`
+	Wert         pgtype.Int2 `json:"wert"`
+	Begruendung  string      `json:"begruendung"`
+	Version      int32       `json:"version"`
+	CreatedBy    string      `json:"createdBy"`
+	CreatedAt    time.Time   `json:"createdAt"`
+	UpdatedAt    time.Time   `json:"updatedAt"`
+}
+
 type Zielobjekt struct {
 	ID             uuid.UUID       `json:"id"`
 	TenantID       string          `json:"tenantId"`

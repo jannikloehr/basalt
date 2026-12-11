@@ -112,6 +112,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/zielobjekte", s.createZielobjekt)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/beziehungen", s.listBeziehungen)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/beziehungen", s.createBeziehung)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/schutzbedarf", s.getSchutzbedarf)
 		})
 		r.Route("/zielobjekte/{id}", func(r chi.Router) {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/", s.getZielobjekt)
@@ -119,6 +120,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Delete("/", s.deleteZielobjekt)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityZielobjekt))
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/restore", s.restoreZielobjekt)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/schutzbedarf", s.putSchutzbedarf)
 		})
 		r.Route("/beziehungen/{id}", func(r chi.Router) {
 			r.With(s.requireRole(auth.WriteRoles...)).Delete("/", s.deleteBeziehung)

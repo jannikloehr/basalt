@@ -26,6 +26,7 @@ type Querier interface {
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
+	ListSchutzbedarf(ctx context.Context, arg ListSchutzbedarfParams) ([]Schutzbedarf, error)
 	// All rows deleted in the same transaction as a given event (cascade undo).
 	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
 	ListVerbuende(ctx context.Context, tenantID string) ([]Informationsverbund, error)
@@ -42,9 +43,12 @@ type Querier interface {
 	RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error)
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
+	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
+	// Optimistic locking: a new row needs version 0, an existing one its current version.
+	UpsertSchutzbedarf(ctx context.Context, arg UpsertSchutzbedarfParams) (Schutzbedarf, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)
 	// True if adding quelle → ziel to the inheritance graph closes a cycle,

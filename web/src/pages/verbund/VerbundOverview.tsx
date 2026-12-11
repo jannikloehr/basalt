@@ -6,7 +6,7 @@ import { useApi } from "../../lib/context";
 import { KATEGORIEN, useRegistry } from "../../lib/registry";
 import { useVerbundId } from "./VerbundLayout";
 
-// BSI 200-2 Vorgehensweise; only the first step is available so far.
+// BSI 200-2 Vorgehensweise; steps become available milestone by milestone.
 const SCHRITTE = [
   { label: "Strukturanalyse", description: "Zielobjekte und Abhängigkeiten" },
   { label: "Schutzbedarf", description: "Vertraulichkeit, Integrität, Verfügbarkeit" },
@@ -22,6 +22,11 @@ export function VerbundOverview() {
   const navigate = useNavigate();
   const reg = useRegistry();
   const { data: ov } = useQuery({ queryKey: ["verbuende", id, "uebersicht"], queryFn: () => api.uebersicht(id) });
+  const { data: sb } = useQuery({ queryKey: ["verbuende", id, "schutzbedarf"], queryFn: () => api.schutzbedarf(id) });
+  const sbBegonnen = (sb ?? []).some((s) => s.gesamt !== null);
+  const sbFertig =
+    (sb ?? []).length > 0 &&
+    (sb ?? []).every((s) => Object.values(s.werte).every((w) => w.effektiv !== null));
 
   const byKat = KATEGORIEN.map((k) => {
     const typen = reg.objekttypen.filter((t) => t.kategorie === k.key).map((t) => t.key);
@@ -40,13 +45,19 @@ export function VerbundOverview() {
         <Title order={4} mb="md">
           Vorgehen nach BSI-Standard 200-2
         </Title>
-        <Stepper active={total > 0 ? 0 : -1} size="sm" allowNextStepsSelect={false}>
+        <Stepper active={sbFertig ? 2 : sbBegonnen ? 1 : total > 0 ? 0 : -1} size="sm" allowNextStepsSelect={false}>
           {SCHRITTE.map((s, i) => (
             <Stepper.Step
               key={s.label}
               label={s.label}
               description={s.description}
-              onClick={i === 0 ? () => navigate({ to: "/verbuende/$id/struktur", params: { id } }) : undefined}
+              onClick={
+                i === 0
+                  ? () => navigate({ to: "/verbuende/$id/struktur", params: { id } })
+                  : i === 1
+                    ? () => navigate({ to: "/verbuende/$id/schutzbedarf", params: { id } })
+                    : undefined
+              }
             />
           ))}
         </Stepper>

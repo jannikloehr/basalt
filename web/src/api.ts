@@ -87,6 +87,35 @@ export interface Beziehung {
   createdAt: string;
 }
 
+export type Grundwert = "vertraulichkeit" | "integritaet" | "verfuegbarkeit";
+export type SbMethode = "maximum" | "manuell" | "kumulation" | "verteilung";
+
+export interface SchutzbedarfWert {
+  methode: SbMethode;
+  wert: number | null;
+  begruendung: string;
+  version: number;
+  effektiv: number | null;
+  vererbt: number | null;
+  quellen: string[];
+  abhaengige: number;
+  hinweise: string[];
+}
+
+export interface SchutzbedarfObjekt {
+  zielobjektId: string;
+  werte: Record<Grundwert, SchutzbedarfWert>;
+  gesamt: number | null;
+}
+
+export interface SchutzbedarfInput {
+  grundwert: Grundwert;
+  methode: SbMethode;
+  wert: number | null;
+  begruendung: string;
+  version: number;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -199,6 +228,8 @@ export function createApi(getToken: () => string | undefined) {
     createBeziehung: (vid: string, b: { quelleId: string; zielId: string; typ: string; beschreibung?: string }) =>
       request<Beziehung>("POST", `/verbuende/${vid}/beziehungen`, b),
     deleteBeziehung: (id: string) => request<void>("DELETE", `/beziehungen/${id}`),
+    schutzbedarf: (vid: string) => request<SchutzbedarfObjekt[]>("GET", `/verbuende/${vid}/schutzbedarf`),
+    putSchutzbedarf: (id: string, v: SchutzbedarfInput) => request<unknown>("PUT", `/zielobjekte/${id}/schutzbedarf`, v),
     restoreBeziehung: (id: string, reason = "") => request<Beziehung>("POST", `/beziehungen/${id}/restore`, { reason }),
   };
 }
