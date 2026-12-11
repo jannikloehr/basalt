@@ -40,24 +40,36 @@ type verbundInput struct {
 	Beschreibung   string `json:"beschreibung"`
 	Vorgehensweise string `json:"vorgehensweise"`
 	Version        int32  `json:"version"` // required for updates (optimistic locking)
+	// KatalogIDs (create only): frameworks assigned right away. Without a
+	// BSI catalog the approach defaults to "keine".
+	KatalogIDs []uuid.UUID `json:"katalogIds,omitempty"`
 }
 
-var vorgehensweisen = []string{"basis", "standard", "kern"}
+// vorgehensweisen: IT-Grundschutz approaches (BSI 200-2) or none, for a
+// Verbund that follows other frameworks only.
+var vorgehensweisen = []string{"basis", "standard", "kern", "keine"}
+
+// bsiKatalogTypen need an IT-Grundschutz approach.
+var bsiKatalogTypen = []string{"grundschutz++", "kompendium", "verinice"}
+
+var errVorgehensweiseFehlt = errors.New("Für IT-Grundschutz-Kataloge ist eine Vorgehensweise (Basis, Standard oder Kern) nötig")
 
 func (in *verbundInput) normalize() error {
 	in.Name = strings.TrimSpace(in.Name)
-	if in.Vorgehensweise == "" {
+	if in.Vorgehensweise == "" && len(in.KatalogIDs) == 0 {
 		in.Vorgehensweise = "standard"
 	}
 	switch {
+	case len(in.KatalogIDs) > 20:
+		return errors.New("at most 20 catalogs")
 	case in.Name == "":
 		return errors.New("name is required")
 	case utf8.RuneCountInString(in.Name) > 200:
 		return errors.New("name must be at most 200 characters")
 	case utf8.RuneCountInString(in.Beschreibung) > 10000:
 		return errors.New("beschreibung must be at most 10000 characters")
-	case !slices.Contains(vorgehensweisen, in.Vorgehensweise):
-		return errors.New("vorgehensweise must be one of basis, standard, kern")
+	case in.Vorgehensweise != "" && !slices.Contains(vorgehensweisen, in.Vorgehensweise):
+		return errors.New("vorgehensweise must be one of basis, standard, kern, keine")
 	}
 	return nil
 }
@@ -95,12 +107,48 @@ func (s *Server) createVerbund(w http.ResponseWriter, r *http.Request) {
 	}
 	var created db.Informationsverbund
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
+		// Frameworks chosen at creation: visible (RLS), no threat lists.
+		bsi := false
+		for _, kid := range in.KatalogIDs {
+			k, err := q.GetKatalog(r.Context(), kid)
+			if err != nil {
+				return err
+			}
+			if k.Typ == "gefaehrdungen" {
+				return errKeinAnforderungskatalog
+			}
+			bsi = bsi || slices.Contains(bsiKatalogTypen, k.Typ)
+		}
+		switch {
+		case in.Vorgehensweise == "" && bsi:
+			in.Vorgehensweise = "standard"
+		case in.Vorgehensweise == "":
+			in.Vorgehensweise = "keine"
+		case in.Vorgehensweise == "keine" && bsi:
+			return errVorgehensweiseFehlt
+		}
 		created, err = q.CreateVerbund(r.Context(), db.CreateVerbundParams{
 			TenantID: p.TenantID, Name: in.Name, Beschreibung: in.Beschreibung,
 			Vorgehensweise: in.Vorgehensweise, CreatedBy: p.Username,
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		for _, kid := range in.KatalogIDs {
+			if err := q.AddVerbundKatalog(r.Context(), db.AddVerbundKatalogParams{TenantID: p.TenantID, VerbundID: created.ID, KatalogID: kid, CreatedBy: p.Username}); err != nil {
+				return err
+			}
+		}
+		return nil
 	})
+	switch {
+	case errors.Is(err, errKeinAnforderungskatalog), errors.Is(err, errVorgehensweiseFehlt):
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusUnprocessableEntity, "unknown catalog")
+		return
+	}
 	if err != nil {
 		s.internalError(w, r, err)
 		return

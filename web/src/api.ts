@@ -1,6 +1,6 @@
 // Thin typed client for the grc-tool REST API (see api/openapi.yaml).
 
-export type Vorgehensweise = "basis" | "standard" | "kern";
+export type Vorgehensweise = "basis" | "standard" | "kern" | "keine";
 
 export interface Verbund {
   id: string;
@@ -16,8 +16,9 @@ export interface Verbund {
 export interface VerbundInput {
   name: string;
   beschreibung: string;
-  vorgehensweise: Vorgehensweise;
+  vorgehensweise: Vorgehensweise | "";
   version?: number;
+  katalogIds?: string[]; // create only: frameworks assigned right away
 }
 
 export type Kategorie = "prozesse" | "anwendungen" | "systeme" | "netze" | "infrastruktur" | "organisation";
@@ -854,7 +855,11 @@ export const VORGEHENSWEISEN: { value: Vorgehensweise; label: string }[] = [
   { value: "basis", label: "Basis-Absicherung" },
   { value: "standard", label: "Standard-Absicherung" },
   { value: "kern", label: "Kern-Absicherung" },
+  { value: "keine", label: "Ohne IT-Grundschutz" },
 ];
+
+/** Catalog types that need an IT-Grundschutz approach (BSI 200-2). */
+export const BSI_KATALOGTYPEN = ["grundschutz++", "kompendium", "verinice"];
 
 export const canWrite = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb", "editor"].includes(r));
 export const canAudit = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb", "auditor"].includes(r));

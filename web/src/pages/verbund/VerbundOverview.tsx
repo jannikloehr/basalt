@@ -34,6 +34,10 @@ export function VerbundOverview() {
     queryKey: ["verbuende", id, "modellierung"],
     queryFn: () => api.modellierung(id),
   });
+  const { data: regel } = useQuery({
+    queryKey: ["verbuende", id, "module"],
+    queryFn: () => api.module(id),
+  });
   const checkBegonnen = !!mod && mod.statistik.gesamt > mod.statistik.offen;
   const sbBegonnen = (sb ?? []).some((s) => s.gesamt !== null);
   const sbFertig =
@@ -75,45 +79,64 @@ export function VerbundOverview() {
 
   return (
     <Stack gap="lg">
-      <section aria-labelledby="vorgehen">
-        <Title order={2} size="h4" id="vorgehen" mb="sm">
-          Vorgehen nach BSI-Standard 200-2
-        </Title>
-        <ol className="saeulen">
-          {SCHRITTE.map((s, i) => {
-            const stand =
-              i < aktiv ? "fertig" : i === aktiv ? "aktiv" : "offen";
-            return (
-              <li key={s.label} className="saeule" data-stand={stand}>
-                <Link
-                  to={`/verbuende/$id/${ziele[i]}`}
-                  params={{ id }}
-                  className="saeule-link"
-                >
-                  <span className="saeule-koerper" aria-hidden="true" />
-                  <span className="saeule-text">
-                    <Text span fw={700} size="sm" display="block">
-                      {i + 1}. {s.label}
-                    </Text>
-                    <Text span size="xs" c="dimmed" display="block">
-                      {s.description}
-                    </Text>
-                    <span className="sr-only">
-                      {stand === "fertig"
-                        ? " – erledigt"
-                        : stand === "aktiv"
-                          ? " – in Arbeit"
-                          : " – offen"}
+      {regel && !regel.grundschutz && (
+        <Card component="section" aria-labelledby="regelwerke">
+          <Title order={2} size="h4" id="regelwerke" mb={4}>
+            Regelwerke
+          </Title>
+          <Text size="sm" c="dimmed">
+            {regel.typen.length > 0
+              ? `Dieser Verbund folgt ${[regel.nis2 && "NIS2", regel.dora && "DORA", regel.iso27001 && "ISO/IEC 27001", regel.tisax && "TISAX"].filter(Boolean).join(", ") || "eigenen Katalogen"} – ohne IT-Grundschutz-Vorgehen. Den Umsetzungsstand erfasst du unter „Modellierung & Check“.`
+              : "Noch kein Katalog zugeordnet. Wähle unter „Modellierung & Check“ → „Kataloge wählen“ die Regelwerke dieses Verbunds."}
+          </Text>
+        </Card>
+      )}
+      {(!regel || regel.grundschutz) && (
+        <section aria-labelledby="vorgehen">
+          <Title order={2} size="h4" id="vorgehen" mb="sm">
+            Vorgehen nach BSI-Standard 200-2
+          </Title>
+          <ol className="saeulen">
+            {SCHRITTE.map((s, i) => {
+              const stand =
+                i < aktiv ? "fertig" : i === aktiv ? "aktiv" : "offen";
+              return (
+                <li key={s.label} className="saeule" data-stand={stand}>
+                  <Link
+                    to={`/verbuende/$id/${ziele[i]}`}
+                    params={{ id }}
+                    className="saeule-link"
+                  >
+                    <span className="saeule-koerper" aria-hidden="true" />
+                    <span className="saeule-text">
+                      <Text span fw={700} size="sm" display="block">
+                        {i + 1}. {s.label}
+                      </Text>
+                      <Text span size="xs" c="dimmed" display="block">
+                        {s.description}
+                      </Text>
+                      <span className="sr-only">
+                        {stand === "fertig"
+                          ? " – erledigt"
+                          : stand === "aktiv"
+                            ? " – in Arbeit"
+                            : " – offen"}
+                      </span>
                     </span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
-      <Card padding={0} component="section" aria-labelledby="bestand" style={{ overflow: "hidden" }}>
+      <Card
+        padding={0}
+        component="section"
+        aria-labelledby="bestand"
+        style={{ overflow: "hidden" }}
+      >
         <Group justify="space-between" px="lg" pt="md" pb="xs">
           <Title order={2} size="h4" id="bestand">
             Bestand
