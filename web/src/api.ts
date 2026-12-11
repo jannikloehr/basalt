@@ -443,6 +443,28 @@ export interface Netzplan {
   pruefung: Record<string, string[]>;
 }
 
+export interface SoaEintrag {
+  control: string;
+  thema: string;
+  titel: string;
+  anwendbar: boolean;
+  gruende: string[];
+  begruendung: string;
+  status: string | null;
+  statusAbgeleitet: string;
+  statusEffektiv: string;
+  bemerkung: string;
+  zuordnungen: number;
+  anforderungen: { kennung: string; titel: string; ziel: string; status: UmsetzungsStatus }[];
+  version: number;
+}
+
+export interface Soa {
+  eintraege: SoaEintrag[];
+  statistik: Record<string, number>;
+  titel: boolean;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -671,6 +693,9 @@ export function createApi(getToken: () => string | undefined) {
     },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    soa: (vid: string) => request<Soa>("GET", `/verbuende/${vid}/soa`),
+    putSoa: (vid: string, control: string, e: { anwendbar: boolean; gruende: string[]; begruendung: string; status: string | null; bemerkung: string; version: number }) =>
+      request<{ version: number }>("PUT", `/verbuende/${vid}/soa/${control}`, e),
     netzplan: (vid: string) => request<Netzplan>("GET", `/verbuende/${vid}/netzplan`),
     putNetzplanLayout: (vid: string, positionen: Record<string, NetzPosition>, version: number) =>
       request<{ version: number }>("PUT", `/verbuende/${vid}/netzplan/layout`, { positionen, version }),

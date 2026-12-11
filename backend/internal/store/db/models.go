@@ -221,6 +221,21 @@ type Schutzbedarf struct {
 	UpdatedAt    time.Time   `json:"updatedAt"`
 }
 
+type SoaEintrag struct {
+	ID          uuid.UUID   `json:"id"`
+	TenantID    string      `json:"tenantId"`
+	VerbundID   uuid.UUID   `json:"verbundId"`
+	Control     string      `json:"control"`
+	Anwendbar   bool        `json:"anwendbar"`
+	Gruende     []string    `json:"gruende"`
+	Begruendung string      `json:"begruendung"`
+	Status      pgtype.Text `json:"status"`
+	Bemerkung   string      `json:"bemerkung"`
+	Version     int32       `json:"version"`
+	CreatedBy   string      `json:"createdBy"`
+	UpdatedAt   time.Time   `json:"updatedAt"`
+}
+
 type Umsetzung struct {
 	ID             uuid.UUID   `json:"id"`
 	TenantID       string      `json:"tenantId"`

@@ -51,6 +51,7 @@ type Querier interface {
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
 	InsertNetzplanLayout(ctx context.Context, arg InsertNetzplanLayoutParams) (NetzplanLayout, error)
 	InsertRisiko(ctx context.Context, arg InsertRisikoParams) (Risiko, error)
+	InsertSoa(ctx context.Context, arg InsertSoaParams) (SoaEintrag, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
 	// Threats per requirement: stated in the catalog or, for Kompendium
 	// requirements without own data, derived from mapped Grundschutz++ requirements.
@@ -76,6 +77,9 @@ type Querier interface {
 	ListRisiken(ctx context.Context, arg ListRisikenParams) ([]Risiko, error)
 	ListRisikoObjekte(ctx context.Context, arg ListRisikoObjekteParams) ([]RisikoObjekt, error)
 	ListSchutzbedarf(ctx context.Context, arg ListSchutzbedarfParams) ([]Schutzbedarf, error)
+	ListSoa(ctx context.Context, arg ListSoaParams) ([]SoaEintrag, error)
+	// System mappings onto a target catalog (e.g. ISO27001 → GSPP, ITGS2023 → GSPP).
+	ListSystemMappingsNach(ctx context.Context, arg ListSystemMappingsNachParams) ([]ListSystemMappingsNachRow, error)
 	// All rows deleted in the same transaction as a given event (cascade undo).
 	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
 	ListUmsetzung(ctx context.Context, arg ListUmsetzungParams) ([]Umsetzung, error)
@@ -101,6 +105,7 @@ type Querier interface {
 	UpdateNetzplanLayout(ctx context.Context, arg UpdateNetzplanLayoutParams) (NetzplanLayout, error)
 	UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Risiko, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
+	UpdateSoa(ctx context.Context, arg UpdateSoaParams) (SoaEintrag, error)
 	UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams) (Umsetzung, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)

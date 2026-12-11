@@ -30,6 +30,7 @@ var ReportTypen = []struct {
 	{"check", "A.4", "IT-Grundschutz-Check", "Umsetzungsstand aller zugeordneten Anforderungen"},
 	{"risikoanalyse", "A.5", "Risikoanalyse", "Bewertung und Behandlung der Risiken nach BSI-Standard 200-3"},
 	{"realisierungsplan", "A.6", "Realisierungsplan", "Offene Anforderungen und Maßnahmen aus der Risikoanalyse mit Verantwortlichen und Terminen"},
+	{"soa", "ISO 27001", "Erklärung zur Anwendbarkeit", "Statement of Applicability für Anhang A mit Umsetzungsstand aus dem IT-Grundschutz-Check"},
 	{"netzplan", "", "Bereinigter Netzplan", "Netze, Systeme und Kommunikationsverbindungen mit Vollständigkeitsprüfung"},
 	{"kreuzreferenz", "", "Kreuzreferenztabellen", "Anforderungen × Gefährdungen je Zielobjekt mit Umsetzungsstand"},
 	{"methodik", "", "Methodik-Check", "Vollständigkeit und Schlüssigkeit der Vorgehensweise nach BSI 200-2/200-3"},
@@ -145,6 +146,17 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	case "netzplan":
 		doc.Querformat = true
 		b.netzplanReport(doc)
+	case "soa":
+		doc.Querformat = true
+		var res *SoaResponse
+		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+			var err error
+			res, err = ladeSoa(r, q, vid)
+			return err
+		}); !s.handleLadeFehler(w, r, err) {
+			return
+		}
+		b.soaReport(doc, res)
 	case "kreuzreferenz":
 		doc.Querformat = true
 		b.kreuzreferenz(doc, r.URL.Query().Get("umfang") == "erforderlich")

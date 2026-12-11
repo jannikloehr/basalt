@@ -393,7 +393,7 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 5. Export (M7e): ~~Basalt-Archiv (Export/Import, verlustfrei, mandantenübergreifend)~~ und ~~OSCAL SSP 1.1.3 (gegen NIST-Schema validiert)~~ umgesetzt; ~~OSCAL POA&M~~ umgesetzt (NIST-Schema-valide); offen: verinice-VNA-Export, eigene Kataloge als OSCAL/XLSX
 6. ~~Bereinigter Netzplan (M7c)~~ umgesetzt als eigener Bereich und eigener Report: Netze als Bereiche mit Zone, Systeme/Gruppen darin, Kommunikationsverbindungen mit Protokoll/Verschlüsselung/extern, Overlay Schutzbedarf, speicherbares Layout, Vollständigkeitsprüfung, Export draw.io/SVG; offen: Import aus draw.io/Visio, CMDB-/Scan-Übernahme, Ansicht je Geschäftsprozess
 7. verinice.veo-Import; OSCAL-SSP-Import
-8. Weitere Module: ISO 27001 (SoA), NIS2, BCM (BSI 200-4), DORA, TISAX
+8. Weitere Module: ~~ISO 27001 Erklärung zur Anwendbarkeit~~ umgesetzt (93 Controls aus Anhang A, Umsetzungsstand aus dem Check über die BSI-Zuordnungen abgeleitet, Ausschluss begründungspflichtig, Report; Titel nur aus selbst importiertem Normkatalog); offen: NIS2, BCM (BSI 200-4), DORA, TISAX
 9. Security P2: MFA, externe Verankerung der Hash-Kette, Aufbewahrung/Checkpoint des Änderungsprotokolls, PSS-Prüfung in CI, Basis-Images per Digest, Datenschutzhinweis in der App
 10. AIC4: maschinenlesbare Fassung fehlt (nur PDF); lokale Umwandlung prüfen (PC-01, PF-06, DQ-04)
 | **M8** | Release 1.0 | Härtung, Doku, Helm-Chart veröffentlicht, Demo-Instanz | Security-Review, Last-Test (10k Zielobjekte < 1 s Vererbung) |
