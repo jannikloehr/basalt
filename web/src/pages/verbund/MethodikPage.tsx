@@ -113,8 +113,15 @@ export function MethodikPage() {
                           <Table fz="xs" mt="xs" verticalSpacing={2}>
                             <Table.Tbody>
                               {p.fundstellen.slice(0, 25).map((f, i) => (
-                                <Table.Tr key={i}>
-                                  <Table.Td>{f.text}</Table.Td>
+                                <Table.Tr
+                                  key={i}
+                                  style={f.zielobjektId ? { cursor: "pointer" } : undefined}
+                                  onClick={() =>
+                                    f.zielobjektId &&
+                                    navigate({ to: "/verbuende/$id/struktur", params: { id: vid }, search: { objekt: f.zielobjektId } as never })
+                                  }
+                                >
+                                  <Table.Td c={f.zielobjektId ? "blue" : undefined}>{f.text}</Table.Td>
                                 </Table.Tr>
                               ))}
                             </Table.Tbody>
