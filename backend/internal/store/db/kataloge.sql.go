@@ -371,7 +371,7 @@ WHERE a.katalog_id = $1
   AND ($5::text IS NULL OR a.sicherheitsniveau = $5::text)
   AND ($6::text IS NULL OR $6::text = ANY(a.zielobjekt_kategorien))
 ORDER BY a.sort
-LIMIT 2000
+LIMIT 6000
 `
 
 type ListAnforderungenParams struct {

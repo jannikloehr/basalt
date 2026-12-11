@@ -27,7 +27,7 @@ WHERE a.katalog_id = @katalog_id
   AND (sqlc.narg(niveau)::text IS NULL OR a.sicherheitsniveau = sqlc.narg(niveau)::text)
   AND (sqlc.narg(zielobjekt)::text IS NULL OR sqlc.narg(zielobjekt)::text = ANY(a.zielobjekt_kategorien))
 ORDER BY a.sort
-LIMIT 2000;
+LIMIT 6000;
 
 -- name: GetAnforderung :one
 SELECT a.*, k.kuerzel AS katalog_kuerzel
