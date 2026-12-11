@@ -1,3 +1,4 @@
+import { KatalogUpdates } from "../../components/KatalogUpdates";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
@@ -132,6 +133,7 @@ export function StammdatenPage() {
             onSubmit={(input) => update.mutate(input)}
           />
         </Card>
+        <KatalogUpdates vid={id} editable={canWrite(me)} />
         <BrandingWahl
           vid={id}
           brandingId={v.brandingId ?? null}

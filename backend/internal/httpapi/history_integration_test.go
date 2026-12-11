@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -36,7 +37,7 @@ func newDBServer(t *testing.T) (*httptest.Server, storetest.DB) {
 		"bob":   {Subject: "sub-bob", Username: "bob", Name: "Bob Leser", TenantID: "acme", Roles: []string{auth.RoleReader}},
 		"carol": {Subject: "sub-carol", Username: "carol", Name: "Carol", TenantID: "globex", Roles: []string{auth.RoleISB}},
 	}
-	ts := httptest.NewServer(New(st, st, v, slog.New(slog.NewTextHandler(io.Discard, nil))).Routes())
+	ts := httptest.NewServer(New(st, st, v, testLogger()).Routes())
 	t.Cleanup(ts.Close)
 	return ts, tdb
 }
@@ -260,4 +261,13 @@ func TestAuditAnker(t *testing.T) {
 		t.Errorf("reader: %d", c)
 	}
 	_ = tdb
+}
+
+// testLogger discards server logs; GRC_TEST_LOG=1 shows them (debugging
+// internal errors in integration tests).
+func testLogger() *slog.Logger {
+	if os.Getenv("GRC_TEST_LOG") != "" {
+		return slog.New(slog.NewTextHandler(os.Stderr, nil))
+	}
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
 }

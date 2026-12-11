@@ -51,7 +51,7 @@ RETURNING *;
 UPDATE umsetzung
 SET status = @status, beschreibung = @beschreibung, verantwortlich = @verantwortlich,
     termin = sqlc.narg(termin), begruendung = @begruendung, geprueft_am = sqlc.narg(geprueft_am),
-    version = version + 1, updated_at = now()
+    update_hinweis = '', version = version + 1, updated_at = now()
 WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
   AND zielobjekt_id IS NOT DISTINCT FROM sqlc.narg(zielobjekt_id)
   AND anforderung_id = @anforderung_id AND version = @version
@@ -64,7 +64,7 @@ VALUES (@tenant_id, @verbund_id, sqlc.narg(zielobjekt_id), @anforderung_id, @sta
 ON CONFLICT (tenant_id, verbund_id, zielobjekt_id, anforderung_id) DO UPDATE
 SET status = excluded.status,
     begruendung = CASE WHEN excluded.begruendung <> '' THEN excluded.begruendung ELSE umsetzung.begruendung END,
-    version = umsetzung.version + 1, updated_at = now()
+    update_hinweis = '', version = umsetzung.version + 1, updated_at = now()
 RETURNING *;
 
 -- name: AnforderungInKatalogen :one

@@ -1,3 +1,4 @@
+import { tServer } from "../i18n";
 import { useTranslation } from "react-i18next";
 import { Nachweise } from "./Nachweise";
 import { ZuweisungsAuswahl } from "./Zuweisung";
@@ -184,6 +185,12 @@ function Body({
       </Text>
 
       <Divider label={t("Umsetzung")} labelPosition="left" />
+      {u?.updateHinweis && (
+        <Alert color="orange" title={t("Bitte prüfen")}>
+          {tServer(u.updateHinweis)}{" "}
+          {t("Der Hinweis verschwindet, sobald du die Umsetzung speicherst.")}
+        </Alert>
+      )}
       <ZuweisungsAuswahl
         label={t("Zuständig – dokumentiert die Umsetzung")}
         value={u?.zugewiesenAn ?? ""}

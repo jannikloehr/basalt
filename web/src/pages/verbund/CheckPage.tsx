@@ -60,6 +60,7 @@ import { zeileOeffnet } from "../../lib/a11y";
 import { useBenutzer, ZuweisungsAuswahl } from "../../components/Zuweisung";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { KatalogUpdateHinweis } from "../../components/KatalogUpdates";
 import { Fehler } from "../../components/Fehler";
 
 const zielKey = (id: string | null) => id ?? "verbund";
@@ -293,6 +294,7 @@ export function CheckPage() {
 
   return (
     <Stack>
+      <KatalogUpdateHinweis vid={vid} />
       <Group justify="space-between" align="flex-start">
         <div>
           <Title order={2} size="h3">
@@ -654,6 +656,23 @@ export function CheckPage() {
                                 {e.kategorie &&
                                   e.grund === "kategorie" &&
                                   ` · ${e.kategorie}`}
+                                {m.umsetzung[
+                                  `${aktuell.zielobjektId ?? "verbund"}:${e.anforderungId}`
+                                ]?.updateHinweis && (
+                                  <Badge
+                                    ml={6}
+                                    size="xs"
+                                    color="orange"
+                                    variant="light"
+                                    title={
+                                      m.umsetzung[
+                                        `${aktuell.zielobjektId ?? "verbund"}:${e.anforderungId}`
+                                      ]?.updateHinweis
+                                    }
+                                  >
+                                    {t("bitte prüfen")}
+                                  </Badge>
+                                )}
                                 {m.umsetzung[
                                   `${aktuell.zielobjektId ?? "verbund"}:${e.anforderungId}`
                                 ]?.zugewiesenAn &&

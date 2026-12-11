@@ -64,8 +64,10 @@ type Querier interface {
 	EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error)
 	EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error
 	EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error)
+	EntferneVerbundKatalog(ctx context.Context, arg EntferneVerbundKatalogParams) error
 	// Approval or rejection of an accepted risk (four-eyes check in the handler).
 	FreigabeRisiko(ctx context.Context, arg FreigabeRisikoParams) (Risiko, error)
+	FuegeVerbundKatalogHinzu(ctx context.Context, arg FuegeVerbundKatalogHinzuParams) error
 	// Kennungen of the elementary threats (system catalog from the Kompendium).
 	GefaehrdungsKennungen(ctx context.Context) ([]string, error)
 	// How many requirements (system and own catalogs, current versions) mitigate each threat.
@@ -99,7 +101,18 @@ type Querier interface {
 	InsertSoa(ctx context.Context, arg InsertSoaParams) (SoaEintrag, error)
 	InsertTisax(ctx context.Context, arg InsertTisaxParams) (TisaxBewertung, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
+	// Requirement pairs of two versions: both ids set = kept (changed when
+	// title or text differ); only alt = dropped; only neu = new.
+	KatalogDiff(ctx context.Context, arg KatalogDiffParams) ([]KatalogDiffRow, error)
 	KatalogUmsetzungen(ctx context.Context, arg KatalogUmsetzungenParams) (int32, error)
+	// Marks the transaction as a catalogue update: re-linking the measures of
+	// a risk to the new catalogue version does not withdraw its approval.
+	KatalogUpdateModus(ctx context.Context) error
+	// Catalogue updates: move a Verbund from an older catalogue version to the
+	// current one. Requirements are matched by their identifier (kennung).
+	// Catalogues of the Verbund with a newer current version of the same
+	// catalogue (same short name, same owner: system or tenant).
+	KatalogUpdates(ctx context.Context, arg KatalogUpdatesParams) ([]KatalogUpdatesRow, error)
 	KatalogVerbuende(ctx context.Context, arg KatalogVerbuendeParams) ([]string, error)
 	LatestAuditCheckpoint(ctx context.Context, tenantID string) (AuditCheckpoint, error)
 	// Threats per requirement: stated in the catalog or, for Kompendium
@@ -175,16 +188,22 @@ type Querier interface {
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
 	UpdateAuditPruefpunkt(ctx context.Context, arg UpdateAuditPruefpunktParams) (AuditPruefpunkt, error)
 	UpdateAuditVorhaben(ctx context.Context, arg UpdateAuditVorhabenParams) (AuditVorhaben, error)
+	UpdateAusnahmeKatalog(ctx context.Context, arg UpdateAusnahmeKatalogParams) (int64, error)
 	UpdateBcmRessource(ctx context.Context, arg UpdateBcmRessourceParams) (BcmRessource, error)
 	UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error)
 	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)
 	UpdateBranding(ctx context.Context, arg UpdateBrandingParams) (Branding, error)
+	UpdateNachweisKatalog(ctx context.Context, arg UpdateNachweisKatalogParams) (int64, error)
 	UpdateNetzplanLayout(ctx context.Context, arg UpdateNetzplanLayoutParams) (NetzplanLayout, error)
+	UpdatePruefpunktKatalog(ctx context.Context, arg UpdatePruefpunktKatalogParams) (int64, error)
 	UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Risiko, error)
+	UpdateRisikoKatalog(ctx context.Context, arg UpdateRisikoKatalogParams) (int64, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
 	UpdateSoa(ctx context.Context, arg UpdateSoaParams) (SoaEintrag, error)
 	UpdateTisax(ctx context.Context, arg UpdateTisaxParams) (TisaxBewertung, error)
+	UpdateTisaxKatalog(ctx context.Context, arg UpdateTisaxKatalogParams) (int64, error)
 	UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams) (Umsetzung, error)
+	UpdateUmsetzungKatalog(ctx context.Context, arg UpdateUmsetzungKatalogParams) (int64, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
@@ -196,6 +215,8 @@ type Querier interface {
 	UpsertSchutzbedarf(ctx context.Context, arg UpsertSchutzbedarfParams) (Schutzbedarf, error)
 	// Branding chosen by the Verbund, otherwise the default branding.
 	VerbundBranding(ctx context.Context, arg VerbundBrandingParams) (Branding, error)
+	// What the Verbund documented per requirement of a catalogue version.
+	VerbundDatenJeAnforderung(ctx context.Context, arg VerbundDatenJeAnforderungParams) ([]VerbundDatenJeAnforderungRow, error)
 	VerbundInhalt(ctx context.Context, arg VerbundInhaltParams) (VerbundInhaltRow, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)

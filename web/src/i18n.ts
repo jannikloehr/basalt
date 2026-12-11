@@ -52,6 +52,11 @@ export const t = i18n.t.bind(i18n);
 // dictionary, recurring generated ones are translated by pattern.
 const MUSTER: [RegExp, (m: RegExpMatchArray) => string][] = [
   [
+    /^Anforderung mit dem Katalog-Update auf Version (.+) geändert – Umsetzung bitte prüfen$/,
+    (m) =>
+      `Requirement changed with the catalogue update to version ${m[1]} – please review the implementation`,
+  ],
+  [
     /^Schutzbedarf (hoch|sehr hoch) \((.+)\)$/,
     (m) =>
       `Protection requirements ${m[1] === "hoch" ? "high" : "very high"} (${t(m[2])})`,

@@ -138,6 +138,8 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan", s.getNetzplan)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/soa", s.getSoa)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/inhalt", s.getVerbundInhalt)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/katalog-updates", s.getKatalogUpdates)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/katalog-updates", s.postKatalogUpdate)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/branding", s.putVerbundBranding)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/audit-vorhaben", s.listAuditVorhaben)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/audit-vorhaben", s.createAuditVorhaben)

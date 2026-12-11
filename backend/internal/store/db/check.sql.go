@@ -111,8 +111,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (tenant_id, verbund_id, zielobjekt_id, anforderung_id) DO UPDATE
 SET status = excluded.status,
     begruendung = CASE WHEN excluded.begruendung <> '' THEN excluded.begruendung ELSE umsetzung.begruendung END,
-    version = umsetzung.version + 1, updated_at = now()
-RETURNING id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an
+    update_hinweis = '', version = umsetzung.version + 1, updated_at = now()
+RETURNING id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an, update_hinweis
 `
 
 type BulkStatusUmsetzungParams struct {
@@ -154,6 +154,7 @@ func (q *Queries) BulkStatusUmsetzung(ctx context.Context, arg BulkStatusUmsetzu
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ZugewiesenAn,
+		&i.UpdateHinweis,
 	)
 	return i, err
 }
@@ -224,7 +225,7 @@ INSERT INTO umsetzung (tenant_id, verbund_id, zielobjekt_id, anforderung_id, sta
 VALUES ($1, $2, $3, $4, $5, $6,
         $7, $8, $9, $10, $11)
 ON CONFLICT (tenant_id, verbund_id, zielobjekt_id, anforderung_id) DO NOTHING
-RETURNING id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an
+RETURNING id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an, update_hinweis
 `
 
 type InsertUmsetzungParams struct {
@@ -273,6 +274,7 @@ func (q *Queries) InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ZugewiesenAn,
+		&i.UpdateHinweis,
 	)
 	return i, err
 }
@@ -406,7 +408,7 @@ func (q *Queries) ListModellierungsAnforderungen(ctx context.Context, katalogIds
 }
 
 const listUmsetzung = `-- name: ListUmsetzung :many
-SELECT id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an FROM umsetzung WHERE tenant_id = $1 AND verbund_id = $2
+SELECT id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an, update_hinweis FROM umsetzung WHERE tenant_id = $1 AND verbund_id = $2
 `
 
 type ListUmsetzungParams struct {
@@ -440,6 +442,7 @@ func (q *Queries) ListUmsetzung(ctx context.Context, arg ListUmsetzungParams) ([
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ZugewiesenAn,
+			&i.UpdateHinweis,
 		); err != nil {
 			return nil, err
 		}
@@ -519,11 +522,11 @@ const updateUmsetzung = `-- name: UpdateUmsetzung :one
 UPDATE umsetzung
 SET status = $1, beschreibung = $2, verantwortlich = $3,
     termin = $4, begruendung = $5, geprueft_am = $6,
-    version = version + 1, updated_at = now()
+    update_hinweis = '', version = version + 1, updated_at = now()
 WHERE tenant_id = $7 AND verbund_id = $8
   AND zielobjekt_id IS NOT DISTINCT FROM $9
   AND anforderung_id = $10 AND version = $11
-RETURNING id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an
+RETURNING id, tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, beschreibung, verantwortlich, termin, begruendung, geprueft_am, version, created_by, created_at, updated_at, zugewiesen_an, update_hinweis
 `
 
 type UpdateUmsetzungParams struct {
@@ -572,6 +575,7 @@ func (q *Queries) UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ZugewiesenAn,
+		&i.UpdateHinweis,
 	)
 	return i, err
 }

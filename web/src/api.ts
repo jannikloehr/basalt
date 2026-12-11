@@ -251,6 +251,8 @@ export interface Umsetzung {
   version: number;
   updatedAt?: string;
   zugewiesenAn?: string;
+  /** Set by a catalogue update: the requirement text changed. */
+  updateHinweis?: string;
 }
 
 export interface Benutzer {
@@ -857,6 +859,25 @@ async function ladeDatei(
   return name;
 }
 
+export interface KatalogUpdateEintrag {
+  kennung: string;
+  titel: string;
+  anzahl: number;
+  arten: string[];
+}
+
+export interface KatalogUpdate {
+  alt: Katalog;
+  neu: Katalog;
+  unveraendert: number;
+  geaendert: number;
+  hinzu: number;
+  entfallen: number;
+  uebernommen: number;
+  zuPruefen: KatalogUpdateEintrag[];
+  ohneNachfolger: KatalogUpdateEintrag[];
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -1030,6 +1051,12 @@ export function createApi(getToken: () => string | undefined) {
       request<void>("POST", `/brandings/${id}/standard`),
     putVerbundBranding: (vid: string, brandingId: string | null) =>
       request<void>("PUT", `/verbuende/${vid}/branding`, { brandingId }),
+    katalogUpdates: (vid: string) =>
+      request<KatalogUpdate[]>("GET", `/verbuende/${vid}/katalog-updates`),
+    katalogUpdateAnwenden: (vid: string, altKatalogId: string) =>
+      request<{ neu: Katalog }>("POST", `/verbuende/${vid}/katalog-updates`, {
+        altKatalogId,
+      }),
     auditVorhaben: (vid: string) =>
       request<AuditVorhaben[]>("GET", `/verbuende/${vid}/audit-vorhaben`),
     createAuditVorhaben: (vid: string, a: AuditVorhabenInput) =>

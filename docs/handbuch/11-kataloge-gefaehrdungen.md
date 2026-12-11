@@ -21,3 +21,27 @@ So wendest du ihn an:
    - Level 1 als MUSS
    - Level 2 als SOLLTE
    - Level 3 nur bei hohem Schutzbedarf
+
+## Katalog-Updates
+
+Es gibt zwei Wege zu einer neuen Katalogversion:
+- Eine neue Basalt-Version bringt z. B. eine neue Ausgabe von Grundschutz++ mit.
+- Du importierst einen eigenen Katalog mit gleichem Kürzel und neuer Version erneut.
+
+Die neue Version gilt dann als „aktuell“. Bestehende Informationsverbünde bleiben auf ihrer bisherigen Version, bis du sie umstellst. So ändert sich nichts unbemerkt.
+
+Gibt es für einen Katalog eines Verbunds eine neuere Version, erscheint ein Hinweis über dem Check und die Karte **Katalog-Updates** in den Stammdaten. „Ansehen und umstellen“ zeigt die Änderungen:
+- **unverändert / geändert / neu / entfallen:** der Vergleich der beiden Versionen über die Kennung der Anforderungen.
+- **Geändert:** Anforderungen mit neuem Titel, Text oder Modalverb, zu denen der Verbund schon etwas dokumentiert hat. Ihre Umsetzung wird übernommen und mit „bitte prüfen“ markiert.
+- **Entfallen:** Anforderungen ohne Nachfolger, zu denen der Verbund etwas dokumentiert hat. Die Dokumentation bleibt gespeichert, erscheint aber nicht mehr im Check.
+
+Beim Umstellen (Bearbeitungsrecht nötig) übernimmt Basalt über die Kennung:
+- Umsetzung, Zuständigkeit und Nachweise
+- Ausnahmen der Modellierung
+- TISAX-Bewertungen
+- Audit-Prüfpunkte
+- die Maßnahmenbezüge der Risiken
+
+Das geschieht in einem Schritt und steht im Änderungsprotokoll. Erteilte Risikofreigaben bleiben bestehen, weil sich nur der Bezug auf die neue Version ändert, nicht der Inhalt des Risikos. Neue Anforderungen erscheinen im Check als offen.
+
+Die Markierung „bitte prüfen“ siehst du in der Check-Liste und in der Seitenleiste der Anforderung. Sie verschwindet, sobald du die Umsetzung speicherst.

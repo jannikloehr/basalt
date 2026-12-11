@@ -405,6 +405,7 @@ type Umsetzung struct {
 	CreatedAt      time.Time   `json:"createdAt"`
 	UpdatedAt      time.Time   `json:"updatedAt"`
 	ZugewiesenAn   string      `json:"zugewiesenAn"`
+	UpdateHinweis  string      `json:"updateHinweis"`
 }
 
 type VerbundKatalog struct {
