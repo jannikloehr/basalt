@@ -6,6 +6,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 type Querier interface {
@@ -18,14 +20,22 @@ type Querier interface {
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
+	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
+	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
+	// Lean list for the catalog browser; full text via GetAnforderung.
+	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
+	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)
+	ListKataloge(ctx context.Context) ([]Katalog, error)
+	// Mappings where this requirement is source or target.
+	ListMappingsFuer(ctx context.Context, arg ListMappingsFuerParams) ([]KatalogMapping, error)
 	ListSchutzbedarf(ctx context.Context, arg ListSchutzbedarfParams) ([]Schutzbedarf, error)
 	// All rows deleted in the same transaction as a given event (cascade undo).
 	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
@@ -33,6 +43,7 @@ type Querier interface {
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
+	MappingStatistik(ctx context.Context) ([]MappingStatistikRow, error)
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
@@ -54,6 +65,7 @@ type Querier interface {
 	// True if adding quelle → ziel to the inheritance graph closes a cycle,
 	// i.e. quelle is already reachable from ziel.
 	WouldCreateCycle(ctx context.Context, arg WouldCreateCycleParams) (bool, error)
+	ZielobjektKategorien(ctx context.Context, katalogID uuid.UUID) ([]string, error)
 }
 
 var _ Querier = (*Queries)(nil)

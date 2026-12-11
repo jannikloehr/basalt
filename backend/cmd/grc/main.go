@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/catalog"
 	"github.com/grc-tool/grc-tool/backend/internal/config"
 	"github.com/grc-tool/grc-tool/backend/internal/httpapi"
 	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
@@ -99,7 +100,8 @@ func migrate(ctx context.Context, log *slog.Logger) error {
 		return fmt.Errorf("migrate: %w", err)
 	}
 	log.Info("migrations applied")
-	return nil
+	// Shipped catalogs (Grundschutz++, mappings) are imported as system data.
+	return catalog.ImportBundled(ctx, url, log)
 }
 
 func serve(ctx context.Context, log *slog.Logger) error {
@@ -126,6 +128,9 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		// Convenience for development; in Kubernetes an init container runs "grc migrate".
 		if err := store.Migrate(ctx, cfg.MigrateDatabaseURL); err != nil {
 			return fmt.Errorf("migrate: %w", err)
+		}
+		if err := catalog.ImportBundled(ctx, cfg.MigrateDatabaseURL, log); err != nil {
+			return fmt.Errorf("import catalogs: %w", err)
 		}
 	}
 

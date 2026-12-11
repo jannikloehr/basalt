@@ -2,6 +2,8 @@ import { createRootRoute, createRoute, createRouter } from "@tanstack/react-rout
 import { Shell } from "./components/Shell";
 import { VerbundListPage } from "./pages/VerbundListPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
+import { KatalogePage } from "./pages/katalog/KatalogePage";
+import { KatalogBrowserPage } from "./pages/katalog/KatalogBrowserPage";
 import { VerbundLayout } from "./pages/verbund/VerbundLayout";
 import { VerbundOverview } from "./pages/verbund/VerbundOverview";
 import { StrukturPage } from "./pages/verbund/StrukturPage";
@@ -12,6 +14,8 @@ import { SchutzbedarfPage } from "./pages/verbund/SchutzbedarfPage";
 const rootRoute = createRootRoute({ component: Shell });
 
 const listRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: VerbundListPage });
+const katalogeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/kataloge", component: KatalogePage });
+const katalogRoute = createRoute({ getParentRoute: () => rootRoute, path: "/kataloge/$id", component: KatalogBrowserPage });
 const auditRoute = createRoute({ getParentRoute: () => rootRoute, path: "/audit", component: AuditLogPage });
 
 export const verbundRoute = createRoute({
@@ -37,6 +41,8 @@ export const router = createRouter({
   routeTree: rootRoute.addChildren([
     listRoute,
     auditRoute,
+    katalogeRoute,
+    katalogRoute,
     verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, schutzbedarfRoute, stammdatenRoute]),
   ]),
   defaultPreload: "intent",

@@ -116,6 +116,74 @@ export interface SchutzbedarfInput {
   version: number;
 }
 
+export interface Katalog {
+  id: string;
+  kuerzel: string;
+  titel: string;
+  version: string;
+  typ: string;
+  quelle: string;
+  lizenz: string;
+  aktuell: boolean;
+  system: boolean;
+  anzahlAnforderungen: number;
+  importiertAm: string;
+}
+
+export interface KatalogGruppe {
+  id: string;
+  parentId: string | null;
+  kennung: string;
+  titel: string;
+  anzahl: number;
+}
+
+export interface KatalogDetail extends Katalog {
+  gruppen: KatalogGruppe[];
+  zielobjektKategorien: string[];
+}
+
+export interface AnforderungKurz {
+  id: string;
+  gruppeId: string | null;
+  parentId: string | null;
+  kennung: string;
+  titel: string;
+  modalverb: string;
+  sicherheitsniveau: string;
+  aufwand: number | null;
+  relevanz: Partial<Record<"vertraulichkeit" | "integritaet" | "verfuegbarkeit" | "authentizitaet", number>>;
+  zielobjektKategorien: string[];
+  tags: string[];
+}
+
+export interface KatalogMapping {
+  quelleKatalog: string;
+  quelleKennung: string;
+  zielKatalog: string;
+  zielKennung: string;
+  beziehung: string;
+}
+
+export interface Anforderung extends AnforderungKurz {
+  katalogId: string;
+  katalogKuerzel: string;
+  text: string;
+  erlaeuterung: string;
+  gefaehrdungen: string[];
+  dokumentation: string;
+  props: Record<string, string>;
+  mappings: KatalogMapping[];
+}
+
+export interface AnforderungFilter {
+  gruppe?: string;
+  q?: string;
+  modalverb?: string;
+  niveau?: string;
+  zielobjekt?: string;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -215,6 +283,17 @@ export function createApi(getToken: () => string | undefined) {
     },
     verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),
     registry: () => request<Registry>("GET", "/objekttypen"),
+    kataloge: () =>
+      request<{ kataloge: Katalog[]; mappings: { quelleKatalog: string; zielKatalog: string; beziehung: string; anzahl: number }[] }>(
+        "GET",
+        "/kataloge",
+      ),
+    katalog: (id: string) => request<KatalogDetail>("GET", `/kataloge/${id}`),
+    anforderungen: (id: string, f: AnforderungFilter) => {
+      const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+      return request<AnforderungKurz[]>("GET", `/kataloge/${id}/anforderungen${qs.size ? `?${qs}` : ""}`);
+    },
+    anforderung: (id: string) => request<Anforderung>("GET", `/anforderungen/${id}`),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
     listZielobjekte: (vid: string) => request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),
     createZielobjekt: (vid: string, z: ZielobjektInput) => request<Zielobjekt>("POST", `/verbuende/${vid}/zielobjekte`, z),

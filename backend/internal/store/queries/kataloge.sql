@@ -1,0 +1,50 @@
+-- name: ListKataloge :many
+SELECT * FROM katalog ORDER BY aktuell DESC, kuerzel, importiert_am DESC;
+
+-- name: GetKatalog :one
+SELECT * FROM katalog WHERE id = @id;
+
+-- name: ListKatalogGruppen :many
+SELECT g.*, (SELECT count(*) FROM anforderung a WHERE a.gruppe_id = g.id)::int AS anzahl
+FROM katalog_gruppe g WHERE g.katalog_id = @katalog_id ORDER BY g.sort;
+
+-- name: ListAnforderungen :many
+-- Lean list for the catalog browser; full text via GetAnforderung.
+WITH RECURSIVE sub(id) AS (
+    SELECT g.id FROM katalog_gruppe g WHERE g.id = sqlc.narg(gruppe_id)::uuid
+    UNION
+    SELECT g.id FROM katalog_gruppe g JOIN sub ON g.parent_id = sub.id
+)
+SELECT a.id, a.gruppe_id, a.parent_id, a.kennung, a.titel, a.modalverb, a.sicherheitsniveau, a.aufwand,
+       a.relevanz, a.zielobjekt_kategorien, a.tags, a.sort
+FROM anforderung a
+WHERE a.katalog_id = @katalog_id
+  AND (sqlc.narg(gruppe_id)::uuid IS NULL OR a.gruppe_id IN (SELECT id FROM sub))
+  AND (sqlc.narg(suche)::text IS NULL
+       OR a.kennung ILIKE '%' || sqlc.narg(suche)::text || '%'
+       OR to_tsvector('german', a.kennung || ' ' || a.titel || ' ' || a.text) @@ websearch_to_tsquery('german', sqlc.narg(suche)::text))
+  AND (sqlc.narg(modalverb)::text IS NULL OR a.modalverb = sqlc.narg(modalverb)::text)
+  AND (sqlc.narg(niveau)::text IS NULL OR a.sicherheitsniveau = sqlc.narg(niveau)::text)
+  AND (sqlc.narg(zielobjekt)::text IS NULL OR sqlc.narg(zielobjekt)::text = ANY(a.zielobjekt_kategorien))
+ORDER BY a.sort
+LIMIT 2000;
+
+-- name: GetAnforderung :one
+SELECT a.*, k.kuerzel AS katalog_kuerzel
+FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
+WHERE a.id = @id;
+
+-- name: ListMappingsFuer :many
+-- Mappings where this requirement is source or target.
+SELECT * FROM katalog_mapping
+WHERE (ziel_katalog = @katalog AND ziel_kennung = @kennung)
+   OR (quelle_katalog = @katalog AND quelle_kennung = @kennung)
+ORDER BY quelle_katalog, quelle_kennung;
+
+-- name: ZielobjektKategorien :many
+SELECT DISTINCT unnest(zielobjekt_kategorien)::text AS kategorie
+FROM anforderung WHERE katalog_id = @katalog_id ORDER BY 1;
+
+-- name: MappingStatistik :many
+SELECT quelle_katalog, ziel_katalog, beziehung, count(*)::int AS anzahl
+FROM katalog_mapping GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;

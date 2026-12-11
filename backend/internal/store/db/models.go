@@ -12,6 +12,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Anforderung struct {
+	ID                   uuid.UUID       `json:"id"`
+	KatalogID            uuid.UUID       `json:"katalogId"`
+	TenantID             pgtype.Text     `json:"tenantId"`
+	GruppeID             pgtype.UUID     `json:"gruppeId"`
+	ParentID             pgtype.UUID     `json:"parentId"`
+	Kennung              string          `json:"kennung"`
+	Titel                string          `json:"titel"`
+	Text                 string          `json:"text"`
+	Erlaeuterung         string          `json:"erlaeuterung"`
+	Modalverb            string          `json:"modalverb"`
+	Sicherheitsniveau    string          `json:"sicherheitsniveau"`
+	Aufwand              pgtype.Int2     `json:"aufwand"`
+	Relevanz             json.RawMessage `json:"relevanz"`
+	Gefaehrdungen        []string        `json:"gefaehrdungen"`
+	ZielobjektKategorien []string        `json:"zielobjektKategorien"`
+	Dokumentation        string          `json:"dokumentation"`
+	Tags                 []string        `json:"tags"`
+	Params               json.RawMessage `json:"params"`
+	Props                json.RawMessage `json:"props"`
+	Sort                 int32           `json:"sort"`
+}
+
 type Beziehung struct {
 	ID           uuid.UUID       `json:"id"`
 	TenantID     string          `json:"tenantId"`
@@ -56,6 +79,43 @@ type Informationsverbund struct {
 	CreatedBy      string    `json:"createdBy"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+type Katalog struct {
+	ID                  uuid.UUID       `json:"id"`
+	TenantID            pgtype.Text     `json:"tenantId"`
+	Kuerzel             string          `json:"kuerzel"`
+	Titel               string          `json:"titel"`
+	Version             string          `json:"version"`
+	Typ                 string          `json:"typ"`
+	Quelle              string          `json:"quelle"`
+	Lizenz              string          `json:"lizenz"`
+	OscalUuid           pgtype.UUID     `json:"oscalUuid"`
+	Aktuell             bool            `json:"aktuell"`
+	AnzahlAnforderungen int32           `json:"anzahlAnforderungen"`
+	Metadata            json.RawMessage `json:"metadata"`
+	ImportiertAm        time.Time       `json:"importiertAm"`
+}
+
+type KatalogGruppe struct {
+	ID        uuid.UUID   `json:"id"`
+	KatalogID uuid.UUID   `json:"katalogId"`
+	TenantID  pgtype.Text `json:"tenantId"`
+	ParentID  pgtype.UUID `json:"parentId"`
+	Kennung   string      `json:"kennung"`
+	Titel     string      `json:"titel"`
+	Sort      int32       `json:"sort"`
+}
+
+type KatalogMapping struct {
+	ID            uuid.UUID   `json:"id"`
+	TenantID      pgtype.Text `json:"tenantId"`
+	QuelleKatalog string      `json:"quelleKatalog"`
+	QuelleKennung string      `json:"quelleKennung"`
+	ZielKatalog   string      `json:"zielKatalog"`
+	ZielKennung   string      `json:"zielKennung"`
+	Beziehung     string      `json:"beziehung"`
+	Herkunft      string      `json:"herkunft"`
 }
 
 type Schutzbedarf struct {

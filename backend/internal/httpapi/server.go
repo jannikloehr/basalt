@@ -128,6 +128,13 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/restore", s.restoreBeziehung)
 		})
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/objekttypen", s.objekttypen)
+		r.Route("/kataloge", func(r chi.Router) {
+			r.Use(s.requireRole(auth.ReadRoles...))
+			r.Get("/", s.listKataloge)
+			r.Get("/{id}", s.getKatalog)
+			r.Get("/{id}/anforderungen", s.listAnforderungen)
+		})
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/anforderungen/{id}", s.getAnforderung)
 		r.Route("/audit", func(r chi.Router) {
 			r.Use(s.requireRole(auth.AuditRoles...))
 			r.Get("/", s.listAudit)

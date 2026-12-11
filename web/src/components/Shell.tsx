@@ -17,6 +17,7 @@ import {
 } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import {
+  IconBooks,
   IconBuildingFactory2,
   IconChartDots3,
   IconDeviceDesktop,
@@ -210,6 +211,13 @@ export function Shell() {
             label="Informationsverbünde"
             leftSection={<IconBuildingFactory2 size={18} stroke={1.6} />}
             active={pathname === "/"}
+          />
+          <NavLink
+            component={Link}
+            to="/kataloge"
+            label="Kataloge"
+            leftSection={<IconBooks size={18} stroke={1.6} />}
+            active={pathname.startsWith("/kataloge")}
           />
           {verbundId && <VerbundNav id={verbundId} pathname={pathname} />}
         </AppShell.Section>
