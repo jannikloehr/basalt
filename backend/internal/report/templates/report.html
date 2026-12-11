@@ -30,6 +30,9 @@
   td { hyphens: manual; }
   td { border-bottom: 1px solid #e9ecef; padding: 4px 6px; font-size: 8pt; vertical-align: top; overflow-wrap: break-word; }
   tbody tr:nth-child(even) td { background-color: #fafbfc; }
+  figure.grafik { margin: 8px 0 14px; page-break-inside: avoid; }
+  figure.grafik svg { max-width: 100%; height: auto; }
+  figure.grafik figcaption { font-size: 8pt; color: #5A6472; }
 </style>
 </head>
 <body>
@@ -51,6 +54,7 @@
     {{if $a.Balken}}<div class="balken">{{range $a.Balken}}
       <div>{{.Titel}}</div><div class="spur">{{range .Anteile}}<span style="{{bar .}}"></span>{{end}}</div><div class="wert">{{.Text}}</div>{{end}}
     </div>{{end}}
+    {{range $a.Grafiken}}<figure class="grafik">{{svg .SVG}}{{if .Titel}}<figcaption>{{.Titel}}</figcaption>{{end}}</figure>{{end}}
     {{range $t := $a.Tabellen}}
       {{if and $t.Titel (ne $t.Titel $a.Titel)}}<h3>{{$t.Titel}}</h3>{{end}}
       <table>

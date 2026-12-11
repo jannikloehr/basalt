@@ -80,6 +80,7 @@ type Abschnitt struct {
 	Kennzahlen    []Kennzahl
 	Balken        []Balken
 	Tabellen      []Tabelle
+	Grafiken      []Grafik
 	Seitenumbruch bool // start on a new page
 }
 

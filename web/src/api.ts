@@ -513,6 +513,18 @@ export function createApi(getToken: () => string | undefined) {
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       return name;
     },
+    downloadAbhaengigkeiten: async (vid: string) => {
+      const res = await fetch(`/api/v1/verbuende/${vid}/abhaengigkeiten.svg`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      if (!res.ok) throw new ApiError(res.status, res.statusText);
+      const cd = res.headers.get("Content-Disposition") ?? "";
+      const m = /filename="([^"]+)"/.exec(cd);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = m ? m[1] : "Abhaengigkeiten.svg";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
     downloadVorlage: async () => {
       const res = await fetch("/api/v1/kataloge/vorlage", { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
       if (!res.ok) throw new ApiError(res.status, res.statusText);

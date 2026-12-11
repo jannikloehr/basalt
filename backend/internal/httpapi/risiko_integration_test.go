@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 
@@ -211,4 +212,84 @@ func jsonStr(t *testing.T, v any) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+func TestRisikoReports(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	if err := catalog.ImportBundled(context.Background(), tdb.OwnerURL, slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Report-Verbund"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"anwendung","name":"=HYPERLINK(1)"}`)
+	app := mustJSON[Zielobjekt](t, code, 201, body).ID.String()
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/risiken", `{"zielobjektId":"`+app+`","gefaehrdung":"G 0.28","haeufigkeit":4,"auswirkung":4,"behandlung":"akzeptanz","begruendung":"Leitung trägt Risiko","termin":"2020-01-01"}`); c != 200 {
+		t.Fatalf("risiko: %d %s", c, b)
+	}
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/risiken", `{"zielobjektId":"`+app+`","gefaehrdung":"G 0.39","haeufigkeit":2,"auswirkung":3,"behandlung":"reduktion","massnahmen":"EDR","termin":"2020-01-01"}`); c != 200 {
+		t.Fatalf("risiko: %d %s", c, b)
+	}
+	for _, typ := range []string{"risikoanalyse", "kreuzreferenz", "realisierungsplan", "management"} {
+		for _, f := range []string{"xlsx", "docx", "csv"} {
+			code, body := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/"+typ+"?format="+f, "")
+			if code != 200 || (len(body) < 100 && f != "csv") {
+				t.Errorf("%s.%s: %d %d bytes", typ, f, code, len(body))
+			}
+		}
+	}
+	_, csv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/risikoanalyse?format=csv", "")
+	s := string(csv)
+	if !strings.Contains(s, "Übernahme") || !strings.Contains(s, "Leitung trägt Risiko") || strings.Contains(s, ";=HYPERLINK") {
+		t.Errorf("A.5 csv: %s", s)
+	}
+	_, csv = do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/kreuzreferenz?format=csv", "")
+	if !strings.Contains(string(csv), "G 0.") {
+		t.Errorf("krt csv: %.300s", csv)
+	}
+	_, xl := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/realisierungsplan?format=xlsx", "")
+	f, err := excelize.OpenReader(bytes.NewReader(xl))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(f.GetSheetList(), "Risikomaßnahmen") {
+		t.Errorf("realisierungsplan without risk measures: %v", f.GetSheetList())
+	}
+}
+
+func TestStrukturanalyseAbhaengigkeiten(t *testing.T) {
+	ts, _ := newDBServer(t)
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Graph"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	mk := func(typ, name string) string {
+		code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"`+typ+`","name":"`+name+`"}`)
+		return mustJSON[Zielobjekt](t, code, 201, body).ID.String()
+	}
+	gp := mk("geschaeftsprozess", "Vertrieb")
+	app := mk("anwendung", "<script>alert(1)</script>")
+	srv := mk("it_system", "Server")
+	mk("raum", "Lager")
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/beziehungen", `{"quelleId":"`+gp+`","zielId":"`+app+`","typ":"nutzt"}`)
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/beziehungen", `{"quelleId":"`+app+`","zielId":"`+srv+`","typ":"laeuft_auf"}`)
+
+	code, svg := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/abhaengigkeiten.svg", "")
+	s := string(svg)
+	if code != 200 || !strings.Contains(s, "<svg") || strings.Contains(s, "<script>") || !strings.Contains(s, "&lt;script&gt;") || strings.Count(s, "<path d=") != 3 {
+		t.Fatalf("svg: %d %.400s", code, s)
+	}
+	_, csv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/strukturanalyse?format=xlsx", "")
+	f, err := excelize.OpenReader(bytes.NewReader(csv))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, _ := f.GetRows("Abhängigkeiten")
+	joined := ""
+	for _, r := range rows {
+		joined += strings.Join(r, "|") + "\n"
+	}
+	if !strings.Contains(joined, "Server (läuft auf)") && !strings.Contains(joined, "Server") {
+		t.Errorf("per-object dependencies: %s", joined)
+	}
+	if !strings.Contains(joined, "Lager") {
+		t.Errorf("object without relations missing: %s", joined)
+	}
 }

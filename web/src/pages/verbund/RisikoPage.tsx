@@ -23,7 +23,11 @@ import {
   Title,
   Tooltip,
 } from "@mantine/core";
-import { IconAlertTriangle, IconPlus, IconShieldCheck } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconPlus,
+  IconShieldCheck,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import {
@@ -38,15 +42,36 @@ import { useApi, useMe } from "../../lib/context";
 import { TypIcon, useRegistry } from "../../lib/registry";
 import { StatusBadge } from "../../lib/check";
 import { useVerbundId } from "./VerbundLayout";
+import { Kreuzreferenz } from "../../components/Kreuzreferenz";
 
 export const KATEGORIE_FARBE = ["gray", "green", "yellow", "orange", "red"];
 
-export const BEHANDLUNG: { value: Behandlung; label: string; hinweis: string }[] = [
+export const BEHANDLUNG: {
+  value: Behandlung;
+  label: string;
+  hinweis: string;
+}[] = [
   { value: "offen", label: "offen", hinweis: "noch nicht entschieden" },
-  { value: "reduktion", label: "Reduktion", hinweis: "zusätzliche Sicherheitsmaßnahmen umsetzen" },
-  { value: "vermeidung", label: "Vermeidung", hinweis: "Umstrukturierung, Risiko entfällt" },
-  { value: "transfer", label: "Transfer", hinweis: "Verlagerung, z. B. Versicherung oder Dienstleister" },
-  { value: "akzeptanz", label: "Übernahme", hinweis: "Risiko bewusst akzeptieren (begründen)" },
+  {
+    value: "reduktion",
+    label: "Reduktion",
+    hinweis: "zusätzliche Sicherheitsmaßnahmen umsetzen",
+  },
+  {
+    value: "vermeidung",
+    label: "Vermeidung",
+    hinweis: "Umstrukturierung, Risiko entfällt",
+  },
+  {
+    value: "transfer",
+    label: "Transfer",
+    hinweis: "Verlagerung, z. B. Versicherung oder Dienstleister",
+  },
+  {
+    value: "akzeptanz",
+    label: "Übernahme",
+    hinweis: "Risiko bewusst akzeptieren (begründen)",
+  },
 ];
 
 const GRUNDWERTE = [
@@ -57,10 +82,30 @@ const GRUNDWERTE = [
 
 const key = (id: string | null) => id ?? "verbund";
 
-export function KategorieBadge({ m, k, leer = "nicht bewertet" }: { m: RisikoMatrix; k: number; leer?: string }) {
-  if (!k) return leer === "–" ? <Text size="sm" c="dimmed">–</Text> : <Badge variant="outline" color="gray">{leer}</Badge>;
+export function KategorieBadge({
+  m,
+  k,
+  leer = "nicht bewertet",
+}: {
+  m: RisikoMatrix;
+  k: number;
+  leer?: string;
+}) {
+  if (!k)
+    return leer === "–" ? (
+      <Text size="sm" c="dimmed">
+        –
+      </Text>
+    ) : (
+      <Badge variant="outline" color="gray">
+        {leer}
+      </Badge>
+    );
   return (
-    <Badge color={KATEGORIE_FARBE[k]} variant={k > m.akzeptanzBis ? "filled" : "light"}>
+    <Badge
+      color={KATEGORIE_FARBE[k]}
+      variant={k > m.akzeptanzBis ? "filled" : "light"}
+    >
       {m.kategorien[k - 1]}
     </Badge>
   );
@@ -78,23 +123,42 @@ export function RisikoPage() {
   const [offen, setOffen] = useState<RisikoGefaehrdung | null>(null);
   const [neu, setNeu] = useState(false);
   const [manuell, setManuell] = useState(false);
+  const [ansicht, setAnsicht] = useState("gefaehrdungen");
 
-  const q = useQuery({ queryKey: ["verbuende", vid, "risikoanalyse"], queryFn: () => api.risikoanalyse(vid) });
-  const objekte = useQuery({ queryKey: ["verbuende", vid, "zielobjekte"], queryFn: () => api.listZielobjekte(vid) });
-  const byId = useMemo(() => new Map((objekte.data ?? []).map((z) => [z.id, z])), [objekte.data]);
+  const q = useQuery({
+    queryKey: ["verbuende", vid, "risikoanalyse"],
+    queryFn: () => api.risikoanalyse(vid),
+  });
+  const objekte = useQuery({
+    queryKey: ["verbuende", vid, "zielobjekte"],
+    queryFn: () => api.listZielobjekte(vid),
+  });
+  const byId = useMemo(
+    () => new Map((objekte.data ?? []).map((z) => [z.id, z])),
+    [objekte.data],
+  );
   const d = q.data;
 
   const liste = useMemo(() => {
     if (!d) return [];
-    const typOrder = (id: string | null) => (id ? reg.objekttypen.findIndex((t) => t.key === byId.get(id)?.typ) : -1);
+    const typOrder = (id: string | null) =>
+      id ? reg.objekttypen.findIndex((t) => t.key === byId.get(id)?.typ) : -1;
     return d.objekte
       .filter((o) => alle || o.erforderlich || o.bewertet > 0)
-      .sort((a, b) => typOrder(a.zielobjektId) - typOrder(b.zielobjektId) ||
-        (byId.get(a.zielobjektId ?? "")?.kuerzel ?? "").localeCompare(byId.get(b.zielobjektId ?? "")?.kuerzel ?? "", "de", { numeric: true }));
+      .sort(
+        (a, b) =>
+          typOrder(a.zielobjektId) - typOrder(b.zielobjektId) ||
+          (byId.get(a.zielobjektId ?? "")?.kuerzel ?? "").localeCompare(
+            byId.get(b.zielobjektId ?? "")?.kuerzel ?? "",
+            "de",
+            { numeric: true },
+          ),
+      );
   }, [d, alle, byId, reg.objekttypen]);
 
   useEffect(() => {
-    if (liste.length && !liste.some((o) => key(o.zielobjektId) === ziel)) setZiel(key(liste[0].zielobjektId));
+    if (liste.length && !liste.some((o) => key(o.zielobjektId) === ziel))
+      setZiel(key(liste[0].zielobjektId));
   }, [liste, ziel]);
 
   const refresh = () => {
@@ -120,13 +184,18 @@ export function RisikoPage() {
         <div>
           <Title order={3}>Risikoanalyse (BSI-Standard 200-3)</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Für Zielobjekte mit hohem oder sehr hohem Schutzbedarf, ohne passenden Baustein oder mit besonderen
-            Einsatzbedingungen: Gefährdungsübersicht aus den modellierten Anforderungen, Einstufung nach Häufigkeit und
-            Auswirkung, Behandlung des Risikos und Restrisiko.
+            Für Zielobjekte mit hohem oder sehr hohem Schutzbedarf, ohne
+            passenden Baustein oder mit besonderen Einsatzbedingungen:
+            Gefährdungsübersicht aus den modellierten Anforderungen, Einstufung
+            nach Häufigkeit und Auswirkung, Behandlung des Risikos und
+            Restrisiko.
           </Text>
         </div>
         <Group>
-          <Kennzahl titel="Zielobjekte mit Bedarf" wert={st.objekte_erforderlich ?? 0} />
+          <Kennzahl
+            titel="Zielobjekte mit Bedarf"
+            wert={st.objekte_erforderlich ?? 0}
+          />
           <Kennzahl titel="bewertete Risiken" wert={st.risiken ?? 0} />
           <Kennzahl titel="offen über Akzeptanz" wert={st.offen ?? 0} warn />
           <MatrixKarte m={m} />
@@ -146,7 +215,8 @@ export function RisikoPage() {
             <ScrollArea.Autosize mah="70vh">
               {liste.length === 0 && (
                 <Text size="sm" c="dimmed" p="xs">
-                  Kein Zielobjekt benötigt nach den Kriterien eine Risikoanalyse.
+                  Kein Zielobjekt benötigt nach den Kriterien eine
+                  Risikoanalyse.
                 </Text>
               )}
               {liste.map((o) => {
@@ -156,10 +226,20 @@ export function RisikoPage() {
                     key={key(o.zielobjektId)}
                     active={key(o.zielobjektId) === ziel}
                     onClick={() => setZiel(key(o.zielobjektId))}
-                    leftSection={z ? <TypIcon typ={reg.typ(z.typ)} size={16} /> : <IconShieldCheck size={16} />}
+                    leftSection={
+                      z ? (
+                        <TypIcon typ={reg.typ(z.typ)} size={16} />
+                      ) : (
+                        <IconShieldCheck size={16} />
+                      )
+                    }
                     label={name(o)}
                     description={`${o.bewertet}/${o.gefaehrdungen.length} bewertet${o.erforderlich ? "" : " · kein Bedarf"}`}
-                    rightSection={o.hoechsteKategorie > 0 ? <KategorieBadge m={m} k={o.hoechsteKategorie} /> : undefined}
+                    rightSection={
+                      o.hoechsteKategorie > 0 ? (
+                        <KategorieBadge m={m} k={o.hoechsteKategorie} />
+                      ) : undefined
+                    }
                   />
                 );
               })}
@@ -191,73 +271,135 @@ export function RisikoPage() {
                   </div>
                   {writable && aktuell.zielobjektId && (
                     <Group gap="xs">
-                      <Button size="xs" variant="light" onClick={() => setManuell(true)}>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        onClick={() => setManuell(true)}
+                      >
                         Bedarf festlegen
                       </Button>
-                      <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => setNeu(true)}>
+                      <Button
+                        size="xs"
+                        leftSection={<IconPlus size={14} />}
+                        onClick={() => setNeu(true)}
+                      >
                         Gefährdung hinzufügen
                       </Button>
                     </Group>
                   )}
                   {writable && !aktuell.zielobjektId && (
-                    <Button size="xs" leftSection={<IconPlus size={14} />} onClick={() => setNeu(true)}>
+                    <Button
+                      size="xs"
+                      leftSection={<IconPlus size={14} />}
+                      onClick={() => setNeu(true)}
+                    >
                       Gefährdung hinzufügen
                     </Button>
                   )}
                 </Group>
               </Card>
-              <Card p={0}>
-                <Table highlightOnHover verticalSpacing="xs" fz="sm">
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th w={90}>Kennung</Table.Th>
-                      <Table.Th>Gefährdung</Table.Th>
-                      <Table.Th w={150}>Maßnahmen</Table.Th>
-                      <Table.Th w={110}>Risiko</Table.Th>
-                      <Table.Th w={110}>Behandlung</Table.Th>
-                      <Table.Th w={110}>Restrisiko</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {aktuell.gefaehrdungen.map((g) => {
-                      const umgesetzt = g.massnahmen.filter((x) => x.status === "ja").length;
-                      const r = g.risiko;
-                      return (
-                        <Table.Tr key={g.kennung} style={{ cursor: "pointer" }} onClick={() => setOffen(g)}>
-                          <Table.Td ff="monospace" fz="xs">
-                            {g.kennung}
-                          </Table.Td>
-                          <Table.Td>{g.titel || r?.titel || g.kennung}</Table.Td>
-                          <Table.Td>
-                            {g.massnahmen.length > 0 ? (
-                              <Text size="xs">
-                                {umgesetzt}/{g.massnahmen.length} umgesetzt
-                              </Text>
-                            ) : (
-                              <Text size="xs" c="dimmed">
-                                keine Anforderung
-                              </Text>
-                            )}
-                          </Table.Td>
-                          <Table.Td>
-                            <KategorieBadge m={m} k={r?.kategorie ?? 0} leer="–" />
-                          </Table.Td>
-                          <Table.Td>{r ? BEHANDLUNG.find((b) => b.value === r.behandlung)?.label : "–"}</Table.Td>
-                          <Table.Td>
-                            {r && r.behandlung !== "offen" ? <KategorieBadge m={m} k={r.kategorieRest} leer="–" /> : "–"}
-                          </Table.Td>
-                        </Table.Tr>
-                      );
-                    })}
-                  </Table.Tbody>
-                </Table>
-                {aktuell.gefaehrdungen.length === 0 && (
-                  <Text p="md" size="sm" c="dimmed">
-                    Für dieses Zielobjekt sind keine Anforderungen mit Gefährdungsbezug modelliert. Ergänze Gefährdungen
-                    manuell (elementare Gefährdungen oder eigene Szenarien).
-                  </Text>
-                )}
-              </Card>
+              <SegmentedControl
+                value={ansicht}
+                onChange={setAnsicht}
+                data={[
+                  {
+                    value: "gefaehrdungen",
+                    label: "Gefährdungsübersicht & Bewertung",
+                  },
+                  { value: "krt", label: "Kreuzreferenztabelle" },
+                ]}
+              />
+              {ansicht === "krt" && (
+                <Card p={0}>
+                  <Kreuzreferenz
+                    o={aktuell}
+                    anforderungen={d.anforderungen}
+                    titel={d.gefaehrdungen}
+                    dateiname={name(aktuell)}
+                  />
+                </Card>
+              )}
+              {ansicht === "gefaehrdungen" && (
+                <Card p={0}>
+                  <Table highlightOnHover verticalSpacing="xs" fz="sm">
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th w={90}>Kennung</Table.Th>
+                        <Table.Th>Gefährdung</Table.Th>
+                        <Table.Th w={150}>Maßnahmen</Table.Th>
+                        <Table.Th w={110}>Risiko</Table.Th>
+                        <Table.Th w={110}>Behandlung</Table.Th>
+                        <Table.Th w={110}>Restrisiko</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {aktuell.gefaehrdungen.map((g) => {
+                        const umgesetzt = g.massnahmen.filter(
+                          (x) => x.status === "ja",
+                        ).length;
+                        const r = g.risiko;
+                        return (
+                          <Table.Tr
+                            key={g.kennung}
+                            style={{ cursor: "pointer" }}
+                            onClick={() => setOffen(g)}
+                          >
+                            <Table.Td ff="monospace" fz="xs">
+                              {g.kennung}
+                            </Table.Td>
+                            <Table.Td>
+                              {g.titel || r?.titel || g.kennung}
+                            </Table.Td>
+                            <Table.Td>
+                              {g.massnahmen.length > 0 ? (
+                                <Text size="xs">
+                                  {umgesetzt}/{g.massnahmen.length} umgesetzt
+                                </Text>
+                              ) : (
+                                <Text size="xs" c="dimmed">
+                                  keine Anforderung
+                                </Text>
+                              )}
+                            </Table.Td>
+                            <Table.Td>
+                              <KategorieBadge
+                                m={m}
+                                k={r?.kategorie ?? 0}
+                                leer="–"
+                              />
+                            </Table.Td>
+                            <Table.Td>
+                              {r
+                                ? BEHANDLUNG.find(
+                                    (b) => b.value === r.behandlung,
+                                  )?.label
+                                : "–"}
+                            </Table.Td>
+                            <Table.Td>
+                              {r && r.behandlung !== "offen" ? (
+                                <KategorieBadge
+                                  m={m}
+                                  k={r.kategorieRest}
+                                  leer="–"
+                                />
+                              ) : (
+                                "–"
+                              )}
+                            </Table.Td>
+                          </Table.Tr>
+                        );
+                      })}
+                    </Table.Tbody>
+                  </Table>
+                  {aktuell.gefaehrdungen.length === 0 && (
+                    <Text p="md" size="sm" c="dimmed">
+                      Für dieses Zielobjekt sind keine Anforderungen mit
+                      Gefährdungsbezug modelliert. Ergänze Gefährdungen manuell
+                      (elementare Gefährdungen oder eigene Szenarien).
+                    </Text>
+                  )}
+                </Card>
+              )}
             </Stack>
           )}
         </Grid.Col>
@@ -296,12 +438,22 @@ export function RisikoPage() {
           onClose={() => setManuell(false)}
           onSave={async (wert, begruendung) => {
             try {
-              if (wert === null) await api.deleteRisikoObjekt(vid, aktuell.zielobjektId!);
-              else await api.putRisikoObjekt(vid, aktuell.zielobjektId!, wert, begruendung);
+              if (wert === null)
+                await api.deleteRisikoObjekt(vid, aktuell.zielobjektId!);
+              else
+                await api.putRisikoObjekt(
+                  vid,
+                  aktuell.zielobjektId!,
+                  wert,
+                  begruendung,
+                );
               refresh();
               setManuell(false);
             } catch (e) {
-              notifications.show({ color: "red", message: (e as Error).message });
+              notifications.show({
+                color: "red",
+                message: (e as Error).message,
+              });
             }
           }}
         />
@@ -310,7 +462,15 @@ export function RisikoPage() {
   );
 }
 
-function Kennzahl({ titel, wert, warn }: { titel: string; wert: number; warn?: boolean }) {
+function Kennzahl({
+  titel,
+  wert,
+  warn,
+}: {
+  titel: string;
+  wert: number;
+  warn?: boolean;
+}) {
   return (
     <Card p="sm" miw={120}>
       <Text size="xs" c="dimmed" tt="uppercase">
@@ -323,7 +483,15 @@ function Kennzahl({ titel, wert, warn }: { titel: string; wert: number; warn?: b
   );
 }
 
-export function MatrixKarte({ m, h, a }: { m: RisikoMatrix; h?: number | null; a?: number | null }) {
+export function MatrixKarte({
+  m,
+  h,
+  a,
+}: {
+  m: RisikoMatrix;
+  h?: number | null;
+  a?: number | null;
+}) {
   return (
     <Card p="xs">
       <Text size="xs" c="dimmed" mb={4}>
@@ -333,7 +501,15 @@ export function MatrixKarte({ m, h, a }: { m: RisikoMatrix; h?: number | null; a
         <tbody>
           {[3, 2, 1, 0].map((hi) => (
             <tr key={hi}>
-              <td style={{ paddingRight: 4, textAlign: "right", whiteSpace: "nowrap" }}>{m.haeufigkeiten[hi]}</td>
+              <td
+                style={{
+                  paddingRight: 4,
+                  textAlign: "right",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {m.haeufigkeiten[hi]}
+              </td>
               {[0, 1, 2, 3].map((ai) => {
                 const k = m.zellen[hi][ai];
                 const aktiv = h === hi + 1 && a === ai + 1;
@@ -345,7 +521,9 @@ export function MatrixKarte({ m, h, a }: { m: RisikoMatrix; h?: number | null; a
                       width: 22,
                       height: 16,
                       background: `var(--mantine-color-${KATEGORIE_FARBE[k]}-${aktiv ? 8 : 5})`,
-                      outline: aktiv ? "2px solid var(--mantine-color-text)" : undefined,
+                      outline: aktiv
+                        ? "2px solid var(--mantine-color-text)"
+                        : undefined,
                       border: "1px solid var(--mantine-color-body)",
                     }}
                   />
@@ -394,11 +572,20 @@ function RisikoDrawer(props: {
     termin: r?.termin ?? null,
     version: r?.version ?? 0,
   });
-  const set = <K extends keyof RisikoInput>(k: K, v: RisikoInput[K]) => setF({ ...f, [k]: v });
-  const kat = f.haeufigkeit && f.auswirkung ? m.zellen[f.haeufigkeit - 1][f.auswirkung - 1] : 0;
-  const katRest = f.haeufigkeitRest && f.auswirkungRest ? m.zellen[f.haeufigkeitRest - 1][f.auswirkungRest - 1] : 0;
-  const stufen = (labels: string[]) => labels.map((l, i) => ({ value: String(i + 1), label: l }));
-  const brauchtBegruendung = f.behandlung === "akzeptanz" || f.behandlung === "transfer";
+  const set = <K extends keyof RisikoInput>(k: K, v: RisikoInput[K]) =>
+    setF({ ...f, [k]: v });
+  const kat =
+    f.haeufigkeit && f.auswirkung
+      ? m.zellen[f.haeufigkeit - 1][f.auswirkung - 1]
+      : 0;
+  const katRest =
+    f.haeufigkeitRest && f.auswirkungRest
+      ? m.zellen[f.haeufigkeitRest - 1][f.auswirkungRest - 1]
+      : 0;
+  const stufen = (labels: string[]) =>
+    labels.map((l, i) => ({ value: String(i + 1), label: l }));
+  const brauchtBegruendung =
+    f.behandlung === "akzeptanz" || f.behandlung === "transfer";
   const save = useMutation({
     mutationFn: () => api.putRisiko(vid, f),
     onSuccess: () => {
@@ -410,13 +597,29 @@ function RisikoDrawer(props: {
   const ro = !props.writable;
 
   return (
-    <Drawer opened onClose={props.onClose} position="right" size="xl" title={<Text fw={700}>{g.kennung} {g.titel}</Text>}>
+    <Drawer
+      opened
+      onClose={props.onClose}
+      position="right"
+      size="xl"
+      title={
+        <Text fw={700}>
+          {g.kennung} {g.titel}
+        </Text>
+      }
+    >
       <Stack>
         <Text size="sm" c="dimmed">
           {props.titel}
         </Text>
         {!g.kennung.startsWith("G 0.") && (
-          <TextInput label="Bezeichnung des Szenarios" value={f.titel} onChange={(e) => set("titel", e.currentTarget.value)} readOnly={ro} maxLength={300} />
+          <TextInput
+            label="Bezeichnung des Szenarios"
+            value={f.titel}
+            onChange={(e) => set("titel", e.currentTarget.value)}
+            readOnly={ro}
+            maxLength={300}
+          />
         )}
         <Textarea
           label="Gefährdungsszenario"
@@ -427,7 +630,11 @@ function RisikoDrawer(props: {
           onChange={(e) => set("beschreibung", e.currentTarget.value)}
           readOnly={ro}
         />
-        <Chip.Group multiple value={f.grundwerte} onChange={(v) => set("grundwerte", v)}>
+        <Chip.Group
+          multiple
+          value={f.grundwerte}
+          onChange={(v) => set("grundwerte", v)}
+        >
           <Group gap="xs">
             <Text size="sm" fw={500}>
               Betroffene Grundwerte
@@ -471,10 +678,22 @@ function RisikoDrawer(props: {
         )}
         <Title order={5}>Einstufung</Title>
         <Group grow align="flex-end">
-          <Select label="Eintrittshäufigkeit" data={stufen(m.haeufigkeiten)} value={f.haeufigkeit ? String(f.haeufigkeit) : null}
-            onChange={(v) => set("haeufigkeit", v ? Number(v) : null)} readOnly={ro} clearable />
-          <Select label="Auswirkung" data={stufen(m.auswirkungen)} value={f.auswirkung ? String(f.auswirkung) : null}
-            onChange={(v) => set("auswirkung", v ? Number(v) : null)} readOnly={ro} clearable />
+          <Select
+            label="Eintrittshäufigkeit"
+            data={stufen(m.haeufigkeiten)}
+            value={f.haeufigkeit ? String(f.haeufigkeit) : null}
+            onChange={(v) => set("haeufigkeit", v ? Number(v) : null)}
+            readOnly={ro}
+            clearable
+          />
+          <Select
+            label="Auswirkung"
+            data={stufen(m.auswirkungen)}
+            value={f.auswirkung ? String(f.auswirkung) : null}
+            onChange={(v) => set("auswirkung", v ? Number(v) : null)}
+            readOnly={ro}
+            clearable
+          />
           <Stack gap={4}>
             <Text size="sm" fw={500}>
               Risikokategorie
@@ -491,7 +710,9 @@ function RisikoDrawer(props: {
         />
         <Text size="xs" c="dimmed">
           {BEHANDLUNG.find((b) => b.value === f.behandlung)?.hinweis}
-          {kat > 0 && kat <= m.akzeptanzBis && " · Die Kategorie liegt innerhalb der Akzeptanzgrenze."}
+          {kat > 0 &&
+            kat <= m.akzeptanzBis &&
+            " · Die Kategorie liegt innerhalb der Akzeptanzgrenze."}
         </Text>
         <Textarea
           label="Zusätzliche Maßnahmen"
@@ -503,7 +724,11 @@ function RisikoDrawer(props: {
         />
         <Textarea
           label="Begründung"
-          description={brauchtBegruendung ? "Pflicht bei Risikoübernahme und -transfer" : undefined}
+          description={
+            brauchtBegruendung
+              ? "Pflicht bei Risikoübernahme und -transfer"
+              : undefined
+          }
           withAsterisk={brauchtBegruendung}
           autosize
           minRows={2}
@@ -513,10 +738,22 @@ function RisikoDrawer(props: {
         />
         {f.behandlung !== "offen" && (
           <Group grow align="flex-end">
-            <Select label="Häufigkeit danach" data={stufen(m.haeufigkeiten)} value={f.haeufigkeitRest ? String(f.haeufigkeitRest) : null}
-              onChange={(v) => set("haeufigkeitRest", v ? Number(v) : null)} readOnly={ro} clearable />
-            <Select label="Auswirkung danach" data={stufen(m.auswirkungen)} value={f.auswirkungRest ? String(f.auswirkungRest) : null}
-              onChange={(v) => set("auswirkungRest", v ? Number(v) : null)} readOnly={ro} clearable />
+            <Select
+              label="Häufigkeit danach"
+              data={stufen(m.haeufigkeiten)}
+              value={f.haeufigkeitRest ? String(f.haeufigkeitRest) : null}
+              onChange={(v) => set("haeufigkeitRest", v ? Number(v) : null)}
+              readOnly={ro}
+              clearable
+            />
+            <Select
+              label="Auswirkung danach"
+              data={stufen(m.auswirkungen)}
+              value={f.auswirkungRest ? String(f.auswirkungRest) : null}
+              onChange={(v) => set("auswirkungRest", v ? Number(v) : null)}
+              readOnly={ro}
+              clearable
+            />
             <Stack gap={4}>
               <Text size="sm" fw={500}>
                 Restrisiko
@@ -526,13 +763,29 @@ function RisikoDrawer(props: {
           </Group>
         )}
         <Group grow>
-          <TextInput label="Verantwortlich" value={f.verantwortlich} onChange={(e) => set("verantwortlich", e.currentTarget.value)} readOnly={ro} maxLength={200} />
-          <TextInput label="Termin" type="date" value={f.termin ?? ""} onChange={(e) => set("termin", e.currentTarget.value || null)} readOnly={ro} />
+          <TextInput
+            label="Verantwortlich"
+            value={f.verantwortlich}
+            onChange={(e) => set("verantwortlich", e.currentTarget.value)}
+            readOnly={ro}
+            maxLength={200}
+          />
+          <TextInput
+            label="Termin"
+            type="date"
+            value={f.termin ?? ""}
+            onChange={(e) => set("termin", e.currentTarget.value || null)}
+            readOnly={ro}
+          />
         </Group>
         <Group justify="space-between">
           <MatrixKarte m={m} h={f.haeufigkeit} a={f.auswirkung} />
           {props.writable && (
-            <Button onClick={() => save.mutate()} loading={save.isPending} disabled={brauchtBegruendung && !f.begruendung.trim()}>
+            <Button
+              onClick={() => save.mutate()}
+              loading={save.isPending}
+              disabled={brauchtBegruendung && !f.begruendung.trim()}
+            >
               Speichern
             </Button>
           )}
@@ -558,23 +811,56 @@ function NeueGefaehrdung(props: {
   return (
     <Modal opened onClose={props.onClose} title="Gefährdung hinzufügen">
       <Stack>
-        <SegmentedControl value={art} onChange={setArt} data={[{ value: "elementar", label: "Elementare Gefährdung" }, { value: "eigen", label: "Eigenes Szenario" }]} />
+        <SegmentedControl
+          value={art}
+          onChange={setArt}
+          data={[
+            { value: "elementar", label: "Elementare Gefährdung" },
+            { value: "eigen", label: "Eigenes Szenario" },
+          ]}
+        />
         {art === "elementar" ? (
-          <Select label="Gefährdung" data={data} value={g0} onChange={setG0} searchable />
+          <Select
+            label="Gefährdung"
+            data={data}
+            value={g0}
+            onChange={setG0}
+            searchable
+          />
         ) : (
           <>
-            <TextInput label="Kennung" placeholder="z. B. KI-R1" value={eigen.kennung} maxLength={60}
-              onChange={(e) => setEigen({ ...eigen, kennung: e.currentTarget.value })} />
-            <TextInput label="Bezeichnung" placeholder="z. B. Prompt-Injection" value={eigen.titel} maxLength={300}
-              onChange={(e) => setEigen({ ...eigen, titel: e.currentTarget.value })} />
+            <TextInput
+              label="Kennung"
+              placeholder="z. B. KI-R1"
+              value={eigen.kennung}
+              maxLength={60}
+              onChange={(e) =>
+                setEigen({ ...eigen, kennung: e.currentTarget.value })
+              }
+            />
+            <TextInput
+              label="Bezeichnung"
+              placeholder="z. B. Prompt-Injection"
+              value={eigen.titel}
+              maxLength={300}
+              onChange={(e) =>
+                setEigen({ ...eigen, titel: e.currentTarget.value })
+              }
+            />
             <Text size="xs" c="dimmed">
-              Zusätzliche Gefährdungen nach 200-3, Kap. 4.2 – etwa aus Bausteinen außerhalb des Kompendiums.
+              Zusätzliche Gefährdungen nach 200-3, Kap. 4.2 – etwa aus
+              Bausteinen außerhalb des Kompendiums.
             </Text>
           </>
         )}
         <Group justify="flex-end">
           <Button
-            disabled={art === "elementar" ? !g0 : !eigen.kennung.trim() || props.vorhanden.includes(eigen.kennung.trim())}
+            disabled={
+              art === "elementar"
+                ? !g0
+                : !eigen.kennung.trim() ||
+                  props.vorhanden.includes(eigen.kennung.trim())
+            }
             onClick={() =>
               art === "elementar"
                 ? props.onWeiter(g0!, props.gefaehrdungen[g0!] ?? "")
@@ -589,8 +875,18 @@ function NeueGefaehrdung(props: {
   );
 }
 
-function BedarfModal({ o, onClose, onSave }: { o: RisikoObjekt; onClose: () => void; onSave: (wert: boolean | null, begruendung: string) => void }) {
-  const [wert, setWert] = useState(o.manuell === null ? "auto" : o.manuell ? "ja" : "nein");
+function BedarfModal({
+  o,
+  onClose,
+  onSave,
+}: {
+  o: RisikoObjekt;
+  onClose: () => void;
+  onSave: (wert: boolean | null, begruendung: string) => void;
+}) {
+  const [wert, setWert] = useState(
+    o.manuell === null ? "auto" : o.manuell ? "ja" : "nein",
+  );
   const [begruendung, setBegruendung] = useState(o.manuellGrund);
   return (
     <Modal opened onClose={onClose} title="Bedarf an Risikoanalyse">
@@ -605,21 +901,32 @@ function BedarfModal({ o, onClose, onSave }: { o: RisikoObjekt; onClose: () => v
           ]}
         />
         <Text size="xs" c="dimmed">
-          „Erforderlich“ z. B. bei besonderen Einsatzbedingungen (200-3, Kap. 3). „Nicht erforderlich“ übersteuert die
-          Kriterien und muss begründet werden.
+          „Erforderlich“ z. B. bei besonderen Einsatzbedingungen (200-3, Kap.
+          3). „Nicht erforderlich“ übersteuert die Kriterien und muss begründet
+          werden.
         </Text>
         {wert !== "auto" && (
-          <Textarea label="Begründung" withAsterisk autosize minRows={2} value={begruendung} onChange={(e) => setBegruendung(e.currentTarget.value)} />
+          <Textarea
+            label="Begründung"
+            withAsterisk
+            autosize
+            minRows={2}
+            value={begruendung}
+            onChange={(e) => setBegruendung(e.currentTarget.value)}
+          />
         )}
         {wert === "nein" && o.gruende.length > 0 && (
           <Alert color="yellow" icon={<IconAlertTriangle />}>
-            Nach den Kriterien ist eine Risikoanalyse erforderlich: {o.gruende.join(", ")}.
+            Nach den Kriterien ist eine Risikoanalyse erforderlich:{" "}
+            {o.gruende.join(", ")}.
           </Alert>
         )}
         <Group justify="flex-end">
           <Button
             disabled={wert !== "auto" && !begruendung.trim()}
-            onClick={() => onSave(wert === "auto" ? null : wert === "ja", begruendung.trim())}
+            onClick={() =>
+              onSave(wert === "auto" ? null : wert === "ja", begruendung.trim())
+            }
           >
             Übernehmen
           </Button>

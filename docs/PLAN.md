@@ -385,10 +385,11 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 
 ### Offene Punkte (Stand 2026-12-11)
 
-1. A.5 Risikoanalyse als Report; Risikomaßnahmen im Realisierungsplan (A.6) und in der Management Summary
+1. ~~A.5 Risikoanalyse als Report; Risikomaßnahmen im Realisierungsplan (A.6)~~ umgesetzt; offen: Risiken in der Management Summary
 2. Methodik-Check (M7d)
 3. Matrix-Editor für die Risikomatrix in den Einstellungen (API vorhanden)
-4. Kreuzreferenztabellen (M7b): Import der BSI-Tabellen umgesetzt (`grc import-krt`); offen: Ansicht und Export
+4. ~~Kreuzreferenztabellen (M7b)~~ umgesetzt: Import der BSI-Tabellen (`grc import-krt`), Ansicht je Zielobjekt, Report (PDF/DOCX/XLSX/CSV)
+4a. ~~A.1 mit Abhängigkeiten~~ umgesetzt: Abhängigkeiten je Zielobjekt (hängt ab von / wird benötigt von), Abhängigkeitsgraph im PDF, SVG-Export; offen: draw.io-Export mit dem Netzplan
 5. Export (M7e)
 6. Bereinigter Netzplan (M7c)
 7. verinice.veo-Import; OSCAL-SSP-Import

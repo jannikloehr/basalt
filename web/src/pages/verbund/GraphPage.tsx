@@ -12,7 +12,9 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { Badge, Card, Checkbox, Group, SegmentedControl, Stack, Text, Title, useComputedColorScheme } from "@mantine/core";
+import { Badge, Button, Card, Checkbox, Group, SegmentedControl, Stack, Text, Title, useComputedColorScheme } from "@mantine/core";
+import { IconDownload } from "@tabler/icons-react";
+import { notifications } from "@mantine/notifications";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { Objekttyp, Zielobjekt } from "../../api";
@@ -135,6 +137,14 @@ export function GraphPage() {
           </Text>
         </div>
         <Group>
+          <Button
+            size="xs"
+            variant="light"
+            leftSection={<IconDownload size={14} />}
+            onClick={() => api.downloadAbhaengigkeiten(id).catch((e) => notifications.show({ color: "red", message: e.message }))}
+          >
+            Export SVG
+          </Button>
           <Checkbox label="Personen & Dienstleister" checked={showPersonen} onChange={(e) => setShowPersonen(e.currentTarget.checked)} />
           <Checkbox
             label="Kommunikation"

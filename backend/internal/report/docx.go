@@ -151,6 +151,11 @@ func documentXML(d *Dokument, farbe string) string {
 			}
 			b.WriteString(table(Tabelle{Spalten: []string{"Bereich", "Stand"}, Breiten: []int{6, 4}, Zeilen: rows}, farbe, tw))
 		}
+		for _, g := range a.Grafiken {
+			if g.Hinweis != "" {
+				b.WriteString(para("Meta", g.Hinweis))
+			}
+		}
 		for _, t := range a.Tabellen {
 			if t.Titel != "" && t.Titel != a.Titel {
 				b.WriteString(para("Heading2", t.Titel))

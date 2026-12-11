@@ -28,7 +28,9 @@ var ReportTypen = []struct {
 	{"schutzbedarf", "A.2", "Schutzbedarfsfeststellung", "Schutzbedarf je Grundwert mit Begründung und Vererbung"},
 	{"modellierung", "A.3", "Modellierung", "Zuordnung der Anforderungen bzw. Bausteine, Ausschlüsse"},
 	{"check", "A.4", "IT-Grundschutz-Check", "Umsetzungsstand aller zugeordneten Anforderungen"},
-	{"realisierungsplan", "A.6", "Realisierungsplan", "Offene Anforderungen mit Verantwortlichen und Terminen"},
+	{"risikoanalyse", "A.5", "Risikoanalyse", "Bewertung und Behandlung der Risiken nach BSI-Standard 200-3"},
+	{"realisierungsplan", "A.6", "Realisierungsplan", "Offene Anforderungen und Maßnahmen aus der Risikoanalyse mit Verantwortlichen und Terminen"},
+	{"kreuzreferenz", "", "Kreuzreferenztabellen", "Anforderungen × Gefährdungen je Zielobjekt mit Umsetzungsstand"},
 }
 
 var reportFormate = map[string]string{
@@ -97,6 +99,16 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		b.objekte[o.ID] = o
 	}
 	switch typ {
+	case "risikoanalyse", "kreuzreferenz", "realisierungsplan", "management":
+		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+			var err error
+			b.ra, err = ladeRisikoanalyse(r, q, vid)
+			return err
+		}); !s.handleLadeFehler(w, r, err) {
+			return
+		}
+	}
+	switch typ {
 	case "management":
 		b.management(doc)
 	case "strukturanalyse":
@@ -112,6 +124,13 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	case "realisierungsplan":
 		doc.Querformat = true
 		b.realisierungsplan(doc)
+		b.risikoMassnahmen(doc)
+	case "risikoanalyse":
+		doc.Querformat = true
+		b.risikoanalyse(doc)
+	case "kreuzreferenz":
+		doc.Querformat = true
+		b.kreuzreferenz(doc, r.URL.Query().Get("umfang") == "erforderlich")
 	}
 
 	var buf bytes.Buffer
@@ -156,7 +175,42 @@ func asciiName(s string) string {
 type reportBuilder struct {
 	d       *VerbundDaten
 	objekte map[uuid.UUID]db.Zielobjekt
+	ra      *RisikoanalyseResponse // loaded for risk related reports
 }
+
+// zielSort orders the Verbund first, then objects by type and Kürzel.
+func (b *reportBuilder) zielSort(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	o := b.objekte[*id]
+	i := slices.IndexFunc(registry.Objekttypen(), func(t registry.Objekttyp) bool { return t.Key == o.Typ })
+	return fmt.Sprintf("%02d|%s", i+1, naturalKey(o.Kuerzel))
+}
+
+// naturalKey pads digit runs so that "A-10" sorts after "A-9".
+func naturalKey(s string) string {
+	var out strings.Builder
+	digits := ""
+	flush := func() {
+		if digits != "" {
+			out.WriteString(strings.Repeat("0", max(0, 8-len(digits))) + digits)
+			digits = ""
+		}
+	}
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			digits += string(r)
+			continue
+		}
+		flush()
+		out.WriteRune(r)
+	}
+	flush()
+	return out.String()
+}
+
+func compareKennung(a, b string) int { return strings.Compare(naturalKey(a), naturalKey(b)) }
 
 var stufen = map[int]struct {
 	label string
@@ -287,7 +341,7 @@ func (b *reportBuilder) strukturanalyse(doc *report.Dokument) {
 		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: o.Kuerzel}, {Text: o.Name, Fett: true}, {Text: b.typLabel(o.Typ)},
 			{Text: fmt.Sprint(o.Anzahl)}, {Text: o.Verantwortlich}, {Text: o.Beschreibung}})
 	}
-	rel := report.Tabelle{Titel: "Abhängigkeiten", Spalten: []string{"Quelle", "Beziehung", "Ziel", "Vererbung"}, Breiten: []int{5, 3, 5, 2}}
+	rel := report.Tabelle{Titel: "Beziehungen", Spalten: []string{"Quelle", "Beziehung", "Ziel", "Vererbung"}, Breiten: []int{5, 3, 5, 2}, BlattName: "Beziehungen"}
 	for _, e := range b.d.Beziehungen {
 		bt, _ := registry.BeziehungstypByKey(e.Typ)
 		v := ""
@@ -297,11 +351,109 @@ func (b *reportBuilder) strukturanalyse(doc *report.Dokument) {
 		rel.Zeilen = append(rel.Zeilen, []report.Zelle{{Text: b.zielName(&e.QuelleID)}, {Text: bt.Label}, {Text: b.zielName(&e.ZielID)}, {Text: v}})
 	}
 	slices.SortFunc(rel.Zeilen, func(a, c []report.Zelle) int { return cmp.Compare(a[0].Text+a[2].Text, c[0].Text+c[2].Text) })
+
+	// Per object: what it depends on and what depends on it, by layer.
+	ab := report.Tabelle{Titel: "Abhängigkeiten je Zielobjekt", Spalten: []string{"Ebene", "Zielobjekt", "hängt ab von", "wird benötigt von"},
+		Breiten: []int{3, 5, 7, 7}, BlattName: "Abhängigkeiten"}
+	von, fuer := map[uuid.UUID][]string{}, map[uuid.UUID][]string{}
+	for _, e := range b.d.Beziehungen {
+		bt, _ := registry.BeziehungstypByKey(e.Typ)
+		von[e.QuelleID] = append(von[e.QuelleID], b.zielName(&e.ZielID)+" ("+bt.Label+")")
+		fuer[e.ZielID] = append(fuer[e.ZielID], b.zielName(&e.QuelleID)+" ("+bt.Label+")")
+	}
+	ohne := 0
+	for _, o := range objs {
+		slices.Sort(von[o.ID])
+		slices.Sort(fuer[o.ID])
+		z := []report.Zelle{{Text: ebeneLabel(o.Typ)}, {Text: o.Kuerzel + " " + o.Name, Fett: true},
+			{Text: cmp.Or(strings.Join(von[o.ID], "\n"), "–")}, {Text: cmp.Or(strings.Join(fuer[o.ID], "\n"), "–")}}
+		if len(von[o.ID]) == 0 && len(fuer[o.ID]) == 0 {
+			z[1].Ton = report.TonGelb
+			ohne++
+		}
+		ab.Zeilen = append(ab.Zeilen, z)
+	}
+	grafik := report.Grafik{Titel: "Abhängigkeitsgraph (durchgezogen: schutzbedarfsrelevante Vererbung, gestrichelt: sonstige Beziehung)"}
+	if len(objs) <= 120 {
+		grafik.SVG = b.abhaengigkeitsSVG()
+		grafik.Hinweis = "Der Abhängigkeitsgraph ist im PDF-Report und als SVG (Abhängigkeiten → Export) enthalten."
+	} else {
+		grafik.Hinweis = "Der Abhängigkeitsgraph ist für den Report zu groß; er steht als SVG zum Download bereit (Abhängigkeiten → Export)."
+	}
+	abs := []string{"Vererbungsrelevante Abhängigkeiten bestimmen den Schutzbedarf nach dem Maximumprinzip."}
+	if ohne > 0 {
+		abs = append(abs, plural(ohne, "Ein Zielobjekt ist ohne Beziehung", "%d Zielobjekte sind ohne Beziehung")+" (gelb markiert) – bitte prüfen, ob Abhängigkeiten fehlen.")
+	}
 	doc.Abschnitte = []report.Abschnitt{
 		{Titel: "Informationsverbund", Absaetze: b.verbundAbsatz(), Kennzahlen: kz},
 		{Titel: "Zielobjekte", Absaetze: []string{"Gleichartige Objekte sind als Gruppe mit Anzahl erfasst (bereinigte Strukturanalyse)."}, Tabellen: []report.Tabelle{tab}},
-		{Titel: "Abhängigkeiten", Absaetze: []string{"Vererbungsrelevante Abhängigkeiten bestimmen den Schutzbedarf nach dem Maximumprinzip."}, Tabellen: []report.Tabelle{rel}},
+		{Titel: "Abhängigkeiten", Absaetze: abs, Grafiken: []report.Grafik{grafik}, Tabellen: []report.Tabelle{ab, rel}, Seitenumbruch: true},
 	}
+}
+
+var ebenen = []struct {
+	kat   registry.Kategorie
+	titel string
+}{
+	{registry.KatProzesse, "Prozesse & Informationen"}, {registry.KatAnwendungen, "Anwendungen"}, {registry.KatSysteme, "IT-Systeme"},
+	{registry.KatNetze, "Netze"}, {registry.KatInfrastruktur, "Infrastruktur"}, {registry.KatOrganisation, "Organisation"},
+}
+
+func ebeneIndex(typ string) int {
+	t, _ := registry.ObjekttypByKey(typ)
+	for i, e := range ebenen {
+		if e.kat == t.Kategorie {
+			return i
+		}
+	}
+	return len(ebenen) - 1
+}
+
+func ebeneLabel(typ string) string { return ebenen[ebeneIndex(typ)].titel }
+
+func (b *reportBuilder) abhaengigkeitsSVG() string {
+	titel := make([]string, len(ebenen))
+	for i, e := range ebenen {
+		titel[i] = e.titel
+	}
+	var kn []report.GraphKnoten
+	for _, o := range b.sortedObjekte() {
+		sub := b.typLabel(o.Typ)
+		if o.Kuerzel != "" {
+			sub = o.Kuerzel + " · " + sub
+		}
+		if o.Anzahl > 1 {
+			sub += fmt.Sprintf(" · %d×", o.Anzahl)
+		}
+		kn = append(kn, report.GraphKnoten{ID: o.ID.String(), Titel: o.Name, Untertitel: sub, Ebene: ebeneIndex(o.Typ)})
+	}
+	var ka []report.GraphKante
+	for _, e := range b.d.Beziehungen {
+		bt, _ := registry.BeziehungstypByKey(e.Typ)
+		ka = append(ka, report.GraphKante{Von: e.QuelleID.String(), Nach: e.ZielID.String(), Label: bt.Label, Vererbung: bt.Vererbung})
+	}
+	return report.AbhaengigkeitsSVG(kn, ka, titel)
+}
+
+// getAbhaengigkeitenSVG handles GET /verbuende/{id}/abhaengigkeiten.svg.
+func (s *Server) getAbhaengigkeitenSVG(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	d, err := s.ladeVerbundDaten(r, vid)
+	if !s.handleLadeFehler(w, r, err) {
+		return
+	}
+	b := reportBuilder{d: d, objekte: map[uuid.UUID]db.Zielobjekt{}}
+	for _, o := range d.Objekte {
+		b.objekte[o.ID] = o
+	}
+	name := "Abhaengigkeiten_" + asciiName(d.Verbund.Name) + ".svg"
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", strings.ReplaceAll(name, " ", "_")))
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+	_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + b.abhaengigkeitsSVG()))
 }
 
 func (b *reportBuilder) schutzbedarf(doc *report.Dokument) {
