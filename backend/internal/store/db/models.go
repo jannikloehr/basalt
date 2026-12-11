@@ -35,6 +35,14 @@ type Anforderung struct {
 	Sort                 int32           `json:"sort"`
 }
 
+type AuditKopf struct {
+	TenantID     string    `json:"tenantId"`
+	LetzteID     int64     `json:"letzteId"`
+	Hash         []byte    `json:"hash"`
+	Anzahl       int64     `json:"anzahl"`
+	Aktualisiert time.Time `json:"aktualisiert"`
+}
+
 type BcmRessource struct {
 	ID           uuid.UUID   `json:"id"`
 	TenantID     string      `json:"tenantId"`

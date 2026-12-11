@@ -31,6 +31,23 @@ func (q *Queries) AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) 
 	return result.RowsAffected(), nil
 }
 
+const getAuditKopf = `-- name: GetAuditKopf :one
+SELECT tenant_id, letzte_id, hash, anzahl, aktualisiert FROM audit_kopf WHERE tenant_id = $1
+`
+
+func (q *Queries) GetAuditKopf(ctx context.Context, tenantID string) (AuditKopf, error) {
+	row := q.db.QueryRow(ctx, getAuditKopf, tenantID)
+	var i AuditKopf
+	err := row.Scan(
+		&i.TenantID,
+		&i.LetzteID,
+		&i.Hash,
+		&i.Anzahl,
+		&i.Aktualisiert,
+	)
+	return i, err
+}
+
 const getChangeEvent = `-- name: GetChangeEvent :one
 SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash, txid FROM change_event
 WHERE tenant_id = $1 AND id = $2
@@ -63,6 +80,36 @@ func (q *Queries) GetChangeEvent(ctx context.Context, arg GetChangeEventParams) 
 		&i.Txid,
 	)
 	return i, err
+}
+
+const listAuditKoepfe = `-- name: ListAuditKoepfe :many
+SELECT tenant_id, letzte_id, hash, anzahl, aktualisiert FROM audit_kopf ORDER BY tenant_id
+`
+
+func (q *Queries) ListAuditKoepfe(ctx context.Context) ([]AuditKopf, error) {
+	rows, err := q.db.Query(ctx, listAuditKoepfe)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuditKopf
+	for rows.Next() {
+		var i AuditKopf
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.LetzteID,
+			&i.Hash,
+			&i.Anzahl,
+			&i.Aktualisiert,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listChangeEvents = `-- name: ListChangeEvents :many

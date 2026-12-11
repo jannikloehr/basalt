@@ -26,9 +26,9 @@ Die Verantwortung teilt sich zwischen Projekt (Code, Images, Helm-Chart, Keycloa
 ## Offene Punkte (P2)
 
 - Pflicht-MFA für `grc-admin` und `isb` als ausgelieferter Keycloak-Authentication-Flow (bisher nur Doku)
-- Externe Verankerung des Hash-Ketten-Kopfes (RFC-3161-Zeitstempel oder SIEM)
+- ~~Externe Verankerung des Hash-Ketten-Kopfes~~ umgesetzt über SIEM: Kettenkopf je Mandant wird per Trigger fortgeschrieben (`audit_kopf`) und stündlich als Sicherheitsereignis `audit_anker` geloggt (`GRC_AUDIT_ANCHOR_INTERVAL`); Abgleich über `GET /api/v1/audit/anker`. Offen: zusätzlich RFC-3161-Zeitstempel
 - Aufbewahrungsfristen und Archivierung des Audit-Logs (Checkpoint-Verfahren); Mandanten-Offboarding
-- Policy-Test der gerenderten Manifeste gegen Pod Security Standard `restricted` (kubescape/kube-linter) in der CI
-- Base-Images per Digest pinnen (Renovate stellt das beim ersten Lauf um)
-- Konfigurierbarer Link zur Datenschutzerklärung in der App und auf der Login-Seite
+- ~~Policy-Test gegen Pod Security Standard `restricted` in der CI~~ umgesetzt (`deploy/helm/check-pss.py`, zusätzlich read-only Root-FS und automountServiceAccountToken)
+- ~~Base-Images per Digest pinnen~~ umgesetzt (Renovate aktualisiert die Digests)
+- ~~Link zu Datenschutzerklärung und Impressum in der App~~ umgesetzt (`GRC_PRIVACY_URL`, `GRC_IMPRINT_URL`, nur http/https); offen: Login-Seite (Keycloak-Theme)
 - Forgejo: GitHub-spezifische Schritte (CodeQL, Dependency-Review, Attestations) haben dort keine 1:1-Entsprechung; Alternativen sind Semgrep/osv-scanner und cosign-Attestations

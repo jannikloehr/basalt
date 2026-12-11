@@ -203,6 +203,14 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		MaxAge:       12 * time.Hour, // upper bound even if Keycloak lifespans are misconfigured
 	})
 	api := httpapi.New(st, st, verifier, log)
+	// External anchoring of the audit chain: report the heads to the log/SIEM.
+	anker := time.Hour
+	if v := os.Getenv("GRC_AUDIT_ANCHOR_INTERVAL"); v != "" {
+		if anker, err = time.ParseDuration(v); err != nil {
+			return fmt.Errorf("GRC_AUDIT_ANCHOR_INTERVAL: %w", err)
+		}
+	}
+	go httpapi.AuditAnkern(ctx, st, log, anker)
 	api.Options = httpapi.Options{TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit}
 	if u := os.Getenv("GRC_GOTENBERG_URL"); u != "" {
 		api.PDF = &report.Gotenberg{URL: u}

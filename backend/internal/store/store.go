@@ -170,3 +170,9 @@ func CheckTLS(url string) error {
 	}
 	return nil
 }
+
+// AuditKoepfe returns the head of the audit chain of every tenant (for the
+// external anchoring; the table holds no tenant data besides hashes).
+func (s *Store) AuditKoepfe(ctx context.Context) ([]db.AuditKopf, error) {
+	return db.New(s.pool).ListAuditKoepfe(ctx)
+}

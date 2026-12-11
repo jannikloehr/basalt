@@ -241,3 +241,22 @@ func TestAuditChainTamperDetection(t *testing.T) {
 		t.Errorf("tampering not detected: %+v", res)
 	}
 }
+
+func TestAuditAnker(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"A"}`)
+	do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"B"}`)
+	code, body := do(t, ts, "alice", "GET", "/api/v1/audit/anker", "")
+	a := mustJSON[AuditAnker](t, code, 200, body)
+	if a.Anzahl != 2 || len(a.Hash) != 64 {
+		t.Fatalf("anker: %+v", a)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/audit/verify", "")
+	if code != 200 || !strings.Contains(string(body), `"events":2`) {
+		t.Errorf("verify: %s", body)
+	}
+	if c, _ := do(t, ts, "bob", "GET", "/api/v1/audit/anker", ""); c != 403 && c != 200 {
+		t.Errorf("reader: %d", c)
+	}
+	_ = tdb
+}

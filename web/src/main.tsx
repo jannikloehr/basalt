@@ -16,7 +16,7 @@ import { theme } from "./theme";
 
 declare global {
   interface Window {
-    __GRC_CONFIG__: { oidcAuthority: string; oidcClientId: string; idleTimeoutMinutes?: number };
+    __GRC_CONFIG__: { oidcAuthority: string; oidcClientId: string; idleTimeoutMinutes?: number; privacyUrl?: string; imprintUrl?: string };
   }
 }
 

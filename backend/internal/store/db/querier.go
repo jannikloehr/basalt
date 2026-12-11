@@ -45,6 +45,7 @@ type Querier interface {
 	// How many requirements (system and own catalogs, current versions) mitigate each threat.
 	GefaehrdungsVerwendung(ctx context.Context) ([]GefaehrdungsVerwendungRow, error)
 	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
+	GetAuditKopf(ctx context.Context, tenantID string) (AuditKopf, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
@@ -68,6 +69,7 @@ type Querier interface {
 	// Lean list for the catalog browser; full text via GetAnforderung.
 	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
 	ListAnforderungenVoll(ctx context.Context, katalogIds []uuid.UUID) ([]Anforderung, error)
+	ListAuditKoepfe(ctx context.Context) ([]AuditKopf, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
 	ListBcmRessourcen(ctx context.Context, arg ListBcmRessourcenParams) ([]BcmRessource, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)

@@ -45,6 +45,9 @@ api:
 web:
   replicas: 2
   idleTimeoutMinutes: 30
+  # Links in the app (only http/https URLs are accepted)
+  privacyUrl: ""
+  imprintUrl: ""
   resources:
     requests: { cpu: 20m, memory: 16Mi }
     limits: { memory: 64Mi }

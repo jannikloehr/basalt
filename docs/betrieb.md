@@ -66,3 +66,7 @@ Das Helm-Chart setzt diese Matrix als NetworkPolicies um (`networkPolicy.*`). Di
 
 - Images werden per Digest gepinnt. Signaturen vor dem Deployment prüfen (siehe SECURITY.md), z. B. per Kyverno- oder Policy-Controller-Regel.
 - Datenbank-Migrationen laufen automatisch im Init-Container. Vor Major-Updates ein Backup anlegen.
+
+## Externe Verankerung des Änderungsprotokolls
+
+Der API-Server meldet den Kopf der Hash-Kette je Mandant (letzte Ereignis-ID, Hash, Anzahl) beim Start und danach im Abstand von `GRC_AUDIT_ANCHOR_INTERVAL` (Standard `1h`, `0` schaltet ab) als Sicherheitsereignis `audit_anker` ins Log. Wird das Log unveränderlich ins SIEM übernommen, lässt sich eine nachträglich neu berechnete Kette erkennen: Der aktuelle Kopf (`GET /api/v1/audit/anker`) muss mit dem zuletzt protokollierten übereinstimmen oder auf ihm aufbauen (höhere ID, `GET /api/v1/audit/verify` fehlerfrei).

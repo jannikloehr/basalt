@@ -26,6 +26,8 @@ spec:
             - { name: GRC_OIDC_CLIENT_ID, value: {{ .Values.oidc.webClientId | quote }} }
             - { name: GRC_API_UPSTREAM, value: "http://{{ include "grc.fullname" . }}-api:8080" }
             - { name: GRC_IDLE_TIMEOUT_MINUTES, value: {{ .Values.web.idleTimeoutMinutes | quote }} }
+            - { name: GRC_PRIVACY_URL, value: {{ .Values.web.privacyUrl | default "" | quote }} }
+            - { name: GRC_IMPRINT_URL, value: {{ .Values.web.imprintUrl | default "" | quote }} }
           readinessProbe: { httpGet: { path: /, port: http }, periodSeconds: 5 }
           livenessProbe: { httpGet: { path: /, port: http }, periodSeconds: 10 }
           resources: {{- toYaml .Values.web.resources | nindent 12 }}

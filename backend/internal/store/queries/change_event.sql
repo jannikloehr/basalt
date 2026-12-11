@@ -44,3 +44,9 @@ FROM chain;
 UPDATE change_event SET actor_name = '[anonymisiert]'
 WHERE tenant_id = @tenant_id AND actor_sub = @actor_sub AND actor_name <> '[anonymisiert]';
 
+
+-- name: GetAuditKopf :one
+SELECT * FROM audit_kopf WHERE tenant_id = @tenant_id;
+
+-- name: ListAuditKoepfe :many
+SELECT * FROM audit_kopf ORDER BY tenant_id;

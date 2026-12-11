@@ -179,6 +179,7 @@ func (s *Server) Routes() http.Handler {
 			r.Use(s.requireRole(auth.AuditRoles...))
 			r.Get("/", s.listAudit)
 			r.Get("/verify", s.verifyAudit)
+			r.Get("/anker", s.getAuditAnker)
 		})
 	})
 	return r

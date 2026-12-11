@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Anchor,
   AppShell,
   Avatar,
   Badge,
@@ -278,11 +279,31 @@ export function Shell() {
             />
           </AppShell.Section>
         )}
+        <RechtlicheLinks />
       </AppShell.Navbar>
 
       <AppShell.Main className="app-main">
         <Outlet />
       </AppShell.Main>
     </AppShell>
+  );
+}
+
+function RechtlicheLinks() {
+  const { privacyUrl, imprintUrl } = window.__GRC_CONFIG__;
+  if (!privacyUrl && !imprintUrl) return null;
+  return (
+    <Group gap="md" px="sm" pt="xs">
+      {privacyUrl && (
+        <Anchor href={privacyUrl} target="_blank" rel="noopener noreferrer" size="xs" c="dimmed">
+          Datenschutz
+        </Anchor>
+      )}
+      {imprintUrl && (
+        <Anchor href={imprintUrl} target="_blank" rel="noopener noreferrer" size="xs" c="dimmed">
+          Impressum
+        </Anchor>
+      )}
+    </Group>
   );
 }
