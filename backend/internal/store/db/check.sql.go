@@ -36,6 +36,32 @@ func (q *Queries) AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogPa
 	return err
 }
 
+const aktuellerKatalogNachTyp = `-- name: AktuellerKatalogNachTyp :one
+SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am FROM katalog WHERE tenant_id IS NULL AND typ = $1 AND aktuell
+ORDER BY importiert_am DESC LIMIT 1
+`
+
+func (q *Queries) AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error) {
+	row := q.db.QueryRow(ctx, aktuellerKatalogNachTyp, typ)
+	var i Katalog
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Kuerzel,
+		&i.Titel,
+		&i.Version,
+		&i.Typ,
+		&i.Quelle,
+		&i.Lizenz,
+		&i.OscalUuid,
+		&i.Aktuell,
+		&i.AnzahlAnforderungen,
+		&i.Metadata,
+		&i.ImportiertAm,
+	)
+	return i, err
+}
+
 const aktuellerSystemKatalog = `-- name: AktuellerSystemKatalog :one
 SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am FROM katalog WHERE tenant_id IS NULL AND kuerzel = $1 AND aktuell LIMIT 1
 `

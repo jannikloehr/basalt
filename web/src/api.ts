@@ -265,6 +265,30 @@ export interface Branding {
   logo: string | null;
 }
 
+export interface ImportVerbund {
+  id?: string;
+  name: string;
+  objekte: Record<string, number>;
+  beziehungen: number;
+  beziehungenVerworfen: number;
+  schutzbedarfe: number;
+  bausteine: number;
+  anforderungen: number;
+  anforderungenZugeordnet: number;
+  eigenerKatalog?: string;
+  eigeneBausteine: number;
+  eigeneAnforderungen: number;
+  hinzugefuegt: number;
+  status: Record<string, number>;
+}
+
+export interface ImportErgebnis {
+  probelauf: boolean;
+  katalog: Katalog | null;
+  verbuende: ImportVerbund[];
+  warnungen: string[];
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -411,6 +435,20 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       return name;
+    },
+    importVNA: async (datei: File, probelauf: boolean): Promise<ImportErgebnis> => {
+      const form = new FormData();
+      form.append("datei", datei);
+      const res = await fetch(`/api/v1/import/vna?probelauf=${probelauf}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        body: form,
+      });
+      if (!res.ok) {
+        const problem = await res.json().catch(() => null);
+        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      }
+      return res.json();
     },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),

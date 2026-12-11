@@ -94,3 +94,10 @@ VALUES (@id, @tenant_id, @verbund_id, @quelle_id, @ziel_id, @typ, @beschreibung,
         @new_version, @created_by, @created_at, now())
 ON CONFLICT DO NOTHING
 RETURNING *;
+
+-- name: CreateZielobjektImport :one
+INSERT INTO zielobjekt (tenant_id, verbund_id, typ, kuerzel, name, beschreibung, anzahl,
+                        verantwortlich, attribute, external_id, created_by)
+VALUES (@tenant_id, @verbund_id, @typ, @kuerzel, @name, @beschreibung, @anzahl,
+        '', @attribute, @external_id, @created_by)
+RETURNING *;

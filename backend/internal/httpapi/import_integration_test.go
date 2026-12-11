@@ -1,0 +1,214 @@
+package httpapi
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+)
+
+const testVNA = `<?xml version="1.0" encoding="UTF-8"?>
+<syncRequest xmlns="http://www.sernet.de/sync/sync" sourceId="1"><syncData xmlns="http://www.sernet.de/sync/data">
+ <syncObject><syncAttribute><name>bp_itnetwork_name</name><value>Importverbund</value></syncAttribute>
+  <extId>IV</extId><extObjectType>bp_itnetwork</extObjectType>
+  <children><syncAttribute><name>bp_requirement_group_id</name><value>ISMS.1</value></syncAttribute><extId>RG0</extId><extObjectType>bp_requirement_group</extObjectType>
+   <children><syncAttribute><name>bp_requirement_id</name><value>ISMS.1.A1</value></syncAttribute>
+    <syncAttribute><name>bp_requirement_implementation_status</name><value>bp_requirement_implementation_status_yes</value></syncAttribute>
+    <syncAttribute><name>bp_requirement_implementation_desc</name><value>Leitlinie unterschrieben</value></syncAttribute>
+    <extId>R0</extId><extObjectType>bp_requirement</extObjectType></children></children>
+  <children><extId>GPG</extId><extObjectType>bp_businessprocess_group</extObjectType>
+   <children><syncAttribute><name>bp_businessprocess_name</name><value>Vertrieb</value></syncAttribute>
+    <syncAttribute><name>bp_businessprocess_abbr</name><value>GP1</value></syncAttribute>
+    <syncAttribute><name>bp_businessprocess_value_method_confidentiality</name><value>0</value></syncAttribute>
+    <syncAttribute><name>bp_businessprocess_value_confidentiality</name><value>3</value></syncAttribute>
+    <syncAttribute><name>bp_businessprocess_value_comment_c</name><value>Kundendaten</value></syncAttribute>
+    <extId>GP</extId><extObjectType>bp_businessprocess</extObjectType>
+    <children><extId>RGX</extId><extObjectType>bp_requirement_group</extObjectType>
+     <children><syncAttribute><name>bp_requirement_id</name><value>APP.1.1.A2</value></syncAttribute>
+      <syncAttribute><name>bp_requirement_implementation_status</name><value>bp_requirement_implementation_status_partially</value></syncAttribute>
+      <extId>RX</extId><extObjectType>bp_requirement</extObjectType></children></children></children></children>
+  <children><extId>AG</extId><extObjectType>bp_application_group</extObjectType>
+   <children><syncAttribute><name>bp_application_name</name><value>Office</value></syncAttribute>
+    <extId>APP</extId><extObjectType>bp_application</extObjectType>
+    <children><syncAttribute><name>bp_requirement_group_id</name><value>APP.1.1</value></syncAttribute><extId>RG1</extId><extObjectType>bp_requirement_group</extObjectType>
+     <children><extId>RG1b</extId><extObjectType>bp_requirement_group</extObjectType>
+      <children><syncAttribute><name>bp_requirement_id</name><value>APP.1.1.A2</value></syncAttribute>
+       <syncAttribute><name>bp_requirement_implementation_status</name><value>bp_requirement_implementation_status_no</value></syncAttribute>
+       <syncAttribute><name>bp_requirement_implementation_by_date</name><value>1792065600000</value></syncAttribute>
+       <extId>R1</extId><extObjectType>bp_requirement</extObjectType></children>
+      <children><syncAttribute><name>bp_requirement_id</name><value>APP.1.1.A99</value></syncAttribute><extId>R2</extId><extObjectType>bp_requirement</extObjectType></children>
+     </children></children></children></children>
+ </syncObject>
+ <syncLink><dependant>GP</dependant><dependency>APP</dependency><relationId>rel_bp_businessprocess_bp_application</relationId></syncLink>
+</syncData><syncVnaSchemaVersion vnaSchemaVersion="vna-1.2"/></syncRequest>`
+
+func vnaZip(t *testing.T, xml string) []byte {
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	w, _ := zw.Create("verinice.xml")
+	_, _ = w.Write([]byte(xml))
+	_ = zw.Close()
+	return b.Bytes()
+}
+
+func upload(t *testing.T, ts *httptest.Server, token string, data []byte, probelauf bool) (int, ImportErgebnis, string) {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, _ := mw.CreateFormFile("datei", "export.vna")
+	_, _ = fw.Write(data)
+	_ = mw.Close()
+	q := "true"
+	if !probelauf {
+		q = "false"
+	}
+	req, _ := http.NewRequest("POST", ts.URL+"/api/v1/import/vna?probelauf="+q, &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	var out ImportErgebnis
+	_ = json.Unmarshal(raw, &out)
+	return res.StatusCode, out, string(raw)
+}
+
+func TestImportVNA(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	ctx := context.Background()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := catalog.ImportBundled(ctx, tdb.OwnerURL, log); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.ImportKompendium(ctx, tdb.OwnerURL, strings.NewReader(miniKompendium), log); err != nil {
+		t.Fatal(err)
+	}
+	data := vnaZip(t, testVNA)
+
+	code, pre, raw := upload(t, ts, "alice", data, true)
+	if code != 200 || !pre.Probelauf || len(pre.Verbuende) != 1 {
+		t.Fatalf("dry run: %d %s", code, raw)
+	}
+	v := pre.Verbuende[0]
+	if v.Objekte["anwendung"] != 1 || v.Objekte["geschaeftsprozess"] != 1 || v.Beziehungen != 1 || v.Anforderungen != 4 || v.AnforderungenZugeordnet != 4 || v.EigeneAnforderungen != 1 || v.EigeneBausteine != 0 || v.Bausteine != 2 {
+		t.Errorf("preview: %+v", v)
+	}
+	code, body := do(t, ts, "alice", "GET", "/api/v1/verbuende", "")
+	if list := mustJSON[[]Verbund](t, code, 200, body); len(list) != 0 {
+		t.Fatalf("dry run wrote data: %d verbuende", len(list))
+	}
+
+	code, res, raw := upload(t, ts, "alice", data, false)
+	if code != 200 || res.Probelauf || res.Verbuende[0].ID == nil {
+		t.Fatalf("import: %d %s", code, raw)
+	}
+	vid := res.Verbuende[0].ID.String()
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/schutzbedarf", "")
+	var gpHoch, appHoch bool
+	for _, o := range mustJSON[[]SchutzbedarfObjekt](t, code, 200, body) {
+		if w := o.Werte["vertraulichkeit"]; w.Effektiv != nil && *w.Effektiv == 3 {
+			if w.Begruendung == "Kundendaten" {
+				gpHoch = true
+			} else if w.Methode == "maximum" {
+				appHoch = true
+			}
+		}
+	}
+	if !gpHoch || !appHoch {
+		t.Errorf("schutzbedarf not imported/inherited: gp=%v app=%v", gpHoch, appHoch)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/modellierung", "")
+	m := mustJSON[ModellierungResponse](t, code, 200, body)
+	status := map[string]string{}
+	for _, z := range m.Ziele {
+		for _, e := range z.Eintraege {
+			if e.AusnahmeID == nil {
+				status[m.Anforderungen[e.AnforderungID].Kennung] = e.Status
+			}
+		}
+	}
+	if status["ISMS.1.A1"] != "ja" || status["APP.1.1.A2"] != "nein" || status["APP.1.1.A99"] != "offen" {
+		t.Errorf("umsetzung: %v", status)
+	}
+	if u, ok := m.Umsetzung["verbund:"+findAnf(m, "ISMS.1.A1")]; !ok || u.Beschreibung != "Leitlinie unterschrieben" {
+		t.Errorf("umsetzung detail: %+v", u)
+	}
+	// Modelled in verinice on the business process, not by Basalt's rules:
+	// kept as manual addition.
+	if res.Verbuende[0].Hinzugefuegt != 1 {
+		t.Errorf("hinzugefuegt: %d", res.Verbuende[0].Hinzugefuegt)
+	}
+	found := false
+	for _, z := range m.Ziele {
+		for _, e := range z.Eintraege {
+			if z.ZielobjektID != nil && e.AusnahmeID != nil && m.Anforderungen[e.AnforderungID].Kennung == "APP.1.1.A2" && e.Status == "teilweise" {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Errorf("verinice modelling not kept")
+	}
+	if len(m.NichtModelliert) != 1 || m.NichtModelliert[0] != "APP.1.2 Webbrowser" {
+		t.Errorf("modelling via imported Bausteine: %v", m.NichtModelliert)
+	}
+	// Audit trail records the import with reason.
+	code, body = do(t, ts, "alice", "GET", "/api/v1/audit?entityType=zielobjekt", "")
+	ev := mustJSON[[]ChangeEvent](t, code, 200, body)
+	if len(ev) != 2 || !strings.HasPrefix(ev[0].Reason, "Import aus verinice") {
+		t.Errorf("audit: %+v", ev)
+	}
+
+	if c, _, _ := upload(t, ts, "bob", data, true); c != 403 {
+		t.Errorf("reader import: %d", c)
+	}
+	if c, _, _ := upload(t, ts, "alice", []byte("kein zip"), true); c != 422 {
+		t.Errorf("invalid file: %d", c)
+	}
+
+	// Full import of a real export if available (not part of the repository).
+	if vnaPath, kompPath := os.Getenv("GRC_VNA_SAMPLE"), os.Getenv("GRC_KOMPENDIUM_XML"); vnaPath != "" && kompPath != "" {
+		kf, err := os.Open(kompPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer kf.Close()
+		if err := catalog.ImportKompendium(ctx, tdb.OwnerURL, kf, log); err != nil {
+			t.Fatal(err)
+		}
+		real, _ := os.ReadFile(vnaPath)
+		code, res, raw := upload(t, ts, "alice", real, false)
+		if code != 200 {
+			t.Fatalf("real import: %d %s", code, raw)
+		}
+		for _, v := range res.Verbuende {
+			t.Logf("real: %q objekte=%v beziehungen=%d (verworfen %d) schutzbedarfe=%d bausteine=%d eigene=%d/%d anforderungen=%d zugeordnet=%d status=%v",
+				v.Name, v.Objekte, v.Beziehungen, v.BeziehungenVerworfen, v.Schutzbedarfe, v.Bausteine, v.EigeneBausteine, v.EigeneAnforderungen, v.Anforderungen, v.AnforderungenZugeordnet, v.Status)
+		}
+		for _, w := range res.Warnungen {
+			t.Log("warnung:", w)
+		}
+	}
+}
+
+func findAnf(m ModellierungResponse, kennung string) string {
+	for id, a := range m.Anforderungen {
+		if a.Kennung == kennung {
+			return id.String()
+		}
+	}
+	return ""
+}

@@ -50,3 +50,24 @@ FROM anforderung WHERE katalog_id = @katalog_id ORDER BY 1;
 -- name: MappingStatistik :many
 SELECT quelle_katalog, ziel_katalog, beziehung, count(*)::int AS anzahl
 FROM katalog_mapping GROUP BY 1, 2, 3 ORDER BY 1, 2, 3;
+
+-- name: CreateEigenerKatalog :one
+INSERT INTO katalog (tenant_id, kuerzel, titel, version, typ, quelle, lizenz, metadata)
+VALUES (@tenant_id, @kuerzel, @titel, @version, @typ, @quelle, '', @metadata)
+RETURNING *;
+
+-- name: CreateEigeneGruppe :one
+INSERT INTO katalog_gruppe (katalog_id, tenant_id, kennung, titel, sort)
+VALUES (@katalog_id, @tenant_id, @kennung, @titel, @sort)
+RETURNING id;
+
+-- name: CreateEigeneAnforderung :one
+INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, kennung, titel, text, modalverb,
+                         sicherheitsniveau, zielobjekt_kategorien, sort)
+VALUES (@katalog_id, @tenant_id, @gruppe_id, @kennung, @titel, @text, @modalverb,
+        @sicherheitsniveau, @zielobjekt_kategorien, @sort)
+RETURNING id;
+
+-- name: SetKatalogAnzahl :exec
+UPDATE katalog k SET anzahl_anforderungen = (SELECT count(*) FROM anforderung a WHERE a.katalog_id = k.id)
+WHERE k.id = @id AND k.tenant_id = @tenant_id::text;

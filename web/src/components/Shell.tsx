@@ -30,6 +30,7 @@ import {
   IconChecklist,
   IconFileAnalytics,
   IconAdjustments,
+  IconFileImport,
   IconShieldHalfFilled,
   IconShieldLock,
   IconSun,
@@ -37,7 +38,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
-import { canAudit } from "../api";
+import { canAudit, canDelete } from "../api";
 import { useApi, useMe } from "../lib/context";
 
 const ROLE_LABELS: Record<string, string> = {
@@ -228,6 +229,16 @@ export function Shell() {
         </AppShell.Section>
         <AppShell.Section>
           <Divider mb="sm" />
+          {canDelete(me) && (
+            <NavLink
+              component={Link}
+              to="/import"
+              label="Import"
+              leftSection={<IconFileImport size={18} stroke={1.6} />}
+              active={pathname.startsWith("/import")}
+              onClick={close}
+            />
+          )}
           <NavLink
             component={Link}
             to="/einstellungen"

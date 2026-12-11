@@ -69,3 +69,7 @@ RETURNING *;
 
 -- name: AnforderungInKatalogen :one
 SELECT EXISTS (SELECT 1 FROM anforderung WHERE id = @id AND katalog_id = ANY(@katalog_ids::uuid[]));
+
+-- name: AktuellerKatalogNachTyp :one
+SELECT * FROM katalog WHERE tenant_id IS NULL AND typ = @typ AND aktuell
+ORDER BY importiert_am DESC LIMIT 1;

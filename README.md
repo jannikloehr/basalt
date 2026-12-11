@@ -4,7 +4,7 @@
 
 Open-Source-ISMS für **BSI IT-Grundschutz** (Grundschutz++ und Kompendium 2023), erweiterbar um weitere Kataloge wie ISO 27001, NIS2, C5, AIC4, DORA und BCM. Läuft auf Kubernetes, Benutzerverwaltung über Keycloak.
 
-> Status: M0–M5 umgesetzt – Strukturanalyse mit Abhängigkeitsgraph, Schutzbedarfsfeststellung mit Vererbung, Kataloge (Grundschutz++ mitgeliefert, Kompendium importierbar), Modellierung und IT-Grundschutz-Check, Reports (A.1–A.4, A.6, Management Summary als PDF/DOCX/XLSX/CSV mit Corporate Design), Änderungsprotokoll mit Wiederherstellen. Plan: [docs/PLAN.md](docs/PLAN.md).
+> Status: M0–M5 umgesetzt – Strukturanalyse mit Abhängigkeitsgraph, Schutzbedarfsfeststellung mit Vererbung, Kataloge (Grundschutz++ mitgeliefert, Kompendium importierbar), Modellierung und IT-Grundschutz-Check, Reports (A.1–A.4, A.6, Management Summary als PDF/DOCX/XLSX/CSV mit Corporate Design), Import aus verinice (VNA) mit Vorschau, Änderungsprotokoll mit Wiederherstellen. Plan: [docs/PLAN.md](docs/PLAN.md).
 
 ## Kataloge
 

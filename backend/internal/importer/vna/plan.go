@@ -1,0 +1,341 @@
+package vna
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+)
+
+// Plan is the database-independent result of mapping a verinice archive onto
+// Basalt's model. It is shown as dry-run preview and then executed.
+type Plan struct {
+	Verbuende []PlanVerbund `json:"verbuende"`
+	Warnungen []string      `json:"warnungen"`
+}
+
+type PlanVerbund struct {
+	ExtID        string          `json:"extId"`
+	Name         string          `json:"name"`
+	Beschreibung string          `json:"beschreibung"`
+	Objekte      []PlanObjekt    `json:"objekte"`
+	Beziehungen  []PlanBeziehung `json:"beziehungen"`
+	Bausteine    []PlanBaustein  `json:"bausteine"` // modelled for the Verbund as a whole
+	Umsetzung    []PlanUmsetzung `json:"umsetzung"` // Verbund-level requirements
+	Statistik    map[string]int  `json:"statistik"`
+}
+
+type PlanObjekt struct {
+	ExtID        string                `json:"extId"`
+	Typ          string                `json:"typ"`
+	Kuerzel      string                `json:"kuerzel"`
+	Name         string                `json:"name"`
+	Beschreibung string                `json:"beschreibung"`
+	Anzahl       int                   `json:"anzahl"`
+	Schutzbedarf map[string]PlanSchutz `json:"schutzbedarf"` // by Grundwert
+	Bausteine    []PlanBaustein        `json:"bausteine"`    // Kompendium Baustein ids, e.g. APP.1.1
+	Umsetzung    []PlanUmsetzung       `json:"umsetzung"`
+}
+
+type PlanSchutz struct {
+	Methode     string `json:"methode"` // maximum, manuell, kumulation, verteilung
+	Wert        *int   `json:"wert"`    // 1..4, nil = not assessed
+	Begruendung string `json:"begruendung"`
+}
+
+type PlanBaustein struct {
+	Kennung string `json:"kennung"`
+	Titel   string `json:"titel"`
+}
+
+type PlanUmsetzung struct {
+	Kennung      string  `json:"kennung"` // e.g. APP.1.1.A2
+	Titel        string  `json:"titel"`
+	Text         string  `json:"text"`
+	Kategorie    string  `json:"kategorie"` // B, S, H or ""
+	Baustein     string  `json:"baustein"`  // Kennung of the enclosing Baustein
+	Status       string  `json:"status"`    // offen, ja, teilweise, nein, entbehrlich
+	Beschreibung string  `json:"beschreibung"`
+	Termin       *string `json:"termin"`
+}
+
+type PlanBeziehung struct {
+	QuelleExtID string `json:"quelleExtId"`
+	ZielExtID   string `json:"zielExtId"`
+	Typ         string `json:"typ"`
+}
+
+// verinice type → Basalt object type.
+var typMapping = map[string]string{
+	"bp_businessprocess": "geschaeftsprozess",
+	"bp_application":     "anwendung",
+	"bp_itsystem":        "it_system",
+	"bp_icssystem":       "ics_system",
+	"bp_device":          "geraet",
+	"bp_network":         "netz",
+	"bp_room":            "raum",
+	"bp_person":          "person",
+}
+
+// beziehungFuer maps a verinice relation (by source and target type) to a
+// Basalt relation type; "" = not imported.
+func beziehungFuer(relation, quelleTyp, zielTyp string) string {
+	switch {
+	case quelleTyp == "person":
+		return "verantwortlich_fuer"
+	case zielTyp == "raum":
+		if quelleTyp == "geschaeftsprozess" || quelleTyp == "anwendung" || quelleTyp == "person" {
+			return ""
+		}
+		return "befindet_sich_in"
+	case quelleTyp == "geschaeftsprozess":
+		return "nutzt"
+	case quelleTyp == "anwendung" && (zielTyp == "it_system" || zielTyp == "ics_system" || zielTyp == "geraet"):
+		return "laeuft_auf"
+	case (quelleTyp == "it_system" || quelleTyp == "ics_system" || quelleTyp == "geraet") && zielTyp == "netz":
+		return "angebunden_an"
+	case strings.HasSuffix(relation, "_virtualized"):
+		return "abhaengig_von"
+	case quelleTyp == "anwendung" || quelleTyp == "it_system" || quelleTyp == "ics_system" || quelleTyp == "geraet" || quelleTyp == "netz":
+		return "abhaengig_von"
+	}
+	return ""
+}
+
+var grundwertSuffix = map[string]string{"vertraulichkeit": "confidentiality", "integritaet": "integrity", "verfuegbarkeit": "availability"}
+var commentSuffix = map[string]string{"vertraulichkeit": "c", "integritaet": "i", "verfuegbarkeit": "a"}
+
+var statusMapping = map[ImplementationStatus]string{
+	StatusNotAssessed: "offen", StatusYes: "ja", StatusPartially: "teilweise", StatusNo: "nein", StatusNA: "entbehrlich",
+}
+
+// BuildPlan maps an archive. Values that cannot be decoded are reported as
+// warnings instead of aborting the import.
+func BuildPlan(a *Archive) *Plan {
+	p := &Plan{Warnungen: []string{}}
+	warn := map[string]int{}
+	for _, root := range a.Roots {
+		if root.Type != "bp_itnetwork" {
+			warn["Wurzelobjekt vom Typ "+root.Type+" ignoriert (nur modernisierter IT-Grundschutz wird unterstützt)"]++
+			continue
+		}
+		v := PlanVerbund{
+			ExtID: root.ExtID, Name: firstNonEmpty(root.Attr("bp_itnetwork_name"), "Importierter Informationsverbund"),
+			Beschreibung: root.Attr("bp_itnetwork_description"), Objekte: []PlanObjekt{}, Beziehungen: []PlanBeziehung{},
+			Bausteine: []PlanBaustein{}, Umsetzung: []PlanUmsetzung{}, Statistik: map[string]int{},
+		}
+		typeOf := map[string]string{}
+		// inGroup: below a Baustein; only the outermost requirement group
+		// directly below an object (or the Verbund) is the Baustein itself.
+		var walk func(o *Object, owner *PlanObjekt, baustein string)
+		walk = func(o *Object, owner *PlanObjekt, baustein string) {
+			inGroup := baustein != ""
+			if typ, ok := typMapping[o.Type]; ok {
+				po := mapObjekt(o, typ, warn)
+				typeOf[o.ExtID] = typ
+				v.Objekte = append(v.Objekte, po)
+				v.Statistik["objekte"]++
+				idx := len(v.Objekte) - 1
+				for _, c := range o.Children {
+					walk(c, &v.Objekte[idx], "")
+				}
+				return
+			}
+			switch o.Type {
+			case "bp_requirement_group":
+				next := baustein
+				if id := strings.TrimSpace(o.Attr("bp_requirement_group_id")); id != "" && !inGroup {
+					pb := PlanBaustein{Kennung: id, Titel: strings.TrimSpace(o.Attr("bp_requirement_group_name"))}
+					if owner != nil {
+						owner.Bausteine = appendBaustein(owner.Bausteine, pb)
+					} else {
+						v.Bausteine = appendBaustein(v.Bausteine, pb)
+					}
+					v.Statistik["bausteine"]++
+					next = id
+				} else if !inGroup {
+					next = "?"
+				}
+				for _, c := range o.Children {
+					walk(c, owner, next)
+				}
+				return
+			case "bp_requirement":
+				u, ok := mapUmsetzung(o, warn)
+				if baustein != "?" {
+					u.Baustein = baustein
+				}
+				if ok {
+					if owner != nil {
+						owner.Umsetzung = append(owner.Umsetzung, u)
+					} else {
+						v.Umsetzung = append(v.Umsetzung, u)
+					}
+					v.Statistik["anforderungen"]++
+				}
+				return
+			case "bp_threat", "bp_threat_group", "bp_safeguard", "bp_safeguard_group":
+				v.Statistik["uebersprungen_"+o.Type]++
+				return
+			default:
+				if !strings.HasSuffix(o.Type, "_group") {
+					warn["Typ "+o.Type+" wird (noch) nicht importiert"]++
+					return
+				}
+			}
+			for _, c := range o.Children {
+				walk(c, owner, baustein)
+			}
+		}
+		for _, c := range root.Children {
+			walk(c, nil, "")
+		}
+		// Relations between imported objects.
+		seen := map[[3]string]bool{}
+		for _, l := range a.Links {
+			qt, ok1 := typeOf[l.Dependant]
+			zt, ok2 := typeOf[l.Dependency]
+			if !ok1 || !ok2 {
+				continue // e.g. requirement → object links (modelling, handled via the tree)
+			}
+			bt := beziehungFuer(l.RelationID, qt, zt)
+			if bt == "" {
+				warn["Beziehung "+l.RelationID+" wird nicht übernommen"]++
+				continue
+			}
+			key := [3]string{l.Dependant, l.Dependency, bt}
+			if seen[key] || l.Dependant == l.Dependency {
+				continue
+			}
+			seen[key] = true
+			v.Beziehungen = append(v.Beziehungen, PlanBeziehung{QuelleExtID: l.Dependant, ZielExtID: l.Dependency, Typ: bt})
+		}
+		v.Statistik["beziehungen"] = len(v.Beziehungen)
+		p.Verbuende = append(p.Verbuende, v)
+	}
+	if len(p.Verbuende) == 0 {
+		warn["Keine Informationsverbünde (bp_itnetwork) im Archiv gefunden"]++
+	}
+	for w, n := range warn {
+		if n > 1 {
+			w = fmt.Sprintf("%s (%d×)", w, n)
+		}
+		p.Warnungen = append(p.Warnungen, w)
+	}
+	sort.Strings(p.Warnungen)
+	return p
+}
+
+func mapObjekt(o *Object, typ string, warn map[string]int) PlanObjekt {
+	prefix := o.Type
+	po := PlanObjekt{
+		ExtID: o.ExtID, Typ: typ, Kuerzel: strings.TrimSpace(o.Attr(prefix + "_abbr")),
+		Name: firstNonEmpty(strings.TrimSpace(o.Attr(prefix+"_name")), o.ExtID), Beschreibung: o.Attr(prefix + "_description"),
+		Anzahl: 1, Schutzbedarf: map[string]PlanSchutz{}, Bausteine: []PlanBaustein{}, Umsetzung: []PlanUmsetzung{},
+	}
+	if n := atoiPositive(o.Attr(prefix + "_count")); n > 0 {
+		po.Anzahl = n
+	}
+	if typ == "person" {
+		return po
+	}
+	for gw, suffix := range grundwertSuffix {
+		valueMethod, method := o.Attr(prefix+"_value_method_"+suffix), o.Attr(prefix+"_method_"+suffix)
+		d, err := ParseDerivation(o.Type, valueMethod, method)
+		if err != nil {
+			warn["Unbekannte Vererbungsmethode bei "+o.Type]++
+			continue
+		}
+		ps := PlanSchutz{Begruendung: o.Attr(prefix + "_value_comment_" + commentSuffix[gw])}
+		switch d {
+		case DerivedMaximum:
+			ps.Methode = "maximum"
+		case ManualDistribution:
+			ps.Methode = "verteilung"
+		case ManualAccumulation:
+			ps.Methode = "kumulation"
+		default:
+			ps.Methode = "manuell"
+		}
+		if ps.Methode != "maximum" {
+			lvl, err := ParseProtectionLevel(o.Attr(prefix + "_value_" + suffix))
+			if err != nil {
+				warn["Ungültiger Schutzbedarfswert bei "+o.Type]++
+			} else if lvl != ProtectionUnedited {
+				n := int(lvl)
+				ps.Wert = &n
+			}
+		}
+		po.Schutzbedarf[gw] = ps
+	}
+	return po
+}
+
+func mapUmsetzung(o *Object, warn map[string]int) (PlanUmsetzung, bool) {
+	kennung := strings.TrimSpace(o.Attr("bp_requirement_id"))
+	if kennung == "" {
+		warn["Anforderung ohne Kennung übersprungen"]++
+		return PlanUmsetzung{}, false
+	}
+	st, err := ParseImplementationStatus(o.Attr("bp_requirement_implementation_status"))
+	if err != nil {
+		warn["Unbekannter Umsetzungsstatus"]++
+		st = StatusNotAssessed
+	}
+	u := PlanUmsetzung{
+		Kennung: kennung, Status: statusMapping[st], Beschreibung: strings.TrimSpace(o.Attr("bp_requirement_implementation_desc")),
+		Titel: strings.TrimSpace(o.Attr("bp_requirement_name")),
+		Text:  strings.TrimSpace(firstNonEmpty(o.Attr("bp_requirement_objectbrowser_content"), o.Attr("bp_requirement_desc"))),
+	}
+	if q, err := ParseQualifier(o.Attr("bp_requirement_qualifier")); err == nil {
+		u.Kategorie = map[Qualifier]string{QualifierBasic: "B", QualifierStandard: "S", QualifierHigh: "H"}[q]
+	}
+	// verinice pre-fills "implementation by" with today's date; it is only
+	// meaningful as a deadline for open measures.
+	if u.Status == "nein" || u.Status == "teilweise" {
+		if t, ok, err := ParseDate(o.Attr("bp_requirement_implementation_by_date")); err == nil && ok {
+			s := t.In(time.Local).Format(time.DateOnly)
+			u.Termin = &s
+		}
+	}
+	return u, true
+}
+
+func appendBaustein(list []PlanBaustein, b PlanBaustein) []PlanBaustein {
+	for _, x := range list {
+		if x.Kennung == b.Kennung {
+			return list
+		}
+	}
+	return append(list, b)
+}
+
+func appendUnique(list []string, s string) []string {
+	for _, x := range list {
+		if x == s {
+			return list
+		}
+	}
+	return append(list, s)
+}
+
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func atoiPositive(s string) int {
+	n := 0
+	for _, r := range strings.TrimSpace(s) {
+		if r < '0' || r > '9' {
+			return 0
+		}
+		n = n*10 + int(r-'0')
+		if n > 1_000_000 {
+			return 0
+		}
+	}
+	return n
+}

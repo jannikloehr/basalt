@@ -3,6 +3,7 @@ package vna
 import (
 	"archive/zip"
 	"bytes"
+	"os"
 	"strings"
 	"testing"
 )
@@ -130,5 +131,61 @@ func TestReadRejects(t *testing.T) {
 				t.Errorf("err = %v, want containing %q", err, tt.wantErr)
 			}
 		})
+	}
+}
+
+func TestBuildPlan(t *testing.T) {
+	a, err := Read(buildZip(t, map[string]string{"verinice.xml": sampleXML}), DefaultLimits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := BuildPlan(a)
+	if len(p.Verbuende) != 1 {
+		t.Fatalf("verbuende: %+v", p)
+	}
+	v := p.Verbuende[0]
+	if v.Name != "Testverbund" || len(v.Objekte) != 1 {
+		t.Fatalf("verbund: %+v", v)
+	}
+	o := v.Objekte[0]
+	if o.Typ != "anwendung" || o.Name != "KI-Assistent" {
+		t.Errorf("objekt: %+v", o)
+	}
+	// value_method absent → default for applications is inheritance (maximum).
+	if o.Schutzbedarf["vertraulichkeit"].Methode != "maximum" {
+		t.Errorf("schutzbedarf: %+v", o.Schutzbedarf)
+	}
+	if len(o.Bausteine) != 1 || o.Bausteine[0].Kennung != "APP.1.1" {
+		t.Errorf("bausteine: %v", o.Bausteine)
+	}
+	if len(o.Umsetzung) != 1 || o.Umsetzung[0].Kennung != "APP.1.1.A2" || o.Umsetzung[0].Status != "teilweise" || o.Umsetzung[0].Baustein != "APP.1.1" {
+		t.Errorf("umsetzung: %+v", o.Umsetzung)
+	}
+}
+
+// The real export of the user (not part of the repository).
+func TestBuildPlanRealFile(t *testing.T) {
+	path := os.Getenv("GRC_VNA_SAMPLE")
+	if path == "" {
+		t.Skip("GRC_VNA_SAMPLE not set")
+	}
+	a, closer, err := Open(path, DefaultLimits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closer.Close()
+	p := BuildPlan(a)
+	for _, v := range p.Verbuende {
+		bs := len(v.Bausteine)
+		for _, o := range v.Objekte {
+			bs += len(o.Bausteine)
+		}
+		t.Logf("Verbund %q: %d Objekte, %d Beziehungen, %d Anforderungen, %d Bausteine, Statistik %v", v.Name, len(v.Objekte), len(v.Beziehungen), v.Statistik["anforderungen"], bs, v.Statistik)
+	}
+	for _, w := range p.Warnungen {
+		t.Log("Warnung:", w)
+	}
+	if len(p.Verbuende) != 1 || p.Verbuende[0].Statistik["anforderungen"] < 600 {
+		t.Errorf("unexpected plan")
 	}
 }

@@ -12,6 +12,7 @@ import (
 
 type Querier interface {
 	AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogParams) error
+	AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error)
 	AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error)
 	AnforderungInKatalogen(ctx context.Context, arg AnforderungInKatalogenParams) (bool, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
@@ -21,8 +22,12 @@ type Querier interface {
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
 	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
 	CreateBeziehung(ctx context.Context, arg CreateBeziehungParams) (Beziehung, error)
+	CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneAnforderungParams) (uuid.UUID, error)
+	CreateEigeneGruppe(ctx context.Context, arg CreateEigeneGruppeParams) (uuid.UUID, error)
+	CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKatalogParams) (Katalog, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
+	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
 	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
@@ -72,6 +77,7 @@ type Querier interface {
 	RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error)
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
+	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
 	UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams) (Umsetzung, error)
 	// Optimistic locking: only succeeds when the client sent the current version.

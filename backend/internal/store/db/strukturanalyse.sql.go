@@ -153,6 +153,61 @@ func (q *Queries) CreateZielobjekt(ctx context.Context, arg CreateZielobjektPara
 	return i, err
 }
 
+const createZielobjektImport = `-- name: CreateZielobjektImport :one
+INSERT INTO zielobjekt (tenant_id, verbund_id, typ, kuerzel, name, beschreibung, anzahl,
+                        verantwortlich, attribute, external_id, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        '', $8, $9, $10)
+RETURNING id, tenant_id, verbund_id, typ, kuerzel, name, beschreibung, anzahl, verantwortlich, attribute, external_id, version, created_by, created_at, updated_at
+`
+
+type CreateZielobjektImportParams struct {
+	TenantID     string          `json:"tenantId"`
+	VerbundID    uuid.UUID       `json:"verbundId"`
+	Typ          string          `json:"typ"`
+	Kuerzel      string          `json:"kuerzel"`
+	Name         string          `json:"name"`
+	Beschreibung string          `json:"beschreibung"`
+	Anzahl       int32           `json:"anzahl"`
+	Attribute    json.RawMessage `json:"attribute"`
+	ExternalID   pgtype.Text     `json:"externalId"`
+	CreatedBy    string          `json:"createdBy"`
+}
+
+func (q *Queries) CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error) {
+	row := q.db.QueryRow(ctx, createZielobjektImport,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.Typ,
+		arg.Kuerzel,
+		arg.Name,
+		arg.Beschreibung,
+		arg.Anzahl,
+		arg.Attribute,
+		arg.ExternalID,
+		arg.CreatedBy,
+	)
+	var i Zielobjekt
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.Typ,
+		&i.Kuerzel,
+		&i.Name,
+		&i.Beschreibung,
+		&i.Anzahl,
+		&i.Verantwortlich,
+		&i.Attribute,
+		&i.ExternalID,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deleteBeziehung = `-- name: DeleteBeziehung :execrows
 DELETE FROM beziehung WHERE tenant_id = $1 AND id = $2
 `

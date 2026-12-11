@@ -13,6 +13,117 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createEigeneAnforderung = `-- name: CreateEigeneAnforderung :one
+INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, kennung, titel, text, modalverb,
+                         sicherheitsniveau, zielobjekt_kategorien, sort)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10)
+RETURNING id
+`
+
+type CreateEigeneAnforderungParams struct {
+	KatalogID            uuid.UUID   `json:"katalogId"`
+	TenantID             pgtype.Text `json:"tenantId"`
+	GruppeID             pgtype.UUID `json:"gruppeId"`
+	Kennung              string      `json:"kennung"`
+	Titel                string      `json:"titel"`
+	Text                 string      `json:"text"`
+	Modalverb            string      `json:"modalverb"`
+	Sicherheitsniveau    string      `json:"sicherheitsniveau"`
+	ZielobjektKategorien []string    `json:"zielobjektKategorien"`
+	Sort                 int32       `json:"sort"`
+}
+
+func (q *Queries) CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneAnforderungParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createEigeneAnforderung,
+		arg.KatalogID,
+		arg.TenantID,
+		arg.GruppeID,
+		arg.Kennung,
+		arg.Titel,
+		arg.Text,
+		arg.Modalverb,
+		arg.Sicherheitsniveau,
+		arg.ZielobjektKategorien,
+		arg.Sort,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createEigeneGruppe = `-- name: CreateEigeneGruppe :one
+INSERT INTO katalog_gruppe (katalog_id, tenant_id, kennung, titel, sort)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id
+`
+
+type CreateEigeneGruppeParams struct {
+	KatalogID uuid.UUID   `json:"katalogId"`
+	TenantID  pgtype.Text `json:"tenantId"`
+	Kennung   string      `json:"kennung"`
+	Titel     string      `json:"titel"`
+	Sort      int32       `json:"sort"`
+}
+
+func (q *Queries) CreateEigeneGruppe(ctx context.Context, arg CreateEigeneGruppeParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createEigeneGruppe,
+		arg.KatalogID,
+		arg.TenantID,
+		arg.Kennung,
+		arg.Titel,
+		arg.Sort,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createEigenerKatalog = `-- name: CreateEigenerKatalog :one
+INSERT INTO katalog (tenant_id, kuerzel, titel, version, typ, quelle, lizenz, metadata)
+VALUES ($1, $2, $3, $4, $5, $6, '', $7)
+RETURNING id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am
+`
+
+type CreateEigenerKatalogParams struct {
+	TenantID pgtype.Text     `json:"tenantId"`
+	Kuerzel  string          `json:"kuerzel"`
+	Titel    string          `json:"titel"`
+	Version  string          `json:"version"`
+	Typ      string          `json:"typ"`
+	Quelle   string          `json:"quelle"`
+	Metadata json.RawMessage `json:"metadata"`
+}
+
+func (q *Queries) CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKatalogParams) (Katalog, error) {
+	row := q.db.QueryRow(ctx, createEigenerKatalog,
+		arg.TenantID,
+		arg.Kuerzel,
+		arg.Titel,
+		arg.Version,
+		arg.Typ,
+		arg.Quelle,
+		arg.Metadata,
+	)
+	var i Katalog
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Kuerzel,
+		&i.Titel,
+		&i.Version,
+		&i.Typ,
+		&i.Quelle,
+		&i.Lizenz,
+		&i.OscalUuid,
+		&i.Aktuell,
+		&i.AnzahlAnforderungen,
+		&i.Metadata,
+		&i.ImportiertAm,
+	)
+	return i, err
+}
+
 const getAnforderung = `-- name: GetAnforderung :one
 SELECT a.id, a.katalog_id, a.tenant_id, a.gruppe_id, a.parent_id, a.kennung, a.titel, a.text, a.erlaeuterung, a.modalverb, a.sicherheitsniveau, a.aufwand, a.relevanz, a.gefaehrdungen, a.zielobjekt_kategorien, a.dokumentation, a.tags, a.params, a.props, a.sort, k.kuerzel AS katalog_kuerzel
 FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
@@ -345,6 +456,21 @@ func (q *Queries) MappingStatistik(ctx context.Context) ([]MappingStatistikRow, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const setKatalogAnzahl = `-- name: SetKatalogAnzahl :exec
+UPDATE katalog k SET anzahl_anforderungen = (SELECT count(*) FROM anforderung a WHERE a.katalog_id = k.id)
+WHERE k.id = $1 AND k.tenant_id = $2::text
+`
+
+type SetKatalogAnzahlParams struct {
+	ID       uuid.UUID `json:"id"`
+	TenantID string    `json:"tenantId"`
+}
+
+func (q *Queries) SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error {
+	_, err := q.db.Exec(ctx, setKatalogAnzahl, arg.ID, arg.TenantID)
+	return err
 }
 
 const zielobjektKategorien = `-- name: ZielobjektKategorien :many

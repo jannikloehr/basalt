@@ -193,6 +193,17 @@ func (s *Server) handleLadeFehler(w http.ResponseWriter, r *http.Request, err er
 }
 
 func (s *Server) ladeVerbundDaten(r *http.Request, vid uuid.UUID) (*VerbundDaten, error) {
+	var d *VerbundDaten
+	err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
+		var err error
+		d, err = ladeVerbundDatenIn(r, q, vid)
+		return err
+	})
+	return d, err
+}
+
+// ladeVerbundDatenIn loads and evaluates a Verbund within an open transaction.
+func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundDaten, error) {
 	sc := scope(r)
 	var (
 		verbund   db.Informationsverbund
@@ -205,7 +216,7 @@ func (s *Server) ladeVerbundDaten(r *http.Request, vid uuid.UUID) (*VerbundDaten
 		ausnahmen []db.ModellierungAusnahme
 		umsetzung []db.Umsetzung
 	)
-	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+	err := func() error {
 		var err error
 		ctx := r.Context()
 		if verbund, err = q.GetVerbund(ctx, db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
@@ -235,7 +246,7 @@ func (s *Server) ladeVerbundDaten(r *http.Request, vid uuid.UUID) (*VerbundDaten
 		}
 		umsetzung, err = q.ListUmsetzung(ctx, db.ListUmsetzungParams{TenantID: sc.TenantID, VerbundID: vid})
 		return err
-	})
+	}()
 	if err != nil {
 		return nil, err
 	}
@@ -292,10 +303,21 @@ func (s *Server) ladeVerbundDaten(r *http.Request, vid uuid.UUID) (*VerbundDaten
 		var rel map[string]int
 		_ = json.Unmarshal(a.Relevanz, &rel)
 		kompendium := katTyp[a.KatalogID] == "kompendium"
+		eigen := katTyp[a.KatalogID] == "verinice"
 		in = append(in, modellierung.Anforderung{
 			ID: a.ID.String(), Kategorien: a.ZielobjektKategorien, Niveau: a.Sicherheitsniveau,
-			Modalverb: a.Modalverb, Relevanz: rel, OhneFallback: kompendium,
+			Modalverb: a.Modalverb, Relevanz: rel, OhneFallback: kompendium || eigen,
 		})
+		if eigen {
+			// Imported Bausteine may apply to any modelled object type.
+			for _, k := range a.ZielobjektKategorien {
+				for typ := range modellierung.DefaultKategorien {
+					if !slices.Contains(resp.ZusatzKategorien[typ], k) {
+						resp.ZusatzKategorien[typ] = append(resp.ZusatzKategorien[typ], k)
+					}
+				}
+			}
+		}
 		if kompendium {
 			// Offer the Bausteine of a layer for the matching object types.
 			for _, k := range a.ZielobjektKategorien {
