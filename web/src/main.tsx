@@ -1,3 +1,4 @@
+import { ApiError } from "./api";
 import "./i18n";
 import { anwenden } from "./lib/darstellung";
 anwenden();
@@ -47,7 +48,15 @@ const oidcConfig = {
 };
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      // Client errors (not found, no permission, invalid input) will not
+      // succeed on retry; only network and server errors are retried once.
+      retry: (n, e) =>
+        !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 1,
+    },
+  },
 });
 
 createRoot(document.getElementById("root")!).render(

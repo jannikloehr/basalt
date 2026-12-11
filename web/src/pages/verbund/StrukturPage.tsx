@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -33,6 +32,7 @@ import {
 } from "../../lib/registry";
 import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
+import { Fehler } from "../../components/Fehler";
 
 export function StrukturPage() {
   const { t } = useTranslation();
@@ -162,7 +162,7 @@ export function StrukturPage() {
         />
       </Group>
 
-      {objekte.error && <Alert color="red">{objekte.error.message}</Alert>}
+      {objekte.error && <Fehler error={objekte.error} />}
       {objekte.isLoading && <Loader />}
 
       {!objekte.isLoading && all.length === 0 && (

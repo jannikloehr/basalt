@@ -2,7 +2,6 @@ import { tServer } from "../../i18n";
 import { useTranslation } from "react-i18next";
 import {
   Accordion,
-  Alert,
   Badge,
   Button,
   Card,
@@ -27,6 +26,7 @@ import { useNavigate } from "@tanstack/react-router";
 import type { Ampel } from "../../api";
 import { useApi } from "../../lib/context";
 import { useVerbundId } from "./VerbundLayout";
+import { Fehler } from "../../components/Fehler";
 
 export const AMPEL: Record<
   Ampel,
@@ -58,7 +58,7 @@ export function MethodikPage() {
     queryFn: () => api.methodik(vid),
   });
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const m = q.data!;
   const gesamt = AMPEL[m.ampel];
 

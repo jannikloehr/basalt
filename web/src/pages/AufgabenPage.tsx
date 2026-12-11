@@ -17,6 +17,7 @@ import { locale } from "../i18n";
 import { StatusBadge } from "../lib/check";
 import { useApi } from "../lib/context";
 import { MODALVERB_COLOR } from "../lib/katalog";
+import { Fehler } from "../components/Fehler";
 
 /** Requirements assigned to me whose implementation is still open. */
 export function AufgabenPage() {
@@ -24,7 +25,7 @@ export function AufgabenPage() {
   const api = useApi();
   const q = useQuery({ queryKey: ["aufgaben"], queryFn: api.aufgaben });
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const liste = q.data ?? [];
   const verbuende = [
     ...new Map(liste.map((a) => [a.verbundId, a.verbund])).entries(),

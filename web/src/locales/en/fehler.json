@@ -1,0 +1,11 @@
+{
+  "Bitte prüfe die Verbindung und lade die Seite neu.": "Please check your connection and reload the page.",
+  "Das Objekt gibt es nicht mehr. Bitte lade die Seite neu.": "This object no longer exists. Please reload the page.",
+  "Das hat nicht geklappt": "That did not work",
+  "Deine Rolle erlaubt diese Ansicht nicht. Wende dich an den ISB oder die Administration.": "Your role does not allow this view. Contact the ISO or the administrators.",
+  "Diese Seite oder dieses Objekt gibt es nicht, oder es wurde gelöscht. Prüfe den Link oder gehe zurück zum Cockpit.": "This page or object does not exist or has been deleted. Check the link or go back to the cockpit.",
+  "Keine Berechtigung": "No permission",
+  "Keine Verbindung zum Server": "No connection to the server",
+  "Nicht gefunden": "Not found",
+  "Zum Cockpit": "Go to cockpit"
+}

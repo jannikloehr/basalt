@@ -60,6 +60,7 @@ import { zeileOeffnet } from "../../lib/a11y";
 import { useBenutzer, ZuweisungsAuswahl } from "../../components/Zuweisung";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { Fehler } from "../../components/Fehler";
 
 const zielKey = (id: string | null) => id ?? "verbund";
 
@@ -278,7 +279,7 @@ export function CheckPage() {
   });
 
   if (mq.isLoading || objekte.isLoading) return <Loader />;
-  if (mq.error) return <Alert color="red">{mq.error.message}</Alert>;
+  if (mq.error) return <Fehler error={mq.error} />;
   if (!m) return null;
 
   const grad = umsetzungsgrad(m.statistik);
@@ -1040,7 +1041,7 @@ function HinzufuegenDialog({
           value={b}
           onChange={(e) => setB(e.currentTarget.value)}
         />
-        {add.error && <Alert color="red">{add.error.message}</Alert>}
+        {add.error && <Fehler kompakt error={add.error} />}
         <Group justify="flex-end">
           <Button
             disabled={!anf || !b.trim()}
@@ -1102,7 +1103,7 @@ function KatalogeDialog({
           value={sel}
           onChange={setSel}
         />
-        {save.error && <Alert color="red">{save.error.message}</Alert>}
+        {save.error && <Fehler kompakt error={save.error} />}
         <Group justify="flex-end">
           <Button
             disabled={sel.length === 0}

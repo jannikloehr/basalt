@@ -26,6 +26,7 @@ import {
 import { locale } from "../i18n";
 import { STATUS, umsetzungsgrad } from "../lib/check";
 import { useApi, useMe } from "../lib/context";
+import { Fehler } from "../components/Fehler";
 
 // Order and colours of the status segments (same as in the check).
 const SEGMENTE: { key: keyof CheckStatistik; status: string; farbe: string }[] =
@@ -231,7 +232,7 @@ export function CockpitPage() {
     enabled: canAudit(me),
   });
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const c = q.data!;
   const kennzahlen: [string, string, string | undefined][] = [
     [t("Informationsverbünde"), String(c.verbuende.length), undefined],

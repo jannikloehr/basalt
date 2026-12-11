@@ -21,6 +21,7 @@ import {
 import { useDebouncedValue } from "@mantine/hooks";
 import { IconChevronRight, IconFilter, IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
+import { Fehler } from "../../components/Fehler";
 import { Link, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -191,6 +192,7 @@ export function KatalogBrowserPage() {
   );
 
   if (k.isLoading) return <Loader />;
+  if (k.error) return <Fehler error={k.error} />;
   if (!k.data) return null;
   const istAuf = (key: string) => gefiltert || auf.has(key);
   const umschalten = (key: string) =>

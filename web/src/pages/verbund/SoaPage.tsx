@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -26,6 +25,7 @@ import { useApi, useMe } from "../../lib/context";
 import { StatusBadge } from "../../lib/check";
 import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
+import { Fehler } from "../../components/Fehler";
 
 export const SOA_STATUS: Record<string, { label: string; color: string }> = {
   umgesetzt: { label: "umgesetzt", color: "green" },
@@ -70,7 +70,7 @@ export function SoaPage() {
     [q.data, filter],
   );
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const s = q.data!.statistik;
   const themen = [...new Set(rows.map((e) => e.thema))];
 

@@ -2,7 +2,6 @@ import { locale } from "../i18n";
 import { useTranslation } from "react-i18next";
 import { Fragment, useMemo, useState } from "react";
 import {
-  Alert,
   Badge,
   Button,
   Group,
@@ -38,6 +37,7 @@ import {
   ChangesTable,
   RestoreDialog,
 } from "../components/History";
+import { Fehler } from "../components/Fehler";
 
 const PAGE = 50;
 
@@ -181,7 +181,7 @@ export function AuditLogPage() {
         />
       </Group>
 
-      {q.error && <Alert color="red">{q.error.message}</Alert>}
+      {q.error && <Fehler error={q.error} />}
 
       <Table highlightOnHover>
         <Table.Thead>

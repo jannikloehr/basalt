@@ -3,7 +3,6 @@ import { tServer } from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -24,6 +23,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import { canDelete, type Nis2Angaben } from "../api";
 import { useApi, useMe } from "../lib/context";
+import { Fehler } from "../components/Fehler";
 
 const KATEGORIE = {
   besonders_wichtig: { label: "Besonders wichtige Einrichtung", color: "red" },
@@ -102,7 +102,7 @@ export function Nis2Page() {
     onError: (e) => notifications.show({ color: "red", message: e.message }),
   });
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const d = q.data!;
   const anhang = d.sektoren.find((x) => x.key === a.sektor)?.anhang ?? 0;
   const k = KATEGORIE[vorschau(a, anhang)];

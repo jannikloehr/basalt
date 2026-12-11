@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 import {
-  Alert,
   Anchor,
   Badge,
   Breadcrumbs,
@@ -14,6 +13,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useParams } from "@tanstack/react-router";
 import { VORGEHENSWEISEN } from "../../api";
 import { useApi } from "../../lib/context";
+import { Fehler } from "../../components/Fehler";
 
 export function useVerbundId(): string {
   return useParams({ from: "/verbuende/$id" }).id;
@@ -33,7 +33,7 @@ export function VerbundLayout() {
   });
 
   if (isLoading) return <Loader />;
-  if (error) return <Alert color="red">{error.message}</Alert>;
+  if (error) return <Fehler error={error} />;
   if (!v) return null;
   return (
     <Stack gap="lg" maw={1400}>

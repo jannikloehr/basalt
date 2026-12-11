@@ -46,6 +46,7 @@ import { TypIcon, useRegistry } from "../../lib/registry";
 import { StatusBadge } from "../../lib/check";
 import { useVerbundId } from "./VerbundLayout";
 import { Kreuzreferenz } from "../../components/Kreuzreferenz";
+import { Fehler } from "../../components/Fehler";
 
 export const KATEGORIE_FARBE = ["gray", "green", "yellow", "orange", "red"];
 
@@ -171,7 +172,7 @@ export function RisikoPage() {
   };
 
   if (q.isLoading || objekte.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   if (!d) return null;
   const m = d.matrix;
   const aktuell = d.objekte.find((o) => key(o.zielobjektId) === ziel);

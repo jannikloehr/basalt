@@ -1,3 +1,4 @@
+import { NichtGefunden } from "./components/Fehler";
 import {
   createRootRoute,
   createRoute,
@@ -29,7 +30,10 @@ import { ImportPage } from "./pages/ImportPage";
 import { GefaehrdungenPage } from "./pages/GefaehrdungenPage";
 import { Nis2Page } from "./pages/Nis2Page";
 
-const rootRoute = createRootRoute({ component: Shell });
+const rootRoute = createRootRoute({
+  component: Shell,
+  notFoundComponent: NichtGefunden,
+});
 
 const cockpitRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -188,6 +192,7 @@ export const router = createRouter({
     ]),
   ]),
   defaultPreload: "intent",
+  defaultNotFoundComponent: NichtGefunden,
 });
 
 declare module "@tanstack/react-router" {

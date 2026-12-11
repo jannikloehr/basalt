@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
-  Alert,
   Badge,
   Button,
   Card,
@@ -23,6 +22,7 @@ import { canWrite, type Bcm, type Bia, type BcmRessource } from "../../api";
 import { useApi, useMe } from "../../lib/context";
 import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
+import { Fehler } from "../../components/Fehler";
 
 const STUFE_FARBE = ["gray", "green", "yellow", "orange", "red"];
 
@@ -57,7 +57,7 @@ export function BcmPage() {
     return (id: string) => m.get(id) ?? "?";
   }, [objekte.data]);
   if (q.isLoading || objekte.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const d = q.data!;
   const s = d.statistik;
 

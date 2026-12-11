@@ -50,6 +50,7 @@ import { useApi, useMe } from "../../lib/context";
 import { TypIcon, useRegistry } from "../../lib/registry";
 import { stufe } from "../../lib/schutzbedarf";
 import { useVerbundId } from "./VerbundLayout";
+import { Fehler } from "../../components/Fehler";
 
 const ZONE: Record<string, { label: string; color: string }> = {
   extern: { label: "extern / Internet", color: "red" },
@@ -271,7 +272,7 @@ export function NetzplanPage() {
   });
 
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   if (!p) return null;
   const befunde = Object.entries(p.pruefung).filter(([, v]) => v.length > 0);
 

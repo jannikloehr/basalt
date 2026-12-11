@@ -24,6 +24,7 @@ import { useApi, useMe } from "../../lib/context";
 import { SOA_STATUS } from "./SoaPage";
 import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
+import { Fehler } from "../../components/Fehler";
 
 const farbe = (rg: number | null, ziel: number) =>
   rg === null
@@ -46,7 +47,7 @@ export function TisaxPage() {
     queryFn: () => api.tisax(vid),
   });
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const d = q.data!;
   if (!d.katalog) {
     return (

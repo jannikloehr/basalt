@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Alert,
   Anchor,
   Button,
   Group,
@@ -21,6 +20,7 @@ import { locale } from "../i18n";
 import { useApi, useMe } from "../lib/context";
 import { zeileOeffnet } from "../lib/a11y";
 import { VerbundForm } from "./VerbundForm";
+import { Fehler } from "../components/Fehler";
 
 export function VerbundListPage() {
   const { t } = useTranslation();
@@ -80,7 +80,7 @@ export function VerbundListPage() {
         maw={360}
       />
 
-      {error && <Alert color="red">{error.message}</Alert>}
+      {error && <Fehler error={error} />}
       {!isLoading && rows.length === 0 && (
         <Text c="dimmed">
           {t(

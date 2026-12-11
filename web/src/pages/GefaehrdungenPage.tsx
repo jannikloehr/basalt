@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Accordion,
-  Alert,
   Badge,
   Button,
   Group,
@@ -20,6 +19,7 @@ import { useMe } from "../lib/context";
 import { KatalogLoeschen } from "../components/KatalogLoeschen";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "../lib/context";
+import { Fehler } from "../components/Fehler";
 
 /** Reference list of threats: elementary threats (G 0.x) and own threats. */
 export function GefaehrdungenPage() {
@@ -36,7 +36,7 @@ export function GefaehrdungenPage() {
     staleTime: 60_000,
   });
   if (q.isLoading) return <Loader />;
-  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (q.error) return <Fehler error={q.error} />;
   const listen = (kataloge.data?.kataloge ?? []).filter(
     (k) => k.typ === "gefaehrdungen" && !k.system && k.aktuell,
   );

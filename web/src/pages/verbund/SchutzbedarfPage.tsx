@@ -42,6 +42,7 @@ import {
   stufe,
 } from "../../lib/schutzbedarf";
 import { useVerbundId } from "./VerbundLayout";
+import { Fehler } from "../../components/Fehler";
 
 interface Editing {
   objekt: Zielobjekt;
@@ -100,7 +101,7 @@ export function SchutzbedarfPage() {
     ),
   ).length;
 
-  if (sb.error) return <Alert color="red">{sb.error.message}</Alert>;
+  if (sb.error) return <Fehler error={sb.error} />;
   if (sb.isLoading || objekte.isLoading) return <Loader />;
 
   return (
@@ -448,7 +449,7 @@ function DialogBody({
             {HINWEISE[h] ?? h}
           </Alert>
         ))}
-      {save.error && <Alert color="red">{save.error.message}</Alert>}
+      {save.error && <Fehler kompakt error={save.error} />}
 
       {writable && (
         <Group justify="flex-end">

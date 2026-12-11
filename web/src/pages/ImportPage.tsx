@@ -30,6 +30,7 @@ import { canDelete, type ImportErgebnis } from "../api";
 import { useApi, useMe } from "../lib/context";
 import { useRegistry } from "../lib/registry";
 import { STATUS } from "../lib/check";
+import { Fehler } from "../components/Fehler";
 
 export function ImportPage() {
   const { t } = useTranslation();
@@ -352,9 +353,7 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
               </Button>
             </Group>
           )}
-          {importieren.error && (
-            <Alert color="red">{importieren.error.message}</Alert>
-          )}
+          {importieren.error && <Fehler kompakt error={importieren.error} />}
         </>
       )}
     </Stack>
