@@ -1,0 +1,134 @@
+package vna
+
+import (
+	"archive/zip"
+	"bytes"
+	"strings"
+	"testing"
+)
+
+// Minimal archive mirroring the structure of a real modernized-Grundschutz
+// export: Informationsverbund → group → application → modeled Baustein → requirement.
+const sampleXML = `<?xml version="1.0" encoding="UTF-8"?>
+<syncRequest xmlns="http://www.sernet.de/sync/sync" xmlns:data="http://www.sernet.de/sync/data"
+             xmlns:map="http://www.sernet.de/sync/mapping" sourceId="4711">
+  <syncData xmlns="http://www.sernet.de/sync/data">
+    <syncObject>
+      <syncAttribute><name>bp_itnetwork_name</name><value>Testverbund</value></syncAttribute>
+      <extId>IV-1</extId><extObjectType>bp_itnetwork</extObjectType>
+      <children>
+        <extId>AG-1</extId><extObjectType>bp_application_group</extObjectType>
+        <children>
+          <syncAttribute><name>bp_application_name</name><value>KI-Assistent</value></syncAttribute>
+          <syncAttribute><name>bp_application_value_confidentiality</name><value>1</value></syncAttribute>
+          <syncAttribute><name>bp_application_tag</name><value>KI</value><value>Pilot</value></syncAttribute>
+          <extId>A-1</extId><extObjectType>bp_application</extObjectType>
+          <children>
+            <syncAttribute><name>bp_requirement_group_id</name><value>APP.1.1</value></syncAttribute>
+            <extId>RG-1</extId><extObjectType>bp_requirement_group</extObjectType>
+            <children>
+              <syncAttribute><name>bp_requirement_id</name><value>APP.1.1.A2</value></syncAttribute>
+              <syncAttribute><name>bp_requirement_implementation_status</name><value>bp_requirement_implementation_status_partially</value></syncAttribute>
+              <extId>R-1</extId><extObjectType>bp_requirement</extObjectType>
+            </children>
+          </children>
+          <file><syncAttribute><name>attachment_name</name><value>Konzept.pdf</value></syncAttribute>
+            <extId>F-1</extId><file>files/F-1_Konzept.pdf</file></file>
+        </children>
+      </children>
+    </syncObject>
+    <syncLink><dependant>R-1</dependant><dependency>A-1</dependency><relationId>rel_bp_requirement_bp_application</relationId></syncLink>
+    <syncLink><dependant>R-1</dependant><dependency>MISSING</dependency><relationId>rel_x</relationId></syncLink>
+  </syncData>
+  <syncMapping xmlns="http://www.sernet.de/sync/mapping">
+    <mapObjectType extId="bp_application" intId="bp_application"/>
+  </syncMapping>
+  <syncVnaSchemaVersion vnaSchemaVersion="vna-1.2"><compatibleVersions>vna-1.2</compatibleVersions></syncVnaSchemaVersion>
+</syncRequest>`
+
+func buildZip(t *testing.T, entries map[string]string) *zip.Reader {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, content := range entries {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte(content))
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return zr
+}
+
+func TestRead(t *testing.T) {
+	zr := buildZip(t, map[string]string{
+		"verinice.xml":          sampleXML,
+		"files/F-1_Konzept.pdf": "%PDF-1.4",
+		"readme.txt":            "x",
+	})
+	a, err := Read(zr, DefaultLimits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a.SchemaVersion != "vna-1.2" || a.SourceID != "4711" {
+		t.Errorf("header: %q %q", a.SchemaVersion, a.SourceID)
+	}
+	if len(a.Roots) != 1 || a.Roots[0].Attr("bp_itnetwork_name") != "Testverbund" {
+		t.Fatalf("roots: %+v", a.Roots)
+	}
+	app := a.Roots[0].Children[0].Children[0]
+	if app.Type != "bp_application" || app.Attr("bp_application_value_confidentiality") != "1" {
+		t.Errorf("application: %+v", app)
+	}
+	if got := app.Attrs["bp_application_tag"]; len(got) != 2 {
+		t.Errorf("multi-valued attr: %v", got)
+	}
+	if len(app.Files) != 1 || app.Files[0].Path != "files/F-1_Konzept.pdf" {
+		t.Errorf("file refs: %+v", app.Files)
+	}
+	if _, ok := a.Files["F-1_Konzept.pdf"]; !ok {
+		t.Errorf("attachment not indexed: %v", a.Files)
+	}
+	if a.TypeMapping["bp_application"] != "bp_application" {
+		t.Errorf("mapping: %v", a.TypeMapping)
+	}
+
+	s := a.Stats()
+	if s.Objects != 5 || s.MaxDepth != 4 || s.DanglingLinks != 1 {
+		t.Errorf("stats: objects=%d depth=%d dangling=%d", s.Objects, s.MaxDepth, s.DanglingLinks)
+	}
+	if s.LinkTypes[[3]string{"bp_requirement", "rel_bp_requirement_bp_application", "bp_application"}] != 1 {
+		t.Errorf("link types: %v", s.LinkTypes)
+	}
+}
+
+func TestReadRejects(t *testing.T) {
+	tests := []struct {
+		name    string
+		entries map[string]string
+		lim     Limits
+		wantErr string
+	}{
+		{"missing xml", map[string]string{"readme.txt": "x"}, DefaultLimits, "verinice.xml not found"},
+		{"zip slip", map[string]string{"verinice.xml": sampleXML, "../evil": "x"}, DefaultLimits, "unsafe path"},
+		{"xml too large", map[string]string{"verinice.xml": sampleXML}, func() Limits { l := DefaultLimits; l.MaxXMLBytes = 100; return l }(), "size limit"},
+		{"too deep", map[string]string{"verinice.xml": sampleXML}, func() Limits { l := DefaultLimits; l.MaxObjectDepth = 2; return l }(), "deeper than"},
+		{"broken xml", map[string]string{"verinice.xml": "<syncRequest><syncData>"}, DefaultLimits, "parse"},
+		{"object without type", map[string]string{"verinice.xml": `<syncRequest><syncData><syncObject><extId>x</extId></syncObject></syncData></syncRequest>`}, DefaultLimits, "without extId"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := Read(buildZip(t, tt.entries), tt.lim)
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("err = %v, want containing %q", err, tt.wantErr)
+			}
+		})
+	}
+}

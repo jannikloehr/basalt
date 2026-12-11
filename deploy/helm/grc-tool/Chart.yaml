@@ -1,0 +1,7 @@
+apiVersion: v2
+name: grc-tool
+description: Open-source ISMS for BSI IT-Grundschutz, ISO 27001, NIS2 and BCM
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+license: AGPL-3.0-only

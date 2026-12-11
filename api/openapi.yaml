@@ -1,0 +1,97 @@
+openapi: 3.1.0
+info:
+  title: grc-tool API
+  version: 0.1.0
+  license: { name: AGPL-3.0-only, identifier: AGPL-3.0-only }
+servers: [{ url: /api/v1 }]
+security: [{ bearer: [] }]
+paths:
+  /me:
+    get:
+      summary: Authenticated principal
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+  /verbuende:
+    get:
+      summary: List Informationsverbünde of the caller's tenant
+      responses:
+        "200":
+          description: OK
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Verbund" } } } }
+    post:
+      summary: Create an Informationsverbund (roles grc-admin, isb, editor)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/VerbundInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Verbund" } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /verbuende/{id}:
+    parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+    get:
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Verbund" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      summary: Update (optimistic locking via version)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf: [{ $ref: "#/components/schemas/VerbundInput" }]
+              required: [version]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Verbund" } } } }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      summary: Delete (roles grc-admin, isb)
+      responses:
+        "204": { description: Deleted }
+        "404": { $ref: "#/components/responses/Problem" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    Problem:
+      description: RFC 9457 problem details
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+  schemas:
+    Problem:
+      type: object
+      properties: { type: { type: string }, title: { type: string }, status: { type: integer }, detail: { type: string } }
+    Me:
+      type: object
+      required: [subject, username, tenantId, roles]
+      properties:
+        subject: { type: string }
+        username: { type: string }
+        name: { type: string }
+        email: { type: string }
+        tenantId: { type: string }
+        roles: { type: array, items: { type: string } }
+    Vorgehensweise: { type: string, enum: [basis, standard, kern], default: standard }
+    VerbundInput:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        beschreibung: { type: string, maxLength: 10000 }
+        vorgehensweise: { $ref: "#/components/schemas/Vorgehensweise" }
+        version: { type: integer, minimum: 1, description: Required for updates }
+    Verbund:
+      type: object
+      required: [id, name, beschreibung, vorgehensweise, version, createdBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        beschreibung: { type: string }
+        vorgehensweise: { $ref: "#/components/schemas/Vorgehensweise" }
+        version: { type: integer }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

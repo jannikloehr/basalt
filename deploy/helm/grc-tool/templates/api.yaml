@@ -1,0 +1,58 @@
+{{- $c := dict "root" . "component" "api" }}
+{{- if not .Values.oidc.issuer }}{{ fail "oidc.issuer is required" }}{{ end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "grc.fullname" . }}-api
+  labels: {{- include "grc.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector:
+    matchLabels: {{- include "grc.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "grc.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+    spec:
+      {{- include "grc.podSecurity" . | nindent 6 }}
+      containers:
+        - name: api
+          image: "{{ .Values.image.registry }}/api:{{ include "grc.tag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["serve"]
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - name: GRC_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.database.existingSecret }}, key: {{ .Values.database.secretKey }} }
+            - { name: GRC_OIDC_ISSUER, value: {{ .Values.oidc.issuer | quote }} }
+            {{- with .Values.oidc.jwksUrl }}
+            - { name: GRC_OIDC_JWKS_URL, value: {{ . | quote }} }
+            {{- end }}
+            - { name: GRC_OIDC_AUDIENCE, value: {{ .Values.oidc.audience | quote }} }
+            {{- if .Values.gotenberg.enabled }}
+            - { name: GRC_GOTENBERG_URL, value: "http://{{ include "grc.fullname" . }}-gotenberg:3000" }
+            {{- end }}
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          {{- include "grc.containerSecurity" . | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "grc.fullname" . }}-api
+  labels: {{- include "grc.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "grc.selector" $c | nindent 4 }}
+  ports: [{ name: http, port: 8080, targetPort: http }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "grc.fullname" . }}-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {{- include "grc.selector" $c | nindent 6 }}

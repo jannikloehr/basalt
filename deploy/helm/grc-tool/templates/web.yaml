@@ -1,0 +1,47 @@
+{{- $c := dict "root" . "component" "web" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "grc.fullname" . }}-web
+  labels: {{- include "grc.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels: {{- include "grc.selector" $c | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "grc.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      {{- include "grc.podSecurity" . | nindent 6 }}
+      containers:
+        - name: web
+          image: "{{ .Values.image.registry }}/web:{{ include "grc.tag" . }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: GRC_OIDC_AUTHORITY, value: {{ .Values.oidc.issuer | quote }} }
+            - { name: GRC_OIDC_CLIENT_ID, value: {{ .Values.oidc.webClientId | quote }} }
+            - { name: GRC_API_UPSTREAM, value: "http://{{ include "grc.fullname" . }}-api:8080" }
+          readinessProbe: { httpGet: { path: /, port: http } }
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          {{- include "grc.containerSecurity" . | nindent 10 }}
+          # nginx needs writable dirs for its rendered config and cache; runtime config.js lives in /tmp
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: conf, mountPath: /etc/nginx/conf.d }
+            - { name: cache, mountPath: /var/cache/nginx }
+      volumes:
+        - { name: tmp, emptyDir: {} }
+        - { name: conf, emptyDir: {} }
+        - { name: cache, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "grc.fullname" . }}-web
+  labels: {{- include "grc.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "grc.selector" $c | nindent 4 }}
+  ports: [{ name: http, port: 8080, targetPort: http }]

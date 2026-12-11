@@ -1,0 +1,60 @@
+# Local development stack: docker compose -f deploy/compose/docker-compose.yml up --build
+# App:      http://localhost:8081   (users: alice/alice, bob/bob, carol/carol)
+# Keycloak: http://localhost:8180   (admin/admin)
+name: grc-tool
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/10-grc.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 3s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Issuer seen by browsers; the API fetches keys via the internal URL below.
+      KC_HOSTNAME: http://localhost:8180
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ../keycloak/grc-realm.json:/opt/keycloak/data/import/grc-realm.json:ro
+    ports: ["8180:8080"]
+
+  api:
+    build: ../../backend
+    environment:
+      GRC_DATABASE_URL: postgres://grc:grc@postgres:5432/grc?sslmode=disable
+      GRC_OIDC_ISSUER: http://localhost:8180/realms/grc
+      GRC_OIDC_JWKS_URL: http://keycloak:8080/realms/grc/protocol/openid-connect/certs
+      GRC_OIDC_AUDIENCE: grc-api
+    ports: ["8080:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_started }
+
+  web:
+    build: ../../web
+    environment:
+      GRC_OIDC_AUTHORITY: http://localhost:8180/realms/grc
+      GRC_OIDC_CLIENT_ID: grc-web
+      GRC_API_UPSTREAM: http://api:8080
+    ports: ["8081:8080"]
+    depends_on: [api]
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:

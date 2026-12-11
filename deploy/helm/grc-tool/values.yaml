@@ -1,0 +1,47 @@
+# Public URL of the application (used for ingress host and OIDC redirects).
+host: grc.example.com
+
+image:
+  registry: ghcr.io/grc-tool
+  tag: ""            # defaults to .Chart.AppVersion
+  pullPolicy: IfNotPresent
+
+oidc:
+  # Issuer as seen by browsers, e.g. https://sso.example.com/realms/grc
+  issuer: ""
+  # Optional in-cluster JWKS URL (defaults to <issuer>/protocol/openid-connect/certs)
+  jwksUrl: ""
+  webClientId: grc-web
+  audience: grc-api
+
+database:
+  # Secret with key "uri" holding the connection string. The database user must
+  # NOT be a superuser (superusers bypass row-level security). The CloudNativePG
+  # "<cluster>-app" secret satisfies this.
+  existingSecret: grc-db-app
+  secretKey: uri
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 64Mi }
+    limits: { memory: 256Mi }
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 20m, memory: 16Mi }
+    limits: { memory: 64Mi }
+
+gotenberg:
+  enabled: true
+  image: gotenberg/gotenberg:8
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+ingress:
+  enabled: true
+  className: ""
+  annotations: {}
+  tlsSecretName: grc-tls

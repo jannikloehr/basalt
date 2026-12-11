@@ -1,0 +1,7 @@
+.DS_Store
+.env
+.remember/
+web/node_modules/
+web/dist/
+*.tsbuildinfo
+.playwright-mcp/
