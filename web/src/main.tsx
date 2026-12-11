@@ -1,4 +1,6 @@
 import "./i18n";
+import { anwenden } from "./lib/darstellung";
+anwenden();
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "@mantine/core/styles.css";

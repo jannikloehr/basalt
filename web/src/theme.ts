@@ -37,10 +37,12 @@ export const theme = createTheme({
   colors: { brand: feldspat, dark: basalt },
   primaryShade: { light: 6, dark: 5 },
   black: "#1f262d",
-  fontFamily: "'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif",
+  // The family follows the personal setting (lib/darstellung.ts).
+  fontFamily: "var(--basalt-font)",
   fontFamilyMonospace: "'Atkinson Hyperlegible Mono Variable', 'Atkinson Hyperlegible Mono', ui-monospace, monospace",
   headings: {
-    fontFamily: "'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', system-ui, sans-serif",
+    // The family follows the personal setting (lib/darstellung.ts).
+  fontFamily: "var(--basalt-font)",
     fontWeight: "700",
     sizes: {
       h1: { fontSize: "1.875rem", lineHeight: "1.2" },

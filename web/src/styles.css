@@ -152,3 +152,68 @@
 .clickable-row:focus-visible {
   outline-offset: -2px;
 }
+
+/* ---- Personal display settings (see lib/darstellung.ts) ---- */
+:root {
+  --basalt-font: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+[data-schrift="lexend"] {
+  --basalt-font: "Lexend Variable", "Lexend", system-ui, sans-serif;
+}
+[data-schrift="opendyslexic"] {
+  --basalt-font: "OpenDyslexic", system-ui, sans-serif;
+}
+[data-schrift="system"] {
+  --basalt-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* More spacing as in WCAG 1.4.12 (text spacing). */
+[data-abstand="weit"] body {
+  line-height: 1.8;
+  letter-spacing: 0.12em;
+  word-spacing: 0.16em;
+}
+[data-abstand="weit"] p {
+  margin-bottom: 2em;
+}
+
+[data-links="unterstrichen"] a:not(.mantine-NavLink-root):not(.saeule-link):not(.bestand-zelle):not(.mantine-Card-root) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+[data-bewegung="reduziert"] *,
+[data-bewegung="reduziert"] *::before,
+[data-bewegung="reduziert"] *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* High contrast: secondary text as strong as body text, firm borders,
+   thicker focus ring. */
+[data-kontrast="hoch"][data-mantine-color-scheme="light"] {
+  --mantine-color-dimmed: #1f262d;
+  --mantine-color-default-border: #55616c;
+  --mantine-color-text: #000000;
+}
+[data-kontrast="hoch"][data-mantine-color-scheme="dark"] {
+  --mantine-color-dimmed: #e6ebef;
+  --mantine-color-default-border: #96a2ad;
+  --mantine-color-text: #ffffff;
+  --mantine-color-body: #0d1114;
+}
+[data-kontrast="hoch"][data-mantine-color-scheme="dark"] .app-main {
+  background: #0d1114;
+}
+[data-kontrast="hoch"] :focus-visible {
+  outline-width: 3px;
+  outline-color: #f5b301;
+}
+[data-kontrast="hoch"] .mantine-Badge-root[data-variant="light"] {
+  border: 1px solid currentColor;
+}
+[data-schrift-vorschau="atkinson"] { font-family: "Atkinson Hyperlegible Next Variable", sans-serif; }
+[data-schrift-vorschau="lexend"] { font-family: "Lexend Variable", sans-serif; }
+[data-schrift-vorschau="opendyslexic"] { font-family: "OpenDyslexic", sans-serif; }
+[data-schrift-vorschau="system"] { font-family: system-ui, sans-serif; }

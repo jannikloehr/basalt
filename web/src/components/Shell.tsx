@@ -27,6 +27,7 @@ import {
   IconListDetails,
   IconLogout,
   IconLanguage,
+  IconAccessible,
   IconMoon,
   IconSettings,
   IconChecklist,
@@ -50,6 +51,8 @@ import { useAuth } from "react-oidc-context";
 import { canAudit, canDelete } from "../api";
 import { useApi, useMe } from "../lib/context";
 import { BasaltMark } from "./BasaltMark";
+import { DarstellungDialog } from "./DarstellungDialog";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SPRACHEN } from "../i18n";
 
@@ -62,6 +65,7 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 function ColorSchemeToggle() {
+  const { t } = useTranslation();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const items = [
     { value: "light", label: "Hell", icon: IconSun },
@@ -73,11 +77,11 @@ function ColorSchemeToggle() {
   return (
     <Menu position="bottom-end" width={160}>
       <Menu.Target>
-        <Tooltip label="Darstellung">
+        <Tooltip label={t("Darstellung")}>
           <ActionIcon
             variant="default"
             size="lg"
-            aria-label="Darstellung wählen"
+            aria-label={t("Darstellung wählen")}
           >
             <Current size={18} />
           </ActionIcon>
@@ -91,7 +95,7 @@ function ColorSchemeToggle() {
             onClick={() => setColorScheme(i.value)}
             fw={colorScheme === i.value ? 600 : undefined}
           >
-            {i.label}
+            {t(i.label)}
           </Menu.Item>
         ))}
       </Menu.Dropdown>
@@ -101,7 +105,8 @@ function ColorSchemeToggle() {
 
 function UserMenu() {
   const auth = useAuth();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [darstellung, setDarstellung] = useState(false);
   const { data: me } = useMe();
   if (!me) return null;
   const display = me.name || me.username;
@@ -112,65 +117,78 @@ function UserMenu() {
     .slice(0, 2)
     .toUpperCase();
   return (
-    <Menu position="bottom-end" width={240}>
-      <Menu.Target>
-        <UnstyledButton aria-label="Benutzermenü">
-          <Group gap="xs">
-            <Avatar color="brand" radius="xl" size={34}>
-              {initials}
-            </Avatar>
-            <Stack gap={0} visibleFrom="sm">
-              <Text size="sm" fw={600} lh={1.2}>
-                {display}
-              </Text>
-              <Text size="xs" c="dimmed" lh={1.2}>
-                {me.tenantId}
-              </Text>
-            </Stack>
+    <>
+      <DarstellungDialog
+        opened={darstellung}
+        onClose={() => setDarstellung(false)}
+      />
+      <Menu position="bottom-end" width={260}>
+        <Menu.Target>
+          <UnstyledButton aria-label={t("Benutzermenü")}>
+            <Group gap="xs">
+              <Avatar color="brand" radius="xl" size={34}>
+                {initials}
+              </Avatar>
+              <Stack gap={0} visibleFrom="sm">
+                <Text size="sm" fw={600} lh={1.2}>
+                  {display}
+                </Text>
+                <Text size="xs" c="dimmed" lh={1.2}>
+                  {me.tenantId}
+                </Text>
+              </Stack>
+            </Group>
+          </UnstyledButton>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>{t("Mandant")}</Menu.Label>
+          <Menu.Item disabled>{me.tenantId}</Menu.Item>
+          <Menu.Label>{t("Rollen")}</Menu.Label>
+          <Group gap={4} px="sm" pb="xs">
+            {me.roles
+              .filter((r) => ROLE_LABELS[r])
+              .map((r) => (
+                <Badge key={r} variant="light" size="sm">
+                  {t(ROLE_LABELS[r])}
+                </Badge>
+              ))}
           </Group>
-        </UnstyledButton>
-      </Menu.Target>
-      <Menu.Dropdown>
-        <Menu.Label>Mandant</Menu.Label>
-        <Menu.Item disabled>{me.tenantId}</Menu.Item>
-        <Menu.Label>Rollen</Menu.Label>
-        <Group gap={4} px="sm" pb="xs">
-          {me.roles
-            .filter((r) => ROLE_LABELS[r])
-            .map((r) => (
-              <Badge key={r} variant="light" size="sm">
-                {ROLE_LABELS[r]}
-              </Badge>
-            ))}
-        </Group>
-        <Menu.Label>Sprache / Language</Menu.Label>
-        {SPRACHEN.map((l) => (
           <Menu.Item
-            key={l.code}
-            leftSection={<IconLanguage size={16} />}
-            fw={i18n.language === l.code ? 700 : undefined}
-            aria-current={i18n.language === l.code ? "true" : undefined}
-            onClick={() => void i18n.changeLanguage(l.code)}
-            lang={l.code}
+            leftSection={<IconAccessible size={16} />}
+            onClick={() => setDarstellung(true)}
           >
-            {l.label}
+            {t("Darstellung & Barrierefreiheit")}
           </Menu.Item>
-        ))}
-        <Menu.Divider />
-        <Menu.Item
-          color="red"
-          leftSection={<IconLogout size={16} />}
-          onClick={() => auth.signoutRedirect()}
-        >
-          Abmelden
-        </Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
+          <Menu.Label>Sprache / Language</Menu.Label>
+          {SPRACHEN.map((l) => (
+            <Menu.Item
+              key={l.code}
+              leftSection={<IconLanguage size={16} />}
+              fw={i18n.language === l.code ? 700 : undefined}
+              aria-current={i18n.language === l.code ? "true" : undefined}
+              onClick={() => void i18n.changeLanguage(l.code)}
+              lang={l.code}
+            >
+              {l.label}
+            </Menu.Item>
+          ))}
+          <Menu.Divider />
+          <Menu.Item
+            color="red"
+            leftSection={<IconLogout size={16} />}
+            onClick={() => auth.signoutRedirect()}
+          >
+            {t("Abmelden")}
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+    </>
   );
 }
 
 /** Navigation inside an Informationsverbund. */
 function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
+  const { t } = useTranslation();
   const api = useApi();
   const { data: v } = useQuery({
     queryKey: ["verbuende", id],
@@ -272,7 +290,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     <>
       <Divider my="sm" />
       <Text size="sm" fw={700} px="sm" mb={4} lineClamp={1}>
-        {v?.name ?? "Informationsverbund"}
+        {v?.name ?? t("Informationsverbund")}
       </Text>
       {sichtbar.map((i) => (
         <NavLink
@@ -281,7 +299,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
           to={i.to}
           params={{ id } as never}
           activeOptions={{ exact: true }}
-          label={i.label}
+          label={t(i.label)}
           leftSection={<i.icon size={18} stroke={1.6} />}
           active={i.active}
         />
@@ -291,6 +309,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
 }
 
 export function Shell() {
+  const { t } = useTranslation();
   const [opened, { toggle, close }] = useDisclosure();
   const { data: me } = useMe();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -303,7 +322,7 @@ export function Shell() {
       padding="lg"
     >
       <a className="skip-link" href="#inhalt">
-        Zum Inhalt springen
+        {t("Zum Inhalt springen")}
       </a>
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between">
@@ -313,7 +332,7 @@ export function Shell() {
               onClick={toggle}
               hiddenFrom="sm"
               size="sm"
-              aria-label="Navigation"
+              aria-label={t("Navigation")}
             />
             <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
               <Group gap={10}>
@@ -325,7 +344,7 @@ export function Shell() {
                     Basalt
                   </Text>
                   <Text size="xs" c="dimmed" lh={1.1} visibleFrom="sm">
-                    Informationssicherheit nach IT-Grundschutz
+                    {t("Informationssicherheit nach IT-Grundschutz")}
                   </Text>
                 </div>
               </Group>
@@ -338,33 +357,33 @@ export function Shell() {
         </Group>
       </AppShell.Header>
 
-      <AppShell.Navbar p="sm" aria-label="Hauptnavigation">
+      <AppShell.Navbar p="sm" aria-label={t("Hauptnavigation")}>
         <AppShell.Section grow component={ScrollArea} onClick={close}>
           <NavLink
             component={Link}
             to="/"
-            label="Informationsverbünde"
+            label={t("Informationsverbünde")}
             leftSection={<IconBuildingFactory2 size={18} stroke={1.6} />}
             active={pathname === "/"}
           />
           <NavLink
             component={Link}
             to="/kataloge"
-            label="Kataloge"
+            label={t("Kataloge")}
             leftSection={<IconBooks size={18} stroke={1.6} />}
             active={pathname.startsWith("/kataloge")}
           />
           <NavLink
             component={Link}
             to="/gefaehrdungen"
-            label="Gefährdungen"
+            label={t("Gefährdungen")}
             leftSection={<IconFlame size={18} stroke={1.6} />}
             active={pathname.startsWith("/gefaehrdungen")}
           />
           <NavLink
             component={Link}
             to="/nis2"
-            label="NIS2-Betroffenheit"
+            label={t("NIS2-Betroffenheit")}
             leftSection={<IconScale size={18} stroke={1.6} />}
             active={pathname.startsWith("/nis2")}
           />
@@ -376,7 +395,7 @@ export function Shell() {
             <NavLink
               component={Link}
               to="/import"
-              label="Import"
+              label={t("Import")}
               leftSection={<IconFileImport size={18} stroke={1.6} />}
               active={pathname.startsWith("/import")}
               onClick={close}
@@ -385,7 +404,7 @@ export function Shell() {
           <NavLink
             component={Link}
             to="/einstellungen"
-            label="Einstellungen"
+            label={t("Einstellungen")}
             leftSection={<IconAdjustments size={18} stroke={1.6} />}
             active={pathname.startsWith("/einstellungen")}
             onClick={close}
@@ -396,7 +415,7 @@ export function Shell() {
             <NavLink
               component={Link}
               to="/audit"
-              label="Änderungsprotokoll"
+              label={t("Änderungsprotokoll")}
               leftSection={<IconHistory size={18} stroke={1.6} />}
               active={pathname.startsWith("/audit")}
               onClick={close}
@@ -419,6 +438,7 @@ export function Shell() {
 }
 
 function RechtlicheLinks() {
+  const { t } = useTranslation();
   const { privacyUrl, imprintUrl } = window.__GRC_CONFIG__;
   if (!privacyUrl && !imprintUrl) return null;
   return (
@@ -431,7 +451,7 @@ function RechtlicheLinks() {
           size="xs"
           c="dimmed"
         >
-          Datenschutz
+          {t("Datenschutz")}
         </Anchor>
       )}
       {imprintUrl && (
@@ -442,7 +462,7 @@ function RechtlicheLinks() {
           size="xs"
           c="dimmed"
         >
-          Impressum
+          {t("Impressum")}
         </Anchor>
       )}
     </Group>
