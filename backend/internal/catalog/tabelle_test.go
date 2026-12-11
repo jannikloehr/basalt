@@ -60,3 +60,16 @@ func TestKuerzel(t *testing.T) {
 		t.Errorf("kuerzel: %s", k)
 	}
 }
+
+func TestParseVDAISAHeader(t *testing.T) {
+	csv := "Chapter;Control number;Control question;Objective;Requirements (must);Requirements (should)\n" +
+		"1;1.1.1;To what extent are information security policies available?;Ziel;Muss-Text;Sollte-Text\n"
+	res, err := ParseCSV(strings.NewReader(csv))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := res.Catalog.Groups[0].Controls[0]
+	if r.Kennung != "1.1.1" || r.Titel == "" || r.Erlaeuterung != "Sollte-Text" {
+		t.Errorf("isa: %+v", r)
+	}
+}

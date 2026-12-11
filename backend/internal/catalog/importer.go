@@ -167,6 +167,11 @@ var bundled = []struct {
 		Quelle: "Richtlinie (EU) 2022/2555 (NIS2), Art. 20, 21, 23 – eigenständig zusammengefasst",
 		Lizenz: "Zusammenfassung eines EU-Rechtsakts (Wiederverwendung nach Beschluss 2011/833/EU)",
 	}},
+	{"eu/dora.catalog.json", Meta{
+		Kuerzel: "DORA", Typ: "dora",
+		Quelle: "Verordnung (EU) 2022/2554 (DORA), Art. 5–19, 24–30 – eigenständig zusammengefasst",
+		Lizenz: "Zusammenfassung eines EU-Rechtsakts (Wiederverwendung nach Beschluss 2011/833/EU)",
+	}},
 }
 
 var bundledMappings = []struct {

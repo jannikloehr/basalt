@@ -1,0 +1,668 @@
+{
+ "catalog": {
+  "uuid": "1c238e18-2ce9-5ab7-9b1b-12cd8d2ed01e",
+  "metadata": {
+   "title": "DORA – Verordnung (EU) 2022/2554",
+   "version": "2022/2554",
+   "oscal-version": "1.1.3",
+   "last-modified": "2022-12-27T00:00:00Z",
+   "remarks": "Pflichten von Finanzunternehmen nach der Verordnung über die digitale operationale Resilienz im Finanzsektor (Art. 5–19, 24–30), eigenständig zusammengefasst. Maßgeblich sind der Wortlaut der Verordnung sowie die technischen Regulierungsstandards (RTS/ITS)."
+  },
+  "groups": [
+   {
+    "id": "DORA.GOV",
+    "title": "Governance und Organisation (Art. 5)",
+    "controls": [
+     {
+      "id": "DORA.5.1",
+      "class": "requirement",
+      "title": "Verantwortung des Leitungsorgans",
+      "parts": [
+       {
+        "id": "DORA.5.1_statement",
+        "name": "statement",
+        "prose": "Das Leitungsorgan definiert, genehmigt und überwacht den IKT-Risikomanagementrahmen und trägt die endgültige Verantwortung für das Management der IKT-Risiken.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.5.2",
+      "class": "requirement",
+      "title": "Aufgaben des Leitungsorgans",
+      "parts": [
+       {
+        "id": "DORA.5.2_statement",
+        "name": "statement",
+        "prose": "Das Leitungsorgan legt Rollen und Zuständigkeiten für IKT-Funktionen fest, genehmigt die Strategie zur digitalen operationalen Resilienz, die IKT-Geschäftsfortführungsleitlinie und die IKT-Reaktions- und Wiederherstellungspläne und stellt angemessene Budgets bereit.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.5.4",
+      "class": "requirement",
+      "title": "Schulung des Leitungsorgans",
+      "parts": [
+       {
+        "id": "DORA.5.4_statement",
+        "name": "statement",
+        "prose": "Die Mitglieder des Leitungsorgans halten durch regelmäßige Schulungen ausreichende Kenntnisse und Fähigkeiten zum Verständnis und zur Bewertung von IKT-Risiken aufrecht.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DORA.RM",
+    "title": "IKT-Risikomanagement (Art. 6–16)",
+    "controls": [
+     {
+      "id": "DORA.6.1",
+      "class": "requirement",
+      "title": "IKT-Risikomanagementrahmen",
+      "parts": [
+       {
+        "id": "DORA.6.1_statement",
+        "name": "statement",
+        "prose": "Ein solider, umfassender und gut dokumentierter IKT-Risikomanagementrahmen ist Teil des Gesamtrisikomanagements und umfasst Strategien, Leitlinien, Verfahren, Protokolle und Werkzeuge zum Schutz aller Informations- und IKT-Assets.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.6.5",
+      "class": "requirement",
+      "title": "Überprüfung des Rahmens",
+      "parts": [
+       {
+        "id": "DORA.6.5_statement",
+        "name": "statement",
+        "prose": "Der IKT-Risikomanagementrahmen wird mindestens jährlich sowie nach schwerwiegenden IKT-bezogenen Vorfällen überprüft und auf Grundlage der gewonnenen Erkenntnisse verbessert.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.6.8",
+      "class": "requirement",
+      "title": "Strategie zur digitalen operationalen Resilienz",
+      "parts": [
+       {
+        "id": "DORA.6.8_statement",
+        "name": "statement",
+        "prose": "Eine Strategie zur digitalen operationalen Resilienz legt fest, wie der Rahmen umgesetzt wird, einschließlich Risikotoleranz, Sicherheitszielen, Referenzarchitektur und Kennzahlen.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.7",
+      "class": "requirement",
+      "title": "IKT-Systeme, -Protokolle und -Tools",
+      "parts": [
+       {
+        "id": "DORA.7_statement",
+        "name": "statement",
+        "prose": "Eingesetzte IKT-Systeme, -Protokolle und -Tools sind angemessen, zuverlässig, ausreichend leistungsfähig und technologisch resilient.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.8",
+      "class": "requirement",
+      "title": "Identifizierung",
+      "parts": [
+       {
+        "id": "DORA.8_statement",
+        "name": "statement",
+        "prose": "IKT-gestützte Geschäftsfunktionen, Rollen, Informations- und IKT-Assets sowie deren Abhängigkeiten und Verbindungen zu IKT-Drittdienstleistern werden identifiziert, klassifiziert, dokumentiert und regelmäßig auf IKT-Risiken bewertet.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.9",
+      "class": "requirement",
+      "title": "Schutz und Prävention",
+      "parts": [
+       {
+        "id": "DORA.9_statement",
+        "name": "statement",
+        "prose": "Sicherheitsleitlinien, -verfahren und -werkzeuge gewährleisten Resilienz, Kontinuität und Verfügbarkeit der IKT-Systeme sowie Vertraulichkeit, Integrität und Authentizität der Daten, einschließlich Zugangskontrolle, starker Authentifizierung, Patch- und Änderungsmanagement.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.10",
+      "class": "requirement",
+      "title": "Erkennung",
+      "parts": [
+       {
+        "id": "DORA.10_statement",
+        "name": "statement",
+        "prose": "Mechanismen erkennen anomale Aktivitäten, Netzwerkleistungsprobleme und IKT-bezogene Vorfälle frühzeitig, mit mehreren Kontrollebenen und Schwellenwerten für die Auslösung der Reaktion.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.11",
+      "class": "requirement",
+      "title": "Reaktion und Wiederherstellung",
+      "parts": [
+       {
+        "id": "DORA.11_statement",
+        "name": "statement",
+        "prose": "Eine IKT-Geschäftsfortführungsleitlinie sowie IKT-Reaktions- und Wiederherstellungspläne sind festgelegt, werden regelmäßig getestet und stellen die Fortführung kritischer oder wichtiger Funktionen sicher; eine Business-Impact-Analyse ist Teil davon.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.12",
+      "class": "requirement",
+      "title": "Datensicherung und Wiederherstellung",
+      "parts": [
+       {
+        "id": "DORA.12_statement",
+        "name": "statement",
+        "prose": "Leitlinien und Verfahren für Datensicherung, Wiederherstellung und Wiederanlauf mit festgelegten Wiederherstellungszeiten und -punkten sind umgesetzt; Sicherungen werden in physisch und logisch getrennten Systemen aufbewahrt und regelmäßig getestet.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.13",
+      "class": "requirement",
+      "title": "Lernprozesse und Weiterentwicklung",
+      "parts": [
+       {
+        "id": "DORA.13_statement",
+        "name": "statement",
+        "prose": "Erkenntnisse aus IKT-bezogenen Vorfällen, Tests und Bedrohungsinformationen werden ausgewertet; Schulungen zur IKT-Sicherheit und digitalen operationalen Resilienz werden für alle Beschäftigten durchgeführt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.14",
+      "class": "requirement",
+      "title": "Kommunikation",
+      "parts": [
+       {
+        "id": "DORA.14_statement",
+        "name": "statement",
+        "prose": "Krisenkommunikationspläne ermöglichen die verantwortungsvolle Offenlegung IKT-bezogener Vorfälle gegenüber Kunden, Gegenparteien und der Öffentlichkeit.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DORA.VORF",
+    "title": "IKT-bezogene Vorfälle (Art. 17–19)",
+    "controls": [
+     {
+      "id": "DORA.17",
+      "class": "requirement",
+      "title": "Vorfallmanagementprozess",
+      "parts": [
+       {
+        "id": "DORA.17_statement",
+        "name": "statement",
+        "prose": "Ein Prozess zur Erkennung, Behandlung und Meldung IKT-bezogener Vorfälle ist festgelegt, einschließlich Frühwarnindikatoren, Verfahren zur Erfassung und Klassifizierung sowie Zuständigkeiten.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.18",
+      "class": "requirement",
+      "title": "Klassifizierung von Vorfällen",
+      "parts": [
+       {
+        "id": "DORA.18_statement",
+        "name": "statement",
+        "prose": "IKT-bezogene Vorfälle und erhebliche Cyberbedrohungen werden nach den festgelegten Kriterien (u. a. betroffene Kunden, Dauer, geografische Ausbreitung, Datenverluste, Kritikalität der Dienste, wirtschaftliche Auswirkungen) klassifiziert.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.19",
+      "class": "requirement",
+      "title": "Meldung schwerwiegender Vorfälle",
+      "parts": [
+       {
+        "id": "DORA.19_statement",
+        "name": "statement",
+        "prose": "Schwerwiegende IKT-bezogene Vorfälle werden der zuständigen Behörde mit Erstmeldung, Zwischenmeldung und Abschlussmeldung innerhalb der vorgegebenen Fristen gemeldet; betroffene Kunden werden unverzüglich informiert.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DORA.TEST",
+    "title": "Testen der digitalen operationalen Resilienz (Art. 24–27)",
+    "controls": [
+     {
+      "id": "DORA.24",
+      "class": "requirement",
+      "title": "Programm für Resilienztests",
+      "parts": [
+       {
+        "id": "DORA.24_statement",
+        "name": "statement",
+        "prose": "Ein risikobasiertes Programm zum Testen der digitalen operationalen Resilienz ist Bestandteil des IKT-Risikomanagementrahmens; festgestellte Schwachstellen werden priorisiert behoben.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.25",
+      "class": "requirement",
+      "title": "Testen von IKT-Tools und -Systemen",
+      "parts": [
+       {
+        "id": "DORA.25_statement",
+        "name": "statement",
+        "prose": "Geeignete Tests (u. a. Schwachstellenanalysen, Netzwerksicherheitsbewertungen, Szenario-, Kompatibilitäts-, Leistungs- und End-to-End-Tests, Penetrationstests) werden mindestens jährlich für Systeme durchgeführt, die kritische oder wichtige Funktionen unterstützen.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.26",
+      "class": "requirement",
+      "title": "Threat-Led Penetration Testing (TLPT)",
+      "parts": [
+       {
+        "id": "DORA.26_statement",
+        "name": "statement",
+        "prose": "Soweit von der Behörde bestimmt, werden mindestens alle drei Jahre bedrohungsorientierte Penetrationstests (TLPT) an Live-Produktionssystemen kritischer oder wichtiger Funktionen durchgeführt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "SOLLTE"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "DORA.DRITT",
+    "title": "IKT-Drittparteienrisiko (Art. 28–30)",
+    "controls": [
+     {
+      "id": "DORA.28.1",
+      "class": "requirement",
+      "title": "Strategie für IKT-Drittparteienrisiken",
+      "parts": [
+       {
+        "id": "DORA.28.1_statement",
+        "name": "statement",
+        "prose": "Das IKT-Drittparteienrisiko wird als integraler Bestandteil des IKT-Risikomanagements gesteuert; eine Strategie und eine Leitlinie für die Nutzung von IKT-Dienstleistungen, die kritische oder wichtige Funktionen unterstützen, liegen vor.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.28.3",
+      "class": "requirement",
+      "title": "Informationsregister",
+      "parts": [
+       {
+        "id": "DORA.28.3_statement",
+        "name": "statement",
+        "prose": "Ein Informationsregister über alle vertraglichen Vereinbarungen zur Nutzung von IKT-Dienstleistungen durch IKT-Drittdienstleister wird geführt, aktualisiert und der Behörde auf Anfrage zur Verfügung gestellt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.28.4",
+      "class": "requirement",
+      "title": "Bewertung vor Vertragsschluss",
+      "parts": [
+       {
+        "id": "DORA.28.4_statement",
+        "name": "statement",
+        "prose": "Vor Abschluss einer vertraglichen Vereinbarung werden Kritikalität, Konzentrationsrisiko, Eignung und Informationssicherheitsstandards des Dienstleisters bewertet und Interessenkonflikte geprüft.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.28.8",
+      "class": "requirement",
+      "title": "Ausstiegsstrategien",
+      "parts": [
+       {
+        "id": "DORA.28.8_statement",
+        "name": "statement",
+        "prose": "Für IKT-Dienstleistungen, die kritische oder wichtige Funktionen unterstützen, liegen getestete Ausstiegsstrategien und Übergangspläne vor.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.29",
+      "class": "requirement",
+      "title": "Konzentrationsrisiko",
+      "parts": [
+       {
+        "id": "DORA.29_statement",
+        "name": "statement",
+        "prose": "Das IKT-Konzentrationsrisiko, auch bei Unterauslagerung, wird vor Vertragsschluss und laufend bewertet.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "DORA.30",
+      "class": "requirement",
+      "title": "Wesentliche Vertragsbestimmungen",
+      "parts": [
+       {
+        "id": "DORA.30_statement",
+        "name": "statement",
+        "prose": "Verträge mit IKT-Drittdienstleistern enthalten die vorgeschriebenen Bestimmungen, u. a. Leistungsbeschreibung, Orte der Datenverarbeitung, Zugang/Wiederherstellung von Daten, Service-Levels, Unterstützung bei Vorfällen, Kündigungsrechte sowie für kritische Funktionen Prüf- und Zugangsrechte und Ausstiegsregelungen.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -19,12 +19,12 @@ import (
 
 // Column keys and the header names accepted for them (lower case).
 var spalten = map[string][]string{
-	"baustein":      {"baustein", "baustein-kennung", "bausteinkennung", "gruppe", "domäne", "domain", "kapitel"},
+	"baustein":      {"baustein", "baustein-kennung", "bausteinkennung", "gruppe", "domäne", "domain", "kapitel", "chapter"},
 	"bausteintitel": {"baustein-titel", "bausteintitel", "gruppentitel", "domänentitel", "titel baustein"},
-	"kennung":       {"kennung", "id", "anforderung-kennung", "anforderungskennung", "nr", "nr.", "control-id", "kriterium"},
-	"titel":         {"titel", "anforderung", "name", "title", "kurztitel"},
-	"text":          {"text", "anforderungstext", "beschreibung", "description", "statement", "inhalt"},
-	"erlaeuterung":  {"erläuterung", "erlaeuterung", "hinweis", "hinweise", "guidance", "umsetzungshinweis"},
+	"kennung":       {"kennung", "id", "anforderung-kennung", "anforderungskennung", "nr", "nr.", "control-id", "kriterium", "control number", "kontrollnummer", "isa id"},
+	"titel":         {"titel", "anforderung", "name", "title", "kurztitel", "control question", "kontrollfrage"},
+	"text":          {"text", "anforderungstext", "beschreibung", "description", "statement", "inhalt", "requirements (must)", "anforderungen (muss)", "objective", "zielsetzung"},
+	"erlaeuterung":  {"erläuterung", "erlaeuterung", "hinweis", "hinweise", "guidance", "umsetzungshinweis", "requirements (should)", "anforderungen (sollte)"},
 	"modalverb":     {"modalverb", "verbindlichkeit", "pflicht"},
 	"niveau":        {"niveau", "sicherheitsniveau", "stufe", "kategorie", "anforderungskategorie"},
 	"zielobjekte":   {"zielobjekte", "zielobjekt", "zielobjekt-kategorien", "zielobjektkategorien", "gilt für", "anwendbar auf"},
