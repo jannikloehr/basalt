@@ -1,6 +1,6 @@
 # Betriebshandbuch
 
-Was der Betreiber einer grc-tool-Installation einrichten muss. Die Anwendung erzwingt sichere Voreinstellungen, Infrastruktur und Identity Provider liegen aber in der Hand des Betreibers.
+Was der Betreiber einer Basalt-Installation einrichten muss. Die Anwendung erzwingt sichere Voreinstellungen, Infrastruktur und Identity Provider liegen aber in der Hand des Betreibers.
 
 ## Datenbank (PostgreSQL ≥ 15)
 

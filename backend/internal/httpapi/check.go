@@ -122,6 +122,7 @@ type ModellierungResponse struct {
 	Anforderungen     map[uuid.UUID]CheckAnforderung `json:"anforderungen"`
 	Umsetzung         map[string]UmsetzungDTO        `json:"umsetzung"` // key "<zielobjektId|verbund>:<anforderungId>"
 	OhneObjekt        []string                       `json:"ohneObjekt"`
+	NichtModelliert   []string                       `json:"nichtModelliert"`
 	Statistik         CheckStatistik                 `json:"statistik"`
 	ZusatzKategorien  map[string][]string            `json:"zusatzKategorien"`
 	DefaultKategorien map[string][]string            `json:"defaultKategorien"`
@@ -243,8 +244,15 @@ func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 
 	resp := ModellierungResponse{
 		Kataloge: []Katalog{}, Ziele: []CheckZiel{}, Anforderungen: map[uuid.UUID]CheckAnforderung{},
-		Umsetzung: map[string]UmsetzungDTO{}, OhneObjekt: []string{},
-		ZusatzKategorien: modellierung.ZusatzKategorien, DefaultKategorien: modellierung.DefaultKategorien,
+		Umsetzung: map[string]UmsetzungDTO{}, OhneObjekt: []string{}, NichtModelliert: []string{},
+		ZusatzKategorien: map[string][]string{}, DefaultKategorien: modellierung.DefaultKategorien,
+	}
+	for typ, ks := range modellierung.ZusatzKategorien {
+		resp.ZusatzKategorien[typ] = slices.Clone(ks)
+	}
+	katTyp := map[uuid.UUID]string{}
+	for _, k := range kataloge {
+		katTyp[k.ID] = k.Typ
 	}
 	for _, k := range kataloge {
 		resp.Kataloge = append(resp.Kataloge, toKatalog(k))
@@ -253,10 +261,21 @@ func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 	for _, a := range anf {
 		var rel map[string]int
 		_ = json.Unmarshal(a.Relevanz, &rel)
+		kompendium := katTyp[a.KatalogID] == "kompendium"
 		in = append(in, modellierung.Anforderung{
 			ID: a.ID.String(), Kategorien: a.ZielobjektKategorien, Niveau: a.Sicherheitsniveau,
-			Modalverb: a.Modalverb, Relevanz: rel,
+			Modalverb: a.Modalverb, Relevanz: rel, OhneFallback: kompendium,
 		})
+		if kompendium {
+			// Offer the Bausteine of a layer for the matching object types.
+			for _, k := range a.ZielobjektKategorien {
+				for _, typ := range kompendiumTypen(k) {
+					if !slices.Contains(resp.ZusatzKategorien[typ], k) {
+						resp.ZusatzKategorien[typ] = append(resp.ZusatzKategorien[typ], k)
+					}
+				}
+			}
+		}
 		bk, bt := top(a.GruppeID)
 		resp.Anforderungen[a.ID] = CheckAnforderung{
 			KatalogID: a.KatalogID, Kennung: a.Kennung, Titel: a.Titel, Modalverb: a.Modalverb,
@@ -281,6 +300,7 @@ func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 	}
 	m := modellierung.Berechne(in, objIn, ausIn, verbund.Vorgehensweise)
 	resp.OhneObjekt = append(resp.OhneObjekt, m.OhneObjekt...)
+	resp.NichtModelliert = append(resp.NichtModelliert, m.NichtModelliert...)
 
 	stat := map[string]string{}
 	for _, u := range umsetzung {
@@ -328,6 +348,23 @@ func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
+// kompendiumTypen maps a Kompendium Baustein (by layer) to object types.
+func kompendiumTypen(baustein string) []string {
+	switch {
+	case strings.HasPrefix(baustein, "APP."):
+		return []string{"anwendung"}
+	case strings.HasPrefix(baustein, "SYS."):
+		return []string{"it_system", "geraet"}
+	case strings.HasPrefix(baustein, "IND."):
+		return []string{"ics_system", "it_system"}
+	case strings.HasPrefix(baustein, "NET."):
+		return []string{"netz"}
+	case strings.HasPrefix(baustein, "INF."):
+		return []string{"raum", "gebaeude"}
+	}
+	return nil
+}
+
 // --- Umsetzung (IT-Grundschutz-Check) --------------------------------------
 
 type umsetzungInput struct {
@@ -359,6 +396,8 @@ func optUUID(id *uuid.UUID) pgtype.UUID {
 	}
 	return pgtype.UUID{Bytes: *id, Valid: true}
 }
+
+var errKeinAnforderungskatalog = errors.New("threat catalogs cannot be used for modelling")
 
 var errAnforderungFremd = errors.New("the requirement does not belong to a catalog of this informationsverbund")
 
@@ -638,8 +677,12 @@ func (s *Server) putVerbundKataloge(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, kid := range in.KatalogIDs {
 			// GetKatalog is RLS-filtered: only system or own catalogs are visible.
-			if _, err := q.GetKatalog(r.Context(), kid); err != nil {
+			k, err := q.GetKatalog(r.Context(), kid)
+			if err != nil {
 				return err
+			}
+			if k.Typ == "gefaehrdungen" {
+				return errKeinAnforderungskatalog
 			}
 		}
 		current, err := q.ListVerbundKataloge(r.Context(), db.ListVerbundKatalogeParams{TenantID: sc.TenantID, VerbundID: vid})
@@ -662,6 +705,10 @@ func (s *Server) putVerbundKataloge(w http.ResponseWriter, r *http.Request) {
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeProblem(w, http.StatusNotFound, "informationsverbund or katalog not found")
+		return
+	}
+	if errors.Is(err, errKeinAnforderungskatalog) {
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	if err != nil {

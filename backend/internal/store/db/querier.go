@@ -44,7 +44,9 @@ type Querier interface {
 	ListGruppenFuerKataloge(ctx context.Context, katalogIds []uuid.UUID) ([]KatalogGruppe, error)
 	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)
 	ListKataloge(ctx context.Context) ([]Katalog, error)
-	// Mappings where this requirement is source or target.
+	// Mappings where this requirement is source or target. The BSI Kompendium
+	// mapping refers to implementation statements of a requirement
+	// ("SYS.1.1.A16-UA.3"), which belong to the requirement as well.
 	ListMappingsFuer(ctx context.Context, arg ListMappingsFuerParams) ([]KatalogMapping, error)
 	// Requirements of the given catalogs with the data the modelling rules need.
 	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)

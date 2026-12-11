@@ -238,6 +238,7 @@ export interface Modellierung {
   anforderungen: Record<string, CheckAnforderung>;
   umsetzung: Record<string, Umsetzung>;
   ohneObjekt: string[];
+  nichtModelliert: string[];
   statistik: CheckStatistik;
   zusatzKategorien: Record<string, string[]>;
   defaultKategorien: Record<string, string[]>;

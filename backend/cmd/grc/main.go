@@ -3,6 +3,7 @@
 //	grc serve        run the HTTP API
 //	grc migrate      apply database migrations as schema owner and exit
 //	grc vna-inspect  print a structural summary of a verinice archive
+//	grc import-kompendium <file>  import the BSI IT-Grundschutz-Kompendium XML
 package main
 
 import (
@@ -47,6 +48,8 @@ func main() {
 		err = migrate(ctx, log)
 	case "vna-inspect":
 		err = vnaInspect(os.Args[2:])
+	case "import-kompendium":
+		err = importKompendium(ctx, os.Args[2:], log)
 	default:
 		err = fmt.Errorf("unknown command %q (want serve|migrate|vna-inspect)", cmd)
 	}
@@ -80,6 +83,28 @@ func vnaInspect(args []string) error {
 		fmt.Printf("  %6d  %s\n", n, name)
 	}
 	return nil
+}
+
+// importKompendium imports the IT-Grundschutz-Kompendium XML (downloaded
+// from the BSI by the operator) as system catalog. Needs the owner role.
+func importKompendium(ctx context.Context, args []string, log *slog.Logger) error {
+	if len(args) != 1 {
+		return errors.New("usage: grc import-kompendium <XML_Kompendium_YYYY.xml>")
+	}
+	cfg, err := config.LoadDB()
+	if err != nil {
+		return err
+	}
+	url := cfg.MigrateDatabaseURL
+	if url == "" {
+		url = cfg.DatabaseURL
+	}
+	f, err := os.Open(args[0])
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return catalog.ImportKompendium(ctx, url, f, log)
 }
 
 func migrate(ctx context.Context, log *slog.Logger) error {

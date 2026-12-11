@@ -224,6 +224,16 @@ export function CheckPage() {
         </Alert>
       )}
 
+      {m.nichtModelliert.length > 0 && (
+        <Alert variant="light" color="gray" title={`${m.nichtModelliert.length} Bausteine nicht modelliert`}>
+          <Text size="sm">
+            Diese Bausteine sind keinem Zielobjekt zugeordnet: {m.nichtModelliert.slice(0, 12).join(", ")}
+            {m.nichtModelliert.length > 12 && ` und ${m.nichtModelliert.length - 12} weitere`}. Wähle sie beim passenden
+            Zielobjekt unter „Kategorien“ aus, falls sie zutreffen.
+          </Text>
+        </Alert>
+      )}
+
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 4, xl: 3 }}>
           <Card p="xs">
@@ -706,7 +716,7 @@ function KatalogeDialog({
           den Katalog-Import ergänzt.
         </Text>
         <MultiSelect
-          data={(data?.kataloge ?? []).filter((k) => k.aktuell).map((k) => ({ value: k.id, label: `${k.titel} (${k.kuerzel})` }))}
+          data={(data?.kataloge ?? []).filter((k) => k.aktuell && k.typ !== "gefaehrdungen").map((k) => ({ value: k.id, label: `${k.titel} (${k.kuerzel})` }))}
           value={sel}
           onChange={setSel}
         />

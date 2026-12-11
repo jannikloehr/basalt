@@ -91,3 +91,22 @@ func TestKategorienDefaultsAndExtras(t *testing.T) {
 		t.Errorf("kategorien: %v", got)
 	}
 }
+
+func TestOhneFallbackKompendium(t *testing.T) {
+	anf := []Anforderung{
+		{ID: "APP.1.1.A2", Kategorien: []string{"APP.1.1 Office-Produkte"}, Modalverb: "MUSS", Niveau: "basis", OhneFallback: true},
+		{ID: "APP.1.2.A1", Kategorien: []string{"APP.1.2 Webbrowser"}, Modalverb: "MUSS", Niveau: "basis", OhneFallback: true},
+		{ID: "ISMS.1.A1", Modalverb: "MUSS", Niveau: "basis"},
+	}
+	objs := []Objekt{{ID: "office", Typ: "anwendung", Kategorien: []string{"APP.1.1 Office-Produkte"}}}
+	res := Berechne(anf, objs, nil, "standard")
+	if got := ids(res.Ziele["office"]); !slices.Equal(got, []string{"APP.1.1.A2"}) {
+		t.Errorf("office: %v", got)
+	}
+	if got := ids(res.Ziele[VerbundZiel]); !slices.Equal(got, []string{"ISMS.1.A1"}) {
+		t.Errorf("verbund must not get unmodelled Bausteine: %v", got)
+	}
+	if !slices.Equal(res.NichtModelliert, []string{"APP.1.2 Webbrowser"}) || len(res.OhneObjekt) != 0 {
+		t.Errorf("nicht modelliert: %v, ohne Objekt: %v", res.NichtModelliert, res.OhneObjekt)
+	}
+}

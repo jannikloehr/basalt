@@ -35,10 +35,12 @@ FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
 WHERE a.id = @id;
 
 -- name: ListMappingsFuer :many
--- Mappings where this requirement is source or target.
+-- Mappings where this requirement is source or target. The BSI Kompendium
+-- mapping refers to implementation statements of a requirement
+-- ("SYS.1.1.A16-UA.3"), which belong to the requirement as well.
 SELECT * FROM katalog_mapping
-WHERE (ziel_katalog = @katalog AND ziel_kennung = @kennung)
-   OR (quelle_katalog = @katalog AND quelle_kennung = @kennung)
+WHERE (ziel_katalog = @katalog AND (ziel_kennung = @kennung OR ziel_kennung LIKE @kennung || '-UA.%'))
+   OR (quelle_katalog = @katalog AND (quelle_kennung = @kennung OR quelle_kennung LIKE @kennung || '-UA.%'))
 ORDER BY quelle_katalog, quelle_kennung;
 
 -- name: ZielobjektKategorien :many

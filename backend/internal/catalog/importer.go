@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -44,10 +45,14 @@ func ImportSystemCatalog(ctx context.Context, conn *pgx.Conn, c *Catalog, m Meta
 			return err
 		}
 		meta, _ := json.Marshal(map[string]string{"lastModified": c.LastModified})
+		var oscalUUID any // NULL for non-OSCAL sources (e.g. Kompendium XML)
+		if c.UUID != "" {
+			oscalUUID = c.UUID
+		}
 		if err := tx.QueryRow(ctx, `
 			INSERT INTO katalog (tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, anzahl_anforderungen, metadata)
 			VALUES (NULL, $1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-			m.Kuerzel, c.Title, c.Version, m.Typ, m.Quelle, m.Lizenz, c.UUID, c.Requirements, meta).Scan(&id); err != nil {
+			m.Kuerzel, c.Title, c.Version, m.Typ, m.Quelle, m.Lizenz, oscalUUID, c.Requirements, meta).Scan(&id); err != nil {
 			return err
 		}
 		w := &writer{ctx: ctx, tx: tx, katalog: id}
@@ -209,6 +214,40 @@ func ImportBundled(ctx context.Context, url string, log *slog.Logger) error {
 			return fmt.Errorf("%s: %w", m.file, err)
 		}
 		log.Info("mappings imported", "quelle", m.quelle, "ziel", m.ziel, "anzahl", n)
+	}
+	return nil
+}
+
+// ImportKompendium imports the IT-Grundschutz-Kompendium (DocBook XML from
+// the BSI) and its elementary threats as system catalogs.
+func ImportKompendium(ctx context.Context, url string, r io.Reader, log *slog.Logger) error {
+	komp, gef, err := ParseKompendium(r)
+	if err != nil {
+		return err
+	}
+	conn, err := pgx.Connect(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+	quelle := "BSI IT-Grundschutz-Kompendium (XML-Ausgabe), vom Betreiber importiert"
+	lizenz := "© Bundesamt für Sicherheit in der Informationstechnik"
+	for _, x := range []struct {
+		c *Catalog
+		m Meta
+	}{
+		{komp, Meta{Kuerzel: "ITGS" + komp.Version, Typ: "kompendium", Quelle: quelle, Lizenz: lizenz}},
+		{gef, Meta{Kuerzel: "G0-" + gef.Version, Typ: "gefaehrdungen", Quelle: quelle, Lizenz: lizenz}},
+	} {
+		id, err := ImportSystemCatalog(ctx, conn, x.c, x.m)
+		switch {
+		case errors.Is(err, ErrExists):
+			log.Info("catalog up to date", "kuerzel", x.m.Kuerzel)
+		case err != nil:
+			return fmt.Errorf("%s: %w", x.m.Kuerzel, err)
+		default:
+			log.Info("catalog imported", "kuerzel", x.m.Kuerzel, "anforderungen", x.c.Requirements, "id", id)
+		}
 	}
 	return nil
 }

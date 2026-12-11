@@ -1,7 +1,7 @@
 {
   "realm": "grc",
   "enabled": true,
-  "displayName": "grc-tool",
+  "displayName": "Basalt",
   "sslRequired": "external",
   "registrationAllowed": false,
   "bruteForceProtected": true,
@@ -45,7 +45,7 @@
   "clients": [
     {
       "clientId": "grc-web",
-      "name": "grc-tool Web",
+      "name": "Basalt Web",
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,

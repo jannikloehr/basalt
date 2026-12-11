@@ -1,8 +1,19 @@
-# grc-tool
+# Basalt
 
-Open-Source-ISMS für **BSI IT-Grundschutz** (Kompendium 2023 und Grundschutz++), erweiterbar um ISO 27001, NIS2 und BCM. Läuft auf Kubernetes, Benutzerverwaltung über Keycloak.
+> Arbeitstitel. Technische Bezeichner (Go-Modul `grc-tool`, Binary `grc`, `GRC_*`-Variablen, Realm `grc`) bleiben bis zur finalen Namenswahl unverändert.
 
-> Status: **M0 – Walking Skeleton.** Login, Mandantentrennung und Verwaltung von Informationsverbünden funktionieren. Den vollständigen Plan findest du in [docs/PLAN.md](docs/PLAN.md).
+Open-Source-ISMS für **BSI IT-Grundschutz** (Grundschutz++ und Kompendium 2023), erweiterbar um weitere Kataloge wie ISO 27001, NIS2, C5, AIC4, DORA und BCM. Läuft auf Kubernetes, Benutzerverwaltung über Keycloak.
+
+> Status: M0–M4 umgesetzt – Strukturanalyse mit Abhängigkeitsgraph, Schutzbedarfsfeststellung mit Vererbung, Kataloge (Grundschutz++ mitgeliefert, Kompendium importierbar), Modellierung und IT-Grundschutz-Check, Änderungsprotokoll mit Wiederherstellen. Plan: [docs/PLAN.md](docs/PLAN.md).
+
+## Kataloge
+
+- **Grundschutz++** (BSI Stand-der-Technik-Bibliothek, CC BY-SA 4.0) und die BSI-Zuordnungen Kompendium 2023 → GS++ sowie ISO 27001 → GS++ werden mitgeliefert und beim Migrieren importiert.
+- **IT-Grundschutz-Kompendium**: XML beim BSI herunterladen und importieren (wird wegen unklarer Weitergaberechte nicht mitgeliefert):
+  ```sh
+  GRC_MIGRATE_DATABASE_URL=… grc import-kompendium XML_Kompendium_2023.xml
+  ```
+- Weitere Kataloge (C5, AIC4, eigene) folgen über den generischen OSCAL-/Excel-Import. Ein Informationsverbund kann mehrere Kataloge gleichzeitig verwenden.
 
 ## Schnellstart (lokal)
 

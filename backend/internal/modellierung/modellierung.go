@@ -65,6 +65,9 @@ type Anforderung struct {
 	Niveau     string         // normal-SdT / erhöht
 	Modalverb  string         // MUSS / SOLLTE / KANN
 	Relevanz   map[string]int // vertraulichkeit/integritaet/verfuegbarkeit → 0..2
+	// OhneFallback: if no object has the category, the requirement is not
+	// assigned at all (Kompendium Bausteine are modelled explicitly per object).
+	OhneFallback bool
 }
 
 type Objekt struct {
@@ -101,8 +104,11 @@ type Ergebnis struct {
 	Ziele map[string][]Zuordnung
 	// Ausgeschlossen lists manually excluded requirements per target.
 	Ausgeschlossen map[string][]string
-	// Fallback lists categories that no object covers.
+	// OhneObjekt lists categories that no object covers (assigned to the Verbund).
 	OhneObjekt []string
+	// NichtModelliert lists categories (e.g. Kompendium Bausteine) without any
+	// object; their requirements are not assigned (input for A.3).
+	NichtModelliert []string
 }
 
 // Kategorien returns the effective categories of an object.
@@ -140,6 +146,7 @@ func Berechne(anf []Anforderung, objekte []Objekt, ausnahmen []Ausnahme, vorgehe
 		}
 	}
 	fallbackKats := map[string]bool{}
+	nichtModelliert := map[string]bool{}
 	assigned := map[[2]string]bool{}
 	add := func(ziel string, z Zuordnung) {
 		key := [2]string{ziel, z.AnforderungID}
@@ -163,6 +170,10 @@ func Berechne(anf []Anforderung, objekte []Objekt, ausnahmen []Ausnahme, vorgehe
 		}
 		for _, k := range a.Kategorien {
 			objs := byKat[k]
+			if len(objs) == 0 && a.OhneFallback {
+				nichtModelliert[k] = true
+				continue
+			}
 			if len(objs) == 0 {
 				fallbackKats[k] = true
 				if !erhoeht || schutzReicht(a, verbundMax) {
@@ -187,6 +198,10 @@ func Berechne(anf []Anforderung, objekte []Objekt, ausnahmen []Ausnahme, vorgehe
 		res.OhneObjekt = append(res.OhneObjekt, k)
 	}
 	slices.Sort(res.OhneObjekt)
+	for k := range nichtModelliert {
+		res.NichtModelliert = append(res.NichtModelliert, k)
+	}
+	slices.Sort(res.NichtModelliert)
 	return res
 }
 

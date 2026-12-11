@@ -189,10 +189,10 @@ export function Shell() {
                 </div>
                 <div>
                   <Text fw={700} size="md" lh={1.1}>
-                    grc-tool
+                    Basalt
                   </Text>
                   <Text size="xs" c="dimmed" lh={1.1} visibleFrom="sm">
-                    ISMS · IT-Grundschutz
+                    ISMS · Grundschutz · Compliance
                   </Text>
                 </div>
               </Group>

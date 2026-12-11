@@ -1,4 +1,4 @@
-# grc-tool – Projektplan
+# Basalt (Arbeitstitel) – Projektplan
 
 Open-Source-ISMS-Werkzeug für IT-Grundschutz (BSI-Standards 200-1/-2/-3, Kompendium 2023, Grundschutz++), vergleichbar mit verinice. Betrieb auf Kubernetes, Benutzerverwaltung über Keycloak, Lizenz AGPL-3.0.
 

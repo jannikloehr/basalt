@@ -268,8 +268,8 @@ func (q *Queries) ListKataloge(ctx context.Context) ([]Katalog, error) {
 
 const listMappingsFuer = `-- name: ListMappingsFuer :many
 SELECT id, tenant_id, quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung, herkunft FROM katalog_mapping
-WHERE (ziel_katalog = $1 AND ziel_kennung = $2)
-   OR (quelle_katalog = $1 AND quelle_kennung = $2)
+WHERE (ziel_katalog = $1 AND (ziel_kennung = $2 OR ziel_kennung LIKE $2 || '-UA.%'))
+   OR (quelle_katalog = $1 AND (quelle_kennung = $2 OR quelle_kennung LIKE $2 || '-UA.%'))
 ORDER BY quelle_katalog, quelle_kennung
 `
 
@@ -278,7 +278,9 @@ type ListMappingsFuerParams struct {
 	Kennung string `json:"kennung"`
 }
 
-// Mappings where this requirement is source or target.
+// Mappings where this requirement is source or target. The BSI Kompendium
+// mapping refers to implementation statements of a requirement
+// ("SYS.1.1.A16-UA.3"), which belong to the requirement as well.
 func (q *Queries) ListMappingsFuer(ctx context.Context, arg ListMappingsFuerParams) ([]KatalogMapping, error) {
 	rows, err := q.db.Query(ctx, listMappingsFuer, arg.Katalog, arg.Kennung)
 	if err != nil {
