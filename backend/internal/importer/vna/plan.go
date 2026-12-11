@@ -22,6 +22,7 @@ type PlanVerbund struct {
 	Beziehungen  []PlanBeziehung `json:"beziehungen"`
 	Bausteine    []PlanBaustein  `json:"bausteine"` // modelled for the Verbund as a whole
 	Umsetzung    []PlanUmsetzung `json:"umsetzung"` // Verbund-level requirements
+	Risiken      []PlanRisiko    `json:"risiken"`
 	Statistik    map[string]int  `json:"statistik"`
 }
 
@@ -59,6 +60,17 @@ type PlanUmsetzung struct {
 	Termin       *string `json:"termin"`
 }
 
+// PlanRisiko is an assessed threat (risk analysis, BSI 200-3).
+type PlanRisiko struct {
+	ObjektExtID string `json:"objektExtId"` // "" = Verbund
+	Gefaehrdung string `json:"gefaehrdung"`
+	Titel       string `json:"titel"`
+	Haeufigkeit *int   `json:"haeufigkeit"`
+	Auswirkung  *int   `json:"auswirkung"`
+	Behandlung  string `json:"behandlung"`
+	Begruendung string `json:"begruendung"`
+}
+
 type PlanBeziehung struct {
 	QuelleExtID string `json:"quelleExtId"`
 	ZielExtID   string `json:"zielExtId"`
@@ -79,7 +91,7 @@ var typMapping = map[string]string{
 
 // beziehungFuer maps a verinice relation (by source and target type) to a
 // Basalt relation type; "" = not imported.
-func beziehungFuer(relation, quelleTyp, zielTyp string) string {
+func BeziehungFuer(relation, quelleTyp, zielTyp string) string {
 	switch {
 	case quelleTyp == "person":
 		return "verantwortlich_fuer"
@@ -198,7 +210,7 @@ func BuildPlan(a *Archive) *Plan {
 			if !ok1 || !ok2 {
 				continue // e.g. requirement → object links (modelling, handled via the tree)
 			}
-			bt := beziehungFuer(l.RelationID, qt, zt)
+			bt := BeziehungFuer(l.RelationID, qt, zt)
 			if bt == "" {
 				warn["Beziehung "+l.RelationID+" wird nicht übernommen"]++
 				continue

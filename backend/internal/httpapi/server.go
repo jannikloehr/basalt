@@ -145,6 +145,7 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/reports", s.listReports)
 		r.With(s.requireRole(auth.DeleteRoles...)).Post("/import/vna", s.importVNA)
 		r.With(s.requireRole(auth.DeleteRoles...)).Post("/import/basalt", s.importArchiv)
+		r.With(s.requireRole(auth.DeleteRoles...)).Post("/import/veo", s.importVeo)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/branding", s.getBranding)
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/branding", s.putBranding)
 		r.With(s.requireRole(auth.WriteRoles...)).Delete("/ausnahmen/{id}", s.deleteAusnahme)

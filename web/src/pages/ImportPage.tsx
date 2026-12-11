@@ -27,11 +27,15 @@ export function ImportPage() {
       <Tabs defaultValue={({ "#katalog": "katalog", "#archiv": "archiv" } as Record<string, string>)[window.location.hash] ?? "vna"} keepMounted={false}>
         <Tabs.List mb="md">
           <Tabs.Tab value="vna">verinice (VNA)</Tabs.Tab>
+          <Tabs.Tab value="veo">verinice.veo</Tabs.Tab>
           <Tabs.Tab value="katalog">Eigene Bausteine / Kataloge</Tabs.Tab>
           <Tabs.Tab value="archiv">Basalt-Archiv</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="vna">
-          <VnaImport />
+          <VnaImport quelle="vna" />
+        </Tabs.Panel>
+        <Tabs.Panel value="veo">
+          <VnaImport quelle="veo" />
         </Tabs.Panel>
         <Tabs.Panel value="katalog">
           <KatalogImport />
@@ -44,7 +48,7 @@ export function ImportPage() {
   );
 }
 
-function VnaImport() {
+function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
   const api = useApi();
   const reg = useRegistry();
   const qc = useQueryClient();
@@ -54,14 +58,14 @@ function VnaImport() {
   const [ergebnis, setErgebnis] = useState<ImportErgebnis | null>(null);
 
   const pruefen = useMutation({
-    mutationFn: () => api.importVNA(datei!, true),
+    mutationFn: () => api.importVNA(datei!, true, quelle),
     onSuccess: (r) => {
       setVorschau(r);
       setErgebnis(null);
     },
   });
   const importieren = useMutation({
-    mutationFn: () => api.importVNA(datei!, false),
+    mutationFn: () => api.importVNA(datei!, false, quelle),
     onSuccess: (r) => {
       setErgebnis(r);
       qc.invalidateQueries({ queryKey: ["verbuende"] });
@@ -75,20 +79,22 @@ function VnaImport() {
   return (
     <Stack>
       <Text size="sm" c="dimmed">
-        Übernahme aus verinice (VNA-Archiv, modernisierter IT-Grundschutz): Zielobjekte, Abhängigkeiten, Schutzbedarf,
-        modellierte Bausteine und Umsetzungsstand. Eigene Bausteine landen in einem mandanteneigenen Katalog.
+        {quelle === "vna"
+          ? "Übernahme aus verinice (VNA-Archiv, modernisierter IT-Grundschutz): Zielobjekte, Abhängigkeiten, Schutzbedarf, modellierte Bausteine und Umsetzungsstand."
+          : "Übernahme aus verinice.veo (Unit-Export der Domäne IT-Grundschutz, JSON oder ZIP): je Informationsverbund die Zielobjekte, Links, Schutzbedarf, modellierte Bausteine, Umsetzungsstand und Risiken."}{" "}
+        Vorhandene Kataloge werden genutzt; eigene Bausteine landen in einem mandanteneigenen Katalog.
       </Text>
       <Stepper active={aktiv} size="sm">
-        <Stepper.Step label="Datei wählen" description="verinice-Export (.vna)" />
+        <Stepper.Step label="Datei wählen" description={quelle === "vna" ? "verinice-Export (.vna)" : "veo-Export (.json/.zip)"} />
         <Stepper.Step label="Vorschau prüfen" description="es wird noch nichts gespeichert" />
         <Stepper.Step label="Importieren" description="in einer Transaktion, protokolliert" />
       </Stepper>
       <Card>
         <Group align="flex-end">
           <FileInput
-            label="verinice-Archiv"
+            label={quelle === "vna" ? "verinice-Archiv" : "veo-Unit-Export"}
             placeholder="Datei auswählen …"
-            accept=".vna,application/zip"
+            accept={quelle === "vna" ? ".vna,application/zip" : ".json,.zip,application/json,application/zip"}
             leftSection={<IconFileImport size={16} />}
             value={datei}
             onChange={(f) => {
@@ -114,7 +120,7 @@ function VnaImport() {
         <>
           {ergebnis && (
             <Alert color="green" icon={<IconCheck />} title="Import abgeschlossen">
-              Alle Daten wurden übernommen und im Änderungsprotokoll mit dem Vermerk „Import aus verinice“ erfasst.
+              Alle Daten wurden übernommen und im Änderungsprotokoll mit dem Vermerk „Import aus {quelle === "vna" ? "verinice" : "verinice.veo"}“ erfasst.
             </Alert>
           )}
           {daten.katalog && (
@@ -179,9 +185,14 @@ function VnaImport() {
                   Vorhandene eigene Kataloge werden wiederverwendet: {v.genutzteKataloge.join(", ")}.
                 </Text>
               )}
+              {v.risiken > 0 && (
+                <Text size="xs" c="dimmed" mt={4}>
+                  {v.risiken} Risiken werden in die Risikoanalyse übernommen.
+                </Text>
+              )}
               {v.hinzugefuegt > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
-                  {v.hinzugefuegt} in verinice modellierte Zuordnungen, die die Modellierungsregeln nicht automatisch treffen,
+                  {v.hinzugefuegt} in der Quelle modellierte Zuordnungen, die die Modellierungsregeln nicht automatisch treffen,
                   werden als begründete Ergänzung übernommen.
                 </Text>
               )}

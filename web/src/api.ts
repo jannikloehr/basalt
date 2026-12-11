@@ -281,6 +281,7 @@ export interface ImportVerbund {
   eigeneAnforderungen: number;
   hinzugefuegt: number;
   genutzteKataloge: string[];
+  risiken: number;
   status: Record<string, number>;
 }
 
@@ -724,10 +725,10 @@ export function createApi(getToken: () => string | undefined) {
       }
       return res.json();
     },
-    importVNA: async (datei: File, probelauf: boolean): Promise<ImportErgebnis> => {
+    importVNA: async (datei: File, probelauf: boolean, quelle: "vna" | "veo" = "vna"): Promise<ImportErgebnis> => {
       const form = new FormData();
       form.append("datei", datei);
-      const res = await fetch(`/api/v1/import/vna?probelauf=${probelauf}`, {
+      const res = await fetch(`/api/v1/import/${quelle}?probelauf=${probelauf}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${getToken() ?? ""}` },
         body: form,

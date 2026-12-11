@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"maps"
 	"net/http"
 	"slices"
 	"sort"
@@ -21,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/grc-tool/grc-tool/backend/internal/importer/veo"
 	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
 	"github.com/grc-tool/grc-tool/backend/internal/registry"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
@@ -52,6 +52,7 @@ type ImportVerbund struct {
 	EigeneAnforderungen     int            `json:"eigeneAnforderungen"`
 	GenutzteKataloge        []string       `json:"genutzteKataloge"` // existing own catalogs reused
 	Hinzugefuegt            int            `json:"hinzugefuegt"`     // verinice modelling kept as manual additions
+	Risiken                 int            `json:"risiken"`
 	Status                  map[string]int `json:"status"`
 }
 
@@ -85,15 +86,19 @@ func (s *Server) importVNA(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	plan := vna.BuildPlan(archive)
+	s.importPlan(w, r, vna.BuildPlan(archive), probelauf, "verinice", hdr.Filename, len(data))
+}
 
+// importPlan writes an import plan (VNA, veo) in one transaction; in a dry
+// run the transaction is rolled back.
+func (s *Server) importPlan(w http.ResponseWriter, r *http.Request, plan *vna.Plan, probelauf bool, quelle, datei string, groesse int) {
 	sc := scope(r)
-	sc.Reason = truncate("Import aus verinice ("+hdr.Filename+")", maxReasonLen)
+	sc.Reason = truncate("Import aus "+quelle+" ("+datei+")", maxReasonLen)
 	p := principal(r)
 	res := ImportErgebnis{Probelauf: probelauf, Verbuende: []ImportVerbund{}, Warnungen: plan.Warnungen}
 	errRollback := errors.New("dry run")
-	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		imp := &vnaImporter{r: r, q: q, sc: sc, user: p.Username, res: &res}
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		imp := &vnaImporter{r: r, q: q, sc: sc, user: p.Username, res: &res, quelle: quelle}
 		if err := imp.ladeKatalog(); err != nil {
 			return err
 		}
@@ -111,10 +116,39 @@ func (s *Server) importVNA(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	s.log.Info("security", "event", "import_vna", "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
-		"datei", hdr.Filename, "bytes", len(data), "request_id", middleware.GetReqID(r.Context()))
+	s.log.Info("security", "event", "import_"+strings.ReplaceAll(quelle, ".", "_"), "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
+		"datei", datei, "bytes", groesse, "request_id", middleware.GetReqID(r.Context()))
 	sort.Strings(res.Warnungen)
 	writeJSON(w, http.StatusOK, res)
+}
+
+// importVeo handles POST /import/veo?probelauf=true|false (multipart "datei":
+// unit export of verinice.veo as JSON or ZIP).
+func (s *Server) importVeo(w http.ResponseWriter, r *http.Request) {
+	probelauf := r.URL.Query().Get("probelauf") != "false"
+	r.Body = http.MaxBytesReader(w, r.Body, maxVNA+1<<20)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		writeProblem(w, http.StatusBadRequest, "upload must be multipart/form-data with field 'datei' (max. 64 MB)")
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+	f, hdr, err := r.FormFile("datei")
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "missing file field 'datei'")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxVNA+1))
+	if err != nil || len(data) > maxVNA {
+		writeProblem(w, http.StatusRequestEntityTooLarge, "file too large (max. 64 MB)")
+		return
+	}
+	d, err := veo.Read(data)
+	if err != nil {
+		writeProblem(w, http.StatusUnprocessableEntity, strings.TrimPrefix(err.Error(), "veo: "))
+		return
+	}
+	s.importPlan(w, r, veo.BuildPlan(d), probelauf, "verinice.veo", hdr.Filename, len(data))
 }
 
 type modellPaar struct {
@@ -128,6 +162,7 @@ type vnaImporter struct {
 	sc            store.Scope
 	user          string
 	res           *ImportErgebnis
+	quelle        string
 	komp          *db.Katalog
 	anf           map[string]uuid.UUID    // Kennung → requirement id (Kompendium)
 	gruppen       map[string]string       // Baustein Kennung → Kategorie ("APP.1.1 Office-Produkte")
@@ -240,6 +275,9 @@ func (imp *vnaImporter) eigeneKatalogeAnhaengen(vid uuid.UUID, out *ImportVerbun
 	}
 	slices.SortFunc(ids, func(a, b uuid.UUID) int { return strings.Compare(imp.eigene[a].Titel, imp.eigene[b].Titel) })
 	for _, id := range ids {
+		if imp.eigene[id].Titel == out.EigenerKatalog { // created for this Verbund, not reused
+			continue
+		}
 		if err := imp.q.AddVerbundKatalog(imp.r.Context(), db.AddVerbundKatalogParams{TenantID: imp.sc.TenantID, VerbundID: vid, KatalogID: id, CreatedBy: imp.user}); err != nil {
 			return err
 		}
@@ -270,16 +308,11 @@ func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 			return err
 		}
 	}
-	// Bausteine/requirements of this Verbund that the Kompendium does not
-	// know go into a tenant catalog; the lookups are extended per Verbund only.
-	anf, gruppen := imp.anf, imp.gruppen
-	imp.anf, imp.gruppen = maps.Clone(anf), maps.Clone(gruppen)
-	if imp.anf == nil {
-		imp.anf, imp.gruppen = map[string]uuid.UUID{}, map[string]string{}
-	}
+	// Bausteine/requirements that neither the Kompendium nor an existing own
+	// catalog know go into a new tenant catalog; later Verbünde of the same
+	// import reuse it.
 	imp.paare = nil
 	imp.genutzt = map[uuid.UUID]bool{}
-	defer func() { imp.anf, imp.gruppen = anf, gruppen }()
 	if err := imp.eigenerKatalog(pv, v, &out); err != nil {
 		return err
 	}
@@ -380,6 +413,9 @@ func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 			imp.genutzt[kid] = true
 		}
 	}
+	if err := imp.risiken(v.ID, pv.Risiken, ids, &out); err != nil {
+		return err
+	}
 	if err := imp.eigeneKatalogeAnhaengen(v.ID, &out); err != nil {
 		return err
 	}
@@ -461,15 +497,16 @@ func (imp *vnaImporter) eigenerKatalog(pv vna.PlanVerbund, v db.Informationsverb
 		return nil
 	}
 	tenant := pgtype.Text{String: imp.sc.TenantID, Valid: true}
-	titel := truncateRunes("Eigene Bausteine aus verinice – "+v.Name, 200)
-	meta, _ := json.Marshal(map[string]string{"herkunft": "verinice-Import", "verbund": v.ID.String()})
+	titel := truncateRunes("Eigene Bausteine aus "+imp.quelleName()+" – "+v.Name, 200)
+	meta, _ := json.Marshal(map[string]string{"herkunft": imp.quelleName() + "-Import", "verbund": v.ID.String()})
 	k, err := imp.q.CreateEigenerKatalog(ctx, db.CreateEigenerKatalogParams{
 		TenantID: tenant, Kuerzel: "VERINICE", Titel: titel, Version: v.ID.String()[:8] + " " + time.Now().Format("2006-01-02 15:04"),
-		Typ: "verinice", Quelle: "verinice-Archiv", Metadata: meta,
+		Typ: "verinice", Quelle: "Import aus " + imp.quelleName(), Metadata: meta,
 	})
 	if err != nil {
 		return err
 	}
+	imp.eigene[k.ID] = k
 	out.EigenerKatalog = titel
 	niveau := map[string][2]string{"B": {"MUSS", "basis"}, "S": {"SOLLTE", "standard"}, "H": {"SOLLTE", "erhöht"}, "": {"SOLLTE", "standard"}}
 	sort := 0
@@ -488,6 +525,7 @@ func (imp *vnaImporter) eigenerKatalog(pv vna.PlanVerbund, v db.Informationsverb
 		if !b.known {
 			out.EigeneBausteine++
 			imp.gruppen[b.kennung] = b.kategorie
+			imp.gruppeKatalog[b.kennung] = k.ID
 		}
 		kats := []string{}
 		if b.kategorie != "" {
@@ -510,6 +548,7 @@ func (imp *vnaImporter) eigenerKatalog(pv vna.PlanVerbund, v db.Informationsverb
 				return fmt.Errorf("anforderung %q: %w", u.Kennung, err)
 			}
 			imp.anf[u.Kennung] = aid
+			imp.anfKatalog[aid] = k.ID
 			out.EigeneAnforderungen++
 		}
 	}
@@ -549,7 +588,7 @@ func (imp *vnaImporter) modellierungUebernehmen(vid uuid.UUID, out *ImportVerbun
 		modelliert[key+":"+p.anf.String()] = true
 		if _, err := imp.q.CreateAusnahme(imp.r.Context(), db.CreateAusnahmeParams{
 			TenantID: imp.sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(p.ziel), AnforderungID: p.anf,
-			Art: "hinzugefuegt", Begruendung: "In verinice modelliert (Import).", CreatedBy: imp.user,
+			Art: "hinzugefuegt", Begruendung: "In " + imp.quelleName() + " modelliert (Import).", CreatedBy: imp.user,
 		}); err != nil {
 			return err
 		}
@@ -582,7 +621,7 @@ func (imp *vnaImporter) umsetzung(vid uuid.UUID, zid *uuid.UUID, us []vna.PlanUm
 		}
 		begr := ""
 		if u.Status == "entbehrlich" {
-			begr = firstNonEmptyStr(u.Beschreibung, "Aus verinice übernommen (dort als entbehrlich gekennzeichnet).")
+			begr = firstNonEmptyStr(u.Beschreibung, "Aus "+imp.quelleName()+" übernommen (dort als entbehrlich gekennzeichnet).")
 		}
 		termin := pgtype.Date{}
 		if u.Termin != nil {
@@ -619,3 +658,37 @@ func firstNonEmptyStr(a, b string) string {
 	}
 	return b
 }
+
+// risiken stores the assessed threats of the source (validated like input
+// in the risk analysis).
+func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[string]uuid.UUID, out *ImportVerbund) error {
+	seen := map[string]bool{}
+	for _, x := range rs {
+		var zid *uuid.UUID
+		if x.ObjektExtID != "" {
+			id, ok := ids[x.ObjektExtID]
+			if !ok {
+				continue
+			}
+			zid = &id
+		}
+		in := risikoInput{ZielobjektID: zid, Gefaehrdung: x.Gefaehrdung, Titel: x.Titel, Haeufigkeit: x.Haeufigkeit, Auswirkung: x.Auswirkung,
+			Behandlung: x.Behandlung, Begruendung: x.Begruendung}
+		key := fmt.Sprint(zid, "|", x.Gefaehrdung)
+		if seen[key] || in.validate() != "" {
+			continue
+		}
+		seen[key] = true
+		h, _ := stufe(in.Haeufigkeit)
+		a, _ := stufe(in.Auswirkung)
+		if _, err := imp.q.InsertRisiko(imp.r.Context(), db.InsertRisikoParams{TenantID: imp.sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(zid),
+			Gefaehrdung: in.Gefaehrdung, Titel: truncateRunes(in.Titel, 300), Grundwerte: []string{}, Haeufigkeit: h, Auswirkung: a,
+			Behandlung: in.Behandlung, AnforderungIds: []uuid.UUID{}, Begruendung: truncateRunes(in.Begruendung, 4000), CreatedBy: imp.user}); err != nil {
+			return err
+		}
+		out.Risiken++
+	}
+	return nil
+}
+
+func (imp *vnaImporter) quelleName() string { return cmpOr(imp.quelle, "verinice") }

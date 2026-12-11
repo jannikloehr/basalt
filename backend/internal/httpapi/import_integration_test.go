@@ -233,3 +233,67 @@ func findAnf(m ModellierungResponse, kennung string) string {
 	}
 	return ""
 }
+
+const testVeo = `{"unit":{"name":"U"},"domains":[{"id":"D","name":"IT-Grundschutz"}],"elements":[
+ {"id":"S1","type":"scope","name":"Verbund 1","domains":{"D":{"subType":"SCP_InformationDomain"}},"members":[{"id":"A1"}]},
+ {"id":"S2","type":"scope","name":"Verbund 2","domains":{"D":{"subType":"SCP_InformationDomain"}},"members":[{"id":"A1"}]},
+ {"id":"A1","type":"asset","name":"Office","domains":{"D":{"subType":"AST_Application"}},
+  "controlImplementations":[{"control":{"abbreviation":"4 APP.1.1","name":"Office-Produkte"}}],
+  "requirementImplementations":[
+   {"control":{"abbreviation":"4 APP.1.1.A2","name":"Aktive Inhalte"},"status":"YES"},
+   {"control":{"abbreviation":"4 APP.1.1.A77","name":"Neu"},"status":"NO","implementationUntil":"2027-01-31"}]}],
+ "risks":[{"scenario":{"abbreviation":"G 0.39","name":"Schadprogramme"},"asset":{"id":"A1"},
+  "domains":{"D":{"riskDefinitions":{"GSRA":{"probability":{"effectiveProbability":1},"impactValues":[{"category":"C","effectiveImpact":2}],
+   "riskValues":[{"category":"C","riskTreatments":["RISK_TREATMENT_ACCEPTANCE"],"riskTreatmentExplanation":"Leitung trägt"}]}}}}}]}`
+
+func TestImportVeo(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := catalog.ImportKompendium(context.Background(), tdb.OwnerURL, strings.NewReader(miniKompendium), log); err != nil {
+		t.Fatal(err)
+	}
+	upl := func(probelauf bool) (int, ImportErgebnis, string) {
+		var body bytes.Buffer
+		mw := multipart.NewWriter(&body)
+		fw, _ := mw.CreateFormFile("datei", "unit.json")
+		_, _ = fw.Write([]byte(testVeo))
+		_ = mw.Close()
+		req, _ := http.NewRequest("POST", ts.URL+"/api/v1/import/veo?probelauf="+map[bool]string{true: "true", false: "false"}[probelauf], &body)
+		req.Header.Set("Content-Type", mw.FormDataContentType())
+		req.Header.Set("Authorization", "Bearer alice")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		raw, _ := io.ReadAll(res.Body)
+		var out ImportErgebnis
+		_ = json.Unmarshal(raw, &out)
+		return res.StatusCode, out, string(raw)
+	}
+	code, res, raw := upl(false)
+	if code != 200 || len(res.Verbuende) != 2 {
+		t.Fatalf("veo import: %d %s", code, raw)
+	}
+	v1, v2 := res.Verbuende[0], res.Verbuende[1]
+	if v1.EigeneAnforderungen != 1 || v2.EigeneAnforderungen != 0 || len(v2.GenutzteKataloge) != 1 || v1.Risiken != 1 || v1.Status["ja"] != 1 {
+		t.Errorf("verbuende: %+v | %+v", v1, v2)
+	}
+	code, body := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+v1.ID.String()+"/risikoanalyse", "")
+	ra := mustJSON[RisikoanalyseResponse](t, code, 200, body)
+	found := false
+	for _, o := range ra.Objekte {
+		for _, g := range o.Gefaehrdungen {
+			if g.Kennung == "G 0.39" && g.Risiko != nil && g.Risiko.Behandlung == "akzeptanz" && g.Risiko.Begruendung == "Leitung trägt" {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Error("risk not imported")
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/audit?entityType=zielobjekt", "")
+	if ev := mustJSON[[]ChangeEvent](t, code, 200, body); len(ev) == 0 || !strings.HasPrefix(ev[0].Reason, "Import aus verinice.veo") {
+		t.Errorf("audit reason: %+v", ev)
+	}
+}
