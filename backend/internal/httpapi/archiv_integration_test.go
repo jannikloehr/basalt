@@ -183,6 +183,22 @@ func TestArchivRundreise(t *testing.T) {
 	if !found || !reUUID.MatchString(doc.SSP.UUID) {
 		t.Errorf("implemented requirement missing")
 	}
+
+	// OSCAL SSP round trip: the exported plan is imported as a new Verbund.
+	c, raw := uploadDatei(t, ts, "alice", "/api/v1/import/oscal-ssp?probelauf=false", "ssp.json", ssp)
+	var ie ImportErgebnis
+	_ = json.Unmarshal([]byte(raw), &ie)
+	if c != 200 || len(ie.Verbuende) != 1 || ie.Verbuende[0].AnforderungenZugeordnet == 0 || ie.Verbuende[0].Schutzbedarfe == 0 {
+		t.Fatalf("ssp import: %d %s", c, raw)
+	}
+	nv := ie.Verbuende[0]
+	t.Logf("ssp import: %+v", nv)
+	if nv.EigeneAnforderungen != 0 {
+		t.Errorf("requirements of system catalogs duplicated: %+v", nv)
+	}
+	if c, raw := uploadDatei(t, ts, "alice", "/api/v1/import/oscal-ssp", "x.json", []byte(`{"catalog":{}}`)); c != 422 {
+		t.Errorf("non-SSP accepted: %d %s", c, raw)
+	}
 }
 
 func uploadArchiv(t *testing.T, ts *httptest.Server, token string, data []byte, probelauf bool) (int, ArchivImportErgebnis, string) {
@@ -204,4 +220,23 @@ func uploadArchiv(t *testing.T, ts *httptest.Server, token string, data []byte, 
 	var out ArchivImportErgebnis
 	_ = json.Unmarshal(raw, &out)
 	return res.StatusCode, out, string(raw)
+}
+
+func uploadDatei(t *testing.T, ts *httptest.Server, token, pfad, name string, data []byte) (int, string) {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, _ := mw.CreateFormFile("datei", name)
+	_, _ = fw.Write(data)
+	_ = mw.Close()
+	req, _ := http.NewRequest("POST", ts.URL+pfad, &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(raw)
 }

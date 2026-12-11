@@ -104,7 +104,7 @@ func (q *Queries) CreateEigeneGruppe(ctx context.Context, arg CreateEigeneGruppe
 const createEigenerKatalog = `-- name: CreateEigenerKatalog :one
 INSERT INTO katalog (tenant_id, kuerzel, titel, version, typ, quelle, lizenz, metadata)
 VALUES ($1, $2, $3, $4, $5, $6, '', $7)
-RETURNING id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am
+RETURNING id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am, zu_katalog_id
 `
 
 type CreateEigenerKatalogParams struct {
@@ -142,6 +142,7 @@ func (q *Queries) CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKat
 		&i.AnzahlAnforderungen,
 		&i.Metadata,
 		&i.ImportiertAm,
+		&i.ZuKatalogID,
 	)
 	return i, err
 }
@@ -280,7 +281,7 @@ func (q *Queries) GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforder
 }
 
 const getKatalog = `-- name: GetKatalog :one
-SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am FROM katalog WHERE id = $1
+SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am, zu_katalog_id FROM katalog WHERE id = $1
 `
 
 func (q *Queries) GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error) {
@@ -300,6 +301,7 @@ func (q *Queries) GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 		&i.AnzahlAnforderungen,
 		&i.Metadata,
 		&i.ImportiertAm,
+		&i.ZuKatalogID,
 	)
 	return i, err
 }
@@ -528,7 +530,7 @@ func (q *Queries) ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) (
 }
 
 const listKataloge = `-- name: ListKataloge :many
-SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am FROM katalog ORDER BY aktuell DESC, kuerzel, importiert_am DESC
+SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am, zu_katalog_id FROM katalog ORDER BY aktuell DESC, kuerzel, importiert_am DESC
 `
 
 func (q *Queries) ListKataloge(ctx context.Context) ([]Katalog, error) {
@@ -554,6 +556,7 @@ func (q *Queries) ListKataloge(ctx context.Context) ([]Katalog, error) {
 			&i.AnzahlAnforderungen,
 			&i.Metadata,
 			&i.ImportiertAm,
+			&i.ZuKatalogID,
 		); err != nil {
 			return nil, err
 		}
@@ -658,6 +661,21 @@ type SetKatalogAnzahlParams struct {
 
 func (q *Queries) SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error {
 	_, err := q.db.Exec(ctx, setKatalogAnzahl, arg.ID, arg.TenantID)
+	return err
+}
+
+const setZuKatalog = `-- name: SetZuKatalog :exec
+UPDATE katalog SET zu_katalog_id = $1 WHERE id = $2 AND tenant_id = $3::text
+`
+
+type SetZuKatalogParams struct {
+	ZuKatalogID pgtype.UUID `json:"zuKatalogId"`
+	ID          uuid.UUID   `json:"id"`
+	TenantID    string      `json:"tenantId"`
+}
+
+func (q *Queries) SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error {
+	_, err := q.db.Exec(ctx, setZuKatalog, arg.ZuKatalogID, arg.ID, arg.TenantID)
 	return err
 }
 

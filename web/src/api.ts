@@ -129,6 +129,7 @@ export interface Katalog {
   system: boolean;
   anzahlAnforderungen: number;
   importiertAm: string;
+  zuKatalogId?: string;
 }
 
 export interface KatalogGruppe {
@@ -300,6 +301,7 @@ export interface KatalogImportErgebnis {
   bausteine: number;
   anforderungen: number;
   mitGefaehrdung: number;
+  eigeneGefaehrdungen: number;
   gefaehrdungen: string[];
   warnungen: string[];
 }
@@ -473,6 +475,7 @@ export interface Gefaehrdung {
   elementar: boolean;
   anforderungen: number;
   risiken: number;
+  quelle?: string;
 }
 
 export interface Bia {
@@ -769,7 +772,7 @@ export function createApi(getToken: () => string | undefined) {
       }
       return res.json();
     },
-    importVNA: async (datei: File, probelauf: boolean, quelle: "vna" | "veo" = "vna"): Promise<ImportErgebnis> => {
+    importVNA: async (datei: File, probelauf: boolean, quelle: "vna" | "veo" | "oscal-ssp" = "vna"): Promise<ImportErgebnis> => {
       const form = new FormData();
       form.append("datei", datei);
       const res = await fetch(`/api/v1/import/${quelle}?probelauf=${probelauf}`, {

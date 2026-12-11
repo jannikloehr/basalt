@@ -27,13 +27,15 @@ type Katalog struct {
 	System              bool      `json:"system"` // shipped, read-only
 	AnzahlAnforderungen int32     `json:"anzahlAnforderungen"`
 	ImportiertAm        time.Time `json:"importiertAm"`
+	// ZuKatalogID: threat list that belongs to this catalog (deleted with it).
+	ZuKatalogID *uuid.UUID `json:"zuKatalogId,omitempty"`
 }
 
 func toKatalog(k db.Katalog) Katalog {
 	return Katalog{
 		ID: k.ID, Kuerzel: k.Kuerzel, Titel: k.Titel, Version: k.Version, Typ: k.Typ, Quelle: k.Quelle,
 		Lizenz: k.Lizenz, Aktuell: k.Aktuell, System: !k.TenantID.Valid,
-		AnzahlAnforderungen: k.AnzahlAnforderungen, ImportiertAm: k.ImportiertAm,
+		AnzahlAnforderungen: k.AnzahlAnforderungen, ImportiertAm: k.ImportiertAm, ZuKatalogID: uuidPtr(k.ZuKatalogID),
 	}
 }
 

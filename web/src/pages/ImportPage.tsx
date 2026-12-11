@@ -1,8 +1,28 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Card, FileInput, Group, List, SimpleGrid, Stack, Stepper, Table, Tabs, Text, Title } from "@mantine/core";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  FileInput,
+  Group,
+  List,
+  SimpleGrid,
+  Stack,
+  Stepper,
+  Table,
+  Tabs,
+  Text,
+  Title,
+} from "@mantine/core";
 import { KatalogImport } from "../components/KatalogImport";
 import { ArchivImport } from "../components/ArchivImport";
-import { IconAlertTriangle, IconCheck, IconFileImport, IconUpload } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconCheck,
+  IconFileImport,
+  IconUpload,
+} from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { canDelete, type ImportErgebnis } from "../api";
@@ -13,26 +33,46 @@ import { STATUS } from "../lib/check";
 export function ImportPage() {
   const { data: me } = useMe();
   if (!canDelete(me)) {
-    return <Alert color="gray">Importe dürfen nur ISB und Administration durchführen.</Alert>;
+    return (
+      <Alert color="gray">
+        Importe dürfen nur ISB und Administration durchführen.
+      </Alert>
+    );
   }
   return (
     <Stack maw={1100}>
       <div>
         <Title order={2}>Import</Title>
         <Text size="sm" c="dimmed">
-          Daten aus anderen Werkzeugen übernehmen und eigene Bausteine einspielen. Jeder Import zeigt zuerst eine Vorschau
-          und wird erst nach Bestätigung in einer Transaktion gespeichert und protokolliert.
+          Daten aus anderen Werkzeugen übernehmen und eigene Bausteine
+          einspielen. Jeder Import zeigt zuerst eine Vorschau und wird erst nach
+          Bestätigung in einer Transaktion gespeichert und protokolliert.
         </Text>
       </div>
-      <Tabs defaultValue={({ "#katalog": "katalog", "#gefaehrdungen": "katalog", "#archiv": "archiv" } as Record<string, string>)[window.location.hash] ?? "vna"} keepMounted={false}>
+      <Tabs
+        defaultValue={
+          (
+            {
+              "#katalog": "katalog",
+              "#gefaehrdungen": "katalog",
+              "#archiv": "archiv",
+            } as Record<string, string>
+          )[window.location.hash] ?? "vna"
+        }
+        keepMounted={false}
+      >
         <Tabs.List mb="md">
           <Tabs.Tab value="vna">verinice (VNA)</Tabs.Tab>
           <Tabs.Tab value="veo">verinice.veo</Tabs.Tab>
+          <Tabs.Tab value="oscal-ssp">OSCAL SSP</Tabs.Tab>
           <Tabs.Tab value="katalog">Eigene Bausteine / Kataloge</Tabs.Tab>
           <Tabs.Tab value="archiv">Basalt-Archiv</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="vna">
           <VnaImport quelle="vna" />
+        </Tabs.Panel>
+        <Tabs.Panel value="oscal-ssp">
+          <VnaImport quelle="oscal-ssp" />
         </Tabs.Panel>
         <Tabs.Panel value="veo">
           <VnaImport quelle="veo" />
@@ -48,7 +88,32 @@ export function ImportPage() {
   );
 }
 
-function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
+const QUELLEN = {
+  vna: {
+    text: "Übernahme aus verinice (VNA-Archiv, modernisierter IT-Grundschutz): Zielobjekte, Abhängigkeiten, Schutzbedarf, modellierte Bausteine und Umsetzungsstand.",
+    datei: "verinice-Export (.vna)",
+    label: "verinice-Archiv",
+    accept: ".vna,application/zip",
+    name: "verinice",
+  },
+  veo: {
+    text: "Übernahme aus verinice.veo (Unit-Export der Domäne IT-Grundschutz, JSON oder ZIP): je Informationsverbund die Zielobjekte, Links, Schutzbedarf, modellierte Bausteine, Umsetzungsstand und Risiken.",
+    datei: "veo-Export (.json/.zip)",
+    label: "veo-Unit-Export",
+    accept: ".json,.zip,application/json,application/zip",
+    name: "verinice.veo",
+  },
+  "oscal-ssp": {
+    text: "Übernahme eines OSCAL System Security Plan (JSON, z. B. aus Basalt oder einem anderen GRC-Werkzeug): Komponenten als Zielobjekte mit Schutzbedarf, umgesetzte Anforderungen je Komponente. Control-IDs werden gegen alle Kataloge abgeglichen (auch Grundschutz++, NIS2, DORA).",
+    datei: "OSCAL-SSP (.json)",
+    label: "System Security Plan",
+    accept: ".json,application/json",
+    name: "OSCAL SSP",
+  },
+} as const;
+
+function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
+  const Q = QUELLEN[quelle];
   const api = useApi();
   const reg = useRegistry();
   const qc = useQueryClient();
@@ -79,22 +144,26 @@ function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
   return (
     <Stack>
       <Text size="sm" c="dimmed">
-        {quelle === "vna"
-          ? "Übernahme aus verinice (VNA-Archiv, modernisierter IT-Grundschutz): Zielobjekte, Abhängigkeiten, Schutzbedarf, modellierte Bausteine und Umsetzungsstand."
-          : "Übernahme aus verinice.veo (Unit-Export der Domäne IT-Grundschutz, JSON oder ZIP): je Informationsverbund die Zielobjekte, Links, Schutzbedarf, modellierte Bausteine, Umsetzungsstand und Risiken."}{" "}
-        Vorhandene Kataloge werden genutzt; eigene Bausteine landen in einem mandanteneigenen Katalog.
+        {Q.text} Vorhandene Kataloge werden genutzt; eigene Bausteine landen in
+        einem mandanteneigenen Katalog.
       </Text>
       <Stepper active={aktiv} size="sm">
-        <Stepper.Step label="Datei wählen" description={quelle === "vna" ? "verinice-Export (.vna)" : "veo-Export (.json/.zip)"} />
-        <Stepper.Step label="Vorschau prüfen" description="es wird noch nichts gespeichert" />
-        <Stepper.Step label="Importieren" description="in einer Transaktion, protokolliert" />
+        <Stepper.Step label="Datei wählen" description={Q.datei} />
+        <Stepper.Step
+          label="Vorschau prüfen"
+          description="es wird noch nichts gespeichert"
+        />
+        <Stepper.Step
+          label="Importieren"
+          description="in einer Transaktion, protokolliert"
+        />
       </Stepper>
       <Card>
         <Group align="flex-end">
           <FileInput
-            label={quelle === "vna" ? "verinice-Archiv" : "veo-Unit-Export"}
+            label={Q.label}
             placeholder="Datei auswählen …"
-            accept={quelle === "vna" ? ".vna,application/zip" : ".json,.zip,application/json,application/zip"}
+            accept={Q.accept}
             leftSection={<IconFileImport size={16} />}
             value={datei}
             onChange={(f) => {
@@ -105,7 +174,12 @@ function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
             style={{ flex: 1 }}
             clearable
           />
-          <Button leftSection={<IconUpload size={16} />} disabled={!datei} loading={pruefen.isPending} onClick={() => pruefen.mutate()}>
+          <Button
+            leftSection={<IconUpload size={16} />}
+            disabled={!datei}
+            loading={pruefen.isPending}
+            onClick={() => pruefen.mutate()}
+          >
             Vorschau
           </Button>
         </Group>
@@ -119,13 +193,19 @@ function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
       {daten && (
         <>
           {ergebnis && (
-            <Alert color="green" icon={<IconCheck />} title="Import abgeschlossen">
-              Alle Daten wurden übernommen und im Änderungsprotokoll mit dem Vermerk „Import aus {quelle === "vna" ? "verinice" : "verinice.veo"}“ erfasst.
+            <Alert
+              color="green"
+              icon={<IconCheck />}
+              title="Import abgeschlossen"
+            >
+              Alle Daten wurden übernommen und im Änderungsprotokoll mit dem
+              Vermerk „Import aus {Q.name}“ erfasst.
             </Alert>
           )}
           {daten.katalog && (
             <Text size="sm">
-              Abgleich gegen: <Badge variant="light">{daten.katalog.titel}</Badge>
+              Abgleich gegen:{" "}
+              <Badge variant="light">{daten.katalog.titel}</Badge>
             </Text>
           )}
           {daten.verbuende.map((v, i) => (
@@ -133,16 +213,44 @@ function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
               <Group justify="space-between" mb="md">
                 <Title order={4}>{v.name}</Title>
                 {v.id && (
-                  <Button variant="light" onClick={() => navigate({ to: "/verbuende/$id", params: { id: v.id! } })}>
+                  <Button
+                    variant="light"
+                    onClick={() =>
+                      navigate({ to: "/verbuende/$id", params: { id: v.id! } })
+                    }
+                  >
                     Informationsverbund öffnen
                   </Button>
                 )}
               </Group>
               <SimpleGrid cols={{ base: 2, md: 4 }} mb="md">
-                <Kennzahl titel="Zielobjekte" wert={Object.values(v.objekte).reduce((a, b) => a + b, 0)} />
-                <Kennzahl titel="Beziehungen" wert={v.beziehungen} hinweis={v.beziehungenVerworfen ? `${v.beziehungenVerworfen} verworfen` : undefined} />
-                <Kennzahl titel="Bausteine" wert={v.bausteine} hinweis={v.eigeneBausteine ? `${v.eigeneBausteine} eigene` : undefined} />
-                <Kennzahl titel="Anforderungen" wert={v.anforderungenZugeordnet} hinweis={`von ${v.anforderungen} zugeordnet`} />
+                <Kennzahl
+                  titel="Zielobjekte"
+                  wert={Object.values(v.objekte).reduce((a, b) => a + b, 0)}
+                />
+                <Kennzahl
+                  titel="Beziehungen"
+                  wert={v.beziehungen}
+                  hinweis={
+                    v.beziehungenVerworfen
+                      ? `${v.beziehungenVerworfen} verworfen`
+                      : undefined
+                  }
+                />
+                <Kennzahl
+                  titel="Bausteine"
+                  wert={v.bausteine}
+                  hinweis={
+                    v.eigeneBausteine
+                      ? `${v.eigeneBausteine} eigene`
+                      : undefined
+                  }
+                />
+                <Kennzahl
+                  titel="Anforderungen"
+                  wert={v.anforderungenZugeordnet}
+                  hinweis={`von ${v.anforderungen} zugeordnet`}
+                />
               </SimpleGrid>
               <SimpleGrid cols={{ base: 1, md: 2 }}>
                 <Table withTableBorder fz="sm">
@@ -176,13 +284,15 @@ function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
               </SimpleGrid>
               {v.eigenerKatalog && (
                 <Text size="xs" c="dimmed" mt="sm">
-                  {v.eigeneAnforderungen} Anforderungen außerhalb des Kompendiums werden im Katalog „{v.eigenerKatalog}“ angelegt
+                  {v.eigeneAnforderungen} Anforderungen außerhalb des
+                  Kompendiums werden im Katalog „{v.eigenerKatalog}“ angelegt
                   und wie Kompendium-Bausteine modelliert.
                 </Text>
               )}
               {v.genutzteKataloge.length > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
-                  Vorhandene eigene Kataloge werden wiederverwendet: {v.genutzteKataloge.join(", ")}.
+                  Vorhandene eigene Kataloge werden wiederverwendet:{" "}
+                  {v.genutzteKataloge.join(", ")}.
                 </Text>
               )}
               {v.risiken > 0 && (
@@ -192,8 +302,9 @@ function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
               )}
               {v.hinzugefuegt > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
-                  {v.hinzugefuegt} in der Quelle modellierte Zuordnungen, die die Modellierungsregeln nicht automatisch treffen,
-                  werden als begründete Ergänzung übernommen.
+                  {v.hinzugefuegt} in der Quelle modellierte Zuordnungen, die
+                  die Modellierungsregeln nicht automatisch treffen, werden als
+                  begründete Ergänzung übernommen.
                 </Text>
               )}
             </Card>
@@ -209,19 +320,33 @@ function VnaImport({ quelle }: { quelle: "vna" | "veo" }) {
           )}
           {vorschau && !ergebnis && (
             <Group justify="flex-end">
-              <Button size="md" loading={importieren.isPending} onClick={() => importieren.mutate()}>
+              <Button
+                size="md"
+                loading={importieren.isPending}
+                onClick={() => importieren.mutate()}
+              >
                 Jetzt importieren
               </Button>
             </Group>
           )}
-          {importieren.error && <Alert color="red">{importieren.error.message}</Alert>}
+          {importieren.error && (
+            <Alert color="red">{importieren.error.message}</Alert>
+          )}
         </>
       )}
     </Stack>
   );
 }
 
-function Kennzahl({ titel, wert, hinweis }: { titel: string; wert: number; hinweis?: string }) {
+function Kennzahl({
+  titel,
+  wert,
+  hinweis,
+}: {
+  titel: string;
+  wert: number;
+  hinweis?: string;
+}) {
   return (
     <Card withBorder p="sm" radius="md">
       <Text size="xs" c="dimmed" tt="uppercase">

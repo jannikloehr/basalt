@@ -16,6 +16,7 @@ import { IconSearch, IconUpload } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
 import { canDelete } from "../api";
 import { useMe } from "../lib/context";
+import { KatalogLoeschen } from "../components/KatalogLoeschen";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "../lib/context";
 
@@ -26,6 +27,7 @@ export function GefaehrdungenPage() {
   const { data: me } = useMe();
   const [art, setArt] = useState("alle");
   const [suche, setSuche] = useState("");
+  const kataloge = useQuery({ queryKey: ["kataloge"], queryFn: api.kataloge });
   const q = useQuery({
     queryKey: ["gefaehrdungen"],
     queryFn: api.gefaehrdungen,
@@ -33,6 +35,12 @@ export function GefaehrdungenPage() {
   });
   if (q.isLoading) return <Loader />;
   if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  const listen = (kataloge.data?.kataloge ?? []).filter(
+    (k) => k.typ === "gefaehrdungen" && !k.system && k.aktuell,
+  );
+  const titelVon = new Map(
+    (kataloge.data?.kataloge ?? []).map((k) => [k.id, k.titel]),
+  );
   const s = suche.trim().toLowerCase();
   const liste = (q.data ?? [])
     .filter((g) => art === "alle" || (art === "elementar") === g.elementar)
@@ -66,6 +74,29 @@ export function GefaehrdungenPage() {
             KI-spezifische Gefährdungen
           </Text>
         </Group>
+      )}
+      {listen.length > 0 && (
+        <Stack gap={4}>
+          <Text size="sm" fw={600}>
+            Eigene Gefährdungslisten
+          </Text>
+          {listen.map((k) => (
+            <Group key={k.id} gap="sm">
+              <Badge variant="light" color="grape">
+                {k.anzahlAnforderungen}
+              </Badge>
+              <Text size="sm">{k.titel}</Text>
+              {k.zuKatalogId ? (
+                <Text size="xs" c="dimmed">
+                  gehört zum Katalog „{titelVon.get(k.zuKatalogId) ?? "?"}“ und
+                  wird mit ihm gelöscht
+                </Text>
+              ) : (
+                canDelete(me) && <KatalogLoeschen id={k.id} titel={k.titel} />
+              )}
+            </Group>
+          ))}
+        </Stack>
       )}
       <Group>
         <SegmentedControl
@@ -107,6 +138,11 @@ export function GefaehrdungenPage() {
                   <Badge variant="outline" color="gray">
                     {g.anforderungen} Anforderungen
                   </Badge>
+                  {g.quelle && !g.elementar && (
+                    <Badge variant="outline" color="grape" tt="none">
+                      {g.quelle}
+                    </Badge>
+                  )}
                   {g.risiken > 0 && (
                     <Badge variant="outline">{g.risiken} Risiken</Badge>
                   )}

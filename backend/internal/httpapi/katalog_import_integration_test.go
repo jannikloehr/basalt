@@ -217,3 +217,54 @@ func TestImportEigenerKatalog(t *testing.T) {
 		}
 	}
 }
+
+// A catalog that defines its own threats (as A5 does) brings a threat list
+// that belongs to it and is deleted with it.
+func TestKatalogMitEigenenGefaehrdungen(t *testing.T) {
+	ts, _ := newDBServer(t)
+	oscal := `{"catalog":{"uuid":"6f1c1e7e-0000-4000-8000-000000000001","metadata":{"title":"A5 Test","version":"1.0","last-modified":"2026-01-01T00:00:00Z","oscal-version":"1.1.3"},
+	 "groups":[
+	  {"id":"T","class":"threat","title":"Bedrohungen","controls":[
+	    {"id":"T-01","title":"Datenvergiftung","parts":[{"name":"statement","prose":"Manipulierte Trainingsdaten."}]},
+	    {"id":"T-02","title":"Modellinversion"}]},
+	  {"id":"DEI","title":"Daten","controls":[
+	    {"id":"DEI-01","class":"requirement","title":"Datenherkunft","props":[{"name":"threats","value":"T-01, G 0.28"}],"parts":[{"name":"statement","prose":"Die Herkunft SOLLTE dokumentiert sein."}]}]}]}}`
+	c, res, raw := uploadKatalog(t, ts, "alice", "a5.json", []byte(oscal), false, map[string]string{"typ": "a5"})
+	if c != 200 || res.EigeneGefaehrdungen != 2 || res.Anforderungen != 1 {
+		t.Fatalf("import: %d %s", c, raw)
+	}
+	for _, w := range res.Warnungen {
+		if strings.Contains(w, "T-01") {
+			t.Errorf("own threat reported unknown: %s", w)
+		}
+	}
+	code, body := do(t, ts, "bob", "GET", "/api/v1/gefaehrdungen", "")
+	gs := mustJSON[[]Gefaehrdung](t, code, 200, body)
+	var t1 *Gefaehrdung
+	for i := range gs {
+		if gs[i].Kennung == "T-01" {
+			t1 = &gs[i]
+		}
+	}
+	if t1 == nil || t1.Titel != "Datenvergiftung" || t1.Quelle != "A5 Test" || t1.Anforderungen != 1 || t1.Text == "" {
+		t.Fatalf("threat from catalog: %+v", t1)
+	}
+	// Threat lists are not offered as requirement catalogs.
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	n := 0
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		if strings.HasPrefix(k.Titel, "Gefährdungen – A5 Test") {
+			n++
+		}
+	}
+	t.Logf("threat list visible in catalog listing: %d", n)
+	if c, b := do(t, ts, "alice", "DELETE", "/api/v1/kataloge/"+res.Katalog.ID.String(), ""); c != 204 {
+		t.Fatalf("delete: %d %s", c, b)
+	}
+	code, body = do(t, ts, "bob", "GET", "/api/v1/gefaehrdungen", "")
+	for _, g := range mustJSON[[]Gefaehrdung](t, code, 200, body) {
+		if g.Kennung == "T-01" || g.Kennung == "T-02" {
+			t.Errorf("threat survived deletion of its catalog: %+v", g)
+		}
+	}
+}

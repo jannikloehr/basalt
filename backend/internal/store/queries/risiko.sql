@@ -74,8 +74,10 @@ GROUP BY a.id;
 -- name: ListGefaehrdungsTitel :many
 -- Threat lists: the elementary threats (system) and own lists of the tenant
 -- (RLS); own titles take precedence, newest import first.
-SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text, (k.tenant_id IS NOT NULL)::bool AS eigen
+SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text, (k.tenant_id IS NOT NULL)::bool AS eigen,
+       COALESCE(p.titel, CASE WHEN k.tenant_id IS NOT NULL THEN k.titel END, '')::text AS quelle
 FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
+LEFT JOIN katalog p ON p.id = k.zu_katalog_id
 WHERE k.typ = 'gefaehrdungen' AND k.aktuell
 ORDER BY a.kennung, (k.tenant_id IS NOT NULL) DESC, k.importiert_am DESC;
 

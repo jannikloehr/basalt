@@ -44,7 +44,10 @@ type KatalogImportErgebnis struct {
 	MitGefaehrdung int      `json:"mitGefaehrdung"` // requirements that mitigate at least one threat
 	Gefaehrdungen  []string `json:"gefaehrdungen"`  // distinct threats referenced
 	Zuordnungen    int      `json:"zuordnungen"`    // mappings to ISO/IEC 27001 Annex A
-	Warnungen      []string `json:"warnungen"`
+	// EigeneGefaehrdungen: threats defined by the catalog itself, stored as a
+	// threat list that belongs to the catalog.
+	EigeneGefaehrdungen int      `json:"eigeneGefaehrdungen"`
+	Warnungen           []string `json:"warnungen"`
 }
 
 // getKatalogVorlage handles GET /kataloge/vorlage (XLSX template).
@@ -177,6 +180,14 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 		bekannt, err := q.GefaehrdungsKennungen(ctx)
 		if err != nil {
 			return err
+		}
+		if len(res.Catalog.Gefaehrdungen) > 0 && typ != "gefaehrdungen" {
+			kennungen, err := s.katalogGefaehrdungen(r, q, sc.TenantID, k, res.Catalog.Gefaehrdungen)
+			if err != nil {
+				return err
+			}
+			bekannt = append(bekannt, kennungen...)
+			out.EigeneGefaehrdungen = len(kennungen)
 		}
 		kw := &katalogWriter{r: r, q: q, tenant: tenant, katalog: k.ID, kuerzel: k.Kuerzel, bekannt: bekannt, out: &out, gef: map[string]bool{},
 			alsBaustein: modellierung == "baustein", quelleExplizit: res.Catalog.ZielobjekteExplizit}
@@ -398,4 +409,51 @@ func isoVerweise(text string) []string {
 		}
 	}
 	return out
+}
+
+// katalogGefaehrdungen stores the threats a catalog defines as a threat list
+// bound to the catalog (deleted with it; an older version of the list is
+// no longer current). It returns the threat ids.
+func (s *Server) katalogGefaehrdungen(r *http.Request, q db.Querier, tenantID string, k db.Katalog, gs []catalog.Gefaehrdung) ([]string, error) {
+	ctx := r.Context()
+	tenant := pgtype.Text{String: tenantID, Valid: true}
+	kuerzel := truncateRunes(k.Kuerzel, 40) + "-G"
+	if err := q.EigeneKatalogeNichtAktuell(ctx, db.EigeneKatalogeNichtAktuellParams{TenantID: tenantID, Kuerzel: kuerzel}); err != nil {
+		return nil, err
+	}
+	meta, _ := json.Marshal(map[string]string{"zuKatalog": k.ID.String()})
+	gk, err := q.CreateEigenerKatalog(ctx, db.CreateEigenerKatalogParams{
+		TenantID: tenant, Kuerzel: kuerzel, Titel: truncateRunes("Gefährdungen – "+k.Titel, 300), Version: k.Version,
+		Typ: "gefaehrdungen", Quelle: "Aus Katalog " + k.Kuerzel, Metadata: meta,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := q.SetZuKatalog(ctx, db.SetZuKatalogParams{ZuKatalogID: pgtype.UUID{Bytes: k.ID, Valid: true}, ID: gk.ID, TenantID: tenantID}); err != nil {
+		return nil, err
+	}
+	gid, err := q.CreateEigeneGruppe(ctx, db.CreateEigeneGruppeParams{KatalogID: gk.ID, TenantID: tenant, Kennung: "G", Titel: "Gefährdungen", Sort: 1})
+	if err != nil {
+		return nil, err
+	}
+	out := []string{}
+	for i, g := range gs {
+		kennung := truncateRunes(strings.TrimSpace(g.Kennung), 100)
+		if kennung == "" || slices.Contains(out, kennung) {
+			continue
+		}
+		if _, err := q.CreateEigeneAnforderung(ctx, db.CreateEigeneAnforderungParams{
+			KatalogID: gk.ID, TenantID: tenant, GruppeID: pgtype.UUID{Bytes: gid, Valid: true},
+			Kennung: kennung, Titel: truncateRunes(firstNonEmptyStr(g.Titel, kennung), 500), Text: truncateRunes(g.Text, 20000),
+			Modalverb: "SOLLTE", Sicherheitsniveau: "standard", Relevanz: []byte("{}"), Gefaehrdungen: []string{}, ZielobjektKategorien: []string{},
+			Tags: []string{}, Params: []byte("[]"), Props: []byte("{}"), Sort: int32(i + 1),
+		}); err != nil {
+			return nil, err
+		}
+		out = append(out, kennung)
+	}
+	if err := q.SetKatalogAnzahl(ctx, db.SetKatalogAnzahlParams{ID: gk.ID, TenantID: tenantID}); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

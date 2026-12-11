@@ -139,6 +139,7 @@ export function KatalogImport() {
               <Zahl titel="Bausteine" wert={d.bausteine} />
               <Zahl titel="Anforderungen" wert={d.anforderungen} />
               <Zahl titel="mindern Gefährdungen" wert={d.mitGefaehrdung} />
+              {d.eigeneGefaehrdungen > 0 && <Zahl titel="eigene Gefährdungen (Liste zum Katalog)" wert={d.eigeneGefaehrdungen} />}
               <Zahl titel="Gefährdungen" wert={d.gefaehrdungen.length} />
             </SimpleGrid>
             {d.gefaehrdungen.length > 0 && (

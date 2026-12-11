@@ -37,7 +37,7 @@ func (q *Queries) AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogPa
 }
 
 const aktuellerKatalogNachTyp = `-- name: AktuellerKatalogNachTyp :one
-SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am FROM katalog WHERE tenant_id IS NULL AND typ = $1 AND aktuell
+SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am, zu_katalog_id FROM katalog WHERE tenant_id IS NULL AND typ = $1 AND aktuell
 ORDER BY importiert_am DESC LIMIT 1
 `
 
@@ -58,12 +58,13 @@ func (q *Queries) AktuellerKatalogNachTyp(ctx context.Context, typ string) (Kata
 		&i.AnzahlAnforderungen,
 		&i.Metadata,
 		&i.ImportiertAm,
+		&i.ZuKatalogID,
 	)
 	return i, err
 }
 
 const aktuellerSystemKatalog = `-- name: AktuellerSystemKatalog :one
-SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am FROM katalog WHERE tenant_id IS NULL AND kuerzel = $1 AND aktuell LIMIT 1
+SELECT id, tenant_id, kuerzel, titel, version, typ, quelle, lizenz, oscal_uuid, aktuell, anzahl_anforderungen, metadata, importiert_am, zu_katalog_id FROM katalog WHERE tenant_id IS NULL AND kuerzel = $1 AND aktuell LIMIT 1
 `
 
 func (q *Queries) AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error) {
@@ -83,6 +84,7 @@ func (q *Queries) AktuellerSystemKatalog(ctx context.Context, kuerzel string) (K
 		&i.AnzahlAnforderungen,
 		&i.Metadata,
 		&i.ImportiertAm,
+		&i.ZuKatalogID,
 	)
 	return i, err
 }
@@ -447,7 +449,7 @@ func (q *Queries) ListUmsetzung(ctx context.Context, arg ListUmsetzungParams) ([
 }
 
 const listVerbundKataloge = `-- name: ListVerbundKataloge :many
-SELECT k.id, k.tenant_id, k.kuerzel, k.titel, k.version, k.typ, k.quelle, k.lizenz, k.oscal_uuid, k.aktuell, k.anzahl_anforderungen, k.metadata, k.importiert_am FROM verbund_katalog vk JOIN katalog k ON k.id = vk.katalog_id
+SELECT k.id, k.tenant_id, k.kuerzel, k.titel, k.version, k.typ, k.quelle, k.lizenz, k.oscal_uuid, k.aktuell, k.anzahl_anforderungen, k.metadata, k.importiert_am, k.zu_katalog_id FROM verbund_katalog vk JOIN katalog k ON k.id = vk.katalog_id
 WHERE vk.tenant_id = $1 AND vk.verbund_id = $2
 ORDER BY k.kuerzel
 `
@@ -480,6 +482,7 @@ func (q *Queries) ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalo
 			&i.AnzahlAnforderungen,
 			&i.Metadata,
 			&i.ImportiertAm,
+			&i.ZuKatalogID,
 		); err != nil {
 			return nil, err
 		}

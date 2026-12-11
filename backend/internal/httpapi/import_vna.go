@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/grc-tool/grc-tool/backend/internal/importer/oscalssp"
 	"github.com/grc-tool/grc-tool/backend/internal/importer/veo"
 	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
 	"github.com/grc-tool/grc-tool/backend/internal/registry"
@@ -92,13 +93,17 @@ func (s *Server) importVNA(w http.ResponseWriter, r *http.Request) {
 // importPlan writes an import plan (VNA, veo) in one transaction; in a dry
 // run the transaction is rolled back.
 func (s *Server) importPlan(w http.ResponseWriter, r *http.Request, plan *vna.Plan, probelauf bool, quelle, datei string, groesse int) {
+	s.importPlanMit(w, r, plan, probelauf, quelle, datei, groesse, false)
+}
+
+func (s *Server) importPlanMit(w http.ResponseWriter, r *http.Request, plan *vna.Plan, probelauf bool, quelle, datei string, groesse int, alleKataloge bool) {
 	sc := scope(r)
 	sc.Reason = truncate("Import aus "+quelle+" ("+datei+")", maxReasonLen)
 	p := principal(r)
 	res := ImportErgebnis{Probelauf: probelauf, Verbuende: []ImportVerbund{}, Warnungen: plan.Warnungen}
 	errRollback := errors.New("dry run")
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		imp := &vnaImporter{r: r, q: q, sc: sc, user: p.Username, res: &res, quelle: quelle}
+		imp := &vnaImporter{r: r, q: q, sc: sc, user: p.Username, res: &res, quelle: quelle, alleKataloge: alleKataloge}
 		if err := imp.ladeKatalog(); err != nil {
 			return err
 		}
@@ -163,6 +168,7 @@ type vnaImporter struct {
 	user          string
 	res           *ImportErgebnis
 	quelle        string
+	alleKataloge  bool // also match system catalogs (Grundschutz++, NIS2, DORA), e.g. for OSCAL
 	komp          *db.Katalog
 	anf           map[string]uuid.UUID    // Kennung → requirement id (Kompendium)
 	gruppen       map[string]string       // Baustein Kennung → Kategorie ("APP.1.1 Office-Produkte")
@@ -201,7 +207,7 @@ func (imp *vnaImporter) ladeKatalog() error {
 	}
 	imp.eigene = map[uuid.UUID]db.Katalog{}
 	for _, c := range alle {
-		if c.TenantID.Valid && c.Aktuell {
+		if c.Aktuell && c.Typ != "gefaehrdungen" && c.Typ != "kompendium" && (c.TenantID.Valid || imp.alleKataloge) {
 			ids = append(ids, c.ID)
 			imp.eigene[c.ID] = c
 		}
@@ -692,3 +698,33 @@ func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[stri
 }
 
 func (imp *vnaImporter) quelleName() string { return cmpOr(imp.quelle, "verinice") }
+
+// importOscalSSP handles POST /import/oscal-ssp?probelauf=true|false
+// (multipart "datei": OSCAL System Security Plan as JSON). Control ids are
+// matched against all current catalogs, including Grundschutz++, NIS2, DORA.
+func (s *Server) importOscalSSP(w http.ResponseWriter, r *http.Request) {
+	probelauf := r.URL.Query().Get("probelauf") != "false"
+	r.Body = http.MaxBytesReader(w, r.Body, maxVNA+1<<20)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		writeProblem(w, http.StatusBadRequest, "upload must be multipart/form-data with field 'datei' (max. 64 MB)")
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+	f, hdr, err := r.FormFile("datei")
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "missing file field 'datei'")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxVNA+1))
+	if err != nil || len(data) > maxVNA {
+		writeProblem(w, http.StatusRequestEntityTooLarge, "file too large (max. 64 MB)")
+		return
+	}
+	plan, err := oscalssp.Parse(data)
+	if err != nil {
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	s.importPlanMit(w, r, plan, probelauf, "OSCAL SSP", hdr.Filename, len(data), true)
+}

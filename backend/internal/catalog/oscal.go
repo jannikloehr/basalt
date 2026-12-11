@@ -35,6 +35,7 @@ type oscalMetadata struct {
 
 type oscalGroup struct {
 	ID       string       `json:"id"`
+	Class    string       `json:"class"`
 	Title    string       `json:"title"`
 	Groups   []oscalGroup `json:"groups"`
 	Controls []oscalCtrl  `json:"controls"`
@@ -81,6 +82,40 @@ type Catalog struct {
 	// ZielobjekteExplizit: the source states target objects per requirement
 	// (requirements without one apply to the organisation as a whole).
 	ZielobjekteExplizit bool
+	// Gefaehrdungen: threats defined by the catalog itself (e.g. A5); they
+	// become a threat list that belongs to the catalog.
+	Gefaehrdungen []Gefaehrdung
+}
+
+// Gefaehrdung is a threat defined in a catalog.
+type Gefaehrdung struct {
+	Kennung string
+	Titel   string
+	Text    string
+}
+
+// istGefaehrdung recognises threat groups and controls by their OSCAL class.
+func istGefaehrdung(class string) bool {
+	switch strings.ToLower(strings.TrimSpace(class)) {
+	case "threat", "threats", "gefaehrdung", "gefährdung", "gefaehrdungen", "gefährdungen", "risk":
+		return true
+	}
+	return false
+}
+
+func gefaehrdungAus(ct oscalCtrl) Gefaehrdung {
+	g := Gefaehrdung{Kennung: ct.ID, Titel: strings.TrimSpace(ct.Title)}
+	for _, p := range ct.Parts {
+		if t := strings.TrimSpace(collectProse(p)); t != "" {
+			g.Text = strings.TrimSpace(g.Text + "\n\n" + t)
+		}
+	}
+	for _, p := range ct.Props {
+		if p.Name == "label" && p.Value != "" {
+			g.Kennung = p.Value
+		}
+	}
+	return g
 }
 
 type Group struct {
@@ -134,25 +169,43 @@ func ParseCatalog(r io.Reader) (*Catalog, error) {
 		out.Version = c.Metadata.LastModified
 	}
 	for _, g := range c.Groups {
-		out.Groups = append(out.Groups, convertGroup(g, out))
-	}
-	if len(c.Controls) > 0 { // controls without group
-		root := &Group{Kennung: "_", Titel: "Ohne Gruppe"}
-		for _, ct := range c.Controls {
-			root.Controls = append(root.Controls, convertCtrl(ct, out))
+		if cg := convertGroup(g, out, false); cg != nil {
+			out.Groups = append(out.Groups, cg)
 		}
+	}
+	root := &Group{Kennung: "_", Titel: "Ohne Gruppe"}
+	for _, ct := range c.Controls { // controls without group
+		if istGefaehrdung(ct.Class) {
+			out.Gefaehrdungen = append(out.Gefaehrdungen, gefaehrdungAus(ct))
+			continue
+		}
+		root.Controls = append(root.Controls, convertCtrl(ct, out))
+	}
+	if len(root.Controls) > 0 {
 		out.Groups = append(out.Groups, root)
 	}
 	return out, nil
 }
 
-func convertGroup(g oscalGroup, cat *Catalog) *Group {
+// convertGroup converts a group; threat groups and controls go to
+// cat.Gefaehrdungen. Groups left without content are dropped (nil).
+func convertGroup(g oscalGroup, cat *Catalog, gefaehrdungen bool) *Group {
+	gefaehrdungen = gefaehrdungen || istGefaehrdung(g.Class)
 	out := &Group{Kennung: g.ID, Titel: g.Title}
 	for _, sg := range g.Groups {
-		out.Groups = append(out.Groups, convertGroup(sg, cat))
+		if cg := convertGroup(sg, cat, gefaehrdungen); cg != nil {
+			out.Groups = append(out.Groups, cg)
+		}
 	}
 	for _, ct := range g.Controls {
+		if gefaehrdungen || istGefaehrdung(ct.Class) {
+			cat.Gefaehrdungen = append(cat.Gefaehrdungen, gefaehrdungAus(ct))
+			continue
+		}
 		out.Controls = append(out.Controls, convertCtrl(ct, cat))
+	}
+	if len(out.Groups) == 0 && len(out.Controls) == 0 && (gefaehrdungen || len(g.Controls) > 0) {
+		return nil
 	}
 	return out
 }

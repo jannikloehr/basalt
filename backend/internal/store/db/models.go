@@ -144,6 +144,7 @@ type Katalog struct {
 	AnzahlAnforderungen int32           `json:"anzahlAnforderungen"`
 	Metadata            json.RawMessage `json:"metadata"`
 	ImportiertAm        time.Time       `json:"importiertAm"`
+	ZuKatalogID         pgtype.UUID     `json:"zuKatalogId"`
 }
 
 type KatalogGruppe struct {

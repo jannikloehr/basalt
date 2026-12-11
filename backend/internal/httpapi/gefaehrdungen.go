@@ -16,8 +16,9 @@ type Gefaehrdung struct {
 	Titel         string `json:"titel"`
 	Text          string `json:"text,omitempty"`
 	Elementar     bool   `json:"elementar"`
-	Anforderungen int    `json:"anforderungen"` // requirements mitigating it
-	Risiken       int    `json:"risiken"`       // assessments in risk analyses (own threats)
+	Anforderungen int    `json:"anforderungen"`    // requirements mitigating it
+	Risiken       int    `json:"risiken"`          // assessments in risk analyses (own threats)
+	Quelle        string `json:"quelle,omitempty"` // catalog or own list it comes from
 }
 
 func (s *Server) listGefaehrdungen(w http.ResponseWriter, r *http.Request) {
@@ -55,7 +56,7 @@ func (s *Server) listGefaehrdungen(w http.ResponseWriter, r *http.Request) {
 		// Own threat lists (imported with typ "gefaehrdungen").
 		for _, t := range titel {
 			if t.Eigen && !seen[t.Kennung] {
-				out = append(out, Gefaehrdung{Kennung: t.Kennung, Titel: t.Titel, Text: t.Text, Elementar: risiko.IstElementar(t.Kennung), Anforderungen: n[t.Kennung]})
+				out = append(out, Gefaehrdung{Kennung: t.Kennung, Titel: t.Titel, Text: t.Text, Elementar: risiko.IstElementar(t.Kennung), Anforderungen: n[t.Kennung], Quelle: t.Quelle})
 				seen[t.Kennung] = true
 			}
 		}

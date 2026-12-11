@@ -98,3 +98,6 @@ WHERE u.tenant_id = @tenant_id AND a.katalog_id = @katalog_id;
 
 -- name: DeleteEigenerKatalog :execrows
 DELETE FROM katalog WHERE id = @id AND tenant_id = @tenant_id::text;
+
+-- name: SetZuKatalog :exec
+UPDATE katalog SET zu_katalog_id = @zu_katalog_id WHERE id = @id AND tenant_id = @tenant_id::text;

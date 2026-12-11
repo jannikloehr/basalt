@@ -137,6 +137,7 @@ type Querier interface {
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
+	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
 	UpdateBcmRessource(ctx context.Context, arg UpdateBcmRessourceParams) (BcmRessource, error)
 	UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error)
 	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)

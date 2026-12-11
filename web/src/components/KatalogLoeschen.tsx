@@ -19,8 +19,9 @@ export function KatalogLoeschen({ id, titel }: { id: string; titel: string }) {
     onSuccess: () => {
       qc.removeQueries({ queryKey: ["kataloge", id] });
       qc.invalidateQueries({ queryKey: ["kataloge"], exact: true });
+      qc.invalidateQueries({ queryKey: ["gefaehrdungen"] });
       notifications.show({ color: "green", message: `„${titel}“ gelöscht` });
-      navigate({ to: "/kataloge" });
+      if (!window.location.pathname.startsWith("/gefaehrdungen")) navigate({ to: "/kataloge" });
     },
     onError: (e) => notifications.show({ color: "red", message: e.message }),
   });

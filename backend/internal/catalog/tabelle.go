@@ -88,7 +88,60 @@ func ParseXLSX(r io.Reader) (*TabellenErgebnis, error) {
 	if err != nil {
 		return nil, err
 	}
-	return parseZeilen(rows)
+	res, err := parseZeilen(rows)
+	if err != nil {
+		return nil, err
+	}
+	// Optional sheet with the catalog's own threats.
+	for _, s := range f.GetSheetList() {
+		switch strings.ToLower(strings.TrimSpace(s)) {
+		case "gefährdungen", "gefaehrdungen", "threats", "bedrohungen":
+			rows, err := f.GetRows(s)
+			if err != nil {
+				return nil, err
+			}
+			res.Catalog.Gefaehrdungen = parseGefaehrdungen(rows)
+		}
+	}
+	return res, nil
+}
+
+// parseGefaehrdungen reads a threat sheet: Kennung, Titel and optional Text.
+func parseGefaehrdungen(rows [][]string) []Gefaehrdung {
+	if len(rows) < 2 {
+		return nil
+	}
+	col := map[string]int{"kennung": -1, "titel": -1, "text": -1}
+	for i, h := range rows[0] {
+		switch strings.ToLower(strings.TrimSpace(h)) {
+		case "kennung", "id", "nr", "nr.", "nummer":
+			col["kennung"] = i
+		case "titel", "title", "name", "gefährdung", "gefaehrdung", "threat":
+			col["titel"] = i
+		case "text", "beschreibung", "description", "erläuterung":
+			col["text"] = i
+		}
+	}
+	if col["kennung"] < 0 {
+		return nil
+	}
+	get := func(r []string, k string) string {
+		if i := col[k]; i >= 0 && i < len(r) {
+			return strings.TrimSpace(r[i])
+		}
+		return ""
+	}
+	var out []Gefaehrdung
+	seen := map[string]bool{}
+	for _, r := range rows[1:] {
+		k := get(r, "kennung")
+		if k == "" || seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, Gefaehrdung{Kennung: k, Titel: firstNonEmpty(get(r, "titel"), k), Text: get(r, "text")})
+	}
+	return out
 }
 
 // ParseCSV reads CSV with ";" or "," as separator (detected from the header).
