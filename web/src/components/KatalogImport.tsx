@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Card, FileInput, Group, List, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Alert, Badge, Button, Card, FileInput, Group, List, SegmentedControl, SimpleGrid, Stack, Text, TextInput, Title } from "@mantine/core";
 import { IconAlertTriangle, IconCheck, IconDownload, IconTable, IconUpload } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -14,7 +14,7 @@ export function KatalogImport() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [datei, setDatei] = useState<File | null>(null);
-  const [felder, setFelder] = useState({ titel: "", kuerzel: "", version: "", typ: "" });
+  const [felder, setFelder] = useState({ titel: "", kuerzel: "", version: "", typ: "", modellierung: "" });
   const [vorschau, setVorschau] = useState<KatalogImportErgebnis | null>(null);
   const [ergebnis, setErgebnis] = useState<KatalogImportErgebnis | null>(null);
   const reset = () => {
@@ -63,6 +63,28 @@ export function KatalogImport() {
           <TextInput label="Version" placeholder="heutiges Datum" value={felder.version} onChange={set("version")} maxLength={60} />
           <TextInput label="Typ" placeholder="eigen (z. B. aic4, c5)" value={felder.typ} onChange={set("typ")} maxLength={40} />
         </SimpleGrid>
+        <Stack gap={4} mb="sm">
+          <Text size="sm" fw={500}>
+            Modellierung
+          </Text>
+          <SegmentedControl
+            value={felder.modellierung}
+            onChange={(v) => {
+              setFelder({ ...felder, modellierung: v });
+              reset();
+            }}
+            data={[
+              { value: "", label: "automatisch" },
+              { value: "baustein", label: "als Bausteine (Zielobjekten zuordnen)" },
+              { value: "zielobjekte", label: "über Zielobjekt-Angaben der Quelle" },
+            ]}
+          />
+          <Text size="xs" c="dimmed">
+            „Als Bausteine“ entspricht benutzerdefinierten Bausteinen in verinice: jeder Baustein wird im Check bewusst
+            einem Zielobjekt zugeordnet. Automatisch: OSCAL-Kataloge mit Zielobjekten (z. B. A5) über die Zielobjekte,
+            Tabellen als Bausteine.
+          </Text>
+        </Stack>
         <Group align="flex-end">
           <FileInput
             label="Datei"
@@ -107,7 +129,8 @@ export function KatalogImport() {
               <div>
                 <Title order={4}>{d.katalog.titel}</Title>
                 <Text size="xs" c="dimmed">
-                  {d.katalog.kuerzel} · Version {d.katalog.version} · Typ {d.katalog.typ} · {FORMAT[d.format] ?? d.format}
+                  {d.katalog.kuerzel} · Version {d.katalog.version} · Typ {d.katalog.typ} · {FORMAT[d.format] ?? d.format} ·{" "}
+                  {d.modellierung === "baustein" ? "Modellierung als Bausteine" : "Modellierung über Zielobjekte"}
                 </Text>
               </div>
             </Group>

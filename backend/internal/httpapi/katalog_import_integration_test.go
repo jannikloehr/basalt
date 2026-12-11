@@ -9,12 +9,41 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
 )
+
+// Real A5 modules and the locally converted AIC4 list (not in the repository).
+func TestImportA5AIC4(t *testing.T) {
+	base := os.Getenv("GRC_SAMPLES_DIR") // e.g. .local/samples
+	if base == "" {
+		t.Skip("GRC_SAMPLES_DIR not set")
+	}
+	files := map[string]string{"a5/hor/A5-Basemodule (engl).json": "zielobjekte", "a5/cloud/A5-Cloud (engl).json": "baustein", "aic4/aic4.csv": ""}
+	ts, _ := newDBServer(t)
+	for f, mod := range files {
+		data, err := os.ReadFile(filepath.Join(base, f))
+		if err != nil {
+			t.Skip("samples not available")
+		}
+		felder := map[string]string{"typ": "a5"}
+		if mod != "" {
+			felder["modellierung"] = mod
+		} else {
+			felder = map[string]string{"typ": "aic4", "titel": "AIC4"}
+		}
+		code, res, raw := uploadKatalog(t, ts, "alice", filepath.Base(f), data, false, felder)
+		if code != 200 {
+			t.Fatalf("%s: %d %s", f, code, raw)
+		}
+		t.Logf("%s: %s %s, %d Bausteine, %d Anforderungen, modellierung=%s, warnungen=%v", f, res.Katalog.Kuerzel, res.Katalog.Version, res.Bausteine, res.Anforderungen, res.Modellierung, res.Warnungen)
+	}
+}
 
 func uploadKatalog(t *testing.T, ts *httptest.Server, token, name string, data []byte, probelauf bool, felder map[string]string) (int, KatalogImportErgebnis, string) {
 	t.Helper()

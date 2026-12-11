@@ -38,6 +38,7 @@ type KatalogImportErgebnis struct {
 	Probelauf      bool     `json:"probelauf"`
 	Katalog        Katalog  `json:"katalog"`
 	Format         string   `json:"format"`
+	Modellierung   string   `json:"modellierung"`
 	Bausteine      int      `json:"bausteine"`
 	Anforderungen  int      `json:"anforderungen"`
 	MitGefaehrdung int      `json:"mitGefaehrdung"` // requirements that mitigate at least one threat
@@ -116,6 +117,21 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 	}
 	version := strings.TrimSpace(firstNonEmptyStr(r.FormValue("version"), firstNonEmptyStr(res.Catalog.Version, time.Now().Format("2006-01-02"))))
 	typ := strings.TrimSpace(firstNonEmptyStr(r.FormValue("typ"), "eigen"))
+	// modellierung: "baustein" = every top-level group is a Baustein that is
+	// assigned to target objects (like user-defined Bausteine in verinice);
+	// "zielobjekte" = use the target objects stated per requirement.
+	modellierung := r.FormValue("modellierung")
+	switch modellierung {
+	case "":
+		modellierung = "baustein"
+		if res.Catalog.ZielobjekteExplizit {
+			modellierung = "zielobjekte"
+		}
+	case "baustein", "zielobjekte":
+	default:
+		writeProblem(w, http.StatusUnprocessableEntity, "modellierung: baustein oder zielobjekte")
+		return
+	}
 	switch {
 	case titel == "":
 		writeProblem(w, http.StatusUnprocessableEntity, "Titel fehlt")
@@ -134,7 +150,7 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 
 	sc := scope(r)
 	sc.Reason = truncate("Katalogimport ("+hdr.Filename+")", maxReasonLen)
-	out := KatalogImportErgebnis{Probelauf: probelauf, Format: format, Gefaehrdungen: []string{}, Warnungen: res.Warnungen}
+	out := KatalogImportErgebnis{Probelauf: probelauf, Format: format, Modellierung: modellierung, Gefaehrdungen: []string{}, Warnungen: res.Warnungen}
 	errRollback := errors.New("dry run")
 	errExists := errors.New("exists")
 	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
@@ -150,7 +166,7 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 		if err := q.EigeneKatalogeNichtAktuell(ctx, db.EigeneKatalogeNichtAktuellParams{TenantID: sc.TenantID, Kuerzel: kuerzel}); err != nil {
 			return err
 		}
-		meta, _ := json.Marshal(map[string]string{"datei": truncateRunes(hdr.Filename, 200), "format": format})
+		meta, _ := json.Marshal(map[string]string{"datei": truncateRunes(hdr.Filename, 200), "format": format, "modellierung": modellierung})
 		k, err := q.CreateEigenerKatalog(ctx, db.CreateEigenerKatalogParams{
 			TenantID: tenant, Kuerzel: kuerzel, Titel: titel, Version: version, Typ: typ, Quelle: "Import (" + format + ")", Metadata: meta,
 		})
@@ -161,7 +177,8 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		kw := &katalogWriter{r: r, q: q, tenant: tenant, katalog: k.ID, bekannt: bekannt, out: &out, gef: map[string]bool{}}
+		kw := &katalogWriter{r: r, q: q, tenant: tenant, katalog: k.ID, bekannt: bekannt, out: &out, gef: map[string]bool{},
+			alsBaustein: modellierung == "baustein", quelleExplizit: res.Catalog.ZielobjekteExplizit}
 		for _, g := range res.Catalog.Groups {
 			if err := kw.gruppe(g, nil, ""); err != nil {
 				return err
@@ -192,17 +209,19 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 }
 
 type katalogWriter struct {
-	r          *http.Request
-	q          db.Querier
-	tenant     pgtype.Text
-	katalog    uuid.UUID
-	bekannt    []string
-	out        *KatalogImportErgebnis
-	gef        map[string]bool
-	sort       int
-	unbekannt  []string
-	ohneZiel   int
-	typHinweis map[string]bool
+	r              *http.Request
+	q              db.Querier
+	tenant         pgtype.Text
+	katalog        uuid.UUID
+	bekannt        []string
+	out            *KatalogImportErgebnis
+	gef            map[string]bool
+	sort           int
+	unbekannt      []string
+	ohneZiel       int
+	typHinweis     map[string]bool
+	alsBaustein    bool // Bausteine are assigned to target objects (Baustein category)
+	quelleExplizit bool // source states target objects per requirement (OSCAL)
 }
 
 // zielKategorien maps object type names (e.g. "Anwendung", "IT-System") to
@@ -244,7 +263,7 @@ func (kw *katalogWriter) gruppe(g *catalog.Group, parent *uuid.UUID, kategorie s
 	if parent == nil {
 		kw.out.Bausteine++
 		kategorie = ""
-		if g.Kennung != "ALLGEMEIN" {
+		if g.Kennung != "ALLGEMEIN" && kw.alsBaustein {
 			kategorie = catalog.KompendiumKategorie(g.Kennung, firstNonEmptyStr(g.Titel, g.Kennung))
 		}
 	}
@@ -264,7 +283,9 @@ func (kw *katalogWriter) gruppe(g *catalog.Group, parent *uuid.UUID, kategorie s
 func (kw *katalogWriter) anforderung(req *catalog.Requirement, gid uuid.UUID, parent *uuid.UUID, kategorie string) error {
 	kw.sort++
 	kats := kw.zielKategorien(req.ZielobjektKategorien)
-	if len(kats) == 0 && kategorie != "" {
+	// Spreadsheet rows may name target objects explicitly; OSCAL sources with
+	// target objects per requirement are modelled by Baustein only if chosen.
+	if kw.alsBaustein && kategorie != "" && (len(kats) == 0 || kw.quelleExplizit) {
 		kats = []string{kategorie}
 	}
 	if len(kats) == 0 {
@@ -325,7 +346,7 @@ func (kw *katalogWriter) warnungen() {
 		kw.out.Warnungen = append(kw.out.Warnungen, "Die elementaren Gefährdungen (G 0) sind nicht importiert; Gefährdungsangaben werden ungeprüft übernommen.")
 	}
 	if kw.ohneZiel > 0 {
-		kw.out.Warnungen = append(kw.out.Warnungen, fmt.Sprintf("%d Anforderungen ohne Baustein und Zielobjekte gelten für den Informationsverbund als Ganzes.", kw.ohneZiel))
+		kw.out.Warnungen = append(kw.out.Warnungen, fmt.Sprintf("%d Anforderungen ohne Zielobjekt gelten für den Informationsverbund als Ganzes.", kw.ohneZiel))
 	}
 	for t := range kw.typHinweis {
 		kw.out.Warnungen = append(kw.out.Warnungen, t+" haben keine Zielobjekt-Kategorie; die Anforderungen werden über die Modellierung zugeordnet.")

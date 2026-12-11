@@ -293,6 +293,7 @@ export interface KatalogImportErgebnis {
   probelauf: boolean;
   katalog: Katalog;
   format: string;
+  modellierung: "baustein" | "zielobjekte";
   bausteine: number;
   anforderungen: number;
   mitGefaehrdung: number;

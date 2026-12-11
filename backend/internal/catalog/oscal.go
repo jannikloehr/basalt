@@ -78,6 +78,9 @@ type Catalog struct {
 	LastModified string
 	Groups       []*Group // roots
 	Requirements int
+	// ZielobjekteExplizit: the source states target objects per requirement
+	// (requirements without one apply to the organisation as a whole).
+	ZielobjekteExplizit bool
 }
 
 type Group struct {
@@ -191,6 +194,13 @@ func convertCtrl(ct oscalCtrl, cat *Catalog) *Requirement {
 			r.Tags = splitList(p.Value)
 		case "alt-identifier":
 			r.Props["alt-identifier"] = p.Value
+		case "modalverb", "modal_verb":
+			r.Modalverb = NormModalverb(p.Value)
+		case "target_objects", "target_object_categories":
+			cat.ZielobjekteExplizit = true
+			r.ZielobjektKategorien = append(r.ZielobjektKategorien, zielobjektKategorien(splitList(p.Value))...)
+		case "documentation":
+			r.Dokumentation = p.Value
 		default:
 			if k, ok := relevanzProps[p.Name]; ok {
 				if n, err := strconv.Atoi(p.Value); err == nil {
@@ -207,10 +217,11 @@ func convertCtrl(ct oscalCtrl, cat *Catalog) *Requirement {
 			r.Text = resolve(collectProse(part))
 			for _, p := range part.Props {
 				switch p.Name {
-				case "modal_verb":
-					r.Modalverb = p.Value
-				case "target_object_categories":
-					r.ZielobjektKategorien = splitList(p.Value)
+				case "modal_verb", "modalverb":
+					r.Modalverb = NormModalverb(p.Value)
+				case "target_object_categories", "target_objects":
+					cat.ZielobjekteExplizit = true
+					r.ZielobjektKategorien = zielobjektKategorien(splitList(p.Value))
 				case "documentation":
 					r.Dokumentation = p.Value
 				default:
@@ -225,6 +236,48 @@ func convertCtrl(ct oscalCtrl, cat *Catalog) *Requirement {
 		r.Children = append(r.Children, convertCtrl(sub, cat))
 	}
 	return r
+}
+
+// NormModalverb maps English and German modal verbs to MUSS/SOLLTE/KANN.
+func NormModalverb(s string) string {
+	switch strings.ToUpper(strings.TrimSpace(s)) {
+	case "MUSS", "MUST", "SHALL", "MUSS NICHT", "DARF NICHT", "MUST NOT", "SHALL NOT":
+		return "MUSS"
+	case "SOLLTE", "SHOULD", "SOLLTE NICHT", "SHOULD NOT":
+		return "SOLLTE"
+	case "KANN", "MAY", "CAN", "OPTIONAL":
+		return "KANN"
+	}
+	return strings.TrimSpace(s)
+}
+
+// English target object keys of the Stand-der-Technik-Bibliothek namespace
+// mapped to the German categories used by Grundschutz++. "guidelines" and
+// similar organisational targets apply to the Verbund as a whole.
+var zielobjektEN = map[string]string{
+	"guidelines": "", "organisation": "", "organization": "", "processes": "",
+	"applications": "Anwendungen", "data": "Daten", "information": "Informationen",
+	"users": "Nutzende", "employees": "Mitarbeitende", "administrators": "Administrierende",
+	"management": "Institutionsleitung", "executives": "Führungskräfte",
+	"services": "Dienstleistungen", "service providers": "Dienstleistungen", "outsourcing": "Outsourcing",
+	"it systems": "IT-Systeme", "it-systems": "IT-Systeme", "systems": "IT-Systeme", "hosts": "Hostsysteme",
+	"networks": "Netze", "rooms": "Räume", "buildings": "Gebäude", "sites": "Standorte",
+	"cloud services": "Cloud-Dienste", "web applications": "Webanwendungen", "web servers": "Webserver",
+	"mobile devices": "Mobile Endgeräte", "it products": "IT-Produkte", "ai models": "KI-Modelle",
+}
+
+func zielobjektKategorien(in []string) []string {
+	var out []string
+	for _, v := range in {
+		if de, ok := zielobjektEN[strings.ToLower(strings.TrimSpace(v))]; ok {
+			if de != "" {
+				out = appendOnce(out, de)
+			}
+			continue
+		}
+		out = appendOnce(out, v)
+	}
+	return out
 }
 
 func collectProse(p oscalPart) string {
