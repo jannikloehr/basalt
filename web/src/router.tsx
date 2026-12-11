@@ -5,6 +5,7 @@ import {
 } from "@tanstack/react-router";
 import { Shell } from "./components/Shell";
 import { VerbundListPage } from "./pages/VerbundListPage";
+import { CockpitPage } from "./pages/CockpitPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { KatalogePage } from "./pages/katalog/KatalogePage";
 import { KatalogBrowserPage } from "./pages/katalog/KatalogBrowserPage";
@@ -29,9 +30,14 @@ import { Nis2Page } from "./pages/Nis2Page";
 
 const rootRoute = createRootRoute({ component: Shell });
 
-const listRoute = createRoute({
+const cockpitRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
+  component: CockpitPage,
+});
+const listRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/verbuende",
   component: VerbundListPage,
 });
 const katalogeRoute = createRoute({
@@ -149,6 +155,7 @@ const stammdatenRoute = createRoute({
 
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
+    cockpitRoute,
     listRoute,
     auditRoute,
     katalogeRoute,

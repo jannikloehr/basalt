@@ -307,3 +307,37 @@
 .mantine-AppShell-navbar > .mantine-AppShell-section[data-grow] {
   min-height: 12rem;
 }
+
+/* Cockpit: stacked status bars. */
+.verteilung {
+  display: flex;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--mantine-color-default-border);
+  gap: 1px;
+}
+.verteilung > span {
+  display: block;
+  min-width: 2px;
+}
+.legende-punkt {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.kennung {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.92em;
+}
+.suche-treffer {
+  display: block;
+  padding: 6px 12px;
+  border-radius: var(--mantine-radius-sm);
+}
+.suche-treffer[data-aktiv] {
+  background: var(--mantine-color-default-hover);
+  outline: 1px solid var(--mantine-color-brand-5);
+}

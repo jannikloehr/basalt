@@ -97,7 +97,7 @@ export function StammdatenPage() {
       qc.removeQueries({ queryKey: ["verbuende", id] });
       afterChange();
       notifications.show({ message: t("Informationsverbund gelöscht") });
-      void navigate({ to: "/" });
+      void navigate({ to: "/verbuende" });
     },
     onError: (err) =>
       notifications.show({ color: "red", message: err.message }),

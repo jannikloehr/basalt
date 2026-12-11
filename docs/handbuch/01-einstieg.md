@@ -20,6 +20,19 @@ Für Änderungen mit den Rollen ISB und Administration verlangt Basalt in der Re
 - **Navigation links:** oben die mandantenweiten Bereiche (Informationsverbünde, Kataloge, Gefährdungen, NIS2-Betroffenheit), darunter – sobald ein Verbund geöffnet ist – dessen Arbeitsschritte. Bereiche, die einen bestimmten Katalog voraussetzen (ISO 27001, TISAX), erscheinen nur, wenn dieser Katalog dem Verbund zugeordnet ist. Unten: Import, Einstellungen, Änderungsprotokoll.
 - **Inhalt:** Seitentitel, darunter die Arbeitsfläche. Detailansichten öffnen sich als Seitenleiste.
 
+## Cockpit und Funktionssuche
+
+Die Startseite **Cockpit** zeigt den Stand über alle Informationsverbünde:
+- Kennzahlen: Umsetzungsgrad, Risiken über der Akzeptanzgrenze, überfällige Maßnahmen
+- Umsetzung je Verbund und je Regelwerk
+- Umsetzungsgrad je Bereich, wahlweise als Netzdiagramm oder Tabelle
+- fällige Maßnahmen mit Termin
+- für berechtigte Rollen die letzten Änderungen
+
+Die Verbundliste liegt unter *Informationsverbünde*.
+
+Mit **Cmd/Ctrl+K** oder dem Suchfeld oben in der Navigation findest du jede Funktion, jede Seite des geöffneten Verbunds und jeden Verbund. Mit den Pfeiltasten wählst du einen Treffer aus, mit Enter öffnest du ihn.
+
 ## Sprache
 
 Benutzermenü → **Sprache / Language**: Deutsch oder English. Die Wahl gilt sofort und bleibt im Browser gespeichert. Inhalte aus Katalogen (z. B. BSI-Anforderungstexte) bleiben in ihrer Originalsprache.

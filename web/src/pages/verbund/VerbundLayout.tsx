@@ -39,7 +39,7 @@ export function VerbundLayout() {
     <Stack gap="lg" maw={1400}>
       <Stack gap={4}>
         <Breadcrumbs separatorMargin={6}>
-          <Anchor component={Link} to="/" size="sm">
+          <Anchor component={Link} to="/verbuende" size="sm">
             {t("Informationsverbünde")}
           </Anchor>
           <Text size="sm">{v.name}</Text>

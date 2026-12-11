@@ -590,6 +590,33 @@ export interface ChangeEvent {
   restorable: boolean;
 }
 
+export interface CockpitAnteil {
+  key: string;
+  titel: string;
+  check: CheckStatistik;
+}
+
+export interface Cockpit {
+  verbuende: { id: string; name: string; vorgehensweise: Vorgehensweise; zielobjekte: number; check: CheckStatistik; risikenOffen: number; ueberfaellig: number }[];
+  kataloge: CockpitAnteil[];
+  bereiche: CockpitAnteil[];
+  faellig: {
+    verbundId: string;
+    verbund: string;
+    zielobjekt: string;
+    kennung: string;
+    titel: string;
+    status: string;
+    termin: string;
+    verantwortlich: string;
+    ueberfaellig: boolean;
+  }[];
+  gesamt: CheckStatistik;
+  risikenOffen: number;
+  ueberfaellig: number;
+  abgeschnitten: boolean;
+}
+
 export interface AuditFilter {
   action?: string;
   actor?: string;
@@ -652,6 +679,7 @@ export function createApi(getToken: () => string | undefined) {
       );
       return request<ChangeEvent[]>("GET", `/audit${qs.size ? `?${qs}` : ""}`);
     },
+    cockpit: () => request<Cockpit>("GET", "/cockpit"),
     verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),
     registry: () => request<Registry>("GET", "/objekttypen"),
     kataloge: () =>
@@ -894,4 +922,20 @@ export const ENTITY_LABELS: Record<string, string> = {
   informationsverbund: "Informationsverbund",
   zielobjekt: "Zielobjekt",
   beziehung: "Beziehung",
+  schutzbedarf: "Schutzbedarf",
+  umsetzung: "Umsetzungsstand",
+  modellierung_ausnahme: "Modellierungsausnahme",
+  verbund_katalog: "Katalogzuordnung",
+  risiko: "Risiko",
+  risiko_objekt: "Risikoanalyse-Entscheidung",
+  risiko_einstellung: "Risikomatrix",
+  bia: "Business-Impact-Analyse",
+  bcm_ressource: "BCM-Ressource",
+  soa_eintrag: "SoA-Eintrag",
+  tisax_bewertung: "TISAX-Bewertung",
+  netzplan_layout: "Netzplan-Layout",
+  mandant_branding: "Branding",
+  nis2_betroffenheit: "NIS2-Betroffenheit",
+  katalog: "Katalog",
+  anforderung: "Anforderung",
 };

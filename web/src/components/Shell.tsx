@@ -19,6 +19,7 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import {
   IconBooks,
+  IconGauge,
   IconBuildingFactory2,
   IconChartDots3,
   IconDeviceDesktop,
@@ -51,6 +52,7 @@ import { useAuth } from "react-oidc-context";
 import { canAudit, canDelete } from "../api";
 import { useApi, useMe } from "../lib/context";
 import { BasaltMark } from "./BasaltMark";
+import { FunktionsSuche } from "./FunktionsSuche";
 import { DarstellungDialog } from "./DarstellungDialog";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -358,13 +360,23 @@ export function Shell() {
       </AppShell.Header>
 
       <AppShell.Navbar p="sm" aria-label={t("Hauptnavigation")}>
+        <AppShell.Section>
+          <FunktionsSuche />
+        </AppShell.Section>
         <AppShell.Section grow component={ScrollArea} onClick={close}>
           <NavLink
             component={Link}
             to="/"
+            label={t("Cockpit")}
+            leftSection={<IconGauge size={18} stroke={1.6} />}
+            active={pathname === "/"}
+          />
+          <NavLink
+            component={Link}
+            to="/verbuende"
             label={t("Informationsverbünde")}
             leftSection={<IconBuildingFactory2 size={18} stroke={1.6} />}
-            active={pathname === "/"}
+            active={pathname === "/verbuende"}
           />
           <NavLink
             component={Link}
