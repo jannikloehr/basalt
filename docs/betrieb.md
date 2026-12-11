@@ -70,3 +70,7 @@ Das Helm-Chart setzt diese Matrix als NetworkPolicies um (`networkPolicy.*`). Di
 ## Externe Verankerung des Änderungsprotokolls
 
 Der API-Server meldet den Kopf der Hash-Kette je Mandant (letzte Ereignis-ID, Hash, Anzahl) beim Start und danach im Abstand von `GRC_AUDIT_ANCHOR_INTERVAL` (Standard `1h`, `0` schaltet ab) als Sicherheitsereignis `audit_anker` ins Log. Wird das Log unveränderlich ins SIEM übernommen, lässt sich eine nachträglich neu berechnete Kette erkennen: Der aktuelle Kopf (`GET /api/v1/audit/anker`) muss mit dem zuletzt protokollierten übereinstimmen oder auf ihm aufbauen (höhere ID, `GET /api/v1/audit/verify` fehlerfrei).
+
+## Zwei-Faktor-Anmeldung
+
+Das mitgelieferte Realm (`deploy/keycloak/grc-realm.json`) verwendet den Login-Ablauf `browser-mfa`: Benutzer mit der Rolle `mfa-pflicht` – sie ist Teil von `grc-admin` und `isb` – müssen nach dem Passwort ein Einmalpasswort (TOTP) eingeben und richten es bei der ersten Anmeldung ein. Der Token enthält die Anmeldemethoden im Claim `amr`. Mit `GRC_MFA_PFLICHT=true` (Helm: `api.mfaPflicht`, Standard `true`) lehnt die API ändernde Anfragen dieser Rollen ohne zweiten Faktor ab. Wer einen eigenen Identity Provider nutzt, muss den `amr`-Claim (z. B. `otp`, `mfa`, `hwk`) liefern oder die Prüfung bewusst abschalten.

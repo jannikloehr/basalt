@@ -38,6 +38,11 @@ api:
   # CIDRs of the ingress controller / load balancer allowed to set X-Forwarded-For.
   trustedProxies: ""
   rateLimitPerMinute: 600
+  # Changes by grc-admin/isb require a second factor (amr claim, Keycloak flow
+  # "browser-mfa" from deploy/keycloak/grc-realm.json).
+  mfaPflicht: true
+  # Report the head of the audit hash chain to the log/SIEM (0 = off).
+  auditAnchorInterval: 1h
   resources:
     requests: { cpu: 100m, memory: 64Mi }
     limits: { memory: 256Mi }

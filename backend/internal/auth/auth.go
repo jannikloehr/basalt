@@ -42,6 +42,19 @@ type Principal struct {
 	Email    string   `json:"email"`
 	TenantID string   `json:"tenantId"`
 	Roles    []string `json:"roles"`
+	// AMR lists the authentication methods of the session (RFC 8176),
+	// e.g. "pwd", "otp".
+	AMR []string `json:"amr"`
+}
+
+// MFARoles must have authenticated with a second factor when MFA is enforced.
+var MFARoles = []string{RoleAdmin, RoleISB}
+
+// HasMFA reports whether the session used a second factor.
+func (p Principal) HasMFA() bool {
+	return slices.ContainsFunc(p.AMR, func(m string) bool {
+		return slices.Contains([]string{"otp", "mfa", "hwk", "swk", "sms", "mca"}, m)
+	})
 }
 
 func (p Principal) HasAnyRole(roles ...string) bool {
@@ -58,6 +71,7 @@ type claims struct {
 	Name              string   `json:"name"`
 	Email             string   `json:"email"`
 	Groups            []string `json:"groups"`
+	AMR               []string `json:"amr"`
 	RealmAccess       struct {
 		Roles []string `json:"roles"`
 	} `json:"realm_access"`
@@ -118,6 +132,7 @@ func principalFromClaims(c claims, tenantPrefix string) (Principal, error) {
 		Email:    c.Email,
 		TenantID: tenants[0],
 		Roles:    c.RealmAccess.Roles,
+		AMR:      c.AMR,
 	}, nil
 }
 

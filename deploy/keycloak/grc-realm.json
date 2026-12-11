@@ -9,11 +9,23 @@
     "realm": [
       {
         "name": "grc-admin",
-        "description": "Mandanten- und Katalogverwaltung"
+        "description": "Mandanten- und Katalogverwaltung",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "mfa-pflicht"
+          ]
+        }
       },
       {
         "name": "isb",
-        "description": "Informationssicherheitsbeauftragte/r – Vollzugriff im Mandanten"
+        "description": "Informationssicherheitsbeauftragte/r – Vollzugriff im Mandanten",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "mfa-pflicht"
+          ]
+        }
       },
       {
         "name": "editor",
@@ -26,6 +38,10 @@
       {
         "name": "reader",
         "description": "Nur lesen"
+      },
+      {
+        "name": "mfa-pflicht",
+        "description": "Anmeldung nur mit zweitem Faktor (TOTP); Teilrolle von grc-admin und isb"
       }
     ]
   },
@@ -86,6 +102,17 @@
             "access.token.claim": "true",
             "id.token.claim": "true",
             "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "amr",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-amr-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true"
           }
         }
       ],
@@ -177,5 +204,103 @@
         "reader"
       ]
     }
-  ]
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "mfa-pflicht-rolle",
+      "config": {
+        "condUserRole": "mfa-pflicht",
+        "negate": "false"
+      }
+    },
+    {
+      "alias": "amr-pwd",
+      "config": {
+        "default.reference.value": "pwd",
+        "default.reference.maxAge": "36000"
+      }
+    },
+    {
+      "alias": "amr-otp",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
+      }
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "browser-mfa",
+      "description": "Browser-Login; TOTP Pflicht für Rolle mfa-pflicht (grc-admin, isb)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "flowAlias": "browser-mfa-formular",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "autheticatorFlow": true,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "browser-mfa-formular",
+      "description": "Benutzername/Passwort und bedingter zweiter Faktor",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorConfig": "amr-pwd",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "flowAlias": "browser-mfa-bedingt",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "autheticatorFlow": true,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "browser-mfa-bedingt",
+      "description": "TOTP, wenn der Benutzer die Rolle mfa-pflicht hat",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "mfa-pflicht-rolle",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "amr-otp",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": true
+        }
+      ]
+    }
+  ],
+  "browserFlow": "browser-mfa"
 }

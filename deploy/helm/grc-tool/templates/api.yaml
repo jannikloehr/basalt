@@ -53,6 +53,8 @@ spec:
             - { name: GRC_OIDC_ALLOW_INSECURE_JWKS, value: {{ .Values.oidc.allowInsecureJwks | quote }} }
             - { name: GRC_TRUSTED_PROXIES, value: {{ .Values.api.trustedProxies | quote }} }
             - { name: GRC_RATE_LIMIT_PER_MINUTE, value: {{ .Values.api.rateLimitPerMinute | quote }} }
+            - { name: GRC_MFA_PFLICHT, value: {{ .Values.api.mfaPflicht | quote }} }
+            - { name: GRC_AUDIT_ANCHOR_INTERVAL, value: {{ .Values.api.auditAnchorInterval | quote }} }
             - name: POD_NAME
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
             {{- if .Values.gotenberg.enabled }}

@@ -211,7 +211,11 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		}
 	}
 	go httpapi.AuditAnkern(ctx, st, log, anker)
-	api.Options = httpapi.Options{TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit}
+	api.Options = httpapi.Options{TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit,
+		MFAPflicht: os.Getenv("GRC_MFA_PFLICHT") == "true"}
+	if api.Options.MFAPflicht {
+		log.Info("MFA enforced for changes by grc-admin and isb (amr claim)")
+	}
 	if u := os.Getenv("GRC_GOTENBERG_URL"); u != "" {
 		api.PDF = &report.Gotenberg{URL: u}
 	}

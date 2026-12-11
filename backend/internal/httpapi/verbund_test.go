@@ -215,3 +215,38 @@ func newReq(url, token, body string) (*http.Request, error) {
 	req.Header.Set("Content-Type", "application/json")
 	return req, nil
 }
+
+func TestMFAPflicht(t *testing.T) {
+	v := fakeVerifier{
+		"alice":    {Username: "alice", TenantID: "acme", Roles: []string{auth.RoleISB}, AMR: []string{"pwd"}},
+		"alicemfa": {Username: "alice", TenantID: "acme", Roles: []string{auth.RoleISB}, AMR: []string{"pwd", "otp"}},
+		"eve":      {Username: "eve", TenantID: "acme", Roles: []string{auth.RoleEditor}, AMR: []string{"pwd"}},
+	}
+	srv := New(&fakeDB{}, &fakeDB{}, v, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv.Options.MFAPflicht = true
+	ts := httptest.NewServer(srv.Routes())
+	defer ts.Close()
+	call := func(token, method string) int {
+		req, _ := http.NewRequest(method, ts.URL+"/api/v1/verbuende", strings.NewReader(`{"name":"x"}`))
+		req.Header.Set("Authorization", "Bearer "+token)
+		req.Header.Set("Content-Type", "application/json")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if c := call("alice", "POST"); c != 403 {
+		t.Errorf("ISB without second factor may change: %d", c)
+	}
+	if c := call("alice", "GET"); c == 403 {
+		t.Errorf("ISB without second factor may not read: %d", c)
+	}
+	if c := call("alicemfa", "POST"); c == 403 {
+		t.Errorf("ISB with OTP rejected: %d", c)
+	}
+	if c := call("eve", "POST"); c == 403 {
+		t.Errorf("editor needs no MFA: %d", c)
+	}
+}

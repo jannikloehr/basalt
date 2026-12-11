@@ -25,7 +25,7 @@ Die Verantwortung teilt sich zwischen Projekt (Code, Images, Helm-Chart, Keycloa
 
 ## Offene Punkte (P2)
 
-- Pflicht-MFA für `grc-admin` und `isb` als ausgelieferter Keycloak-Authentication-Flow (bisher nur Doku)
+- ~~Pflicht-MFA für `grc-admin` und `isb`~~ umgesetzt: ausgelieferter Keycloak-Flow `browser-mfa` (TOTP bedingt über Rolle `mfa-pflicht`, Teilrolle von `grc-admin`/`isb`), `amr`-Claim im Token; das Backend lehnt mit `GRC_MFA_PFLICHT=true` (Helm-Standard) Änderungen dieser Rollen ohne zweiten Faktor ab
 - ~~Externe Verankerung des Hash-Ketten-Kopfes~~ umgesetzt über SIEM: Kettenkopf je Mandant wird per Trigger fortgeschrieben (`audit_kopf`) und stündlich als Sicherheitsereignis `audit_anker` geloggt (`GRC_AUDIT_ANCHOR_INTERVAL`); Abgleich über `GET /api/v1/audit/anker`. Offen: zusätzlich RFC-3161-Zeitstempel
 - Aufbewahrungsfristen und Archivierung des Audit-Logs (Checkpoint-Verfahren); Mandanten-Offboarding
 - ~~Policy-Test gegen Pod Security Standard `restricted` in der CI~~ umgesetzt (`deploy/helm/check-pss.py`, zusätzlich read-only Root-FS und automountServiceAccountToken)

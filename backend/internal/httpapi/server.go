@@ -65,6 +65,9 @@ type Options struct {
 	RateLimit int
 	// RequestTimeout bounds handler execution (default 30s).
 	RequestTimeout time.Duration
+	// MFAPflicht rejects changing requests of administrators and ISB whose
+	// session was not authenticated with a second factor (amr claim).
+	MFAPflicht bool
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
@@ -210,6 +213,13 @@ func (s *Server) requireRole(roles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			p, ok := auth.FromContext(r.Context())
+			if ok && s.Options.MFAPflicht && r.Method != http.MethodGet && r.Method != http.MethodHead &&
+				p.HasAnyRole(auth.MFARoles...) && !p.HasMFA() {
+				s.log.Warn("security", "event", "mfa_required", "sub", p.Subject, "tenant", p.TenantID,
+					"method", r.Method, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
+				writeProblem(w, http.StatusForbidden, "Für Änderungen mit dieser Rolle ist eine Anmeldung mit zweitem Faktor erforderlich")
+				return
+			}
 			if !ok || !p.HasAnyRole(roles...) {
 				s.log.Warn("security", "event", "authz_denied", "sub", p.Subject, "tenant", p.TenantID,
 					"method", r.Method, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
