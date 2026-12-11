@@ -4,6 +4,7 @@
 //	grc migrate      apply database migrations as schema owner and exit
 //	grc vna-inspect  print a structural summary of a verinice archive
 //	grc import-kompendium <file>  import the BSI IT-Grundschutz-Kompendium XML
+//	grc import-krt <file>         import the BSI Kreuzreferenztabellen (Excel)
 package main
 
 import (
@@ -51,8 +52,10 @@ func main() {
 		err = vnaInspect(os.Args[2:])
 	case "import-kompendium":
 		err = importKompendium(ctx, os.Args[2:], log)
+	case "import-krt":
+		err = importKRT(ctx, os.Args[2:], log)
 	default:
-		err = fmt.Errorf("unknown command %q (want serve|migrate|vna-inspect)", cmd)
+		err = fmt.Errorf("unknown command %q (want serve|migrate|vna-inspect|import-kompendium|import-krt)", cmd)
 	}
 	if err != nil {
 		log.Error("fatal", "err", err)
@@ -106,6 +109,26 @@ func importKompendium(ctx context.Context, args []string, log *slog.Logger) erro
 	}
 	defer f.Close()
 	return catalog.ImportKompendium(ctx, url, f, log)
+}
+
+func importKRT(ctx context.Context, args []string, log *slog.Logger) error {
+	if len(args) != 1 {
+		return errors.New("usage: grc import-krt <krtYYYY_Excel.xlsx>")
+	}
+	cfg, err := config.LoadDB()
+	if err != nil {
+		return err
+	}
+	url := cfg.MigrateDatabaseURL
+	if url == "" {
+		url = cfg.DatabaseURL
+	}
+	f, err := os.Open(args[0])
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return catalog.ImportKRT(ctx, url, f, log)
 }
 
 func migrate(ctx context.Context, log *slog.Logger) error {

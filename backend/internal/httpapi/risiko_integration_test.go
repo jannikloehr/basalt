@@ -1,12 +1,15 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
 	"log/slog"
 	"strings"
 	"testing"
+
+	"github.com/xuri/excelize/v2"
 
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
 )
@@ -167,6 +170,32 @@ func TestRisikoanalyse(t *testing.T) {
 	}
 	if !derived {
 		t.Error("no threats derived for Kompendium requirements")
+	}
+
+	// Official BSI Kreuzreferenztabellen replace the derived references.
+	krt := excelize.NewFile()
+	row := []any{"APP.1.1", "Name", "CIA", "G 0.18", "G 0.39"}
+	_ = krt.SetSheetRow("Sheet1", "A1", &row)
+	row = []any{"APP.1.1.A2", "Einschränken von Aktiven Inhalten", "", "", "X"}
+	_ = krt.SetSheetRow("Sheet1", "A2", &row)
+	var kb bytes.Buffer
+	_ = krt.Write(&kb)
+	if err := catalog.ImportKRT(ctx, tdb.OwnerURL, &kb, log); err != nil {
+		t.Fatal(err)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+v2+"/risikoanalyse", "")
+	offiziell := false
+	for _, o := range mustJSON[RisikoanalyseResponse](t, code, 200, body).Objekte {
+		for _, g := range o.Gefaehrdungen {
+			for _, m := range g.Massnahmen {
+				if g.Kennung == "G 0.39" && !m.Abgeleitet {
+					offiziell = true
+				}
+			}
+		}
+	}
+	if !offiziell {
+		t.Error("Kreuzreferenz not used")
 	}
 
 	// Delete with reason.
