@@ -146,6 +146,23 @@ func (q *Queries) CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKat
 	return i, err
 }
 
+const deleteEigenerKatalog = `-- name: DeleteEigenerKatalog :execrows
+DELETE FROM katalog WHERE id = $1 AND tenant_id = $2::text
+`
+
+type DeleteEigenerKatalogParams struct {
+	ID       uuid.UUID `json:"id"`
+	TenantID string    `json:"tenantId"`
+}
+
+func (q *Queries) DeleteEigenerKatalog(ctx context.Context, arg DeleteEigenerKatalogParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteEigenerKatalog, arg.ID, arg.TenantID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const eigeneKatalogeNichtAktuell = `-- name: EigeneKatalogeNichtAktuell :exec
 UPDATE katalog SET aktuell = false WHERE tenant_id = $1::text AND kuerzel = $2
 `
@@ -285,6 +302,53 @@ func (q *Queries) GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 		&i.ImportiertAm,
 	)
 	return i, err
+}
+
+const katalogUmsetzungen = `-- name: KatalogUmsetzungen :one
+SELECT count(*)::int FROM umsetzung u JOIN anforderung a ON a.id = u.anforderung_id
+WHERE u.tenant_id = $1 AND a.katalog_id = $2
+`
+
+type KatalogUmsetzungenParams struct {
+	TenantID  string    `json:"tenantId"`
+	KatalogID uuid.UUID `json:"katalogId"`
+}
+
+func (q *Queries) KatalogUmsetzungen(ctx context.Context, arg KatalogUmsetzungenParams) (int32, error) {
+	row := q.db.QueryRow(ctx, katalogUmsetzungen, arg.TenantID, arg.KatalogID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const katalogVerbuende = `-- name: KatalogVerbuende :many
+SELECT v.name FROM verbund_katalog vk JOIN informationsverbund v ON v.id = vk.verbund_id AND v.tenant_id = vk.tenant_id
+WHERE vk.tenant_id = $1 AND vk.katalog_id = $2 ORDER BY v.name
+`
+
+type KatalogVerbuendeParams struct {
+	TenantID  string    `json:"tenantId"`
+	KatalogID uuid.UUID `json:"katalogId"`
+}
+
+func (q *Queries) KatalogVerbuende(ctx context.Context, arg KatalogVerbuendeParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, katalogVerbuende, arg.TenantID, arg.KatalogID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listAnforderungen = `-- name: ListAnforderungen :many

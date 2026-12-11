@@ -163,6 +163,8 @@ func (s *Server) Routes() http.Handler {
 			r.Get("/vorlage", s.getKatalogVorlage)
 			r.With(s.requireRole(auth.DeleteRoles...)).Post("/import", s.importKatalog)
 			r.Get("/{id}", s.getKatalog)
+			r.Get("/{id}/verwendung", s.getKatalogVerwendung)
+			r.With(s.requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteKatalog)
 			r.Get("/{id}/anforderungen", s.listAnforderungen)
 		})
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/anforderungen/{id}", s.getAnforderung)

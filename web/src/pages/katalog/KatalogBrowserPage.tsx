@@ -23,7 +23,9 @@ import { IconSearch } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
 import type { KatalogGruppe } from "../../api";
-import { useApi } from "../../lib/context";
+import { useApi, useMe } from "../../lib/context";
+import { canDelete } from "../../api";
+import { KatalogLoeschen } from "../../components/KatalogLoeschen";
 import { AnforderungBadges, BEZIEHUNG_LABEL, KATALOG_NAMEN, MODALVERB_COLOR } from "../../lib/katalog";
 
 function GruppenBaum({
@@ -80,6 +82,7 @@ export function KatalogBrowserPage() {
   const [offen, setOffen] = useState<string | null>(null);
 
   const k = useQuery({ queryKey: ["kataloge", id], queryFn: () => api.katalog(id), staleTime: 5 * 60_000 });
+  const { data: me } = useMe();
   const filter = { gruppe: gruppe ?? undefined, q, modalverb: modalverb ?? undefined, niveau: niveau ?? undefined, zielobjekt: zielobjekt ?? undefined };
   const list = useQuery({
     queryKey: ["kataloge", id, "anforderungen", filter],
@@ -100,9 +103,12 @@ export function KatalogBrowserPage() {
           </Anchor>
           <Text size="sm">{k.data.titel}</Text>
         </Breadcrumbs>
-        <Group gap="sm">
-          <Title order={2}>{k.data.titel}</Title>
-          <Badge variant="light">{k.data.anzahlAnforderungen} Anforderungen</Badge>
+        <Group justify="space-between">
+          <Group gap="sm">
+            <Title order={2}>{k.data.titel}</Title>
+            <Badge variant="light">{k.data.anzahlAnforderungen} Anforderungen</Badge>
+          </Group>
+          {!k.data.system && canDelete(me) && <KatalogLoeschen id={id} titel={k.data.titel} />}
         </Group>
       </Stack>
 

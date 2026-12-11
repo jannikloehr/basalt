@@ -87,3 +87,14 @@ WHERE k.tenant_id IS NULL AND k.typ = 'gefaehrdungen';
 -- name: SetKatalogAnzahl :exec
 UPDATE katalog k SET anzahl_anforderungen = (SELECT count(*) FROM anforderung a WHERE a.katalog_id = k.id)
 WHERE k.id = @id AND k.tenant_id = @tenant_id::text;
+
+-- name: KatalogVerbuende :many
+SELECT v.name FROM verbund_katalog vk JOIN informationsverbund v ON v.id = vk.verbund_id AND v.tenant_id = vk.tenant_id
+WHERE vk.tenant_id = @tenant_id AND vk.katalog_id = @katalog_id ORDER BY v.name;
+
+-- name: KatalogUmsetzungen :one
+SELECT count(*)::int FROM umsetzung u JOIN anforderung a ON a.id = u.anforderung_id
+WHERE u.tenant_id = @tenant_id AND a.katalog_id = @katalog_id;
+
+-- name: DeleteEigenerKatalog :execrows
+DELETE FROM katalog WHERE id = @id AND tenant_id = @tenant_id::text;

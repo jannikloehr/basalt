@@ -579,6 +579,9 @@ export function createApi(getToken: () => string | undefined) {
         "/kataloge",
       ),
     katalog: (id: string) => request<KatalogDetail>("GET", `/kataloge/${id}`),
+    katalogVerwendung: (id: string) =>
+      request<{ loeschbar: boolean; system: boolean; verbuende: string[]; umsetzungen: number }>("GET", `/kataloge/${id}/verwendung`),
+    deleteKatalog: (id: string, reason: string) => request<void>("DELETE", `/kataloge/${id}`, undefined, reasonHeader(reason)),
     anforderungen: (id: string, f: AnforderungFilter) => {
       const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
       return request<AnforderungKurz[]>("GET", `/kataloge/${id}/anforderungen${qs.size ? `?${qs}` : ""}`);

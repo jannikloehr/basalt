@@ -30,6 +30,7 @@ type Querier interface {
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
 	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
+	DeleteEigenerKatalog(ctx context.Context, arg DeleteEigenerKatalogParams) (int64, error)
 	DeleteNetzplanLayout(ctx context.Context, arg DeleteNetzplanLayoutParams) (int64, error)
 	DeleteRisiko(ctx context.Context, arg DeleteRisikoParams) (int64, error)
 	DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjektParams) (int64, error)
@@ -53,10 +54,14 @@ type Querier interface {
 	GetRisikoEinstellung(ctx context.Context, tenantID string) (RisikoEinstellung, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
+	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
+	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
 	InsertNetzplanLayout(ctx context.Context, arg InsertNetzplanLayoutParams) (NetzplanLayout, error)
 	InsertRisiko(ctx context.Context, arg InsertRisikoParams) (Risiko, error)
 	InsertSoa(ctx context.Context, arg InsertSoaParams) (SoaEintrag, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
+	KatalogUmsetzungen(ctx context.Context, arg KatalogUmsetzungenParams) (int32, error)
+	KatalogVerbuende(ctx context.Context, arg KatalogVerbuendeParams) ([]string, error)
 	// Threats per requirement: stated in the catalog or, for Kompendium
 	// requirements without own data, derived from mapped Grundschutz++ requirements.
 	ListAnforderungGefaehrdungen(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungGefaehrdungenRow, error)
@@ -64,7 +69,9 @@ type Querier interface {
 	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
 	ListAnforderungenVoll(ctx context.Context, katalogIds []uuid.UUID) ([]Anforderung, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
+	ListBcmRessourcen(ctx context.Context, arg ListBcmRessourcenParams) ([]BcmRessource, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
+	ListBia(ctx context.Context, arg ListBiaParams) ([]Bium, error)
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
@@ -105,7 +112,9 @@ type Querier interface {
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
+	UpdateBcmRessource(ctx context.Context, arg UpdateBcmRessourceParams) (BcmRessource, error)
 	UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error)
+	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)
 	UpdateNetzplanLayout(ctx context.Context, arg UpdateNetzplanLayoutParams) (NetzplanLayout, error)
 	UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Risiko, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)

@@ -172,4 +172,45 @@ func TestImportEigenerKatalog(t *testing.T) {
 	if k := kennungen(); k["SR-02"] != "app" {
 		t.Errorf("modelling after assignment: %v", k)
 	}
+
+	// Deleting: refused while in use, then possible; system catalogs never.
+	kid := res.Katalog.ID.String()
+	if c, b := do(t, ts, "alice", "DELETE", "/api/v1/kataloge/"+kid, ""); c != 409 || !strings.Contains(string(b), "KI-Verbund") {
+		t.Errorf("delete in use: %d %s", c, b)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	var komp string
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		if k.Typ == "kompendium" {
+			komp = k.ID.String()
+		}
+	}
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/kataloge", `{"katalogIds":["`+komp+`"]}`); c != 204 {
+		t.Fatalf("deselect: %d %s", c, b)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge/"+kid+"/verwendung", "")
+	if v := mustJSON[KatalogVerwendung](t, code, 200, body); !v.Loeschbar {
+		t.Errorf("verwendung: %+v", v)
+	}
+	if c, _ := do(t, ts, "bob", "DELETE", "/api/v1/kataloge/"+kid, ""); c != 403 {
+		t.Errorf("reader delete: %d", c)
+	}
+	if c, _ := do(t, ts, "carol", "DELETE", "/api/v1/kataloge/"+kid, ""); c != 404 {
+		t.Errorf("cross-tenant delete: %d", c)
+	}
+	if c, _ := do(t, ts, "alice", "DELETE", "/api/v1/kataloge/"+kid, ""); c != 204 {
+		t.Errorf("delete: %d", c)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		if k.ID.String() == kid {
+			t.Error("catalog still listed")
+		}
+		if k.System {
+			if c, _ := do(t, ts, "alice", "DELETE", "/api/v1/kataloge/"+k.ID.String(), ""); c != 403 {
+				t.Errorf("system catalog delete: %d", c)
+			}
+			break
+		}
+	}
 }

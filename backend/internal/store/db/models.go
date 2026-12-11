@@ -35,6 +35,19 @@ type Anforderung struct {
 	Sort                 int32           `json:"sort"`
 }
 
+type BcmRessource struct {
+	ID           uuid.UUID   `json:"id"`
+	TenantID     string      `json:"tenantId"`
+	VerbundID    uuid.UUID   `json:"verbundId"`
+	ZielobjektID uuid.UUID   `json:"zielobjektId"`
+	WazStunden   pgtype.Int4 `json:"wazStunden"`
+	RpoStunden   pgtype.Int4 `json:"rpoStunden"`
+	Bemerkung    string      `json:"bemerkung"`
+	Version      int32       `json:"version"`
+	CreatedBy    string      `json:"createdBy"`
+	UpdatedAt    time.Time   `json:"updatedAt"`
+}
+
 type Beziehung struct {
 	ID           uuid.UUID       `json:"id"`
 	TenantID     string          `json:"tenantId"`
@@ -47,6 +60,22 @@ type Beziehung struct {
 	Version      int32           `json:"version"`
 	CreatedBy    string          `json:"createdBy"`
 	CreatedAt    time.Time       `json:"createdAt"`
+	UpdatedAt    time.Time       `json:"updatedAt"`
+}
+
+type Bium struct {
+	ID           uuid.UUID       `json:"id"`
+	TenantID     string          `json:"tenantId"`
+	VerbundID    uuid.UUID       `json:"verbundId"`
+	ZielobjektID uuid.UUID       `json:"zielobjektId"`
+	Schaden      json.RawMessage `json:"schaden"`
+	MtaStunden   pgtype.Int4     `json:"mtaStunden"`
+	RtoStunden   pgtype.Int4     `json:"rtoStunden"`
+	RpoStunden   pgtype.Int4     `json:"rpoStunden"`
+	Notbetrieb   string          `json:"notbetrieb"`
+	Begruendung  string          `json:"begruendung"`
+	Version      int32           `json:"version"`
+	CreatedBy    string          `json:"createdBy"`
 	UpdatedAt    time.Time       `json:"updatedAt"`
 }
 
