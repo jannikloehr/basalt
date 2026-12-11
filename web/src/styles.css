@@ -354,12 +354,15 @@
     grid-template-columns: 1fr;
   }
 }
+/* Fits the window both at its initial position (below the page title) and
+   when it sticks below the 60px header. */
 .katalog-baum {
   position: sticky;
-  top: calc(var(--app-shell-header-height, 60px) + 12px);
+  top: 72px;
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - var(--app-shell-header-height, 60px) - 48px);
+  max-height: calc(100dvh - 180px);
+  min-height: 320px;
 }
 .katalog-baum-scroll {
   flex: 1;
