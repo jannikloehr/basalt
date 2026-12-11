@@ -139,7 +139,7 @@ function SystemKnoten({ data }: NodeProps<SysNode>) {
         borderLeft: `4px solid var(--mantine-color-${color}-6)`,
       }}
     >
-      <Handle type="target" position={Position.Left} style={{ opacity: 0 }} />
+      <SeitenAnschluesse />
       <Group gap={8} wrap="nowrap">
         <TypIcon typ={reg.typ(data.k.typ)} size={16} />
         <div style={{ minWidth: 0 }}>
@@ -147,14 +147,66 @@ function SystemKnoten({ data }: NodeProps<SysNode>) {
             {data.k.kuerzel}
             {data.k.anzahl > 1 ? ` · ${data.k.anzahl}×` : ""}
           </Text>
-          <Text size="sm" fw={600} truncate maw={140} lh={1.3}>
+          <Text
+            size="sm"
+            fw={600}
+            lineClamp={2}
+            maw={150}
+            lh={1.25}
+            title={data.k.name}
+          >
             {data.k.name}
           </Text>
         </div>
       </Group>
-      <Handle type="source" position={Position.Right} style={{ opacity: 0 }} />
     </div>
   );
+}
+
+const SEITEN = [
+  ["l", Position.Left],
+  ["r", Position.Right],
+  ["t", Position.Top],
+  ["b", Position.Bottom],
+] as const;
+
+/** Invisible connection points on all four sides; each connection uses the
+ * sides facing each other (see seiten()). */
+function SeitenAnschluesse() {
+  return (
+    <>
+      {SEITEN.map(([id, pos]) => (
+        <Handle
+          key={`s${id}`}
+          id={`s${id}`}
+          type="source"
+          position={pos}
+          style={{ opacity: 0 }}
+        />
+      ))}
+      {SEITEN.map(([id, pos]) => (
+        <Handle
+          key={`t${id}`}
+          id={`t${id}`}
+          type="target"
+          position={pos}
+          style={{ opacity: 0 }}
+        />
+      ))}
+    </>
+  );
+}
+
+const SYS_B = 190;
+const SYS_H = 64;
+
+/** Sides of source and target that face each other. */
+function seiten(a: { x: number; y: number }, b: { x: number; y: number }) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (Math.abs(dx) >= Math.abs(dy))
+    return dx >= 0 ? (["r", "l"] as const) : (["l", "r"] as const);
+  return dy >= 0 ? (["b", "t"] as const) : (["t", "b"] as const);
 }
 
 const nodeTypes = { netz: NetzBereich, sys: SystemKnoten };
@@ -212,20 +264,46 @@ export function NetzplanPage() {
     setDirty(false);
   }, [p, overlay, edit, setNodes]);
 
+  // Centre of each node in flow coordinates (systems are placed relative to
+  // their network).
+  const mitte = useMemo(() => {
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const out = new Map<string, { x: number; y: number }>();
+    for (const n of nodes) {
+      const parent = n.parentId ? byId.get(n.parentId) : undefined;
+      const x = n.position.x + (parent?.position.x ?? 0);
+      const y = n.position.y + (parent?.position.y ?? 0);
+      const w = n.type === "sys" ? SYS_B : Number(n.style?.width ?? 400);
+      const h = n.type === "sys" ? SYS_H : Number(n.style?.height ?? 200);
+      out.set(n.id, { x: x + w / 2, y: y + h / 2 });
+    }
+    return out;
+  }, [nodes]);
+
   const edges: Edge[] = useMemo(
     () =>
       (p?.verbindungen ?? [])
         .filter((v) => !nurExtern || v.extern)
         .map((v) => {
           const offen = v.extern && !v.verschluesselt;
+          const a = mitte.get(v.quelle);
+          const b = mitte.get(v.ziel);
+          const sysKante =
+            p?.knoten.some((k) => k.id === v.quelle) &&
+            p?.knoten.some((k) => k.id === v.ziel);
+          const [sq, zi] = a && b ? seiten(a, b) : (["r", "l"] as const);
           return {
             id: v.id,
             source: v.quelle,
             target: v.ziel,
+            ...(sysKante && { sourceHandle: `s${sq}`, targetHandle: `t${zi}` }),
             label:
               v.typ === "kommuniziert_mit"
-                ? `${v.protokoll || "?"}${v.verschluesselt ? " 🔒" : ""}`
+                ? `${v.protokoll || t("Protokoll fehlt")}${v.verschluesselt ? " 🔒" : ""}`
                 : undefined,
+            labelStyle: v.protokoll
+              ? undefined
+              : { fill: "var(--mantine-color-dimmed)", fontStyle: "italic" },
             style: {
               strokeDasharray: v.typ === "angebunden_an" ? "5 4" : undefined,
               stroke: offen ? "var(--mantine-color-red-6)" : undefined,
@@ -236,7 +314,7 @@ export function NetzplanPage() {
             zIndex: 2,
           };
         }),
-    [p, nurExtern],
+    [p, nurExtern, mitte, t],
   );
 
   const save = useMutation({
@@ -369,6 +447,7 @@ export function NetzplanPage() {
             nodesConnectable={false}
             forceColorMode={scheme}
             fitView
+            fitViewOptions={{ maxZoom: 1, padding: 0.15 }}
             minZoom={0.15}
             onEdgeClick={(_, e) => {
               const v = (e.data as { v: NetzVerbindung }).v;
