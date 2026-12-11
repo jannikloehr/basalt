@@ -35,6 +35,18 @@ type Anforderung struct {
 	Sort                 int32           `json:"sort"`
 }
 
+type AuditCheckpoint struct {
+	ID           int64     `json:"id"`
+	TenantID     string    `json:"tenantId"`
+	BisID        int64     `json:"bisId"`
+	Hash         []byte    `json:"hash"`
+	Archiviert   int64     `json:"archiviert"`
+	ArchivSha256 string    `json:"archivSha256"`
+	Stichtag     time.Time `json:"stichtag"`
+	ErstelltAm   time.Time `json:"erstelltAm"`
+	ErstelltVon  string    `json:"erstelltVon"`
+}
+
 type AuditKopf struct {
 	TenantID     string    `json:"tenantId"`
 	LetzteID     int64     `json:"letzteId"`

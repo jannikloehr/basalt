@@ -63,6 +63,7 @@ type Querier interface {
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
 	KatalogUmsetzungen(ctx context.Context, arg KatalogUmsetzungenParams) (int32, error)
 	KatalogVerbuende(ctx context.Context, arg KatalogVerbuendeParams) ([]string, error)
+	LatestAuditCheckpoint(ctx context.Context, tenantID string) (AuditCheckpoint, error)
 	// Threats per requirement: stated in the catalog or, for Kompendium
 	// requirements without own data, derived from mapped Grundschutz++ requirements.
 	ListAnforderungGefaehrdungen(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungGefaehrdungenRow, error)

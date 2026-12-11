@@ -5,6 +5,8 @@
 //	grc vna-inspect  print a structural summary of a verinice archive
 //	grc import-kompendium <file>  import the BSI IT-Grundschutz-Kompendium XML
 //	grc import-krt <file>         import the BSI Kreuzreferenztabellen (Excel)
+//	grc audit-archiv <mandant> <JJJJ-MM-TT> <datei> [--ausfuehren]
+//	                              archive and remove audit events before a date
 package main
 
 import (
@@ -54,8 +56,10 @@ func main() {
 		err = importKompendium(ctx, os.Args[2:], log)
 	case "import-krt":
 		err = importKRT(ctx, os.Args[2:], log)
+	case "audit-archiv":
+		err = auditArchiv(ctx, os.Args[2:], log)
 	default:
-		err = fmt.Errorf("unknown command %q (want serve|migrate|vna-inspect|import-kompendium|import-krt)", cmd)
+		err = fmt.Errorf("unknown command %q (want serve|migrate|vna-inspect|import-kompendium|import-krt|audit-archiv)", cmd)
 	}
 	if err != nil {
 		log.Error("fatal", "err", err)
@@ -109,6 +113,45 @@ func importKompendium(ctx context.Context, args []string, log *slog.Logger) erro
 	}
 	defer f.Close()
 	return catalog.ImportKompendium(ctx, url, f, log)
+}
+
+func auditArchiv(ctx context.Context, args []string, log *slog.Logger) error {
+	if len(args) < 3 || len(args) > 4 || (len(args) == 4 && args[3] != "--ausfuehren") {
+		return errors.New("usage: grc audit-archiv <mandant> <JJJJ-MM-TT> <archivdatei.jsonl> [--ausfuehren]")
+	}
+	stichtag, err := time.Parse(time.DateOnly, args[1])
+	if err != nil {
+		return fmt.Errorf("Stichtag: %w", err)
+	}
+	cfg, err := config.LoadDB()
+	if err != nil {
+		return err
+	}
+	url := cfg.MigrateDatabaseURL
+	if url == "" {
+		return errors.New("audit-archiv needs GRC_MIGRATE_DATABASE_URL (schema owner)")
+	}
+	f, err := os.OpenFile(args[2], os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return err
+	}
+	von := os.Getenv("USER")
+	res, err := store.ArchiviereAudit(ctx, url, args[0], stichtag, f, "grc audit-archiv ("+von+")", len(args) == 4)
+	if cerr := f.Sync(); err == nil {
+		err = cerr
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	log.Info("security", "event", "audit_archiv", "tenant", res.Mandant, "stichtag", args[1], "bis_id", res.BisID,
+		"archiviert", res.Archiviert, "verbleibend", res.Verbleibend, "sha256", res.SHA256, "ausgefuehrt", res.Ausgefuehrt, "datei", args[2])
+	if !res.Ausgefuehrt {
+		log.Info("Probelauf: Archiv geschrieben, nichts gelöscht. Mit --ausfuehren wird archiviert und gelöscht.")
+	}
+	return nil
 }
 
 func importKRT(ctx context.Context, args []string, log *slog.Logger) error {

@@ -28,7 +28,9 @@ WHERE tenant_id = @tenant_id AND entity_type = @entity_type AND entity_id = @ent
 -- Recomputes every hash and checks the link to its predecessor.
 WITH chain AS (
     SELECT id, prev_hash, hash,
-           lag(hash) OVER (ORDER BY id) AS expected_prev,
+           -- the first event after an archiving checkpoint links to its hash
+           lag(hash, 1, (SELECT c.hash FROM audit_checkpoint c WHERE c.tenant_id = @tenant_id ORDER BY c.bis_id DESC LIMIT 1))
+               OVER (ORDER BY id) AS expected_prev,
            change_event_hash_v2(prev_hash, tenant_id, entity_type, entity_id, entity_version, action,
                                 actor_sub, reason, occurred_at, before, after) AS recomputed
     FROM change_event
@@ -50,3 +52,6 @@ SELECT * FROM audit_kopf WHERE tenant_id = @tenant_id;
 
 -- name: ListAuditKoepfe :many
 SELECT * FROM audit_kopf ORDER BY tenant_id;
+
+-- name: LatestAuditCheckpoint :one
+SELECT * FROM audit_checkpoint WHERE tenant_id = @tenant_id ORDER BY bis_id DESC LIMIT 1;

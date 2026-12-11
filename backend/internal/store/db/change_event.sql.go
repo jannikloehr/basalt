@@ -82,6 +82,27 @@ func (q *Queries) GetChangeEvent(ctx context.Context, arg GetChangeEventParams) 
 	return i, err
 }
 
+const latestAuditCheckpoint = `-- name: LatestAuditCheckpoint :one
+SELECT id, tenant_id, bis_id, hash, archiviert, archiv_sha256, stichtag, erstellt_am, erstellt_von FROM audit_checkpoint WHERE tenant_id = $1 ORDER BY bis_id DESC LIMIT 1
+`
+
+func (q *Queries) LatestAuditCheckpoint(ctx context.Context, tenantID string) (AuditCheckpoint, error) {
+	row := q.db.QueryRow(ctx, latestAuditCheckpoint, tenantID)
+	var i AuditCheckpoint
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.BisID,
+		&i.Hash,
+		&i.Archiviert,
+		&i.ArchivSha256,
+		&i.Stichtag,
+		&i.ErstelltAm,
+		&i.ErstelltVon,
+	)
+	return i, err
+}
+
 const listAuditKoepfe = `-- name: ListAuditKoepfe :many
 SELECT tenant_id, letzte_id, hash, anzahl, aktualisiert FROM audit_kopf ORDER BY tenant_id
 `
@@ -251,7 +272,9 @@ func (q *Queries) MaxEntityVersion(ctx context.Context, arg MaxEntityVersionPara
 const verifyChangeChain = `-- name: VerifyChangeChain :one
 WITH chain AS (
     SELECT id, prev_hash, hash,
-           lag(hash) OVER (ORDER BY id) AS expected_prev,
+           -- the first event after an archiving checkpoint links to its hash
+           lag(hash, 1, (SELECT c.hash FROM audit_checkpoint c WHERE c.tenant_id = $1 ORDER BY c.bis_id DESC LIMIT 1))
+               OVER (ORDER BY id) AS expected_prev,
            change_event_hash_v2(prev_hash, tenant_id, entity_type, entity_id, entity_version, action,
                                 actor_sub, reason, occurred_at, before, after) AS recomputed
     FROM change_event
