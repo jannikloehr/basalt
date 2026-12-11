@@ -169,6 +169,11 @@ function VnaImport() {
                   und wie Kompendium-Bausteine modelliert.
                 </Text>
               )}
+              {v.genutzteKataloge.length > 0 && (
+                <Text size="xs" c="dimmed" mt={4}>
+                  Vorhandene eigene Kataloge werden wiederverwendet: {v.genutzteKataloge.join(", ")}.
+                </Text>
+              )}
               {v.hinzugefuegt > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
                   {v.hinzugefuegt} in verinice modellierte Zuordnungen, die die Modellierungsregeln nicht automatisch treffen,

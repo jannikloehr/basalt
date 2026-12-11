@@ -9,6 +9,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -49,7 +50,8 @@ type ImportVerbund struct {
 	EigenerKatalog          string         `json:"eigenerKatalog,omitempty"` // tenant catalog for Bausteine unknown to the Kompendium
 	EigeneBausteine         int            `json:"eigeneBausteine"`
 	EigeneAnforderungen     int            `json:"eigeneAnforderungen"`
-	Hinzugefuegt            int            `json:"hinzugefuegt"` // verinice modelling kept as manual additions
+	GenutzteKataloge        []string       `json:"genutzteKataloge"` // existing own catalogs reused
+	Hinzugefuegt            int            `json:"hinzugefuegt"`     // verinice modelling kept as manual additions
 	Status                  map[string]int `json:"status"`
 }
 
@@ -121,53 +123,134 @@ type modellPaar struct {
 }
 
 type vnaImporter struct {
-	r       *http.Request
-	q       db.Querier
-	sc      store.Scope
-	user    string
-	res     *ImportErgebnis
-	komp    *db.Katalog
-	anf     map[string]uuid.UUID // Kennung → requirement id (Kompendium)
-	gruppen map[string]string    // Baustein Kennung → Kategorie ("APP.1.1 Office-Produkte")
-	paare   []modellPaar         // requirements modelled in verinice (per Verbund)
+	r             *http.Request
+	q             db.Querier
+	sc            store.Scope
+	user          string
+	res           *ImportErgebnis
+	komp          *db.Katalog
+	anf           map[string]uuid.UUID    // Kennung → requirement id (Kompendium)
+	gruppen       map[string]string       // Baustein Kennung → Kategorie ("APP.1.1 Office-Produkte")
+	anfKatalog    map[uuid.UUID]uuid.UUID // requirement → catalog
+	gruppeKatalog map[string]uuid.UUID    // Baustein Kennung → catalog
+	eigene        map[uuid.UUID]db.Katalog
+	genutzt       map[uuid.UUID]bool // catalogs used by the current Verbund
+	paare         []modellPaar       // requirements modelled in verinice (per Verbund)
 }
 
+// ladeKatalog builds the lookup of known Bausteine and requirements: the
+// Kompendium first, then the tenant's current own catalogs (e.g. A5, AIC4 or
+// Bausteine from an earlier verinice import), so that they are reused and
+// not created again.
 func (imp *vnaImporter) ladeKatalog() error {
 	ctx := imp.r.Context()
+	imp.anf, imp.gruppen = map[string]uuid.UUID{}, map[string]string{}
+	imp.anfKatalog, imp.gruppeKatalog = map[uuid.UUID]uuid.UUID{}, map[string]uuid.UUID{}
+	var ids []uuid.UUID
 	k, err := imp.q.AktuellerKatalogNachTyp(ctx, "kompendium")
-	if errors.Is(err, pgx.ErrNoRows) {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		imp.res.Warnungen = append(imp.res.Warnungen,
-			"Das IT-Grundschutz-Kompendium ist nicht importiert: Bausteine und Umsetzungsstand können nicht zugeordnet werden (grc import-kompendium).")
+			"Das IT-Grundschutz-Kompendium ist nicht importiert: Kompendium-Bausteine werden als eigene Bausteine angelegt (grc import-kompendium).")
+	case err != nil:
+		return err
+	default:
+		imp.komp = &k
+		kat := toKatalog(k)
+		imp.res.Katalog = &kat
+		ids = append(ids, k.ID)
+	}
+	alle, err := imp.q.ListKataloge(ctx)
+	if err != nil {
+		return err
+	}
+	imp.eigene = map[uuid.UUID]db.Katalog{}
+	for _, c := range alle {
+		if c.TenantID.Valid && c.Aktuell {
+			ids = append(ids, c.ID)
+			imp.eigene[c.ID] = c
+		}
+	}
+	if len(ids) == 0 {
 		return nil
 	}
+	rows, err := imp.q.ListModellierungsAnforderungen(ctx, ids)
 	if err != nil {
 		return err
 	}
-	imp.komp = &k
-	kat := toKatalog(k)
-	imp.res.Katalog = &kat
-	rows, err := imp.q.ListModellierungsAnforderungen(ctx, []uuid.UUID{k.ID})
+	gs, err := imp.q.ListGruppenFuerKataloge(ctx, ids)
 	if err != nil {
 		return err
 	}
-	imp.anf = make(map[string]uuid.UUID, len(rows))
-	for _, a := range rows {
-		imp.anf[a.Kennung] = a.ID
-	}
-	gs, err := imp.q.ListKatalogGruppen(ctx, k.ID)
-	if err != nil {
-		return err
-	}
-	imp.gruppen = map[string]string{}
+	gruppe := map[uuid.UUID]db.KatalogGruppe{}
 	for _, g := range gs {
-		imp.gruppen[g.Kennung] = catalog.KompendiumKategorie(g.Kennung, g.Titel)
+		gruppe[g.ID] = g
+	}
+	top := func(id uuid.UUID) db.KatalogGruppe {
+		g := gruppe[id]
+		for i := 0; g.ParentID.Valid && i < 20; i++ {
+			g = gruppe[uuid.UUID(g.ParentID.Bytes)]
+		}
+		return g
+	}
+	// Category of a Baustein in an own catalog: only if its requirements are
+	// modelled by Baustein (catalog imported "als Bausteine").
+	kategorieGenutzt := map[string]bool{}
+	// Order: Kompendium, then own catalogs (most recent first, as listed).
+	rang := map[uuid.UUID]int{}
+	for i, id := range ids {
+		rang[id] = i
+	}
+	slices.SortStableFunc(rows, func(a, b db.ListModellierungsAnforderungenRow) int { return rang[a.KatalogID] - rang[b.KatalogID] })
+	for _, a := range rows {
+		if _, dup := imp.anf[a.Kennung]; !dup {
+			imp.anf[a.Kennung] = a.ID
+			imp.anfKatalog[a.ID] = a.KatalogID
+		}
+		for _, kat := range a.ZielobjektKategorien {
+			kategorieGenutzt[a.KatalogID.String()+"|"+kat] = true
+		}
+	}
+	slices.SortStableFunc(gs, func(a, b db.KatalogGruppe) int { return rang[a.KatalogID] - rang[b.KatalogID] })
+	for _, g := range gs {
+		if _, dup := imp.gruppen[g.Kennung]; dup {
+			continue
+		}
+		kat := catalog.KompendiumKategorie(g.Kennung, g.Titel)
+		if _, eigen := imp.eigene[g.KatalogID]; eigen {
+			t := top(g.ID)
+			kat = catalog.KompendiumKategorie(t.Kennung, t.Titel)
+			if !kategorieGenutzt[g.KatalogID.String()+"|"+kat] {
+				kat = "" // modelled via target objects of the requirements
+			}
+		}
+		imp.gruppen[g.Kennung] = kat
+		imp.gruppeKatalog[g.Kennung] = g.KatalogID
+	}
+	return nil
+}
+
+// eigeneKatalogeAnhaengen assigns the reused own catalogs to the Verbund.
+func (imp *vnaImporter) eigeneKatalogeAnhaengen(vid uuid.UUID, out *ImportVerbund) error {
+	ids := make([]uuid.UUID, 0, len(imp.genutzt))
+	for id := range imp.genutzt {
+		if _, eigen := imp.eigene[id]; eigen {
+			ids = append(ids, id)
+		}
+	}
+	slices.SortFunc(ids, func(a, b uuid.UUID) int { return strings.Compare(imp.eigene[a].Titel, imp.eigene[b].Titel) })
+	for _, id := range ids {
+		if err := imp.q.AddVerbundKatalog(imp.r.Context(), db.AddVerbundKatalogParams{TenantID: imp.sc.TenantID, VerbundID: vid, KatalogID: id, CreatedBy: imp.user}); err != nil {
+			return err
+		}
+		out.GenutzteKataloge = append(out.GenutzteKataloge, imp.eigene[id].Titel)
 	}
 	return nil
 }
 
 func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 	ctx := imp.r.Context()
-	out := ImportVerbund{Name: pv.Name, Objekte: map[string]int{}, Status: map[string]int{}}
+	out := ImportVerbund{Name: pv.Name, Objekte: map[string]int{}, Status: map[string]int{}, GenutzteKataloge: []string{}}
 	name := truncateRunes(strings.TrimSpace(pv.Name), 200)
 	if name == "" {
 		name = "Importierter Informationsverbund"
@@ -195,6 +278,7 @@ func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 		imp.anf, imp.gruppen = map[string]uuid.UUID{}, map[string]string{}
 	}
 	imp.paare = nil
+	imp.genutzt = map[uuid.UUID]bool{}
 	defer func() { imp.anf, imp.gruppen = anf, gruppen }()
 	if err := imp.eigenerKatalog(pv, v, &out); err != nil {
 		return err
@@ -217,6 +301,9 @@ func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 		var kats []string
 		for _, b := range o.Bausteine {
 			out.Bausteine++
+			if kid, ok := imp.gruppeKatalog[b.Kennung]; ok {
+				imp.genutzt[kid] = true
+			}
 			if kat, ok := imp.gruppen[b.Kennung]; ok && kat != "" {
 				kats = append(kats, kat)
 			}
@@ -287,6 +374,14 @@ func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 			return err
 		}
 		out.Beziehungen++
+	}
+	for _, b := range pv.Bausteine {
+		if kid, ok := imp.gruppeKatalog[b.Kennung]; ok {
+			imp.genutzt[kid] = true
+		}
+	}
+	if err := imp.eigeneKatalogeAnhaengen(v.ID, &out); err != nil {
+		return err
 	}
 	if err := imp.modellierungUebernehmen(v.ID, &out); err != nil {
 		return err
@@ -470,6 +565,9 @@ func (imp *vnaImporter) umsetzung(vid uuid.UUID, zid *uuid.UUID, us []vna.PlanUm
 		aid, ok := imp.anf[u.Kennung]
 		if !ok {
 			continue
+		}
+		if kid, ok := imp.anfKatalog[aid]; ok {
+			imp.genutzt[kid] = true
 		}
 		out.AnforderungenZugeordnet++
 		if seen[aid] {

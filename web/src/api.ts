@@ -279,6 +279,7 @@ export interface ImportVerbund {
   eigeneBausteine: number;
   eigeneAnforderungen: number;
   hinzugefuegt: number;
+  genutzteKataloge: string[];
   status: Record<string, number>;
 }
 

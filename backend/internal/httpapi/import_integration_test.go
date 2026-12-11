@@ -172,6 +172,27 @@ func TestImportVNA(t *testing.T) {
 		t.Errorf("audit: %+v", ev)
 	}
 
+	// A second import reuses the own catalog of the first one.
+	code, res2, raw := upload(t, ts, "alice", data, false)
+	if code != 200 {
+		t.Fatalf("second import: %d %s", code, raw)
+	}
+	v2 := res2.Verbuende[0]
+	if v2.EigeneAnforderungen != 0 || len(v2.GenutzteKataloge) != 1 || v2.AnforderungenZugeordnet != 4 {
+		t.Errorf("reuse: eigene=%d genutzt=%v zugeordnet=%d", v2.EigeneAnforderungen, v2.GenutzteKataloge, v2.AnforderungenZugeordnet)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+v2.ID.String()+"/modellierung", "")
+	m2 := mustJSON[ModellierungResponse](t, code, 200, body)
+	found99 := false
+	for _, z := range m2.Ziele {
+		for _, e := range z.Eintraege {
+			found99 = found99 || m2.Anforderungen[e.AnforderungID].Kennung == "APP.1.1.A99"
+		}
+	}
+	if !found99 || len(m2.Kataloge) != 2 {
+		t.Errorf("reused catalog not modelled: kataloge=%d a99=%v", len(m2.Kataloge), found99)
+	}
+
 	if c, _, _ := upload(t, ts, "bob", data, true); c != 403 {
 		t.Errorf("reader import: %d", c)
 	}

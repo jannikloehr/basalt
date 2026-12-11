@@ -379,6 +379,22 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 | **M7** | Risikoanalyse | Gefährdungsübersicht, Matrix, Behandlung, Realisierungsplan | A.5/A.6 vollständig — **Kern umgesetzt**: Ermittlung der Zielobjekte nach 200-3 Kap. 3 (Schutzbedarf hoch/sehr hoch, nicht modelliert, besondere Einsatzbedingungen manuell, begründete Übersteuerung); Gefährdungsübersicht aus den modellierten Anforderungen (GS++ und eigene Kataloge direkt, Kompendium über die Zuordnung Kompendium → GS++ abgeleitet) mit Umsetzungsstand der vorhandenen Maßnahmen; zusätzliche elementare und eigene Gefährdungen; Einstufung nach konfigurierbarer 4×4-Matrix (Standard 200-3, monoton geprüft) mit Akzeptanzgrenze; Behandlung (Reduktion, Vermeidung, Transfer, Übernahme – letztere begründungspflichtig), Restrisiko, Verantwortliche, Termin. **Offen**: Report A.5, Übernahme der Risikomaßnahmen in den Realisierungsplan, Matrix-Editor in den Einstellungen, Import der BSI-Kreuzreferenztabellen. |
 | **M7b** | Kreuzreferenztabellen | Matrix Anforderungen × elementare Gefährdungen je Baustein (Kompendium, GS++, eigene Bausteine) und je Zielobjekt; Hervorhebung nicht abgedeckter Gefährdungen; Export XLSX/PDF; optional Import der BSI-Kreuzreferenztabellen | Grundlage der Gefährdungsübersicht in 200-3 |
 | **M7c** | Bereinigter Netzplan | siehe Abschnitt 8.1 | |
+| **M7d** | Methodik-Check | Prüfung je Informationsverbund, ob die Vorgehensweise nach BSI 200-2/200-3 vollständig und schlüssig ist: Strukturanalyse (Objekte ohne Beziehungen, Prozesse ohne Anwendungen), Schutzbedarf (nicht bewertet, ohne Begründung, manuell unter dem Vererbten ohne Begründung), Modellierung (Zielobjekte ohne Baustein, nicht modellierte Bausteine), Check (offene MUSS-Anforderungen, entbehrlich ohne Begründung, veraltete Prüfung), Risikoanalyse (erforderlich, aber nicht durchgeführt; Risiken über Akzeptanz ohne Behandlung; Übernahme ohne Freigabe), Realisierungsplan (ohne Verantwortliche/Termin, überfällig). Ergebnis als Ampel je Schritt, mit Sprung zur Fundstelle; als Report exportierbar | Qualitätssicherung vor Audit/Zertifizierung |
+| **M7e** | Export | Informationsverbund vollständig exportieren: OSCAL (SSP mit Komponenten, Umsetzung, Risiken; POA&M), Basalt-Archiv (JSON, verlustfrei, für Sicherung und Umzug zwischen Instanzen, Re-Import), verinice-VNA soweit abbildbar; eigene Kataloge als OSCAL/XLSX | kein Lock-in |
+| **M7f** | Import mit vorhandenen Katalogen | **umgesetzt**: Ein importierter Verbund nutzt vorhandene eigene Kataloge (z. B. A5, AIC4, frühere verinice-Bausteine) – Bausteine und Anforderungen werden per Kennung zugeordnet, die Kataloge an den Verbund gehängt; nur Unbekanntes wird neu angelegt. Offen: gleiches Verhalten für veo- und OSCAL-SSP-Import | |
+
+### Offene Punkte (Stand 2026-12-11)
+
+1. A.5 Risikoanalyse als Report; Risikomaßnahmen im Realisierungsplan (A.6) und in der Management Summary
+2. Methodik-Check (M7d)
+3. Matrix-Editor für die Risikomatrix in den Einstellungen (API vorhanden)
+4. Kreuzreferenztabellen (M7b), optional BSI-Kreuzreferenztabellen importieren
+5. Export (M7e)
+6. Bereinigter Netzplan (M7c)
+7. verinice.veo-Import; OSCAL-SSP-Import
+8. Weitere Module: ISO 27001 (SoA), NIS2, BCM (BSI 200-4), DORA, TISAX
+9. Security P2: MFA, externe Verankerung der Hash-Kette, Aufbewahrung/Checkpoint des Änderungsprotokolls, PSS-Prüfung in CI, Basis-Images per Digest, Datenschutzhinweis in der App
+10. AIC4: maschinenlesbare Fassung fehlt (nur PDF); lokale Umwandlung prüfen (PC-01, PF-06, DQ-04)
 | **M8** | Release 1.0 | Härtung, Doku, Helm-Chart veröffentlicht, Demo-Instanz | Security-Review, Last-Test (10k Zielobjekte < 1 s Vererbung) |
 | **M9** | ISO 27001-Modul | SoA, Control-Mappings GS ↔ ISO, Audits, Nichtkonformitäten | SoA aus GS-Umsetzungsstand ableitbar |
 | **M10** | NIS2-Modul | Betroffenheit, Gap-Analyse, Meldeworkflow mit Fristen | NIS2-Gap-Report erzeugbar |
