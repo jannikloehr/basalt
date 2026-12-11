@@ -114,7 +114,9 @@ export function StrukturPage() {
     <Stack>
       <Group justify="space-between">
         <div>
-          <Title order={3}>{t("Strukturanalyse")}</Title>
+          <Title order={2} size="h3">
+            {t("Strukturanalyse")}
+          </Title>
           <Text size="sm" c="dimmed">
             {t(
               "Erfasse Geschäftsprozesse, Anwendungen, Systeme, Netze und Räume und verknüpfe sie über Abhängigkeiten.",
@@ -170,7 +172,9 @@ export function StrukturPage() {
               <ThemeIcon size={56} radius="xl" variant="light">
                 <IconListDetails size={28} />
               </ThemeIcon>
-              <Title order={4}>{t("Noch keine Zielobjekte")}</Title>
+              <Title order={3} size="h4">
+                {t("Noch keine Zielobjekte")}
+              </Title>
               <Text c="dimmed" ta="center" size="sm">
                 {t(
                   "Beginne mit den Geschäftsprozessen und arbeite dich über Anwendungen und IT-Systeme bis zu Netzen und Räumen vor. Gleichartige Objekte kannst du als Gruppe mit Anzahl erfassen.",

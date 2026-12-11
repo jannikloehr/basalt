@@ -58,7 +58,9 @@ export function VerbundListPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t("Informationsverbünde")}</Title>
+        <Title order={1} size="h2">
+          {t("Informationsverbünde")}
+        </Title>
         {canWrite(me) && (
           <Button
             leftSection={<IconPlus size={16} />}

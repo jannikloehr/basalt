@@ -39,7 +39,9 @@ export function KatalogePage() {
     <Stack maw={1200}>
       <Group justify="space-between" align="flex-start">
         <div style={{ flex: 1 }}>
-          <Title order={2}>{t("Kataloge")}</Title>
+          <Title order={1} size="h2">
+            {t("Kataloge")}
+          </Title>
           <Text c="dimmed" size="sm">
             {t(
               "Anforderungskataloge für Modellierung und IT-Grundschutz-Check. Mitgelieferte Kataloge sind schreibgeschützt; eigene Bausteine und Kataloge (z. B. AIC4, C5, Maßnahmen aus der Risikoanalyse) gehören dem Mandanten.",
@@ -114,7 +116,7 @@ export function KatalogePage() {
       </SimpleGrid>
       {mappingSummary.size > 0 && (
         <Card>
-          <Title order={5} mb="xs">
+          <Title order={2} size="h5" mb="xs">
             {t("Zuordnungen zwischen Frameworks")}
           </Title>
           <Stack gap={4}>

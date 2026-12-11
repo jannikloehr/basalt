@@ -66,7 +66,9 @@ export function MethodikPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>Methodik-Check</Title>
+          <Title order={2} size="h3">
+            Methodik-Check
+          </Title>
           <Text size="sm" c="dimmed" maw={760}>
             {t(
               "Prüft, ob die Vorgehensweise nach BSI-Standard 200-2 und 200-3 vollständig und schlüssig angewendet wurde – von der Strukturanalyse bis zum Realisierungsplan. Er ersetzt keine fachliche Prüfung, zeigt aber Lücken vor einem Audit.",

@@ -21,21 +21,22 @@ const (
 	TonGrau   Ton = "grau"
 )
 
-// Hex returns light (background) and strong (text/bar) colors.
+// Hex returns light (background) and strong (text/bar) colors; the strong
+// colour reaches at least 4.5:1 on the light one and on white (WCAG AA).
 func (t Ton) Hex() (hell, kraeftig string) {
 	switch t {
 	case TonGruen:
-		return "E6F4EA", "2F9E44"
+		return "E6F4EA", "1E7B34"
 	case TonGelb:
-		return "FFF8DB", "B08800"
+		return "FFF8DB", "7A5C00"
 	case TonOrange:
-		return "FFF0E0", "E8590C"
+		return "FFF0E0", "B03F00"
 	case TonRot:
 		return "FFE3E3", "C92A2A"
 	case TonBlau:
-		return "E7F0FF", "1C7ED6"
+		return "E7F0FF", "1864AB"
 	case TonGrau:
-		return "F1F3F5", "868E96"
+		return "F1F3F5", "55616C"
 	}
 	return "", ""
 }

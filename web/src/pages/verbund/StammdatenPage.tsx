@@ -109,7 +109,9 @@ export function StammdatenPage() {
       <Grid.Col span={{ base: 12, lg: 7 }}>
         <Card>
           <Group justify="space-between" mb="md">
-            <Title order={4}>{t("Stammdaten")}</Title>
+            <Title order={2} size="h4">
+              {t("Stammdaten")}
+            </Title>
             <Text size="xs" c="dimmed">
               {t("Version")} {v.version} {t("· angelegt von")} {v.createdBy}
             </Text>
@@ -132,7 +134,9 @@ export function StammdatenPage() {
         {canDelete(me) && (
           <Card mt="lg" style={{ borderColor: "var(--mantine-color-red-4)" }}>
             <Stack gap="xs">
-              <Title order={5}>{t("Löschen")}</Title>
+              <Title order={3} size="h5">
+                {t("Löschen")}
+              </Title>
               <Text size="sm" c="dimmed">
                 {t(
                   "Löscht den Informationsverbund mit allen Zielobjekten, Abhängigkeiten, Schutzbedarfen, Umsetzungsständen, Risiken und Bewertungen. Jede Löschung wird im Änderungsprotokoll festgehalten; eigene Kataloge bleiben erhalten.",
@@ -158,7 +162,7 @@ export function StammdatenPage() {
       </Grid.Col>
       <Grid.Col span={{ base: 12, lg: 5 }}>
         <Card>
-          <Title order={4} mb="md">
+          <Title order={2} size="h4" mb="md">
             {t("Historie")}
           </Title>
           {history.isLoading && <Loader size="sm" />}

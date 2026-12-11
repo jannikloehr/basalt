@@ -74,7 +74,9 @@ export function ReportsPage() {
     <Stack>
       <Group justify="space-between" align="flex-end">
         <div>
-          <Title order={3}>{t("Reports")}</Title>
+          <Title order={2} size="h3">
+            {t("Reports")}
+          </Title>
           <Text size="sm" c="dimmed" maw={760}>
             {t(
               "Referenzdokumente nach BSI-Zertifizierungsschema und Management Summary – immer mit dem aktuellen Stand und im Corporate Design deiner Organisation (Einstellungen → Branding).",
@@ -137,7 +139,7 @@ export function ReportsPage() {
           </Card>
         ))}
       </SimpleGrid>
-      <Title order={4} mt="md">
+      <Title order={3} size="h4" mt="md">
         {t("Export des Informationsverbunds")}
       </Title>
       <SimpleGrid cols={{ base: 1, md: 2 }}>

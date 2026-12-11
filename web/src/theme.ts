@@ -56,6 +56,9 @@ export const theme = createTheme({
   defaultRadius: "sm",
   radius: { xs: "2px", sm: "4px", md: "6px", lg: "8px", xl: "12px" },
   focusRing: "auto",
+  // Filled badges/buttons pick black or white text for at least 4.5:1.
+  autoContrast: true,
+  luminanceThreshold: 0.2,
   cursorType: "pointer",
   components: {
     Card: { defaultProps: { withBorder: true, radius: "md", padding: "lg", shadow: "none" } },
@@ -75,6 +78,8 @@ export const theme = createTheme({
     },
     Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35 }, scrollAreaComponent: ScrollArea.Autosize } },
     ScrollArea: { defaultProps: { type: "auto", scrollbarSize: 10 } },
+    // Spin buttons are not focusable and unnamed; arrow keys still work.
+    NumberInput: { defaultProps: { hideControls: true } },
     Tooltip: { defaultProps: { withArrow: true, openDelay: 300 } },
   },
 });

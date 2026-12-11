@@ -44,7 +44,9 @@ export function ImportPage() {
   return (
     <Stack maw={1100}>
       <div>
-        <Title order={2}>{t("Import")}</Title>
+        <Title order={1} size="h2">
+          {t("Import")}
+        </Title>
         <Text size="sm" c="dimmed">
           {t(
             "Daten aus anderen Werkzeugen übernehmen und eigene Bausteine einspielen. Jeder Import zeigt zuerst eine Vorschau und wird erst nach Bestätigung in einer Transaktion gespeichert und protokolliert.",
@@ -221,7 +223,9 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
           {daten.verbuende.map((v, i) => (
             <Card key={i}>
               <Group justify="space-between" mb="md">
-                <Title order={4}>{v.name}</Title>
+                <Title order={3} size="h4">
+                  {v.name}
+                </Title>
                 {v.id && (
                   <Button
                     variant="light"

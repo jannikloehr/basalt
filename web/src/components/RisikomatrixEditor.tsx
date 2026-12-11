@@ -85,7 +85,9 @@ export function RisikomatrixEditor({ schreibbar }: { schreibbar: boolean }) {
   return (
     <Card>
       <Group justify="space-between" mb="xs">
-        <Title order={4}>{t("Risikomatrix (BSI-Standard 200-3)")}</Title>
+        <Title order={3} size="h4">
+          {t("Risikomatrix (BSI-Standard 200-3)")}
+        </Title>
         <Text size="xs" c="dimmed">
           {m.standard ? "Standard des BSI" : `angepasst · Version ${m.version}`}
         </Text>

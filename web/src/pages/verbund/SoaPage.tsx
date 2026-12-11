@@ -77,7 +77,7 @@ export function SoaPage() {
   return (
     <Stack>
       <div>
-        <Title order={3}>
+        <Title order={2} size="h3">
           {t("ISO/IEC 27001 – Erklärung zur Anwendbarkeit")}
         </Title>
         <Text size="sm" c="dimmed" maw={780}>

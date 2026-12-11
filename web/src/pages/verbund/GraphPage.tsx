@@ -179,7 +179,9 @@ export function GraphPage() {
     <Stack>
       <Group justify="space-between">
         <div>
-          <Title order={3}>{t("Abhängigkeiten")}</Title>
+          <Title order={2} size="h3">
+            {t("Abhängigkeiten")}
+          </Title>
           <Text size="sm" c="dimmed">
             {t(
               "Durchgezogene Kanten sind für die Schutzbedarfsvererbung relevant, gestrichelte informativ.",

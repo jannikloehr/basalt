@@ -133,7 +133,9 @@ export function KatalogBrowserPage() {
         </Breadcrumbs>
         <Group justify="space-between">
           <Group gap="sm">
-            <Title order={2}>{k.data.titel}</Title>
+            <Title order={1} size="h2">
+              {k.data.titel}
+            </Title>
             <Badge variant="light">
               {k.data.anzahlAnforderungen} {t("Anforderungen")}
             </Badge>

@@ -229,7 +229,9 @@ export function CheckPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>{t("Modellierung & IT-Grundschutz-Check")}</Title>
+          <Title order={2} size="h3">
+            {t("Modellierung & IT-Grundschutz-Check")}
+          </Title>
           <Text size="sm" c="dimmed" maw={760}>
             {t(
               "Anforderungen werden über Zielobjekt-Kategorien und Schutzbedarf automatisch zugeordnet. Erfasse den Umsetzungsstand je Zielobjekt; Ausnahmen werden begründet.",
@@ -386,7 +388,9 @@ export function CheckPage() {
           {aktuell && (
             <Stack>
               <Group justify="space-between">
-                <Title order={4}>{zielName(aktuell)}</Title>
+                <Title order={3} size="h4">
+                  {zielName(aktuell)}
+                </Title>
                 {writable && (
                   <Button
                     size="xs"

@@ -64,7 +64,7 @@ export function BcmPage() {
   return (
     <Stack>
       <div>
-        <Title order={3}>
+        <Title order={2} size="h3">
           {t("Business Continuity Management (BSI-Standard 200-4)")}
         </Title>
         <Text size="sm" c="dimmed" maw={800}>

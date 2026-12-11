@@ -79,7 +79,9 @@ export function KatalogImport() {
       <Card>
         <Group justify="space-between" align="flex-start" mb="sm">
           <div style={{ flex: 1 }}>
-            <Title order={4}>{t("Eigene Bausteine und Kataloge")}</Title>
+            <Title order={3} size="h4">
+              {t("Eigene Bausteine und Kataloge")}
+            </Title>
             <Text size="sm" c="dimmed">
               {t(
                 "Benutzerdefinierte Bausteine – z. B. AIC4, C5 oder Maßnahmen als Ergebnis einer Risikoanalyse – als Excel/CSV nach Vorlage oder als OSCAL-Katalog. Die Spalte „Gefährdungen“ verknüpft jede Anforderung mit den Gefährdungen, die sie mindert; die Risikoanalyse nutzt sie als Maßnahmen.",
@@ -219,7 +221,9 @@ export function KatalogImport() {
           <Card>
             <Group justify="space-between" mb="md">
               <div>
-                <Title order={4}>{d.katalog.titel}</Title>
+                <Title order={3} size="h4">
+                  {d.katalog.titel}
+                </Title>
                 <Text size="xs" c="dimmed">
                   {d.katalog.kuerzel} {t("· Version")} {d.katalog.version}{" "}
                   {t("· Typ")} {d.katalog.typ} · {FORMAT[d.format] ?? d.format}{" "}

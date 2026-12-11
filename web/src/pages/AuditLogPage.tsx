@@ -114,7 +114,9 @@ export function AuditLogPage() {
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>{t("Änderungsprotokoll")}</Title>
+        <Title order={1} size="h2">
+          {t("Änderungsprotokoll")}
+        </Title>
         <Group>
           {verification && (
             <Tooltip

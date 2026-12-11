@@ -112,7 +112,7 @@ export function SbCell({ w }: { w: SchutzbedarfWert | undefined }) {
           {s?.label ?? "offen"}
         </Badge>
         {relevantHints.length > 0 && (
-          <Text c="yellow.7" size="sm" fw={700}>
+          <Text c="orange.9" size="sm" fw={700}>
             !
           </Text>
         )}

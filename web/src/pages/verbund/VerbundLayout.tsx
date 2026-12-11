@@ -45,9 +45,14 @@ export function VerbundLayout() {
           <Text size="sm">{v.name}</Text>
         </Breadcrumbs>
         <Group gap="sm" align="center">
-          <Title order={2}>{v.name}</Title>
+          <Title order={1} size="h2">
+            {v.name}
+          </Title>
           <Badge variant="light" size="lg">
-            {t(VORGEHENSWEISEN.find((x) => x.value === v.vorgehensweise)?.label ?? "")}
+            {t(
+              VORGEHENSWEISEN.find((x) => x.value === v.vorgehensweise)
+                ?.label ?? "",
+            )}
           </Badge>
         </Group>
       </Stack>

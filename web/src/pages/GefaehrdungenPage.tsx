@@ -50,7 +50,9 @@ export function GefaehrdungenPage() {
   return (
     <Stack maw={1100}>
       <div>
-        <Title order={2}>{t("Gefährdungen")}</Title>
+        <Title order={1} size="h2">
+          {t("Gefährdungen")}
+        </Title>
         <Text size="sm" c="dimmed">
           {t(
             "Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3) – kein Anforderungskatalog. Die 47 elementaren Gefährdungen stammen aus dem IT-Grundschutz-Kompendium; eigene Gefährdungen entstehen aus importierten Bausteinen (Spalte „Gefährdungen“), aus eigenen Gefährdungslisten und aus Risikoanalysen.",

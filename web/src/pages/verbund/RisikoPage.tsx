@@ -185,7 +185,9 @@ export function RisikoPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>{t("Risikoanalyse (BSI-Standard 200-3)")}</Title>
+          <Title order={2} size="h3">
+            {t("Risikoanalyse (BSI-Standard 200-3)")}
+          </Title>
           <Text size="sm" c="dimmed" maw={760}>
             {t(
               "Für Zielobjekte mit hohem oder sehr hohem Schutzbedarf, ohne passenden Baustein oder mit besonderen Einsatzbedingungen: Gefährdungsübersicht aus den modellierten Anforderungen, Einstufung nach Häufigkeit und Auswirkung, Behandlung des Risikos und Restrisiko.",
@@ -258,7 +260,9 @@ export function RisikoPage() {
               <Card>
                 <Group justify="space-between" align="flex-start">
                   <div>
-                    <Title order={4}>{name(aktuell)}</Title>
+                    <Title order={3} size="h4">
+                      {name(aktuell)}
+                    </Title>
                     {aktuell.erforderlich ? (
                       <Group gap={4} mt={4}>
                         {aktuell.gruende.map((g) => (
@@ -690,7 +694,9 @@ function RisikoDrawer(props: {
             </Stack>
           </Card>
         )}
-        <Title order={5}>{t("Einstufung")}</Title>
+        <Title order={4} size="h5">
+          {t("Einstufung")}
+        </Title>
         <Group grow align="flex-end">
           <Select
             label={t("Eintrittshäufigkeit")}
@@ -715,7 +721,9 @@ function RisikoDrawer(props: {
             <KategorieBadge m={m} k={kat} />
           </Stack>
         </Group>
-        <Title order={5}>{t("Behandlung")}</Title>
+        <Title order={4} size="h5">
+          {t("Behandlung")}
+        </Title>
         <SegmentedControl
           value={f.behandlung}
           onChange={(v) => set("behandlung", v as Behandlung)}

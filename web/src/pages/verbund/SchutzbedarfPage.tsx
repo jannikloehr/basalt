@@ -107,7 +107,9 @@ export function SchutzbedarfPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>{t("Schutzbedarfsfeststellung")}</Title>
+          <Title order={2} size="h3">
+            {t("Schutzbedarfsfeststellung")}
+          </Title>
           <Text size="sm" c="dimmed" maw={760}>
             {t(
               "Lege den Schutzbedarf der Geschäftsprozesse und Informationen fest. Anwendungen, Systeme, Netze und Räume erben ihn über die Abhängigkeiten nach dem Maximumprinzip. Abweichungen (Kumulations- oder Verteilungseffekt) werden begründet.",
@@ -123,7 +125,7 @@ export function SchutzbedarfPage() {
           </Text>
           <Progress value={total ? (bewertet / total) * 100 : 0} mt={6} />
           {mitHinweis > 0 && (
-            <Text size="xs" c="yellow.8" mt={6}>
+            <Text size="xs" c="yellow.9" mt={6}>
               <IconAlertTriangle size={12} /> {mitHinweis}{" "}
               {t("Objekte mit Prüfhinweisen")}
             </Text>

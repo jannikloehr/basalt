@@ -279,7 +279,9 @@ export function NetzplanPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>{t("Bereinigter Netzplan")}</Title>
+          <Title order={2} size="h3">
+            {t("Bereinigter Netzplan")}
+          </Title>
           <Text size="sm" c="dimmed" maw={720}>
             {t(
               "Aus der Strukturanalyse erzeugt: Netze sind Bereiche, Systeme liegen im angebundenen Netz (weitere Anbindungen gestrichelt), gleichartige Komponenten erscheinen als Gruppe mit Anzahl. Zone eines Netzes und Merkmale der Verbindungen pflegst du in der Strukturanalyse bzw. per Klick auf eine Verbindung.",
@@ -380,7 +382,7 @@ export function NetzplanPage() {
       )}
       {befunde.length > 0 && (
         <Card>
-          <Title order={5} mb="xs">
+          <Title order={4} size="h5" mb="xs">
             {t("Vollständigkeit")}
           </Title>
           <Stack gap="xs">

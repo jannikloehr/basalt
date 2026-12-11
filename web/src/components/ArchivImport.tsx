@@ -58,7 +58,9 @@ export function ArchivImport() {
   return (
     <Stack>
       <Card>
-        <Title order={4}>Basalt-Archiv</Title>
+        <Title order={3} size="h4">
+          Basalt-Archiv
+        </Title>
         <Text size="sm" c="dimmed" mb="sm">
           {t(
             "Stellt einen exportierten Informationsverbund als neuen Verbund wieder her – auch aus einer anderen Basalt-Instanz. Vorhandene Kataloge werden wiederverwendet, fehlende eigene Kataloge aus dem Archiv angelegt.",
@@ -125,7 +127,7 @@ export function ArchivImport() {
             </Alert>
           )}
           <Card>
-            <Title order={4} mb="sm">
+            <Title order={3} size="h4" mb="sm">
               {d.name}
             </Title>
             <SimpleGrid cols={{ base: 2, md: 3 }}>

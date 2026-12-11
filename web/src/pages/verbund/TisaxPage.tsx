@@ -69,7 +69,7 @@ export function TisaxPage() {
   return (
     <Stack>
       <div>
-        <Title order={3}>
+        <Title order={2} size="h3">
           {t("TISAX – VDA Information Security Assessment")}
         </Title>
         <Text size="sm" c="dimmed" maw={800}>

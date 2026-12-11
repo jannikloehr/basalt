@@ -66,7 +66,9 @@ export function EinstellungenPage() {
   return (
     <Stack maw={1100}>
       <div>
-        <Title order={2}>{t("Einstellungen")}</Title>
+        <Title order={1} size="h2">
+          {t("Einstellungen")}
+        </Title>
         <Text size="sm" c="dimmed">
           {t("Corporate Design für alle Reports dieses Mandanten.")}
         </Text>
@@ -79,7 +81,7 @@ export function EinstellungenPage() {
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 6 }}>
           <Card>
-            <Title order={4} mb="md">
+            <Title order={2} size="h4" mb="md">
               {t("Branding")}
             </Title>
             <Stack>
@@ -95,6 +97,7 @@ export function EinstellungenPage() {
               <ColorInput
                 label={t("Primärfarbe")}
                 format="hex"
+                withEyeDropper={false}
                 value={b.primaerfarbe}
                 onChange={(v) => setB({ ...b, primaerfarbe: v.toUpperCase() })}
                 disabled={!editable}
@@ -109,7 +112,7 @@ export function EinstellungenPage() {
                 ]}
               />
               <TextInput
-                label="Standard-Einstufung"
+                label={t("Standard-Einstufung")}
                 description={t("z. B. Intern, Vertraulich, VS-NfD")}
                 maxLength={60}
                 value={b.einstufung}
@@ -211,7 +214,7 @@ export function EinstellungenPage() {
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>
           <Card>
-            <Title order={4} mb="md">
+            <Title order={2} size="h4" mb="md">
               {t("Vorschau")}
             </Title>
             <Box
@@ -225,7 +228,7 @@ export function EinstellungenPage() {
               }}
             >
               <Group justify="space-between" mb={8}>
-                <Text size="xs" c="#868e96">
+                <Text size="xs" c="#55616c">
                   {b.organisation}
                 </Text>
                 <Text size="xs" fw={700} c="#c92a2a">
@@ -292,7 +295,7 @@ export function EinstellungenPage() {
                   style={{
                     fontSize: 11,
                     background: "#E6F4EA",
-                    color: "#2F9E44",
+                    color: "#1E7B34",
                     fontWeight: 600,
                   }}
                 >
@@ -300,10 +303,10 @@ export function EinstellungenPage() {
                 </Box>
               </Box>
               <Group justify="space-between" mt="lg">
-                <Text size="xs" c="#868e96">
+                <Text size="xs" c="#55616c">
                   {b.fusszeile || "A.4 IT-Grundschutz-Check – Beispiel"}
                 </Text>
-                <Text size="xs" c="#868e96">
+                <Text size="xs" c="#55616c">
                   {t("Seite 1 von 3")}
                 </Text>
               </Group>

@@ -109,7 +109,9 @@ export function Nis2Page() {
   return (
     <Stack maw={1000}>
       <div>
-        <Title order={2}>NIS2-Betroffenheit</Title>
+        <Title order={1} size="h2">
+          NIS2-Betroffenheit
+        </Title>
         <Text size="sm" c="dimmed">
           {t(
             "Einstufung der Organisation nach Richtlinie (EU) 2022/2555 (Art. 2, 3, Anhang I/II) mit den Größenschwellen der KMU-Empfehlung 2003/361/EG. Die Prüfung ist eine Orientierung und ersetzt keine rechtliche Bewertung; maßgeblich ist das nationale Umsetzungsgesetz.",
