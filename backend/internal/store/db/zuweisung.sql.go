@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
@@ -33,6 +34,22 @@ func (q *Queries) GetBenutzer(ctx context.Context, arg GetBenutzerParams) (GetBe
 	var i GetBenutzerRow
 	err := row.Scan(&i.Username, &i.Name, &i.Rollen)
 	return i, err
+}
+
+const getEinstellungen = `-- name: GetEinstellungen :one
+SELECT einstellungen FROM benutzer WHERE tenant_id = $1 AND username = $2
+`
+
+type GetEinstellungenParams struct {
+	TenantID string `json:"tenantId"`
+	Username string `json:"username"`
+}
+
+func (q *Queries) GetEinstellungen(ctx context.Context, arg GetEinstellungenParams) (json.RawMessage, error) {
+	row := q.db.QueryRow(ctx, getEinstellungen, arg.TenantID, arg.Username)
+	var einstellungen json.RawMessage
+	err := row.Scan(&einstellungen)
+	return einstellungen, err
 }
 
 const listBenutzer = `-- name: ListBenutzer :many
@@ -137,6 +154,24 @@ func (q *Queries) MeineAufgaben(ctx context.Context, arg MeineAufgabenParams) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const setEinstellungen = `-- name: SetEinstellungen :execrows
+UPDATE benutzer SET einstellungen = $1 WHERE tenant_id = $2 AND username = $3
+`
+
+type SetEinstellungenParams struct {
+	Einstellungen json.RawMessage `json:"einstellungen"`
+	TenantID      string          `json:"tenantId"`
+	Username      string          `json:"username"`
+}
+
+func (q *Queries) SetEinstellungen(ctx context.Context, arg SetEinstellungenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setEinstellungen, arg.Einstellungen, arg.TenantID, arg.Username)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const upsertBenutzer = `-- name: UpsertBenutzer :exec

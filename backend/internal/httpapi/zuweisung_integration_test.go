@@ -85,3 +85,29 @@ func TestZuweisung(t *testing.T) {
 		t.Errorf("other tenant: %d %s", c, b)
 	}
 }
+
+// Personal settings belong to the caller only.
+func TestEinstellungen(t *testing.T) {
+	ts, _ := newDBServer(t)
+	if c, b := do(t, ts, "eve", "GET", "/api/v1/me/einstellungen", ""); c != 200 || strings.TrimSpace(string(b)) != "{}" {
+		t.Fatalf("empty: %d %s", c, b)
+	}
+	if c, b := do(t, ts, "eve", "PUT", "/api/v1/me/einstellungen", `{"cockpit":{"bloecke":[{"id":"faellig","sichtbar":false}]}}`); c != 200 {
+		t.Fatalf("put: %d %s", c, b)
+	}
+	if c, _ := do(t, ts, "eve", "PUT", "/api/v1/me/einstellungen", `[1,2]`); c != 400 {
+		t.Errorf("array accepted: %d", c)
+	}
+	if c, _ := do(t, ts, "eve", "PUT", "/api/v1/me/einstellungen", `{"x":"`+strings.Repeat("a", 20000)+`"}`); c != 400 {
+		t.Errorf("oversized accepted: %d", c)
+	}
+	_, b := do(t, ts, "eve", "GET", "/api/v1/me/einstellungen", "")
+	if !strings.Contains(string(b), "faellig") {
+		t.Errorf("not stored: %s", b)
+	}
+	for _, u := range []string{"alice", "carol"} {
+		if _, b := do(t, ts, u, "GET", "/api/v1/me/einstellungen", ""); strings.Contains(string(b), "faellig") {
+			t.Errorf("%s sees eve's settings", u)
+		}
+	}
+}

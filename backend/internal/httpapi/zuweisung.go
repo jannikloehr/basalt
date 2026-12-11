@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -165,4 +166,52 @@ func (s *Server) meineAufgaben(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+const maxEinstellungen = 16 << 10
+
+// getEinstellungen handles GET /me/einstellungen: personal settings (JSON
+// object, e.g. the cockpit layout); {} when none are stored.
+func (s *Server) getEinstellungen(w http.ResponseWriter, r *http.Request) {
+	p := principal(r)
+	var out json.RawMessage = []byte("{}")
+	err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
+		e, err := q.GetEinstellungen(r.Context(), db.GetEinstellungenParams{TenantID: p.TenantID, Username: p.Username})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err == nil && len(e) > 0 {
+			out = e
+		}
+		return err
+	})
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(out)
+}
+
+// putEinstellungen replaces the caller's own settings.
+func (s *Server) putEinstellungen(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxEinstellungen)
+	var in map[string]json.RawMessage
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in == nil {
+		writeProblem(w, http.StatusBadRequest, "settings must be a JSON object of at most 16 KB")
+		return
+	}
+	raw, _ := json.Marshal(in)
+	p := principal(r)
+	s.merkeBenutzer(r, p) // the directory entry exists after the first sign-in
+	err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
+		_, err := q.SetEinstellungen(r.Context(), db.SetEinstellungenParams{Einstellungen: raw, TenantID: p.TenantID, Username: p.Username})
+		return err
+	})
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(raw)
 }

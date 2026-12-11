@@ -32,3 +32,9 @@ LEFT JOIN zielobjekt z ON z.id = u.zielobjekt_id
 WHERE u.tenant_id = @tenant_id AND u.zugewiesen_an = @username AND u.status NOT IN ('ja', 'entbehrlich')
 ORDER BY u.termin NULLS LAST, a.kennung
 LIMIT 500;
+
+-- name: GetEinstellungen :one
+SELECT einstellungen FROM benutzer WHERE tenant_id = @tenant_id AND username = @username;
+
+-- name: SetEinstellungen :execrows
+UPDATE benutzer SET einstellungen = @einstellungen WHERE tenant_id = @tenant_id AND username = @username;

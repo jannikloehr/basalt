@@ -108,6 +108,8 @@ func (s *Server) Routes() http.Handler {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(auth.Middleware(s.verifier, s.log, writeProblem))
 		r.Get("/me", s.me)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/me/einstellungen", s.getEinstellungen)
+		r.With(s.requireRole(auth.ReadRoles...)).Put("/me/einstellungen", s.putEinstellungen)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/cockpit", s.getCockpit)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/benutzer", s.listBenutzer)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/aufgaben", s.meineAufgaben)

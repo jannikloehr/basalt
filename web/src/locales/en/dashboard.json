@@ -1,0 +1,14 @@
+{
+  "Anpassen": "Customise",
+  "Ausgeblendete Blöcke": "Hidden blocks",
+  "Blöcke verschieben, Breite ändern oder ausblenden. Die Anordnung gilt nur für dich und wird sofort gespeichert.": "Move blocks, change their width or hide them. The layout applies to you only and is saved at once.",
+  "Breite von {{b}}": "Width of {{b}}",
+  "Standard wiederherstellen": "Restore default",
+  "breit": "wide",
+  "derzeit leer": "currently empty",
+  "schmal": "narrow",
+  "voll": "full",
+  "{{b}} ausblenden": "Hide {{b}}",
+  "{{b}} nach oben": "Move {{b}} up",
+  "{{b}} nach unten": "Move {{b}} down"
+}

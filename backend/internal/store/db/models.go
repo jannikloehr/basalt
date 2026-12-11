@@ -105,11 +105,12 @@ type BcmRessource struct {
 }
 
 type Benutzer struct {
-	TenantID     string    `json:"tenantId"`
-	Username     string    `json:"username"`
-	Name         string    `json:"name"`
-	Rollen       []string  `json:"rollen"`
-	ZuletztAktiv time.Time `json:"zuletztAktiv"`
+	TenantID      string          `json:"tenantId"`
+	Username      string          `json:"username"`
+	Name          string          `json:"name"`
+	Rollen        []string        `json:"rollen"`
+	ZuletztAktiv  time.Time       `json:"zuletztAktiv"`
+	Einstellungen json.RawMessage `json:"einstellungen"`
 }
 
 type Beziehung struct {

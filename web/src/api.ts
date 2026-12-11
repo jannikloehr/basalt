@@ -1108,6 +1108,10 @@ export function createApi(getToken: () => string | undefined) {
     kommentarLoeschen: (id: string) =>
       request<void>("DELETE", `/kommentare/${id}`),
     rueckfragen: () => request<Rueckfrage[]>("GET", "/rueckfragen"),
+    einstellungen: () =>
+      request<Record<string, unknown>>("GET", "/me/einstellungen"),
+    setEinstellungen: (e: Record<string, unknown>) =>
+      request<Record<string, unknown>>("PUT", "/me/einstellungen", e),
     katalogUpdates: (vid: string) =>
       request<KatalogUpdate[]>("GET", `/verbuende/${vid}/katalog-updates`),
     katalogUpdateAnwenden: (vid: string, altKatalogId: string) =>

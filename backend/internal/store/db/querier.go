@@ -6,6 +6,7 @@ package db
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/google/uuid"
 )
@@ -83,6 +84,7 @@ type Querier interface {
 	GetBrandingByID(ctx context.Context, arg GetBrandingByIDParams) (Branding, error)
 	GetBrandingLogo(ctx context.Context, arg GetBrandingLogoParams) (GetBrandingLogoRow, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
+	GetEinstellungen(ctx context.Context, arg GetEinstellungenParams) (json.RawMessage, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetKommentar(ctx context.Context, arg GetKommentarParams) (Kommentar, error)
 	GetNachweisDatei(ctx context.Context, arg GetNachweisDateiParams) (GetNachweisDateiRow, error)
@@ -191,6 +193,7 @@ type Querier interface {
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
 	SetBrandingLogo(ctx context.Context, arg SetBrandingLogoParams) error
+	SetEinstellungen(ctx context.Context, arg SetEinstellungenParams) (int64, error)
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
 	SetKommentarErledigt(ctx context.Context, arg SetKommentarErledigtParams) (Kommentar, error)
 	SetVerbundBranding(ctx context.Context, arg SetVerbundBrandingParams) (int64, error)

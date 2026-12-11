@@ -52,3 +52,12 @@ Benutzermenü → **Darstellung & Barrierefreiheit**. Alle Einstellungen gelten 
 | Bewegungen reduzieren | keine Animationen und Übergänge |
 
 **Tastatur:** Mit der Tabulatortaste erscheint zuerst „Zum Inhalt springen“. Alle Bedienelemente und Tabellenzeilen sind per Tab erreichbar und mit Enter bzw. Leertaste bedienbar; Dialoge schließen mit Escape.
+
+## Cockpit anpassen
+
+„Anpassen“ oben rechts im Cockpit schaltet in den Bearbeitungsmodus:
+- Pfeile verschieben einen Block nach oben oder unten.
+- „schmal / breit / voll“ ändert seine Breite.
+- Das Auge blendet ihn aus. Ausgeblendete Blöcke holst du unten wieder zurück.
+
+Die Anordnung gilt nur für dich und wird sofort auf dem Server gespeichert. Sie folgt dir also auf jedes Gerät. „Standard wiederherstellen“ setzt sie zurück. Blöcke ohne Inhalt, etwa „Meine Aufgaben“ ohne offene Aufgaben, erscheinen außerhalb des Anpassen-Modus nicht.
