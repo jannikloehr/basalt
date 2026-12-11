@@ -284,9 +284,10 @@ function BrandingWahl({
         data={[
           {
             value: "",
-            label: standard
-              ? t("Standard ({{name}})", { name: standard.name })
-              : t("Standard"),
+            label:
+              standard && standard.name !== "Standard"
+                ? t("Standard ({{name}})", { name: standard.name })
+                : t("Standard"),
           },
           ...(liste.data ?? [])
             .filter((b) => !b.standard)

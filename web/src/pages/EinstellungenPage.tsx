@@ -158,9 +158,12 @@ export function EinstellungenPage() {
                 data={[
                   ...(liste.data ?? []).map((x) => ({
                     value: x.id!,
-                    label: x.standard
-                      ? `${x.name} (${t("Standard")})`
-                      : x.name!,
+                    label:
+                      x.standard && x.name !== "Standard"
+                        ? `${x.name} (${t("Standard")})`
+                        : x.standard
+                          ? t("Standard")
+                          : x.name!,
                   })),
                   ...(gewaehlt === NEU
                     ? [{ value: NEU, label: t("Neues Branding") }]
