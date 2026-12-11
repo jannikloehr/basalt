@@ -474,6 +474,41 @@ export interface Gefaehrdung {
   risiken: number;
 }
 
+export interface Bia {
+  zielobjektId: string;
+  schaden: Record<string, number[]>;
+  mtaManuell: number | null;
+  mtaAbgeleitet: number | null;
+  mta: number | null;
+  rto: number | null;
+  rpo: number | null;
+  notbetrieb: string;
+  begruendung: string;
+  zeitkritisch: boolean;
+  version: number;
+}
+
+export interface BcmRessource {
+  zielobjektId: string;
+  rtoBenoetigt: number | null;
+  quellen: string[];
+  waz: number | null;
+  rpoIst: number | null;
+  rpoBenoetigt: number | null;
+  bemerkung: string;
+  luecke: boolean;
+  version: number;
+}
+
+export interface Bcm {
+  zeitfenster: { stunden: number; label: string }[];
+  kategorien: { key: string; label: string }[];
+  stufen: string[];
+  prozesse: Bia[];
+  ressourcen: BcmRessource[];
+  statistik: Record<string, number>;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -706,6 +741,11 @@ export function createApi(getToken: () => string | undefined) {
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
     gefaehrdungen: () => request<Gefaehrdung[]>("GET", "/gefaehrdungen"),
+    bcm: (vid: string) => request<Bcm>("GET", `/verbuende/${vid}/bcm`),
+    putBia: (vid: string, zid: string, b: Omit<Bia, "zielobjektId" | "mtaAbgeleitet" | "mta" | "zeitkritisch">) =>
+      request<{ version: number }>("PUT", `/verbuende/${vid}/bia/${zid}`, b),
+    putBcmRessource: (vid: string, zid: string, r: { waz: number | null; rpoIst: number | null; bemerkung: string; version: number }) =>
+      request<{ version: number }>("PUT", `/verbuende/${vid}/bcm-ressourcen/${zid}`, r),
     soa: (vid: string) => request<Soa>("GET", `/verbuende/${vid}/soa`),
     putSoa: (vid: string, control: string, e: { anwendbar: boolean; gruende: string[]; begruendung: string; status: string | null; bemerkung: string; version: number }) =>
       request<{ version: number }>("PUT", `/verbuende/${vid}/soa/${control}`, e),

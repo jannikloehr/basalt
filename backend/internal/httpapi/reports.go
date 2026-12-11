@@ -31,6 +31,7 @@ var ReportTypen = []struct {
 	{"risikoanalyse", "A.5", "Risikoanalyse", "Bewertung und Behandlung der Risiken nach BSI-Standard 200-3"},
 	{"realisierungsplan", "A.6", "Realisierungsplan", "Offene Anforderungen und Maßnahmen aus der Risikoanalyse mit Verantwortlichen und Terminen"},
 	{"soa", "ISO 27001", "Erklärung zur Anwendbarkeit", "Statement of Applicability für Anhang A mit Umsetzungsstand aus dem IT-Grundschutz-Check"},
+	{"bia", "BSI 200-4", "Business-Impact-Analyse", "MTA, RTO/RPO der Geschäftsprozesse und Wiederanlauf der Ressourcen"},
 	{"netzplan", "", "Bereinigter Netzplan", "Netze, Systeme und Kommunikationsverbindungen mit Vollständigkeitsprüfung"},
 	{"kreuzreferenz", "", "Kreuzreferenztabellen", "Anforderungen × Gefährdungen je Zielobjekt mit Umsetzungsstand"},
 	{"methodik", "", "Methodik-Check", "Vollständigkeit und Schlüssigkeit der Vorgehensweise nach BSI 200-2/200-3"},
@@ -146,6 +147,17 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	case "netzplan":
 		doc.Querformat = true
 		b.netzplanReport(doc)
+	case "bia":
+		doc.Querformat = true
+		var res *BcmResponse
+		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+			var err error
+			res, _, err = ladeBcm(r, q, vid)
+			return err
+		}); !s.handleLadeFehler(w, r, err) {
+			return
+		}
+		b.biaReport(doc, res)
 	case "soa":
 		doc.Querformat = true
 		var res *SoaResponse
