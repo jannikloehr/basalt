@@ -1,3 +1,5 @@
+import { tServer } from "../../i18n";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Badge,
@@ -41,6 +43,7 @@ const EINSTUFUNGEN = [
 ];
 
 export function ReportsPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   // Only reports whose catalogs are assigned to this Verbund.
@@ -71,15 +74,15 @@ export function ReportsPage() {
     <Stack>
       <Group justify="space-between" align="flex-end">
         <div>
-          <Title order={3}>Reports</Title>
+          <Title order={3}>{t("Reports")}</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Referenzdokumente nach BSI-Zertifizierungsschema und Management
-            Summary – immer mit dem aktuellen Stand und im Corporate Design
-            deiner Organisation (Einstellungen → Branding).
+            {t(
+              "Referenzdokumente nach BSI-Zertifizierungsschema und Management Summary – immer mit dem aktuellen Stand und im Corporate Design deiner Organisation (Einstellungen → Branding).",
+            )}
           </Text>
         </div>
         <Select
-          label="Einstufung"
+          label={t("Einstufung")}
           placeholder={
             branding?.einstufung
               ? `Standard: ${branding.einstufung}`
@@ -106,10 +109,10 @@ export function ReportsPage() {
               <div>
                 <Group gap={6}>
                   {t.kennung && <Badge variant="outline">{t.kennung}</Badge>}
-                  <Text fw={700}>{t.titel}</Text>
+                  <Text fw={700}>{tServer(t.titel)}</Text>
                 </Group>
                 <Text size="sm" c="dimmed">
-                  {t.beschreibung}
+                  {tServer(t.beschreibung)}
                 </Text>
               </div>
             </Group>
@@ -135,21 +138,21 @@ export function ReportsPage() {
         ))}
       </SimpleGrid>
       <Title order={4} mt="md">
-        Export des Informationsverbunds
+        {t("Export des Informationsverbunds")}
       </Title>
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <ExportKarte
-          titel="Basalt-Archiv"
+          titel={t("Basalt-Archiv")}
           text="Verlustfreie Sicherung des gesamten Verbunds (Zielobjekte, Abhängigkeiten, Schutzbedarf, Modellierung, Check, Risikoanalyse, eigene Kataloge) – zum Umzug in eine andere Instanz oder zum Wiederherstellen über Import."
           format="basalt"
         />
         <ExportKarte
-          titel="OSCAL System Security Plan"
+          titel={t("OSCAL System Security Plan")}
           text="Austauschformat OSCAL 1.1.3 (NIST): Zielobjekte als Komponenten, Schutzbedarf als Impact Level, Umsetzungsstand je Anforderung und Komponente."
           format="oscal-ssp"
         />
         <ExportKarte
-          titel="OSCAL Plan of Action and Milestones"
+          titel={t("OSCAL Plan of Action and Milestones")}
           text="Realisierungsplan als OSCAL POA&M: offene Anforderungen mit Verantwortlichen und Terminen sowie die Risiken der Risikoanalyse mit Behandlungsstatus und elementaren Gefährdungen."
           format="oscal-poam"
         />
@@ -167,6 +170,7 @@ function ExportKarte({
   text: string;
   format: "basalt" | "oscal-ssp" | "oscal-poam";
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const vid = useVerbundId();
   const [laeuft, setLaeuft] = useState(false);
@@ -196,7 +200,7 @@ function ExportKarte({
             }
           }}
         >
-          JSON herunterladen
+          {t("JSON herunterladen")}
         </Button>
       </Group>
     </Card>

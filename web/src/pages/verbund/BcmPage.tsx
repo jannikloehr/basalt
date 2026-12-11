@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -34,6 +35,7 @@ export const dauer = (h: number | null | undefined) => {
 };
 
 export function BcmPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   const { data: me } = useMe();
@@ -63,14 +65,12 @@ export function BcmPage() {
     <Stack>
       <div>
         <Title order={3}>
-          Business Continuity Management (BSI-Standard 200-4)
+          {t("Business Continuity Management (BSI-Standard 200-4)")}
         </Title>
         <Text size="sm" c="dimmed" maw={800}>
-          Business-Impact-Analyse je Geschäftsprozess: Die Schadensentwicklung
-          über die Zeit ergibt die maximal tolerierbare Ausfallzeit (MTA, erstes
-          Zeitfenster mit „sehr hoch“). Die Wiederanlaufzeit (RTO) wird nach dem
-          Minimumprinzip auf die unterstützenden Ressourcen übertragen und mit
-          deren tatsächlicher Wiederanlaufzeit (WAZ) verglichen.
+          {t(
+            "Business-Impact-Analyse je Geschäftsprozess: Die Schadensentwicklung über die Zeit ergibt die maximal tolerierbare Ausfallzeit (MTA, erstes Zeitfenster mit „sehr hoch“). Die Wiederanlaufzeit (RTO) wird nach dem Minimumprinzip auf die unterstützenden Ressourcen übertragen und mit deren tatsächlicher Wiederanlaufzeit (WAZ) verglichen.",
+          )}
         </Text>
       </div>
       <SimpleGrid cols={{ base: 2, md: 4 }}>
@@ -82,7 +82,7 @@ export function BcmPage() {
         ].map(([l, n, c]) => (
           <Card key={l as string} p="sm">
             <Text size="sm" c="dimmed">
-              {l}
+              {t(l as string)}
             </Text>
             <Text fz={26} fw={700} c={c as string}>
               {n}
@@ -92,16 +92,16 @@ export function BcmPage() {
       </SimpleGrid>
       <Card p={0}>
         <Text fw={700} p="sm">
-          Geschäftsprozesse
+          {t("Geschäftsprozesse")}
         </Text>
         <Table highlightOnHover fz="sm">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Geschäftsprozess</Table.Th>
+              <Table.Th>{t("Geschäftsprozess")}</Table.Th>
               <Table.Th>MTA</Table.Th>
               <Table.Th>RTO</Table.Th>
               <Table.Th>RPO</Table.Th>
-              <Table.Th>Einstufung</Table.Th>
+              <Table.Th>{t("Einstufung")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -113,7 +113,7 @@ export function BcmPage() {
                   {p.mtaManuell !== null && (
                     <Text span size="xs" c="dimmed">
                       {" "}
-                      (manuell)
+                      {t("(manuell)")}
                     </Text>
                   )}
                 </Table.Td>
@@ -122,13 +122,13 @@ export function BcmPage() {
                 <Table.Td>
                   {p.version === 0 ? (
                     <Badge color="gray" variant="outline">
-                      keine BIA
+                      {t("keine BIA")}
                     </Badge>
                   ) : p.zeitkritisch ? (
                     <Badge color="orange">zeitkritisch</Badge>
                   ) : (
                     <Badge color="green" variant="light">
-                      nicht zeitkritisch
+                      {t("nicht zeitkritisch")}
                     </Badge>
                   )}
                 </Table.Td>
@@ -138,24 +138,25 @@ export function BcmPage() {
         </Table>
         {d.prozesse.length === 0 && (
           <Text p="md" size="sm" c="dimmed">
-            Lege in der Strukturanalyse Geschäftsprozesse an, um eine BIA
-            durchzuführen.
+            {t(
+              "Lege in der Strukturanalyse Geschäftsprozesse an, um eine BIA durchzuführen.",
+            )}
           </Text>
         )}
       </Card>
       <Card p={0}>
         <Text fw={700} p="sm">
-          Ressourcen und Wiederanlauf
+          {t("Ressourcen und Wiederanlauf")}
         </Text>
         <Table highlightOnHover fz="sm">
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Ressource</Table.Th>
-              <Table.Th>benötigte RTO</Table.Th>
-              <Table.Th>bestimmt durch</Table.Th>
+              <Table.Th>{t("Ressource")}</Table.Th>
+              <Table.Th>{t("benötigte RTO")}</Table.Th>
+              <Table.Th>{t("bestimmt durch")}</Table.Th>
               <Table.Th>WAZ</Table.Th>
-              <Table.Th>RPO benötigt / ist</Table.Th>
-              <Table.Th>Bewertung</Table.Th>
+              <Table.Th>{t("RPO benötigt / ist")}</Table.Th>
+              <Table.Th>{t("Bewertung")}</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -172,10 +173,10 @@ export function BcmPage() {
                 </Table.Td>
                 <Table.Td>
                   {r.luecke ? (
-                    <Badge color="red">Lücke</Badge>
+                    <Badge color="red">{t("Lücke")}</Badge>
                   ) : r.waz === null ? (
                     <Badge color="yellow" variant="light">
-                      WAZ fehlt
+                      {t("WAZ fehlt")}
                     </Badge>
                   ) : (
                     <Badge color="green" variant="light">
@@ -189,8 +190,9 @@ export function BcmPage() {
         </Table>
         {d.ressourcen.length === 0 && (
           <Text p="md" size="sm" c="dimmed">
-            Sobald Prozesse eine RTO haben, erscheinen hier die Anwendungen,
-            Systeme und Räume, von denen sie abhängen.
+            {t(
+              "Sobald Prozesse eine RTO haben, erscheinen hier die Anwendungen, Systeme und Räume, von denen sie abhängen.",
+            )}
           </Text>
         )}
       </Card>
@@ -228,6 +230,7 @@ function BiaDrawer({
   edit: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
@@ -279,21 +282,21 @@ function BiaDrawer({
     >
       <Stack>
         <Text size="sm" fw={500}>
-          Schadensentwicklung bei Ausfall
+          {t("Schadensentwicklung bei Ausfall")}
         </Text>
         <Table withColumnBorders fz="xs" verticalSpacing={2}>
           <Table.Thead>
             <Table.Tr>
-              <Table.Th>Schadenskategorie</Table.Th>
+              <Table.Th>{t("Schadenskategorie")}</Table.Th>
               {bcm.zeitfenster.map((z) => (
-                <Table.Th key={z.stunden}>{z.label}</Table.Th>
+                <Table.Th key={z.stunden}>{t(z.label)}</Table.Th>
               ))}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
             {bcm.kategorien.map((k) => (
               <Table.Tr key={k.key}>
-                <Table.Td>{k.label}</Table.Td>
+                <Table.Td>{t(k.label)}</Table.Td>
                 {bcm.zeitfenster.map((z, i) => {
                   const v = f.schaden[k.key]?.[i] ?? 0;
                   return (
@@ -328,13 +331,13 @@ function BiaDrawer({
         </Table>
         <Group grow align="flex-start">
           <NumberInput
-            label="MTA abgeleitet"
+            label={t("MTA abgeleitet")}
             value={mtaAbgeleitet ?? ""}
             readOnly
             description={dauer(mtaAbgeleitet)}
           />
           <NumberInput
-            label="MTA manuell (h)"
+            label={t("MTA manuell (h)")}
             min={1}
             max={100000}
             value={f.mtaManuell ?? ""}
@@ -342,7 +345,7 @@ function BiaDrawer({
             onChange={(v) =>
               setF({ ...f, mtaManuell: typeof v === "number" ? v : null })
             }
-            description="übersteuert, Begründung nötig"
+            description={t("übersteuert, Begründung nötig")}
           />
           <NumberInput
             label="RTO (h)"
@@ -354,7 +357,7 @@ function BiaDrawer({
             onChange={(v) =>
               setF({ ...f, rto: typeof v === "number" ? v : null })
             }
-            description="Wiederanlaufzeit"
+            description={t("Wiederanlaufzeit")}
           />
           <NumberInput
             label="RPO (h)"
@@ -365,12 +368,12 @@ function BiaDrawer({
             onChange={(v) =>
               setF({ ...f, rpo: typeof v === "number" ? v : null })
             }
-            description="max. Datenverlust"
+            description={t("max. Datenverlust")}
           />
         </Group>
         <Textarea
-          label="Notbetrieb"
-          description="Mindestniveau und Vorgehen im Notbetrieb"
+          label={t("Notbetrieb")}
+          description={t("Mindestniveau und Vorgehen im Notbetrieb")}
           autosize
           minRows={2}
           maxLength={4000}
@@ -379,7 +382,7 @@ function BiaDrawer({
           onChange={(e) => setF({ ...f, notbetrieb: e.currentTarget.value })}
         />
         <Textarea
-          label="Begründung"
+          label={t("Begründung")}
           withAsterisk={f.mtaManuell !== null}
           autosize
           minRows={2}
@@ -397,7 +400,7 @@ function BiaDrawer({
               }
               onClick={() => save.mutate()}
             >
-              Speichern
+              {t("Speichern")}
             </Button>
           </Group>
         )}
@@ -417,6 +420,7 @@ function RessourceDrawer({
   edit: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
@@ -444,11 +448,11 @@ function RessourceDrawer({
     >
       <Stack>
         <Text size="sm">
-          Benötigte Wiederanlaufzeit: <b>{dauer(r.rtoBenoetigt)}</b>, benötigter
-          Datenstand: <b>{dauer(r.rpoBenoetigt)}</b>
+          {t("Benötigte Wiederanlaufzeit:")} <b>{dauer(r.rtoBenoetigt)}</b>
+          {t(", benötigter Datenstand:")} <b>{dauer(r.rpoBenoetigt)}</b>
         </Text>
         <NumberInput
-          label="Tatsächliche Wiederanlaufzeit (WAZ, h)"
+          label={t("Tatsächliche Wiederanlaufzeit (WAZ, h)")}
           min={0}
           max={100000}
           value={f.waz ?? ""}
@@ -458,8 +462,8 @@ function RessourceDrawer({
           }
         />
         <NumberInput
-          label="Tatsächlicher Datenverlust (RPO ist, h)"
-          description="z. B. Sicherungsintervall"
+          label={t("Tatsächlicher Datenverlust (RPO ist, h)")}
+          description={t("z. B. Sicherungsintervall")}
           min={0}
           max={100000}
           value={f.rpoIst ?? ""}
@@ -469,7 +473,7 @@ function RessourceDrawer({
           }
         />
         <Textarea
-          label="Bemerkung"
+          label={t("Bemerkung")}
           autosize
           minRows={2}
           maxLength={4000}
@@ -480,7 +484,7 @@ function RessourceDrawer({
         {edit && (
           <Group justify="flex-end">
             <Button loading={save.isPending} onClick={() => save.mutate()}>
-              Speichern
+              {t("Speichern")}
             </Button>
           </Group>
         )}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import {
   Background,
@@ -75,6 +76,7 @@ type NetzNode = Node<
 type SysNode = Node<{ k: NetzKnoten; sb: boolean }, "sys">;
 
 function NetzBereich({ data, selected }: NodeProps<NetzNode>) {
+  const { t } = useTranslation();
   const z = ZONE[data.n.zone] ?? ZONE.intern;
   const color = data.sb
     ? (stufe(data.n.schutzbedarf)?.color ?? "gray")
@@ -108,7 +110,7 @@ function NetzBereich({ data, selected }: NodeProps<NetzNode>) {
             {data.n.kuerzel} {data.n.name}
           </Text>
           <Text size="xs" opacity={0.85}>
-            Zone: {z.label}
+            Zone: {t(z.label)}
           </Text>
         </div>
         <Handle type="target" position={Position.Top} style={{ opacity: 0 }} />
@@ -157,6 +159,7 @@ function SystemKnoten({ data }: NodeProps<SysNode>) {
 const nodeTypes = { netz: NetzBereich, sys: SystemKnoten };
 
 export function NetzplanPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   const qc = useQueryClient();
@@ -257,7 +260,7 @@ export function NetzplanPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["verbuende", vid, "netzplan"] });
-      notifications.show({ color: "green", message: "Layout gespeichert" });
+      notifications.show({ color: "green", message: t("Layout gespeichert") });
     },
     onError: (e) => notifications.show({ color: "red", message: e.message }),
   });
@@ -276,13 +279,11 @@ export function NetzplanPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>Bereinigter Netzplan</Title>
+          <Title order={3}>{t("Bereinigter Netzplan")}</Title>
           <Text size="sm" c="dimmed" maw={720}>
-            Aus der Strukturanalyse erzeugt: Netze sind Bereiche, Systeme liegen
-            im angebundenen Netz (weitere Anbindungen gestrichelt), gleichartige
-            Komponenten erscheinen als Gruppe mit Anzahl. Zone eines Netzes und
-            Merkmale der Verbindungen pflegst du in der Strukturanalyse bzw. per
-            Klick auf eine Verbindung.
+            {t(
+              "Aus der Strukturanalyse erzeugt: Netze sind Bereiche, Systeme liegen im angebundenen Netz (weitere Anbindungen gestrichelt), gleichartige Komponenten erscheinen als Gruppe mit Anzahl. Zone eines Netzes und Merkmale der Verbindungen pflegst du in der Strukturanalyse bzw. per Klick auf eine Verbindung.",
+            )}
           </Text>
         </div>
         <Group gap="xs">
@@ -311,13 +312,13 @@ export function NetzplanPage() {
             value={overlay}
             onChange={setOverlay}
             data={[
-              { value: "zone", label: "Zonen" },
-              { value: "schutzbedarf", label: "Schutzbedarf" },
+              { value: "zone", label: t("Zonen") },
+              { value: "schutzbedarf", label: t("Schutzbedarf") },
             ]}
           />
           <Checkbox
             size="xs"
-            label="nur externe Verbindungen"
+            label={t("nur externe Verbindungen")}
             checked={nurExtern}
             onChange={(e) => setNurExtern(e.currentTarget.checked)}
           />
@@ -332,7 +333,7 @@ export function NetzplanPage() {
                 loading={reset.isPending}
                 onClick={() => reset.mutate()}
               >
-                Automatisch anordnen
+                {t("Automatisch anordnen")}
               </Button>
             )}
             <Button
@@ -342,15 +343,16 @@ export function NetzplanPage() {
               loading={save.isPending}
               onClick={() => save.mutate()}
             >
-              Layout speichern
+              {t("Layout speichern")}
             </Button>
           </Group>
         )}
       </Group>
       {p.netze.length + p.knoten.length === 0 ? (
         <Alert color="gray">
-          Noch keine Netze oder IT-Systeme erfasst. Lege sie in der
-          Strukturanalyse an und verbinde Systeme mit „ist angebunden an“.
+          {t(
+            "Noch keine Netze oder IT-Systeme erfasst. Lege sie in der Strukturanalyse an und verbinde Systeme mit „ist angebunden an“.",
+          )}
         </Alert>
       ) : (
         <Card p={0} h="70vh">
@@ -379,7 +381,7 @@ export function NetzplanPage() {
       {befunde.length > 0 && (
         <Card>
           <Title order={5} mb="xs">
-            Vollständigkeit
+            {t("Vollständigkeit")}
           </Title>
           <Stack gap="xs">
             {befunde.map(([k, v]) => (
@@ -423,6 +425,7 @@ function VerbindungModal({
   edit: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
@@ -456,10 +459,10 @@ function VerbindungModal({
     onError: (e) => notifications.show({ color: "red", message: e.message }),
   });
   return (
-    <Modal opened onClose={onClose} title="Kommunikationsverbindung">
+    <Modal opened onClose={onClose} title={t("Kommunikationsverbindung")}>
       <Stack>
         <TextInput
-          label="Protokoll / Port"
+          label={t("Protokoll / Port")}
           placeholder="z. B. HTTPS/443, TLS/5432, SSH"
           maxLength={100}
           value={f.protokoll}
@@ -467,7 +470,7 @@ function VerbindungModal({
           readOnly={!edit}
         />
         <Checkbox
-          label="verschlüsselt"
+          label={t("verschlüsselt")}
           icon={IconLock as never}
           checked={f.verschluesselt}
           onChange={(e) =>
@@ -476,13 +479,13 @@ function VerbindungModal({
           disabled={!edit}
         />
         <Checkbox
-          label="Außenverbindung (verlässt die Institution)"
+          label={t("Außenverbindung (verlässt die Institution)")}
           checked={f.extern}
           onChange={(e) => setF({ ...f, extern: e.currentTarget.checked })}
           disabled={!edit}
         />
         <Textarea
-          label="Beschreibung"
+          label={t("Beschreibung")}
           autosize
           minRows={2}
           maxLength={4000}
@@ -493,7 +496,7 @@ function VerbindungModal({
         {edit && (
           <Group justify="flex-end">
             <Button loading={save.isPending} onClick={() => save.mutate()}>
-              Speichern
+              {t("Speichern")}
             </Button>
           </Group>
         )}

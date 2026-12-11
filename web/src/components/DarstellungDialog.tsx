@@ -94,7 +94,9 @@ export function DarstellungDialog({
               <Radio
                 key={s.value}
                 value={s.value}
-                label={<span data-schrift-vorschau={s.value}>{t(s.label)}</span>}
+                label={
+                  <span data-schrift-vorschau={s.value}>{t(s.label)}</span>
+                }
                 description={t(s.hinweis)}
               />
             ))}

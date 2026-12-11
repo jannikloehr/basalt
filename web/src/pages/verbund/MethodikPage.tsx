@@ -1,3 +1,5 @@
+import { tServer } from "../../i18n";
+import { useTranslation } from "react-i18next";
 import {
   Accordion,
   Alert,
@@ -47,6 +49,7 @@ const ZIEL: Record<string, string> = {
 };
 
 export function MethodikPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   const navigate = useNavigate();
@@ -65,10 +68,9 @@ export function MethodikPage() {
         <div>
           <Title order={3}>Methodik-Check</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Prüft, ob die Vorgehensweise nach BSI-Standard 200-2 und 200-3
-            vollständig und schlüssig angewendet wurde – von der Strukturanalyse
-            bis zum Realisierungsplan. Er ersetzt keine fachliche Prüfung, zeigt
-            aber Lücken vor einem Audit.
+            {t(
+              "Prüft, ob die Vorgehensweise nach BSI-Standard 200-2 und 200-3 vollständig und schlüssig angewendet wurde – von der Strukturanalyse bis zum Realisierungsplan. Er ersetzt keine fachliche Prüfung, zeigt aber Lücken vor einem Audit.",
+            )}
           </Text>
         </div>
         <Group>
@@ -77,7 +79,7 @@ export function MethodikPage() {
             color={gesamt.color}
             leftSection={<gesamt.icon size={16} />}
           >
-            {gesamt.label}
+            {t(gesamt.label)}
           </Badge>
           <Button
             variant="light"
@@ -86,7 +88,7 @@ export function MethodikPage() {
             loading={q.isFetching}
             onClick={() => q.refetch()}
           >
-            Neu prüfen
+            {t("Neu prüfen")}
           </Button>
         </Group>
       </Group>
@@ -103,8 +105,8 @@ export function MethodikPage() {
                   <Text size="xs" c="dimmed" truncate>
                     {i + 1}. {s.standard}
                   </Text>
-                  <Text size="sm" fw={600} truncate title={s.titel}>
-                    {s.titel}
+                  <Text size="sm" fw={600} truncate title={tServer(s.titel)}>
+                    {tServer(s.titel)}
                   </Text>
                 </div>
               </Group>
@@ -123,9 +125,9 @@ export function MethodikPage() {
           <Accordion.Item key={s.key} value={s.key}>
             <Accordion.Control>
               <Group justify="space-between" pr="md">
-                <Text fw={600}>{s.titel}</Text>
+                <Text fw={600}>{tServer(s.titel)}</Text>
                 <Badge color={AMPEL[s.ampel].color}>
-                  {AMPEL[s.ampel].label}
+                  {t(AMPEL[s.ampel].label)}
                 </Badge>
               </Group>
             </Accordion.Control>
@@ -152,10 +154,10 @@ export function MethodikPage() {
                           </ThemeIcon>
                           <div>
                             <Text size="sm" fw={600}>
-                              {p.titel}
+                              {tServer(p.titel)}
                             </Text>
                             <Text size="xs" c="dimmed">
-                              {p.beschreibung}
+                              {tServer(p.beschreibung)}
                             </Text>
                           </div>
                         </Group>
@@ -201,7 +203,10 @@ export function MethodikPage() {
                           <Group justify="space-between" mt={4}>
                             <Text size="xs" c="dimmed">
                               {p.anzahl > 25
-                                ? `… und ${p.anzahl - 25} weitere (vollständig im Report „Methodik-Check“)`
+                                ? t(
+                                    "… und {{count}} weitere (vollständig im Report „Methodik-Check“)",
+                                    { count: p.anzahl - 25 },
+                                  )
                                 : ""}
                             </Text>
                             <Button
@@ -214,7 +219,7 @@ export function MethodikPage() {
                                 })
                               }
                             >
-                              Bearbeiten
+                              {t("Bearbeiten")}
                             </Button>
                           </Group>
                         </>

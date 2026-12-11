@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -19,6 +20,7 @@ const SCHRITTE = [
 ];
 
 export function VerbundOverview() {
+  const { t } = useTranslation();
   const id = useVerbundId();
   const api = useApi();
   const reg = useRegistry();
@@ -82,7 +84,7 @@ export function VerbundOverview() {
       {regel && !regel.grundschutz && (
         <Card component="section" aria-labelledby="regelwerke">
           <Title order={2} size="h4" id="regelwerke" mb={4}>
-            Regelwerke
+            {t("Regelwerke")}
           </Title>
           <Text size="sm" c="dimmed">
             {regel.typen.length > 0
@@ -94,14 +96,14 @@ export function VerbundOverview() {
       {(!regel || regel.grundschutz) && (
         <section aria-labelledby="vorgehen">
           <Title order={2} size="h4" id="vorgehen" mb="sm">
-            Vorgehen nach BSI-Standard 200-2
+            {t("Vorgehen nach BSI-Standard 200-2")}
           </Title>
           <ol className="saeulen">
             {SCHRITTE.map((s, i) => {
               const stand =
                 i < aktiv ? "fertig" : i === aktiv ? "aktiv" : "offen";
               return (
-                <li key={s.label} className="saeule" data-stand={stand}>
+                <li key={t(s.label)} className="saeule" data-stand={stand}>
                   <Link
                     to={`/verbuende/$id/${ziele[i]}`}
                     params={{ id }}
@@ -110,10 +112,10 @@ export function VerbundOverview() {
                     <span className="saeule-koerper" aria-hidden="true" />
                     <span className="saeule-text">
                       <Text span fw={700} size="sm" display="block">
-                        {i + 1}. {s.label}
+                        {i + 1}. {t(s.label)}
                       </Text>
                       <Text span size="xs" c="dimmed" display="block">
-                        {s.description}
+                        {t(s.description)}
                       </Text>
                       <span className="sr-only">
                         {stand === "fertig"
@@ -139,10 +141,11 @@ export function VerbundOverview() {
       >
         <Group justify="space-between" px="lg" pt="md" pb="xs">
           <Title order={2} size="h4" id="bestand">
-            Bestand
+            {t("Bestand")}
           </Title>
           <Text size="sm" c="dimmed">
-            {total} Zielobjekte, {ov?.beziehungen ?? 0} Beziehungen
+            {total} {t("Zielobjekte,")} {ov?.beziehungen ?? 0}{" "}
+            {t("Beziehungen")}
           </Text>
         </Group>
         <SimpleGrid
@@ -161,10 +164,10 @@ export function VerbundOverview() {
               <Text fz={28} fw={700} lh={1.1}>
                 {k.objekte}
               </Text>
-              <Text size="sm">{k.label}</Text>
+              <Text size="sm">{t(k.label)}</Text>
               {k.gesamt > k.objekte && (
                 <Text size="xs" c="dimmed">
-                  {k.gesamt} Einheiten in Gruppen
+                  {k.gesamt} {t("Einheiten in Gruppen")}
                 </Text>
               )}
             </Link>
@@ -177,9 +180,9 @@ export function VerbundOverview() {
             <Text fz={28} fw={700} lh={1.1}>
               {ov?.beziehungen ?? 0}
             </Text>
-            <Text size="sm">Beziehungen</Text>
+            <Text size="sm">{t("Beziehungen")}</Text>
             <Text size="xs" c="dimmed">
-              Grundlage der Schutzbedarfsvererbung
+              {t("Grundlage der Schutzbedarfsvererbung")}
             </Text>
           </Link>
         </SimpleGrid>

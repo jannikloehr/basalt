@@ -1,3 +1,5 @@
+import { locale } from "../../i18n";
+import { useTranslation } from "react-i18next";
 import {
   Badge,
   Button,
@@ -17,6 +19,7 @@ import { useApi, useMe } from "../../lib/context";
 import { BEZIEHUNG_LABEL, KATALOG_NAMEN } from "../../lib/katalog";
 
 export function KatalogePage() {
+  const { t } = useTranslation();
   const api = useApi();
   const navigate = useNavigate();
   const { data: me } = useMe();
@@ -36,12 +39,11 @@ export function KatalogePage() {
     <Stack maw={1200}>
       <Group justify="space-between" align="flex-start">
         <div style={{ flex: 1 }}>
-          <Title order={2}>Kataloge</Title>
+          <Title order={2}>{t("Kataloge")}</Title>
           <Text c="dimmed" size="sm">
-            Anforderungskataloge für Modellierung und IT-Grundschutz-Check.
-            Mitgelieferte Kataloge sind schreibgeschützt; eigene Bausteine und
-            Kataloge (z. B. AIC4, C5, Maßnahmen aus der Risikoanalyse) gehören
-            dem Mandanten.
+            {t(
+              "Anforderungskataloge für Modellierung und IT-Grundschutz-Check. Mitgelieferte Kataloge sind schreibgeschützt; eigene Bausteine und Kataloge (z. B. AIC4, C5, Maßnahmen aus der Risikoanalyse) gehören dem Mandanten.",
+            )}
           </Text>
         </div>
         {canDelete(me) && (
@@ -53,7 +55,7 @@ export function KatalogePage() {
               navigate({ to: "/import", hash: "katalog" });
             }}
           >
-            Eigene Bausteine importieren
+            {t("Eigene Bausteine importieren")}
           </Button>
         )}
       </Group>
@@ -76,7 +78,7 @@ export function KatalogePage() {
                   <div>
                     <Text fw={700}>{k.titel}</Text>
                     <Text size="xs" c="dimmed">
-                      {k.kuerzel} · Stand {k.version.slice(0, 10)}
+                      {k.kuerzel} {t("· Stand")} {k.version.slice(0, 10)}
                     </Text>
                   </div>
                 </Group>
@@ -87,20 +89,20 @@ export function KatalogePage() {
                       variant="outline"
                       leftSection={<IconLock size={10} />}
                     >
-                      System
+                      {t("System")}
                     </Badge>
                   ) : (
                     <Badge variant="light" color="grape">
-                      eigen · {k.typ}
+                      {t("eigen ·")} {k.typ}
                     </Badge>
                   )}
                 </Group>
               </Group>
               <Text fz={28} fw={700} mt="md">
-                {k.anzahlAnforderungen.toLocaleString("de-DE")}
+                {k.anzahlAnforderungen.toLocaleString(locale())}
               </Text>
               <Text size="sm" c="dimmed">
-                Anforderungen
+                {t("Anforderungen")}
               </Text>
               <Text size="xs" c="dimmed" mt="md">
                 {k.quelle}
@@ -113,23 +115,27 @@ export function KatalogePage() {
       {mappingSummary.size > 0 && (
         <Card>
           <Title order={5} mb="xs">
-            Zuordnungen zwischen Frameworks
+            {t("Zuordnungen zwischen Frameworks")}
           </Title>
           <Stack gap={4}>
             {[...mappingSummary].map(([k, n]) => {
               const [q, z] = k.split(" → ");
               return (
                 <Text key={k} size="sm">
-                  <b>{KATALOG_NAMEN[q] ?? q}</b> →{" "}
-                  <b>{KATALOG_NAMEN[z] ?? z}</b>: {n.toLocaleString("de-DE")}{" "}
-                  Zuordnungen
+                  <b>{t(KATALOG_NAMEN[q] ?? q)}</b> →{" "}
+                  <b>{t(KATALOG_NAMEN[z] ?? z)}</b>:{" "}
+                  {n.toLocaleString(locale())} {t("Zuordnungen")}
                 </Text>
               );
             })}
             <Text size="xs" c="dimmed">
-              Beziehungsarten: {Object.values(BEZIEHUNG_LABEL).join(", ")}.
-              Grundlage für die frameworkübergreifende Abdeckung (Umsetzung
-              einmal, Nachweis mehrfach).
+              {t("Beziehungsarten:")}{" "}
+              {Object.values(BEZIEHUNG_LABEL)
+                .map((x) => t(x))
+                .join(", ")}
+              {t(
+                ". Grundlage für die frameworkübergreifende Abdeckung (Umsetzung einmal, Nachweis mehrfach).",
+              )}
             </Text>
           </Stack>
         </Card>

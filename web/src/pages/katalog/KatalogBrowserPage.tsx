@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   Anchor,
@@ -84,6 +85,7 @@ function GruppenBaum({
 }
 
 export function KatalogBrowserPage() {
+  const { t } = useTranslation();
   const { id } = useParams({ from: "/kataloge/$id" });
   const api = useApi();
   const [gruppe, setGruppe] = useState<string | null>(null);
@@ -125,7 +127,7 @@ export function KatalogBrowserPage() {
       <Stack gap={4}>
         <Breadcrumbs>
           <Anchor component={Link} to="/kataloge" size="sm">
-            Kataloge
+            {t("Kataloge")}
           </Anchor>
           <Text size="sm">{k.data.titel}</Text>
         </Breadcrumbs>
@@ -133,7 +135,7 @@ export function KatalogBrowserPage() {
           <Group gap="sm">
             <Title order={2}>{k.data.titel}</Title>
             <Badge variant="light">
-              {k.data.anzahlAnforderungen} Anforderungen
+              {k.data.anzahlAnforderungen} {t("Anforderungen")}
             </Badge>
           </Group>
           {!k.data.system && canDelete(me) && (
@@ -146,7 +148,7 @@ export function KatalogBrowserPage() {
         <Grid.Col span={{ base: 12, md: 4, lg: 3 }}>
           <Card p="xs">
             <NavLink
-              label={<Text fw={600}>Alle Gruppen</Text>}
+              label={<Text fw={600}>{t("Alle Gruppen")}</Text>}
               active={gruppe === null}
               onClick={() => setGruppe(null)}
             />
@@ -165,13 +167,13 @@ export function KatalogBrowserPage() {
           <Stack>
             <Group grow align="flex-end">
               <TextInput
-                placeholder="Suche in Kennung, Titel und Text …"
+                placeholder={t("Suche in Kennung, Titel und Text …")}
                 leftSection={<IconSearch size={16} />}
                 value={suche}
                 onChange={(e) => setSuche(e.currentTarget.value)}
               />
               <Select
-                placeholder="Modalverb"
+                placeholder={t("Modalverb")}
                 clearable
                 data={["MUSS", "SOLLTE", "KANN"]}
                 value={modalverb}
@@ -179,11 +181,14 @@ export function KatalogBrowserPage() {
                 maw={150}
               />
               <Select
-                placeholder="Niveau"
+                placeholder={t("Niveau")}
                 clearable
                 data={[
-                  { value: "normal-SdT", label: "normal (Stand der Technik)" },
-                  { value: "erhöht", label: "erhöht" },
+                  {
+                    value: "normal-SdT",
+                    label: t("normal (Stand der Technik)"),
+                  },
+                  { value: "erhöht", label: t("erhöht") },
                 ]}
                 value={niveau}
                 onChange={setNiveau}
@@ -200,16 +205,17 @@ export function KatalogBrowserPage() {
               />
             </Group>
             <Text size="sm" c="dimmed">
-              {list.data?.length ?? 0} Anforderungen{list.isFetching && " …"}
+              {list.data?.length ?? 0} {t("Anforderungen")}
+              {list.isFetching && " …"}
             </Text>
             <Card p={0}>
               <Table.ScrollContainer minWidth={700}>
                 <Table>
                   <Table.Thead>
                     <Table.Tr>
-                      <Table.Th w={120}>Kennung</Table.Th>
-                      <Table.Th>Titel</Table.Th>
-                      <Table.Th w={260}>Eigenschaften</Table.Th>
+                      <Table.Th w={120}>{t("Kennung")}</Table.Th>
+                      <Table.Th>{t("Titel")}</Table.Th>
+                      <Table.Th w={260}>{t("Eigenschaften")}</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
                   <Table.Tbody>
@@ -262,6 +268,7 @@ function AnforderungDrawer({
   id: string | null;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const { data: a, isLoading } = useQuery({
     queryKey: ["anforderungen", id],
@@ -303,7 +310,7 @@ function AnforderungDrawer({
           {a.erlaeuterung && (
             <div>
               <Text fw={600} size="sm" mb={4}>
-                Erläuterung
+                {t("Erläuterung")}
               </Text>
               <Text size="sm" style={{ whiteSpace: "pre-wrap" }}>
                 {a.erlaeuterung}
@@ -330,25 +337,25 @@ function AnforderungDrawer({
               )}
               {a.gefaehrdungen.length > 0 && (
                 <Table.Tr>
-                  <Table.Td c="dimmed">Elementare Gefährdungen</Table.Td>
+                  <Table.Td c="dimmed">{t("Elementare Gefährdungen")}</Table.Td>
                   <Table.Td>{a.gefaehrdungen.join(", ")}</Table.Td>
                 </Table.Tr>
               )}
               {a.dokumentation && (
                 <Table.Tr>
-                  <Table.Td c="dimmed">Dokumentation</Table.Td>
+                  <Table.Td c="dimmed">{t("Dokumentation")}</Table.Td>
                   <Table.Td>{a.dokumentation}</Table.Td>
                 </Table.Tr>
               )}
               {a.props["statement.result"] && (
                 <Table.Tr>
-                  <Table.Td c="dimmed">Ergebnis</Table.Td>
+                  <Table.Td c="dimmed">{t("Ergebnis")}</Table.Td>
                   <Table.Td>{a.props["statement.result"]}</Table.Td>
                 </Table.Tr>
               )}
               {a.tags.length > 0 && (
                 <Table.Tr>
-                  <Table.Td c="dimmed">Schlagworte</Table.Td>
+                  <Table.Td c="dimmed">{t("Schlagworte")}</Table.Td>
                   <Table.Td>{a.tags.join(", ")}</Table.Td>
                 </Table.Tr>
               )}
@@ -356,11 +363,11 @@ function AnforderungDrawer({
           </Table>
           <div>
             <Text fw={600} size="sm" mb={4}>
-              Zuordnungen zu anderen Frameworks
+              {t("Zuordnungen zu anderen Frameworks")}
             </Text>
             {a.mappings.length === 0 && (
               <Text size="sm" c="dimmed">
-                Keine Zuordnungen hinterlegt.
+                {t("Keine Zuordnungen hinterlegt.")}
               </Text>
             )}
             <Stack gap={4}>
@@ -371,16 +378,19 @@ function AnforderungDrawer({
                 return (
                   <Group key={i} gap="xs" wrap="nowrap">
                     <Badge variant="light" color="gray" w={190}>
-                      {KATALOG_NAMEN[fremd ? m.quelleKatalog : m.zielKatalog] ??
-                        (fremd ? m.quelleKatalog : m.zielKatalog)}
+                      {t(
+                        KATALOG_NAMEN[
+                          fremd ? m.quelleKatalog : m.zielKatalog
+                        ] ?? (fremd ? m.quelleKatalog : m.zielKatalog),
+                      )}
                     </Badge>
                     <Text ff="monospace" size="sm">
                       {fremd ? m.quelleKennung : m.zielKennung}
                     </Text>
                     <Text size="xs" c="dimmed">
                       {fremd
-                        ? `ist ${BEZIEHUNG_LABEL[m.beziehung] ?? m.beziehung} dieser Anforderung`
-                        : BEZIEHUNG_LABEL[m.beziehung]}
+                        ? `ist ${t(BEZIEHUNG_LABEL[m.beziehung] ?? m.beziehung)} dieser Anforderung`
+                        : t(BEZIEHUNG_LABEL[m.beziehung])}
                     </Text>
                   </Group>
                 );
@@ -388,7 +398,7 @@ function AnforderungDrawer({
             </Stack>
           </div>
           <Text size="xs" c="dimmed">
-            Quelle: BSI Stand-der-Technik-Bibliothek, CC BY-SA 4.0
+            {t("Quelle: BSI Stand-der-Technik-Bibliothek, CC BY-SA 4.0")}
           </Text>
         </Stack>
       )}

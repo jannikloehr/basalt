@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Alert,
@@ -30,6 +31,7 @@ import { VerbundForm } from "../VerbundForm";
 import { useVerbundId } from "./VerbundLayout";
 
 export function StammdatenPage() {
+  const { t } = useTranslation();
   const id = useVerbundId();
   const api = useApi();
   const { data: me } = useMe();
@@ -65,7 +67,7 @@ export function StammdatenPage() {
     onSuccess: (saved) => {
       qc.setQueryData(["verbuende", id], saved);
       afterChange();
-      notifications.show({ color: "green", message: "Gespeichert" });
+      notifications.show({ color: "green", message: t("Gespeichert") });
     },
     onError: (err) => {
       if (err instanceof ApiError && err.status === 409)
@@ -94,7 +96,7 @@ export function StammdatenPage() {
     onSuccess: () => {
       qc.removeQueries({ queryKey: ["verbuende", id] });
       afterChange();
-      notifications.show({ message: "Informationsverbund gelöscht" });
+      notifications.show({ message: t("Informationsverbund gelöscht") });
       void navigate({ to: "/" });
     },
     onError: (err) =>
@@ -107,9 +109,9 @@ export function StammdatenPage() {
       <Grid.Col span={{ base: 12, lg: 7 }}>
         <Card>
           <Group justify="space-between" mb="md">
-            <Title order={4}>Stammdaten</Title>
+            <Title order={4}>{t("Stammdaten")}</Title>
             <Text size="xs" c="dimmed">
-              Version {v.version} · angelegt von {v.createdBy}
+              {t("Version")} {v.version} {t("· angelegt von")} {v.createdBy}
             </Text>
           </Group>
           {/* key forces a fresh form after save, reload or restore so it shows server state */}
@@ -130,12 +132,11 @@ export function StammdatenPage() {
         {canDelete(me) && (
           <Card mt="lg" style={{ borderColor: "var(--mantine-color-red-4)" }}>
             <Stack gap="xs">
-              <Title order={5}>Löschen</Title>
+              <Title order={5}>{t("Löschen")}</Title>
               <Text size="sm" c="dimmed">
-                Löscht den Informationsverbund mit allen Zielobjekten,
-                Abhängigkeiten, Schutzbedarfen, Umsetzungsständen, Risiken und
-                Bewertungen. Jede Löschung wird im Änderungsprotokoll
-                festgehalten; eigene Kataloge bleiben erhalten.
+                {t(
+                  "Löscht den Informationsverbund mit allen Zielobjekten, Abhängigkeiten, Schutzbedarfen, Umsetzungsständen, Risiken und Bewertungen. Jede Löschung wird im Änderungsprotokoll festgehalten; eigene Kataloge bleiben erhalten.",
+                )}
               </Text>
               <Group>
                 <Button
@@ -148,7 +149,7 @@ export function StammdatenPage() {
                     setLoeschen(true);
                   }}
                 >
-                  Informationsverbund löschen
+                  {t("Informationsverbund löschen")}
                 </Button>
               </Group>
             </Stack>
@@ -158,11 +159,11 @@ export function StammdatenPage() {
       <Grid.Col span={{ base: 12, lg: 5 }}>
         <Card>
           <Title order={4} mb="md">
-            Historie
+            {t("Historie")}
           </Title>
           {history.isLoading && <Loader size="sm" />}
           {history.error && (
-            <Alert color="yellow">Keine Historie vorhanden.</Alert>
+            <Alert color="yellow">{t("Keine Historie vorhanden.")}</Alert>
           )}
           {history.data && (
             <HistoryTimeline
@@ -181,19 +182,25 @@ export function StammdatenPage() {
         <Stack>
           {inhalt.data && (
             <Alert color="red" variant="light">
-              Dabei werden gelöscht:
+              {t("Dabei werden gelöscht:")}
               <List size="sm" mt={4}>
-                <List.Item>{inhalt.data.zielobjekte} Zielobjekte</List.Item>
-                <List.Item>{inhalt.data.beziehungen} Beziehungen</List.Item>
                 <List.Item>
-                  {inhalt.data.umsetzungen} erfasste Umsetzungsstände
+                  {inhalt.data.zielobjekte} {t("Zielobjekte")}
                 </List.Item>
-                <List.Item>{inhalt.data.risiken} Risiken</List.Item>
+                <List.Item>
+                  {inhalt.data.beziehungen} {t("Beziehungen")}
+                </List.Item>
+                <List.Item>
+                  {inhalt.data.umsetzungen} {t("erfasste Umsetzungsstände")}
+                </List.Item>
+                <List.Item>
+                  {inhalt.data.risiken} {t("Risiken")}
+                </List.Item>
               </List>
             </Alert>
           )}
           <TextInput
-            label="Grund (wird protokolliert)"
+            label={t("Grund (wird protokolliert)")}
             value={grund}
             onChange={(e) => setGrund(e.currentTarget.value)}
             maxLength={500}
@@ -210,7 +217,7 @@ export function StammdatenPage() {
               loading={remove.isPending}
               onClick={() => remove.mutate()}
             >
-              Endgültig löschen
+              {t("Endgültig löschen")}
             </Button>
           </Group>
         </Stack>

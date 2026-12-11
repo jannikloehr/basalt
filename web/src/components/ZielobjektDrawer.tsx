@@ -1,3 +1,5 @@
+import { locale } from "../i18n";
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   ActionIcon,
@@ -15,10 +17,25 @@ import {
   ThemeIcon,
   Tooltip,
 } from "@mantine/core";
-import { IconArrowLeft, IconArrowRight, IconHistory, IconInfoCircle, IconLink, IconTrash, IconX } from "@tabler/icons-react";
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconHistory,
+  IconInfoCircle,
+  IconLink,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
-import { ApiError, canWrite, type Beziehung, type ChangeEvent, type Zielobjekt, type ZielobjektInput } from "../api";
+import {
+  ApiError,
+  canWrite,
+  type Beziehung,
+  type ChangeEvent,
+  type Zielobjekt,
+  type ZielobjektInput,
+} from "../api";
 import { useApi, useMe } from "../lib/context";
 import { TypIcon, kategorieColor, useRegistry } from "../lib/registry";
 import { HistoryTimeline, RestoreDialog } from "./History";
@@ -33,7 +50,14 @@ interface Props {
   onOpen: (id: string) => void;
 }
 
-export function ZielobjektDrawer({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: Props) {
+export function ZielobjektDrawer({
+  verbundId,
+  objekt,
+  alle,
+  beziehungen,
+  onClose,
+  onOpen,
+}: Props) {
   const reg = useRegistry();
   const typ = objekt ? reg.typ(objekt.typ) : undefined;
   return (
@@ -45,7 +69,12 @@ export function ZielobjektDrawer({ verbundId, objekt, alle, beziehungen, onClose
       title={
         objekt && (
           <Group gap="sm">
-            <ThemeIcon variant="light" color={typ ? kategorieColor(typ.kategorie) : "gray"} size="lg" radius="md">
+            <ThemeIcon
+              variant="light"
+              color={typ ? kategorieColor(typ.kategorie) : "gray"}
+              size="lg"
+              radius="md"
+            >
               <TypIcon typ={typ} />
             </ThemeIcon>
             <div>
@@ -75,7 +104,15 @@ export function ZielobjektDrawer({ verbundId, objekt, alle, beziehungen, onClose
   );
 }
 
-function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: Props & { objekt: Zielobjekt }) {
+function DrawerBody({
+  verbundId,
+  objekt,
+  alle,
+  beziehungen,
+  onClose,
+  onOpen,
+}: Props & { objekt: Zielobjekt }) {
+  const { t } = useTranslation();
   const api = useApi();
   const { data: me } = useMe();
   const qc = useQueryClient();
@@ -90,10 +127,11 @@ function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: P
   };
 
   const update = useMutation({
-    mutationFn: (v: ZielobjektInput) => api.updateZielobjekt(objekt.id, { ...v, version: objekt.version }),
+    mutationFn: (v: ZielobjektInput) =>
+      api.updateZielobjekt(objekt.id, { ...v, version: objekt.version }),
     onSuccess: () => {
       invalidate();
-      notifications.show({ color: "green", message: "Gespeichert" });
+      notifications.show({ color: "green", message: t("Gespeichert") });
     },
     onError: (err) => {
       if (err instanceof ApiError && err.status === 409) invalidate();
@@ -109,7 +147,8 @@ function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: P
         message: `„${objekt.name}“ gelöscht. Rückgängig über die Historie bzw. das Änderungsprotokoll.`,
       });
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
 
   const history = useQuery({
@@ -124,9 +163,13 @@ function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: P
     onSuccess: (z) => {
       setRestoring(null);
       invalidate();
-      notifications.show({ color: "green", message: `Stand wiederhergestellt (Version ${z.version})` });
+      notifications.show({
+        color: "green",
+        message: `Stand wiederhergestellt (Version ${z.version})`,
+      });
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
 
   return (
@@ -134,21 +177,25 @@ function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: P
       <Tabs value={tab} onChange={setTab}>
         <Tabs.List mb="md">
           <Tabs.Tab value="details" leftSection={<IconInfoCircle size={16} />}>
-            Details
+            {t("Details")}
           </Tabs.Tab>
           <Tabs.Tab
             value="beziehungen"
             leftSection={<IconLink size={16} />}
             rightSection={
               <Badge size="xs" variant="light" circle>
-                {beziehungen.filter((b) => b.quelleId === objekt.id || b.zielId === objekt.id).length}
+                {
+                  beziehungen.filter(
+                    (b) => b.quelleId === objekt.id || b.zielId === objekt.id,
+                  ).length
+                }
               </Badge>
             }
           >
-            Beziehungen
+            {t("Beziehungen")}
           </Tabs.Tab>
           <Tabs.Tab value="historie" leftSection={<IconHistory size={16} />}>
-            Historie
+            {t("Historie")}
           </Tabs.Tab>
         </Tabs.List>
 
@@ -172,8 +219,9 @@ function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: P
             onSubmit={(v) => update.mutate(v)}
           />
           <Text size="xs" c="dimmed" mt="md">
-            Version {objekt.version} · angelegt von {objekt.createdBy} am{" "}
-            {new Date(objekt.createdAt).toLocaleString("de-DE")}
+            {t("Version")} {objekt.version} {t("· angelegt von")}{" "}
+            {objekt.createdBy} am{" "}
+            {new Date(objekt.createdAt).toLocaleString(locale())}
           </Text>
           {writable && (
             <>
@@ -184,10 +232,15 @@ function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: P
                 leftSection={<IconTrash size={16} />}
                 loading={remove.isPending}
                 onClick={() => {
-                  if (window.confirm(`„${objekt.name}“ und seine Beziehungen löschen?`)) remove.mutate();
+                  if (
+                    window.confirm(
+                      `„${objekt.name}“ und seine Beziehungen löschen?`,
+                    )
+                  )
+                    remove.mutate();
                 }}
               >
-                Zielobjekt löschen
+                {t("Zielobjekt löschen")}
               </Button>
             </>
           )}
@@ -206,14 +259,22 @@ function DrawerBody({ verbundId, objekt, alle, beziehungen, onClose, onOpen }: P
 
         <Tabs.Panel value="historie">
           {history.isLoading && <Loader size="sm" />}
-          {history.data && <HistoryTimeline events={history.data} canRestore={writable} onRestore={setRestoring} />}
+          {history.data && (
+            <HistoryTimeline
+              events={history.data}
+              canRestore={writable}
+              onRestore={setRestoring}
+            />
+          )}
         </Tabs.Panel>
       </Tabs>
       <RestoreDialog
         event={restoring}
         pending={restore.isPending}
         onClose={() => setRestoring(null)}
-        onConfirm={(reason) => restoring && restore.mutate({ eventId: restoring.id, reason })}
+        onConfirm={(reason) =>
+          restoring && restore.mutate({ eventId: restoring.id, reason })
+        }
       />
     </>
   );
@@ -234,6 +295,7 @@ function BeziehungenPanel({
   writable: boolean;
   onOpen: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const reg = useRegistry();
   const qc = useQueryClient();
@@ -247,15 +309,23 @@ function BeziehungenPanel({
   // Options: "<label>" (this object is source) and "<invers>" (this object is target).
   const relOptions = reg.beziehungstypen.flatMap((b) => {
     const out = [];
-    if (b.quelle.includes(objekt.typ)) out.push({ value: `out:${b.key}`, label: b.label });
-    if (b.ziel.includes(objekt.typ) && b.invers !== b.label) out.push({ value: `in:${b.key}`, label: b.invers });
+    if (b.quelle.includes(objekt.typ))
+      out.push({ value: `out:${b.key}`, label: b.label });
+    if (b.ziel.includes(objekt.typ) && b.invers !== b.label)
+      out.push({ value: `in:${b.key}`, label: b.invers });
     return out;
   });
-  const [dir, key] = relKey ? (relKey.split(":") as ["in" | "out", string]) : ["out", ""];
+  const [dir, key] = relKey
+    ? (relKey.split(":") as ["in" | "out", string])
+    : ["out", ""];
   const rel = key ? reg.rel(key) : undefined;
   const candidates = rel
     ? alle
-        .filter((z) => z.id !== objekt.id && (dir === "out" ? rel.ziel : rel.quelle).includes(z.typ))
+        .filter(
+          (z) =>
+            z.id !== objekt.id &&
+            (dir === "out" ? rel.ziel : rel.quelle).includes(z.typ),
+        )
         .map((z) => ({ value: z.id, label: `${z.kuerzel} ${z.name}` }))
     : [];
 
@@ -274,18 +344,20 @@ function BeziehungenPanel({
       setTarget(null);
       refresh();
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
   const del = useMutation({
     mutationFn: (id: string) => api.deleteBeziehung(id),
     onSuccess: refresh,
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
 
   const row = (b: Beziehung, out: boolean) => {
     const other = byId.get(out ? b.zielId : b.quelleId);
     const r = reg.rel(b.typ);
-    const t = other ? reg.typ(other.typ) : undefined;
+    const ot = other ? reg.typ(other.typ) : undefined;
     return (
       <Group key={b.id} justify="space-between" wrap="nowrap" py={6}>
         <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
@@ -296,7 +368,7 @@ function BeziehungenPanel({
           <Button
             variant="subtle"
             size="compact-sm"
-            leftSection={<TypIcon typ={t} size={14} />}
+            leftSection={<TypIcon typ={ot} size={14} />}
             onClick={() => other && onOpen(other.id)}
           >
             <Text size="sm" truncate>
@@ -304,16 +376,21 @@ function BeziehungenPanel({
             </Text>
           </Button>
           {r?.vererbung && (
-            <Tooltip label="Relevant für die Schutzbedarfsvererbung">
+            <Tooltip label={t("Relevant für die Schutzbedarfsvererbung")}>
               <Badge size="xs" variant="dot">
-                Vererbung
+                {t("Vererbung")}
               </Badge>
             </Tooltip>
           )}
         </Group>
         {writable && (
-          <Tooltip label="Beziehung entfernen">
-            <ActionIcon variant="subtle" color="red" onClick={() => del.mutate(b.id)} aria-label="Beziehung entfernen">
+          <Tooltip label={t("Beziehung entfernen")}>
+            <ActionIcon
+              variant="subtle"
+              color="red"
+              onClick={() => del.mutate(b.id)}
+              aria-label={t("Beziehung entfernen")}
+            >
               <IconX size={16} />
             </ActionIcon>
           </Tooltip>
@@ -326,13 +403,15 @@ function BeziehungenPanel({
     <Stack gap="md">
       {ausgehend.length + eingehend.length === 0 && (
         <Alert variant="light" icon={<IconInfoCircle />}>
-          Noch keine Beziehungen. Abhängigkeiten bestimmen später, wie sich der Schutzbedarf vererbt.
+          {t(
+            "Noch keine Beziehungen. Abhängigkeiten bestimmen später, wie sich der Schutzbedarf vererbt.",
+          )}
         </Alert>
       )}
       {ausgehend.length > 0 && (
         <div>
           <Text size="sm" fw={700}>
-            Ausgehend
+            {t("Ausgehend")}
           </Text>
           {ausgehend.map((b) => row(b, true))}
         </div>
@@ -340,17 +419,17 @@ function BeziehungenPanel({
       {eingehend.length > 0 && (
         <div>
           <Text size="sm" fw={700}>
-            Eingehend
+            {t("Eingehend")}
           </Text>
           {eingehend.map((b) => row(b, false))}
         </div>
       )}
       {writable && relOptions.length > 0 && (
         <>
-          <Divider label="Beziehung hinzufügen" labelPosition="left" />
+          <Divider label={t("Beziehung hinzufügen")} labelPosition="left" />
           <Group align="flex-end" grow>
             <Select
-              label="Art"
+              label={t("Art")}
               data={relOptions}
               value={relKey}
               onChange={(v) => {
@@ -359,18 +438,22 @@ function BeziehungenPanel({
               }}
             />
             <Select
-              label="Objekt"
+              label={t("Objekt")}
               searchable
               data={candidates}
               value={target}
               onChange={setTarget}
               disabled={!relKey}
-              nothingFoundMessage="Keine passenden Zielobjekte"
+              nothingFoundMessage={t("Keine passenden Zielobjekte")}
             />
           </Group>
           <Group justify="flex-end">
-            <Button onClick={() => create.mutate()} disabled={!relKey || !target} loading={create.isPending}>
-              Hinzufügen
+            <Button
+              onClick={() => create.mutate()}
+              disabled={!relKey || !target}
+              loading={create.isPending}
+            >
+              {t("Hinzufügen")}
             </Button>
           </Group>
         </>

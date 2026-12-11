@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import dagre from "@dagrejs/dagre";
 import {
@@ -101,6 +102,7 @@ function layout(nodes: ObjNode[], edges: Edge[]): ObjNode[] {
 }
 
 export function GraphPage() {
+  const { t } = useTranslation();
   const id = useVerbundId();
   const api = useApi();
   const reg = useRegistry();
@@ -140,7 +142,7 @@ export function GraphPage() {
           id: b.id,
           source: b.quelleId,
           target: b.zielId,
-          label: r?.label,
+          label: r?.label ? t(r.label) : undefined,
           animated: r?.kommunikation,
           markerEnd: { type: MarkerType.ArrowClosed },
           style: r?.vererbung ? { strokeWidth: 2 } : { strokeDasharray: "5 4" },
@@ -177,10 +179,11 @@ export function GraphPage() {
     <Stack>
       <Group justify="space-between">
         <div>
-          <Title order={3}>Abhängigkeiten</Title>
+          <Title order={3}>{t("Abhängigkeiten")}</Title>
           <Text size="sm" c="dimmed">
-            Durchgezogene Kanten sind für die Schutzbedarfsvererbung relevant,
-            gestrichelte informativ.
+            {t(
+              "Durchgezogene Kanten sind für die Schutzbedarfsvererbung relevant, gestrichelte informativ.",
+            )}
           </Text>
         </div>
         <Group>
@@ -196,15 +199,15 @@ export function GraphPage() {
                 )
             }
           >
-            Export SVG
+            {t("Export SVG")}
           </Button>
           <Checkbox
-            label="Personen & Dienstleister"
+            label={t("Personen & Dienstleister")}
             checked={showPersonen}
             onChange={(e) => setShowPersonen(e.currentTarget.checked)}
           />
           <Checkbox
-            label="Kommunikation"
+            label={t("Kommunikation")}
             checked={showKommunikation}
             onChange={(e) => setShowKommunikation(e.currentTarget.checked)}
           />
@@ -215,12 +218,12 @@ export function GraphPage() {
           {faerbung === "kategorie"
             ? KATEGORIEN.map((k) => (
                 <Badge key={k.key} color={k.color} variant="dot">
-                  {k.label}
+                  {t(k.label)}
                 </Badge>
               ))
             : STUFEN.map((s) => (
                 <Badge key={s.value} color={s.color} variant="dot">
-                  {s.label}
+                  {t(s.label)}
                 </Badge>
               ))}
         </Group>
@@ -229,7 +232,7 @@ export function GraphPage() {
           value={faerbung}
           onChange={(v) => setFaerbung(v as typeof faerbung)}
           data={[
-            { value: "kategorie", label: "Kategorie" },
+            { value: "kategorie", label: t("Kategorie") },
             ...GRUNDWERTE.map((g) => ({
               value: g.key,
               label: `Schutzbedarf ${g.short}`,
@@ -240,7 +243,7 @@ export function GraphPage() {
       <Card p={0} h="calc(100vh - 290px)" mih={420}>
         {nodes.length === 0 ? (
           <Text c="dimmed" p="xl">
-            Noch keine Zielobjekte vorhanden.
+            {t("Noch keine Zielobjekte vorhanden.")}
           </Text>
         ) : (
           <ReactFlow

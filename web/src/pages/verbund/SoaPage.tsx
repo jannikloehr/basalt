@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -45,6 +46,7 @@ const GRUENDE = [
 ];
 
 export function SoaPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   const { data: me } = useMe();
@@ -75,13 +77,13 @@ export function SoaPage() {
   return (
     <Stack>
       <div>
-        <Title order={3}>ISO/IEC 27001 – Erklärung zur Anwendbarkeit</Title>
+        <Title order={3}>
+          {t("ISO/IEC 27001 – Erklärung zur Anwendbarkeit")}
+        </Title>
         <Text size="sm" c="dimmed" maw={780}>
-          Maßnahmen aus Anhang A mit Anwendbarkeit, Begründung und
-          Umsetzungsstand. Der Umsetzungsstand wird aus dem IT-Grundschutz-Check
-          abgeleitet (BSI-Zuordnung ISO 27001 → Grundschutz++, bei
-          Kompendium-Verbünden über Kompendium → Grundschutz++) und kann manuell
-          festgelegt werden.
+          {t(
+            "Maßnahmen aus Anhang A mit Anwendbarkeit, Begründung und Umsetzungsstand. Der Umsetzungsstand wird aus dem IT-Grundschutz-Check abgeleitet (BSI-Zuordnung ISO 27001 → Grundschutz++, bei Kompendium-Verbünden über Kompendium → Grundschutz++) und kann manuell festgelegt werden.",
+          )}
           {!q.data!.titel &&
             " Control-Titel erscheinen, wenn die Norm als eigener Katalog (Typ iso27001) importiert ist."}
         </Text>
@@ -100,7 +102,7 @@ export function SoaPage() {
         ].map(([l, n, c]) => (
           <Card key={l as string} p="sm">
             <Text size="sm" c="dimmed">
-              {l}
+              {t(l as string)}
             </Text>
             <Text fz={26} fw={700} c={c as string}>
               {n}
@@ -113,9 +115,9 @@ export function SoaPage() {
         value={filter}
         onChange={setFilter}
         data={[
-          { value: "alle", label: "Alle" },
-          { value: "luecken", label: "Lücken" },
-          { value: "ausgeschlossen", label: "Ausgeschlossen" },
+          { value: "alle", label: t("Alle") },
+          { value: "luecken", label: t("Lücken") },
+          { value: "ausgeschlossen", label: t("Ausgeschlossen") },
         ]}
       />
       {themen.map((th) => (
@@ -126,12 +128,12 @@ export function SoaPage() {
           <Table highlightOnHover fz="sm" verticalSpacing={6}>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w={80}>Control</Table.Th>
-                <Table.Th>Titel</Table.Th>
+                <Table.Th w={80}>{t("Control")}</Table.Th>
+                <Table.Th>{t("Titel")}</Table.Th>
                 <Table.Th w={90}>anwendbar</Table.Th>
-                <Table.Th>Gründe</Table.Th>
-                <Table.Th w={150}>Umsetzung</Table.Th>
-                <Table.Th w={170}>Grundlage im Check</Table.Th>
+                <Table.Th>{t("Gründe")}</Table.Th>
+                <Table.Th w={150}>{t("Umsetzung")}</Table.Th>
+                <Table.Th w={170}>{t("Grundlage im Check")}</Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -174,13 +176,13 @@ export function SoaPage() {
                           color={st.color}
                           variant={e.status ? "outline" : "light"}
                         >
-                          {st.label}
+                          {t(st.label)}
                         </Badge>
                       </Table.Td>
                       <Table.Td>
                         <Text size="xs" c="dimmed">
-                          {e.anforderungen.length} Anforderungen ·{" "}
-                          {e.zuordnungen} Zuordnungen
+                          {e.anforderungen.length} {t("Anforderungen ·")}{" "}
+                          {e.zuordnungen} {t("Zuordnungen")}
                         </Text>
                       </Table.Td>
                     </Table.Tr>
@@ -210,6 +212,7 @@ function SoaDrawer({
   edit: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
@@ -253,7 +256,7 @@ function SoaDrawer({
         />
         <div>
           <Text size="sm" fw={500} mb={4}>
-            Gründe für die Aufnahme
+            {t("Gründe für die Aufnahme")}
           </Text>
           <Chip.Group
             multiple
@@ -263,14 +266,14 @@ function SoaDrawer({
             <Group gap="xs">
               {GRUENDE.map((g) => (
                 <Chip key={g.value} value={g.value} size="xs" disabled={!edit}>
-                  {g.label}
+                  {t(g.label)}
                 </Chip>
               ))}
             </Group>
           </Chip.Group>
         </div>
         <Textarea
-          label="Begründung"
+          label={t("Begründung")}
           description={
             f.anwendbar
               ? "Warum und wie das Control umgesetzt wird"
@@ -285,10 +288,10 @@ function SoaDrawer({
           onChange={(ev) => setF({ ...f, begruendung: ev.currentTarget.value })}
         />
         <Select
-          label="Umsetzungsstand"
+          label={t("Umsetzungsstand")}
           description={`Abgeleitet aus dem Check: ${(SOA_STATUS[e.statusAbgeleitet] ?? SOA_STATUS[""]).label}`}
           clearable
-          placeholder="aus dem Check übernehmen"
+          placeholder={t("aus dem Check übernehmen")}
           readOnly={!edit}
           value={f.status}
           data={["umgesetzt", "teilweise", "geplant", "nicht_umgesetzt"].map(
@@ -297,7 +300,7 @@ function SoaDrawer({
           onChange={(v) => setF({ ...f, status: v })}
         />
         <Textarea
-          label="Bemerkung"
+          label={t("Bemerkung")}
           autosize
           minRows={1}
           maxLength={4000}
@@ -307,9 +310,9 @@ function SoaDrawer({
         />
         <Card withBorder p="xs">
           <Text size="sm" fw={500} mb={4}>
-            Grundlage im IT-Grundschutz-Check: {e.anforderungen.length}{" "}
-            modellierte Anforderungen zu {e.zuordnungen} zugeordneten
-            Grundschutz++-Anforderungen
+            {t("Grundlage im IT-Grundschutz-Check:")} {e.anforderungen.length}{" "}
+            {t("modellierte Anforderungen zu")} {e.zuordnungen}{" "}
+            {t("zugeordneten Grundschutz++-Anforderungen")}
           </Text>
           <Stack gap={2}>
             {e.anforderungen.map((a, i) => (
@@ -325,8 +328,9 @@ function SoaDrawer({
             ))}
             {e.anforderungen.length === 0 && (
               <Text size="xs" c="dimmed">
-                Keine der zugeordneten Grundschutz++-Anforderungen ist in diesem
-                Verbund modelliert.
+                {t(
+                  "Keine der zugeordneten Grundschutz++-Anforderungen ist in diesem Verbund modelliert.",
+                )}
               </Text>
             )}
           </Stack>
@@ -338,7 +342,7 @@ function SoaDrawer({
               disabled={!f.anwendbar && !f.begruendung.trim()}
               onClick={() => save.mutate()}
             >
-              Speichern
+              {t("Speichern")}
             </Button>
           </Group>
         )}

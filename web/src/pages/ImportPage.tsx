@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Alert,
@@ -31,22 +32,23 @@ import { useRegistry } from "../lib/registry";
 import { STATUS } from "../lib/check";
 
 export function ImportPage() {
+  const { t } = useTranslation();
   const { data: me } = useMe();
   if (!canDelete(me)) {
     return (
       <Alert color="gray">
-        Importe dürfen nur ISB und Administration durchführen.
+        {t("Importe dürfen nur ISB und Administration durchführen.")}
       </Alert>
     );
   }
   return (
     <Stack maw={1100}>
       <div>
-        <Title order={2}>Import</Title>
+        <Title order={2}>{t("Import")}</Title>
         <Text size="sm" c="dimmed">
-          Daten aus anderen Werkzeugen übernehmen und eigene Bausteine
-          einspielen. Jeder Import zeigt zuerst eine Vorschau und wird erst nach
-          Bestätigung in einer Transaktion gespeichert und protokolliert.
+          {t(
+            "Daten aus anderen Werkzeugen übernehmen und eigene Bausteine einspielen. Jeder Import zeigt zuerst eine Vorschau und wird erst nach Bestätigung in einer Transaktion gespeichert und protokolliert.",
+          )}
         </Text>
       </div>
       <Tabs
@@ -62,10 +64,12 @@ export function ImportPage() {
         keepMounted={false}
       >
         <Tabs.List mb="md">
-          <Tabs.Tab value="vna">verinice (VNA)</Tabs.Tab>
+          <Tabs.Tab value="vna">{t("verinice (VNA)")}</Tabs.Tab>
           <Tabs.Tab value="veo">verinice.veo</Tabs.Tab>
           <Tabs.Tab value="oscal-ssp">OSCAL SSP</Tabs.Tab>
-          <Tabs.Tab value="katalog">Eigene Bausteine / Kataloge</Tabs.Tab>
+          <Tabs.Tab value="katalog">
+            {t("Eigene Bausteine / Kataloge")}
+          </Tabs.Tab>
           <Tabs.Tab value="archiv">Basalt-Archiv</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="vna">
@@ -113,6 +117,7 @@ const QUELLEN = {
 } as const;
 
 function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
+  const { t } = useTranslation();
   const Q = QUELLEN[quelle];
   const api = useApi();
   const reg = useRegistry();
@@ -144,25 +149,27 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
   return (
     <Stack>
       <Text size="sm" c="dimmed">
-        {Q.text} Vorhandene Kataloge werden genutzt; eigene Bausteine landen in
-        einem mandanteneigenen Katalog.
+        {Q.text}{" "}
+        {t(
+          "Vorhandene Kataloge werden genutzt; eigene Bausteine landen in einem mandanteneigenen Katalog.",
+        )}
       </Text>
       <Stepper active={aktiv} size="sm">
-        <Stepper.Step label="Datei wählen" description={Q.datei} />
+        <Stepper.Step label={t("Datei wählen")} description={Q.datei} />
         <Stepper.Step
-          label="Vorschau prüfen"
-          description="es wird noch nichts gespeichert"
+          label={t("Vorschau prüfen")}
+          description={t("es wird noch nichts gespeichert")}
         />
         <Stepper.Step
-          label="Importieren"
-          description="in einer Transaktion, protokolliert"
+          label={t("Importieren")}
+          description={t("in einer Transaktion, protokolliert")}
         />
       </Stepper>
       <Card>
         <Group align="flex-end">
           <FileInput
-            label={Q.label}
-            placeholder="Datei auswählen …"
+            label={t(Q.label)}
+            placeholder={t("Datei auswählen …")}
             accept={Q.accept}
             leftSection={<IconFileImport size={16} />}
             value={datei}
@@ -180,7 +187,7 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
             loading={pruefen.isPending}
             onClick={() => pruefen.mutate()}
           >
-            Vorschau
+            {t("Vorschau")}
           </Button>
         </Group>
         {pruefen.error && (
@@ -196,15 +203,18 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
             <Alert
               color="green"
               icon={<IconCheck />}
-              title="Import abgeschlossen"
+              title={t("Import abgeschlossen")}
             >
-              Alle Daten wurden übernommen und im Änderungsprotokoll mit dem
-              Vermerk „Import aus {Q.name}“ erfasst.
+              {t(
+                "Alle Daten wurden übernommen und im Änderungsprotokoll mit dem Vermerk „Import aus",
+              )}{" "}
+              {Q.name}
+              {t("“ erfasst.")}
             </Alert>
           )}
           {daten.katalog && (
             <Text size="sm">
-              Abgleich gegen:{" "}
+              {t("Abgleich gegen:")}{" "}
               <Badge variant="light">{daten.katalog.titel}</Badge>
             </Text>
           )}
@@ -219,17 +229,17 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
                       navigate({ to: "/verbuende/$id", params: { id: v.id! } })
                     }
                   >
-                    Informationsverbund öffnen
+                    {t("Informationsverbund öffnen")}
                   </Button>
                 )}
               </Group>
               <SimpleGrid cols={{ base: 2, md: 4 }} mb="md">
                 <Kennzahl
-                  titel="Zielobjekte"
+                  titel={t("Zielobjekte")}
                   wert={Object.values(v.objekte).reduce((a, b) => a + b, 0)}
                 />
                 <Kennzahl
-                  titel="Beziehungen"
+                  titel={t("Beziehungen")}
                   wert={v.beziehungen}
                   hinweis={
                     v.beziehungenVerworfen
@@ -238,7 +248,7 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
                   }
                 />
                 <Kennzahl
-                  titel="Bausteine"
+                  titel={t("Bausteine")}
                   wert={v.bausteine}
                   hinweis={
                     v.eigeneBausteine
@@ -247,7 +257,7 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
                   }
                 />
                 <Kennzahl
-                  titel="Anforderungen"
+                  titel={t("Anforderungen")}
                   wert={v.anforderungenZugeordnet}
                   hinweis={`von ${v.anforderungen} zugeordnet`}
                 />
@@ -262,7 +272,7 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
                       </Table.Tr>
                     ))}
                     <Table.Tr>
-                      <Table.Td>Schutzbedarfsentscheidungen</Table.Td>
+                      <Table.Td>{t("Schutzbedarfsentscheidungen")}</Table.Td>
                       <Table.Td ta="right">{v.schutzbedarfe}</Table.Td>
                     </Table.Tr>
                   </Table.Tbody>
@@ -273,7 +283,7 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
                       <Table.Tr key={s.value}>
                         <Table.Td>
                           <Badge color={s.color} variant="dot">
-                            {s.label}
+                            {t(s.label)}
                           </Badge>
                         </Table.Td>
                         <Table.Td ta="right">{v.status[s.value] ?? 0}</Table.Td>
@@ -284,33 +294,42 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
               </SimpleGrid>
               {v.eigenerKatalog && (
                 <Text size="xs" c="dimmed" mt="sm">
-                  {v.eigeneAnforderungen} Anforderungen außerhalb des
-                  Kompendiums werden im Katalog „{v.eigenerKatalog}“ angelegt
-                  und wie Kompendium-Bausteine modelliert.
+                  {v.eigeneAnforderungen}{" "}
+                  {t(
+                    "Anforderungen außerhalb des Kompendiums werden im Katalog „",
+                  )}
+                  {v.eigenerKatalog}
+                  {t("“ angelegt und wie Kompendium-Bausteine modelliert.")}
                 </Text>
               )}
               {v.genutzteKataloge.length > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
-                  Vorhandene eigene Kataloge werden wiederverwendet:{" "}
+                  {t("Vorhandene eigene Kataloge werden wiederverwendet:")}{" "}
                   {v.genutzteKataloge.join(", ")}.
                 </Text>
               )}
               {v.risiken > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
-                  {v.risiken} Risiken werden in die Risikoanalyse übernommen.
+                  {v.risiken}{" "}
+                  {t("Risiken werden in die Risikoanalyse übernommen.")}
                 </Text>
               )}
               {v.hinzugefuegt > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
-                  {v.hinzugefuegt} in der Quelle modellierte Zuordnungen, die
-                  die Modellierungsregeln nicht automatisch treffen, werden als
-                  begründete Ergänzung übernommen.
+                  {v.hinzugefuegt}{" "}
+                  {t(
+                    "in der Quelle modellierte Zuordnungen, die die Modellierungsregeln nicht automatisch treffen, werden als begründete Ergänzung übernommen.",
+                  )}
                 </Text>
               )}
             </Card>
           ))}
           {daten.warnungen.length > 0 && (
-            <Alert color="yellow" icon={<IconAlertTriangle />} title="Hinweise">
+            <Alert
+              color="yellow"
+              icon={<IconAlertTriangle />}
+              title={t("Hinweise")}
+            >
               <List size="sm">
                 {daten.warnungen.map((w) => (
                   <List.Item key={w}>{w}</List.Item>
@@ -325,7 +344,7 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
                 loading={importieren.isPending}
                 onClick={() => importieren.mutate()}
               >
-                Jetzt importieren
+                {t("Jetzt importieren")}
               </Button>
             </Group>
           )}

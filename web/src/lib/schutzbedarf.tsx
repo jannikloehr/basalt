@@ -1,5 +1,10 @@
 import { Badge, Group, Text, Tooltip } from "@mantine/core";
-import { IconArrowDown, IconArrowUp, IconArrowsDownUp, IconPencil } from "@tabler/icons-react";
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconArrowsDownUp,
+  IconPencil,
+} from "@tabler/icons-react";
 import type { Grundwert, SbMethode, SchutzbedarfWert } from "../api";
 
 export const GRUNDWERTE: { key: Grundwert; label: string; short: string }[] = [
@@ -15,28 +20,51 @@ export const STUFEN: { value: number; label: string; color: string }[] = [
   { value: 4, label: "sehr hoch", color: "red" },
 ];
 
-export const stufe = (v: number | null | undefined) => STUFEN.find((s) => s.value === v);
+export const stufe = (v: number | null | undefined) =>
+  STUFEN.find((s) => s.value === v);
 
 export const METHODEN: { value: SbMethode; label: string; hint: string }[] = [
-  { value: "maximum", label: "Vererbt", hint: "Maximumprinzip: höchster Schutzbedarf aller abhängigen Objekte" },
-  { value: "manuell", label: "Manuell", hint: "Direkt festgelegt (typisch für Geschäftsprozesse und Informationen)" },
-  { value: "kumulation", label: "Kumulation", hint: "Höher als vererbt, weil sich viele Schäden summieren" },
-  { value: "verteilung", label: "Verteilung", hint: "Niedriger als vererbt, z. B. durch Redundanz" },
+  {
+    value: "maximum",
+    label: "Vererbt",
+    hint: "Maximumprinzip: höchster Schutzbedarf aller abhängigen Objekte",
+  },
+  {
+    value: "manuell",
+    label: "Manuell",
+    hint: "Direkt festgelegt (typisch für Geschäftsprozesse und Informationen)",
+  },
+  {
+    value: "kumulation",
+    label: "Kumulation",
+    hint: "Höher als vererbt, weil sich viele Schäden summieren",
+  },
+  {
+    value: "verteilung",
+    label: "Verteilung",
+    hint: "Niedriger als vererbt, z. B. durch Redundanz",
+  },
 ];
 
 export const HINWEISE: Record<string, string> = {
   nicht_bewertet: "Noch nicht bewertet",
-  keine_abhaengigkeiten: "Keine abhängigen Objekte – Wert kann nicht vererbt werden; Beziehungen ergänzen oder manuell festlegen",
+  keine_abhaengigkeiten:
+    "Keine abhängigen Objekte – Wert kann nicht vererbt werden; Beziehungen ergänzen oder manuell festlegen",
   kumulation_nicht_hoeher: "Kumulation, aber nicht höher als der vererbte Wert",
-  verteilung_nicht_niedriger: "Verteilung, aber nicht niedriger als der vererbte Wert",
-  manuell_unter_vererbt: "Manueller Wert liegt unter dem, was abhängige Objekte benötigen",
+  verteilung_nicht_niedriger:
+    "Verteilung, aber nicht niedriger als der vererbte Wert",
+  manuell_unter_vererbt:
+    "Manueller Wert liegt unter dem, was abhängige Objekte benötigen",
   begruendung_fehlt: "Begründung fehlt (Abweichung vom Maximumprinzip)",
   kumulation_pruefen: "Viele abhängige Objekte – Kumulationseffekt prüfen",
 };
 
 // Default category definitions (BSI 200-2, Kap. 8.2.1), adaptable per organisation later.
 export const DEFINITIONEN = [
-  { stufe: "normal", text: "Die Schadensauswirkungen sind begrenzt und überschaubar." },
+  {
+    stufe: "normal",
+    text: "Die Schadensauswirkungen sind begrenzt und überschaubar.",
+  },
   { stufe: "hoch", text: "Die Schadensauswirkungen können beträchtlich sein." },
   {
     stufe: "sehr hoch",

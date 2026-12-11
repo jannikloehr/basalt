@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Anchor,
@@ -19,6 +20,7 @@ export function useVerbundId(): string {
 }
 
 export function VerbundLayout() {
+  const { t } = useTranslation();
   const id = useVerbundId();
   const api = useApi();
   const {
@@ -38,14 +40,14 @@ export function VerbundLayout() {
       <Stack gap={4}>
         <Breadcrumbs separatorMargin={6}>
           <Anchor component={Link} to="/" size="sm">
-            Informationsverbünde
+            {t("Informationsverbünde")}
           </Anchor>
           <Text size="sm">{v.name}</Text>
         </Breadcrumbs>
         <Group gap="sm" align="center">
           <Title order={2}>{v.name}</Title>
           <Badge variant="light" size="lg">
-            {VORGEHENSWEISEN.find((x) => x.value === v.vorgehensweise)?.label}
+            {t(VORGEHENSWEISEN.find((x) => x.value === v.vorgehensweise)?.label ?? "")}
           </Badge>
         </Group>
       </Stack>

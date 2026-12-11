@@ -1,7 +1,12 @@
+import { useTranslation } from "react-i18next";
 import { Badge, Group, Tooltip } from "@mantine/core";
 import type { AnforderungKurz } from "../api";
 
-export const MODALVERB_COLOR: Record<string, string> = { MUSS: "red", SOLLTE: "orange", KANN: "gray" };
+export const MODALVERB_COLOR: Record<string, string> = {
+  MUSS: "red",
+  SOLLTE: "orange",
+  KANN: "gray",
+};
 
 export const BEZIEHUNG_LABEL: Record<string, string> = {
   "equal-to": "identisch mit",
@@ -27,18 +32,30 @@ const REL = [
 ] as const;
 
 /** Compact badges: modal verb, level, effort and C/I/A relevance. */
-export function AnforderungBadges({ a, withRelevanz = true }: { a: AnforderungKurz; withRelevanz?: boolean }) {
+export function AnforderungBadges({
+  a,
+  withRelevanz = true,
+}: {
+  a: AnforderungKurz;
+  withRelevanz?: boolean;
+}) {
+  const { t } = useTranslation();
   return (
     <Group gap={4} wrap="nowrap">
       {a.modalverb && (
-        <Badge size="xs" color={MODALVERB_COLOR[a.modalverb] ?? "gray"} variant="light" w={58}>
+        <Badge
+          size="xs"
+          color={MODALVERB_COLOR[a.modalverb] ?? "gray"}
+          variant="light"
+          w={58}
+        >
           {a.modalverb}
         </Badge>
       )}
       {a.sicherheitsniveau === "erhöht" && (
-        <Tooltip label="Erhöhter Schutzbedarf">
+        <Tooltip label={t("Erhöhter Schutzbedarf")}>
           <Badge size="xs" color="violet" variant="light">
-            erhöht
+            {t("erhöht")}
           </Badge>
         </Tooltip>
       )}
@@ -53,8 +70,15 @@ export function AnforderungBadges({ a, withRelevanz = true }: { a: AnforderungKu
         REL.map((r) => {
           const v = a.relevanz?.[r.key] ?? 0;
           return v > 0 ? (
-            <Tooltip key={r.key} label={`${r.key}: ${v === 2 ? "besonders relevant" : "relevant"}`}>
-              <Badge size="xs" variant={v === 2 ? "filled" : "light"} color="brand">
+            <Tooltip
+              key={r.key}
+              label={`${r.key}: ${v === 2 ? "besonders relevant" : "relevant"}`}
+            >
+              <Badge
+                size="xs"
+                variant={v === 2 ? "filled" : "light"}
+                color="brand"
+              >
                 {r.short}
               </Badge>
             </Tooltip>

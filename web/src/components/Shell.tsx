@@ -68,9 +68,9 @@ function ColorSchemeToggle() {
   const { t } = useTranslation();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const items = [
-    { value: "light", label: "Hell", icon: IconSun },
-    { value: "dark", label: "Dunkel", icon: IconMoon },
-    { value: "auto", label: "System", icon: IconDeviceDesktop },
+    { value: "light", label: t("Hell"), icon: IconSun },
+    { value: "dark", label: t("Dunkel"), icon: IconMoon },
+    { value: "auto", label: t("System"), icon: IconDeviceDesktop },
   ] as const;
   const Current =
     items.find((i) => i.value === colorScheme)?.icon ?? IconDeviceDesktop;
@@ -169,7 +169,7 @@ function UserMenu() {
               onClick={() => void i18n.changeLanguage(l.code)}
               lang={l.code}
             >
-              {l.label}
+              {t(l.label)}
             </Menu.Item>
           ))}
           <Menu.Divider />
@@ -203,43 +203,43 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
   const items = [
     {
       to: "/verbuende/$id",
-      label: "Übersicht",
+      label: t("Übersicht"),
       icon: IconLayoutDashboard,
       active: pathname === base,
     },
     {
       to: "/verbuende/$id/struktur",
-      label: "Strukturanalyse",
+      label: t("Strukturanalyse"),
       icon: IconListDetails,
       active: pathname.startsWith(`${base}/struktur`),
     },
     {
       to: "/verbuende/$id/graph",
-      label: "Abhängigkeiten",
+      label: t("Abhängigkeiten"),
       icon: IconChartDots3,
       active: pathname.startsWith(`${base}/graph`),
     },
     {
       to: "/verbuende/$id/netzplan",
-      label: "Netzplan",
+      label: t("Netzplan"),
       icon: IconTopologyStar3,
       active: pathname.startsWith(`${base}/netzplan`),
     },
     {
       to: "/verbuende/$id/schutzbedarf",
-      label: "Schutzbedarf",
+      label: t("Schutzbedarf"),
       icon: IconShieldHalfFilled,
       active: pathname.startsWith(`${base}/schutzbedarf`),
     },
     {
       to: "/verbuende/$id/check",
-      label: "Modellierung & Check",
+      label: t("Modellierung & Check"),
       icon: IconChecklist,
       active: pathname.startsWith(`${base}/check`),
     },
     {
       to: "/verbuende/$id/risiko",
-      label: "Risikoanalyse",
+      label: t("Risikoanalyse"),
       icon: IconAlertTriangle,
       active: pathname.startsWith(`${base}/risiko`),
     },
@@ -265,19 +265,19 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     },
     {
       to: "/verbuende/$id/methodik",
-      label: "Methodik-Check",
+      label: t("Methodik-Check"),
       icon: IconListCheck,
       active: pathname.startsWith(`${base}/methodik`),
     },
     {
       to: "/verbuende/$id/reports",
-      label: "Reports",
+      label: t("Reports"),
       icon: IconFileAnalytics,
       active: pathname.startsWith(`${base}/reports`),
     },
     {
       to: "/verbuende/$id/stammdaten",
-      label: "Stammdaten & Historie",
+      label: t("Stammdaten & Historie"),
       icon: IconSettings,
       active: pathname.startsWith(`${base}/stammdaten`),
     },

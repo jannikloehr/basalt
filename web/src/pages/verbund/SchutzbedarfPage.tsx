@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   Accordion,
@@ -48,6 +49,7 @@ interface Editing {
 }
 
 export function SchutzbedarfPage() {
+  const { t } = useTranslation();
   const id = useVerbundId();
   const api = useApi();
   const reg = useRegistry();
@@ -105,26 +107,25 @@ export function SchutzbedarfPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>Schutzbedarfsfeststellung</Title>
+          <Title order={3}>{t("Schutzbedarfsfeststellung")}</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Lege den Schutzbedarf der Geschäftsprozesse und Informationen fest.
-            Anwendungen, Systeme, Netze und Räume erben ihn über die
-            Abhängigkeiten nach dem Maximumprinzip. Abweichungen (Kumulations-
-            oder Verteilungseffekt) werden begründet.
+            {t(
+              "Lege den Schutzbedarf der Geschäftsprozesse und Informationen fest. Anwendungen, Systeme, Netze und Räume erben ihn über die Abhängigkeiten nach dem Maximumprinzip. Abweichungen (Kumulations- oder Verteilungseffekt) werden begründet.",
+            )}
           </Text>
         </div>
         <Card p="sm" miw={260}>
           <Text size="xs" c="dimmed">
-            Fortschritt
+            {t("Fortschritt")}
           </Text>
           <Text fw={700}>
-            {bewertet} / {total} Werte bestimmt
+            {bewertet} / {total} {t("Werte bestimmt")}
           </Text>
           <Progress value={total ? (bewertet / total) * 100 : 0} mt={6} />
           {mitHinweis > 0 && (
             <Text size="xs" c="yellow.8" mt={6}>
-              <IconAlertTriangle size={12} /> {mitHinweis} Objekte mit
-              Prüfhinweisen
+              <IconAlertTriangle size={12} /> {mitHinweis}{" "}
+              {t("Objekte mit Prüfhinweisen")}
             </Text>
           )}
         </Card>
@@ -133,7 +134,7 @@ export function SchutzbedarfPage() {
       <Accordion variant="contained" radius="lg">
         <Accordion.Item value="def">
           <Accordion.Control icon={<IconInfoCircle size={18} />}>
-            Schutzbedarfskategorien
+            {t("Schutzbedarfskategorien")}
           </Accordion.Control>
           <Accordion.Panel>
             <Stack gap={6}>
@@ -145,15 +146,13 @@ export function SchutzbedarfPage() {
                   >
                     {d.stufe}
                   </Badge>
-                  <Text size="sm">{d.text}</Text>
+                  <Text size="sm">{t(d.text)}</Text>
                 </Group>
               ))}
               <Text size="xs" c="dimmed">
-                Bewertet werden mögliche Schäden u. a. bei Verstößen gegen
-                Gesetze und Verträge, Beeinträchtigung des informationellen
-                Selbstbestimmungsrechts, der persönlichen Unversehrtheit oder
-                der Aufgabenerfüllung sowie negativen Innen- und Außenwirkungen
-                und finanziellen Auswirkungen.
+                {t(
+                  "Bewertet werden mögliche Schäden u. a. bei Verstößen gegen Gesetze und Verträge, Beeinträchtigung des informationellen Selbstbestimmungsrechts, der persönlichen Unversehrtheit oder der Aufgabenerfüllung sowie negativen Innen- und Außenwirkungen und finanziellen Auswirkungen.",
+                )}
               </Text>
             </Stack>
           </Accordion.Panel>
@@ -162,7 +161,7 @@ export function SchutzbedarfPage() {
 
       <Group>
         <Checkbox
-          label="Nur Objekte mit Hinweisen"
+          label={t("Nur Objekte mit Hinweisen")}
           checked={nurHinweise}
           onChange={(e) => setNurHinweise(e.currentTarget.checked)}
         />
@@ -173,11 +172,11 @@ export function SchutzbedarfPage() {
           <Table>
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w={100}>Kürzel</Table.Th>
-                <Table.Th>Zielobjekt</Table.Th>
+                <Table.Th w={100}>{t("Kürzel")}</Table.Th>
+                <Table.Th>{t("Zielobjekt")}</Table.Th>
                 {GRUNDWERTE.map((g) => (
                   <Table.Th key={g.key} w={140}>
-                    {g.label}
+                    {t(g.label)}
                   </Table.Th>
                 ))}
               </Table.Tr>
@@ -204,7 +203,10 @@ export function SchutzbedarfPage() {
                         onClick={() =>
                           setEditing({ objekt: z, grundwert: g.key })
                         }
-                        aria-label={`${g.label} von ${z.name} bearbeiten`}
+                        aria-label={t("{{grundwert}} von {{name}} bearbeiten", {
+                          grundwert: t(g.label),
+                          name: z.name,
+                        })}
                       >
                         <SbCell w={s.werte[g.key]} />
                       </UnstyledButton>
@@ -300,6 +302,7 @@ function DialogBody({
   writable: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -323,7 +326,7 @@ function DialogBody({
       qc.invalidateQueries({ queryKey: ["audit"] });
       notifications.show({
         color: "green",
-        message: "Schutzbedarf gespeichert",
+        message: t("Schutzbedarf gespeichert"),
       });
       onClose();
     },
@@ -339,7 +342,7 @@ function DialogBody({
     <Stack>
       <Card withBorder p="sm" radius="md">
         <Group justify="space-between">
-          <Text size="sm">Vererbter Wert (Maximumprinzip)</Text>
+          <Text size="sm">{t("Vererbter Wert (Maximumprinzip)")}</Text>
           <Badge
             color={vererbt?.color ?? "gray"}
             variant={vererbt ? "filled" : "outline"}
@@ -349,7 +352,7 @@ function DialogBody({
         </Group>
         {w.quellen.length > 0 && (
           <Text size="xs" c="dimmed" mt={4}>
-            bestimmt durch:{" "}
+            {t("bestimmt durch:")}{" "}
             {w.quellen.map((q, i) => {
               const z = byId.get(q);
               return (
@@ -376,13 +379,13 @@ function DialogBody({
           </Text>
         )}
         <Text size="xs" c="dimmed">
-          {w.abhaengige} abhängige Objekte
+          {w.abhaengige} {t("abhängige Objekte")}
         </Text>
       </Card>
 
       <div>
         <Text size="sm" fw={500} mb={4}>
-          Methode
+          {t("Methode")}
         </Text>
         <SegmentedControl
           fullWidth
@@ -399,7 +402,7 @@ function DialogBody({
       {methode !== "maximum" && (
         <div>
           <Text size="sm" fw={500} mb={4}>
-            Schutzbedarf
+            {t("Schutzbedarf")}
           </Text>
           <SegmentedControl
             fullWidth
@@ -415,7 +418,7 @@ function DialogBody({
       )}
 
       <Textarea
-        label="Begründung"
+        label={t("Begründung")}
         description={
           needsReason
             ? "Pflicht bei Kumulations- und Verteilungseffekt"
@@ -448,14 +451,14 @@ function DialogBody({
       {writable && (
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Abbrechen
+            {t("Abbrechen")}
           </Button>
           <Button
             onClick={() => save.mutate()}
             loading={save.isPending}
             disabled={invalid}
           >
-            Speichern
+            {t("Speichern")}
           </Button>
         </Group>
       )}

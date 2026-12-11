@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -34,6 +35,7 @@ import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
 
 export function StrukturPage() {
+  const { t } = useTranslation();
   const id = useVerbundId();
   const api = useApi();
   const reg = useRegistry();
@@ -112,10 +114,11 @@ export function StrukturPage() {
     <Stack>
       <Group justify="space-between">
         <div>
-          <Title order={3}>Strukturanalyse</Title>
+          <Title order={3}>{t("Strukturanalyse")}</Title>
           <Text size="sm" c="dimmed">
-            Erfasse Geschäftsprozesse, Anwendungen, Systeme, Netze und Räume und
-            verknüpfe sie über Abhängigkeiten.
+            {t(
+              "Erfasse Geschäftsprozesse, Anwendungen, Systeme, Netze und Räume und verknüpfe sie über Abhängigkeiten.",
+            )}
           </Text>
         </div>
         {canWrite(me) && (
@@ -123,7 +126,7 @@ export function StrukturPage() {
             leftSection={<IconPlus size={16} />}
             onClick={() => setCreating(true)}
           >
-            Zielobjekt anlegen
+            {t("Zielobjekt anlegen")}
           </Button>
         )}
       </Group>
@@ -149,7 +152,7 @@ export function StrukturPage() {
           style={{ overflowX: "auto" }}
         />
         <TextInput
-          placeholder="Suchen…"
+          placeholder={t("Suchen…")}
           leftSection={<IconSearch size={16} />}
           value={filter}
           onChange={(e) => setFilter(e.currentTarget.value)}
@@ -167,11 +170,11 @@ export function StrukturPage() {
               <ThemeIcon size={56} radius="xl" variant="light">
                 <IconListDetails size={28} />
               </ThemeIcon>
-              <Title order={4}>Noch keine Zielobjekte</Title>
+              <Title order={4}>{t("Noch keine Zielobjekte")}</Title>
               <Text c="dimmed" ta="center" size="sm">
-                Beginne mit den Geschäftsprozessen und arbeite dich über
-                Anwendungen und IT-Systeme bis zu Netzen und Räumen vor.
-                Gleichartige Objekte kannst du als Gruppe mit Anzahl erfassen.
+                {t(
+                  "Beginne mit den Geschäftsprozessen und arbeite dich über Anwendungen und IT-Systeme bis zu Netzen und Räumen vor. Gleichartige Objekte kannst du als Gruppe mit Anzahl erfassen.",
+                )}
               </Text>
               {canWrite(me) && (
                 <Button
@@ -179,7 +182,7 @@ export function StrukturPage() {
                   leftSection={<IconPlus size={16} />}
                   onClick={() => setCreating(true)}
                 >
-                  Erstes Zielobjekt anlegen
+                  {t("Erstes Zielobjekt anlegen")}
                 </Button>
               )}
             </Stack>
@@ -193,15 +196,15 @@ export function StrukturPage() {
             <Table>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th w={110}>Kürzel</Table.Th>
-                  <Table.Th>Name</Table.Th>
-                  <Table.Th w={210}>Typ</Table.Th>
+                  <Table.Th w={110}>{t("Kürzel")}</Table.Th>
+                  <Table.Th>{t("Name")}</Table.Th>
+                  <Table.Th w={210}>{t("Typ")}</Table.Th>
                   <Table.Th w={80} ta="right">
-                    Anzahl
+                    {t("Anzahl")}
                   </Table.Th>
-                  <Table.Th w={180}>Verantwortlich</Table.Th>
+                  <Table.Th w={180}>{t("Verantwortlich")}</Table.Th>
                   <Table.Th w={110} ta="right">
-                    Beziehungen
+                    {t("Beziehungen")}
                   </Table.Th>
                 </Table.Tr>
               </Table.Thead>
@@ -255,13 +258,13 @@ export function StrukturPage() {
         </Card>
       )}
       {all.length > 0 && rows.length === 0 && (
-        <Text c="dimmed">Keine Treffer.</Text>
+        <Text c="dimmed">{t("Keine Treffer.")}</Text>
       )}
 
       <Modal
         opened={creating}
         onClose={() => setCreating(false)}
-        title="Zielobjekt anlegen"
+        title={t("Zielobjekt anlegen")}
         size="lg"
       >
         <ZielobjektForm

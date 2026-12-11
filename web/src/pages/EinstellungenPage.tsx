@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -24,6 +25,7 @@ import { RisikomatrixEditor } from "../components/RisikomatrixEditor";
 const MAX_LOGO = 512 * 1024;
 
 export function EinstellungenPage() {
+  const { t } = useTranslation();
   const api = useApi();
   const qc = useQueryClient();
   const { data: me } = useMe();
@@ -39,7 +41,10 @@ export function EinstellungenPage() {
     mutationFn: () => api.putBranding(b!),
     onSuccess: (saved) => {
       qc.setQueryData(["branding"], saved);
-      notifications.show({ color: "green", message: "Branding gespeichert" });
+      notifications.show({
+        color: "green",
+        message: t("Branding gespeichert"),
+      });
     },
     onError: (e) => notifications.show({ color: "red", message: e.message }),
   });
@@ -47,10 +52,13 @@ export function EinstellungenPage() {
   const loadLogo = (file: File | null) => {
     setFehler(null);
     if (!file) return;
-    if (!["image/png", "image/jpeg"].includes(file.type)) return setFehler("Bitte PNG oder JPEG verwenden.");
-    if (file.size > MAX_LOGO) return setFehler("Das Logo darf höchstens 512 KB groß sein.");
+    if (!["image/png", "image/jpeg"].includes(file.type))
+      return setFehler("Bitte PNG oder JPEG verwenden.");
+    if (file.size > MAX_LOGO)
+      return setFehler("Das Logo darf höchstens 512 KB groß sein.");
     const reader = new FileReader();
-    reader.onload = () => setB((x) => (x ? { ...x, logo: String(reader.result) } : x));
+    reader.onload = () =>
+      setB((x) => (x ? { ...x, logo: String(reader.result) } : x));
     reader.readAsDataURL(file);
   };
 
@@ -58,64 +66,143 @@ export function EinstellungenPage() {
   return (
     <Stack maw={1100}>
       <div>
-        <Title order={2}>Einstellungen</Title>
+        <Title order={2}>{t("Einstellungen")}</Title>
         <Text size="sm" c="dimmed">
-          Corporate Design für alle Reports dieses Mandanten.
+          {t("Corporate Design für alle Reports dieses Mandanten.")}
         </Text>
       </div>
-      {!editable && <Alert color="gray">Nur ISB und Administration können das Branding ändern.</Alert>}
+      {!editable && (
+        <Alert color="gray">
+          {t("Nur ISB und Administration können das Branding ändern.")}
+        </Alert>
+      )}
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 6 }}>
           <Card>
             <Title order={4} mb="md">
-              Branding
+              {t("Branding")}
             </Title>
             <Stack>
-              <TextInput label="Organisation" maxLength={200} value={b.organisation} onChange={(e) => setB({ ...b, organisation: e.currentTarget.value })} readOnly={!editable} />
-              <ColorInput label="Primärfarbe" format="hex" value={b.primaerfarbe} onChange={(v) => setB({ ...b, primaerfarbe: v.toUpperCase() })} disabled={!editable}
-                swatches={["#3044AF", "#0A7E3B", "#C92A2A", "#E8590C", "#1C7ED6", "#5F3DC4", "#212529"]} />
-              <TextInput label="Standard-Einstufung" description="z. B. Intern, Vertraulich, VS-NfD" maxLength={60} value={b.einstufung} onChange={(e) => setB({ ...b, einstufung: e.currentTarget.value })} readOnly={!editable} />
-              <TextInput label="Fußzeile" maxLength={300} value={b.fusszeile} onChange={(e) => setB({ ...b, fusszeile: e.currentTarget.value })} readOnly={!editable} />
+              <TextInput
+                label={t("Organisation")}
+                maxLength={200}
+                value={b.organisation}
+                onChange={(e) =>
+                  setB({ ...b, organisation: e.currentTarget.value })
+                }
+                readOnly={!editable}
+              />
+              <ColorInput
+                label={t("Primärfarbe")}
+                format="hex"
+                value={b.primaerfarbe}
+                onChange={(v) => setB({ ...b, primaerfarbe: v.toUpperCase() })}
+                disabled={!editable}
+                swatches={[
+                  "#3044AF",
+                  "#0A7E3B",
+                  "#C92A2A",
+                  "#E8590C",
+                  "#1C7ED6",
+                  "#5F3DC4",
+                  "#212529",
+                ]}
+              />
+              <TextInput
+                label="Standard-Einstufung"
+                description={t("z. B. Intern, Vertraulich, VS-NfD")}
+                maxLength={60}
+                value={b.einstufung}
+                onChange={(e) =>
+                  setB({ ...b, einstufung: e.currentTarget.value })
+                }
+                readOnly={!editable}
+              />
+              <TextInput
+                label={t("Fußzeile")}
+                maxLength={300}
+                value={b.fusszeile}
+                onChange={(e) =>
+                  setB({ ...b, fusszeile: e.currentTarget.value })
+                }
+                readOnly={!editable}
+              />
               <div>
                 <Text size="sm" fw={500} mb={4}>
-                  Logo
+                  {t("Logo")}
                 </Text>
                 <Group>
                   {b.logo ? (
-                    <Box p="xs" style={{ border: "1px solid var(--mantine-color-default-border)", borderRadius: 8, background: "white" }}>
-                      <Image src={b.logo} h={48} w="auto" fit="contain" alt="Logo" />
+                    <Box
+                      p="xs"
+                      style={{
+                        border: "1px solid var(--mantine-color-default-border)",
+                        borderRadius: 8,
+                        background: "white",
+                      }}
+                    >
+                      <Image
+                        src={b.logo}
+                        h={48}
+                        w="auto"
+                        fit="contain"
+                        alt="Logo"
+                      />
                     </Box>
                   ) : (
                     <Text size="sm" c="dimmed">
-                      Kein Logo
+                      {t("Kein Logo")}
                     </Text>
                   )}
                   {editable && (
                     <>
-                      <FileButton onChange={loadLogo} accept="image/png,image/jpeg">
+                      <FileButton
+                        onChange={loadLogo}
+                        accept="image/png,image/jpeg"
+                      >
                         {(props) => (
-                          <Button {...props} size="xs" variant="light" leftSection={<IconPhotoUp size={14} />}>
-                            Hochladen
+                          <Button
+                            {...props}
+                            size="xs"
+                            variant="light"
+                            leftSection={<IconPhotoUp size={14} />}
+                          >
+                            {t("Hochladen")}
                           </Button>
                         )}
                       </FileButton>
                       {b.logo && (
-                        <Button size="xs" variant="subtle" color="red" leftSection={<IconTrash size={14} />} onClick={() => setB({ ...b, logo: null })}>
-                          Entfernen
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          color="red"
+                          leftSection={<IconTrash size={14} />}
+                          onClick={() => setB({ ...b, logo: null })}
+                        >
+                          {t("Entfernen")}
                         </Button>
                       )}
                     </>
                   )}
                 </Group>
                 <Text size="xs" c="dimmed" mt={4}>
-                  PNG oder JPEG, max. 512 KB. Wird im Kopf von PDF, Word und Excel verwendet.
+                  {t(
+                    "PNG oder JPEG, max. 512 KB. Wird im Kopf von PDF, Word und Excel verwendet.",
+                  )}
                 </Text>
-                {fehler && <Text size="xs" c="red">{fehler}</Text>}
+                {fehler && (
+                  <Text size="xs" c="red">
+                    {fehler}
+                  </Text>
+                )}
               </div>
               {editable && (
                 <Group justify="flex-end">
-                  <Button loading={save.isPending} onClick={() => save.mutate()}>
-                    Speichern
+                  <Button
+                    loading={save.isPending}
+                    onClick={() => save.mutate()}
+                  >
+                    {t("Speichern")}
                   </Button>
                 </Group>
               )}
@@ -125,9 +212,18 @@ export function EinstellungenPage() {
         <Grid.Col span={{ base: 12, md: 6 }}>
           <Card>
             <Title order={4} mb="md">
-              Vorschau
+              {t("Vorschau")}
             </Title>
-            <Box p="lg" style={{ background: "white", color: "#212529", borderRadius: 8, border: "1px solid #dee2e6", fontFamily: "Arial, sans-serif" }}>
+            <Box
+              p="lg"
+              style={{
+                background: "white",
+                color: "#212529",
+                borderRadius: 8,
+                border: "1px solid #dee2e6",
+                fontFamily: "Arial, sans-serif",
+              }}
+            >
               <Group justify="space-between" mb={8}>
                 <Text size="xs" c="#868e96">
                   {b.organisation}
@@ -136,31 +232,70 @@ export function EinstellungenPage() {
                   {b.einstufung && `Einstufung: ${b.einstufung}`}
                 </Text>
               </Group>
-              <Group justify="space-between" align="flex-end" pb={8} style={{ borderBottom: `3px solid ${b.primaerfarbe}` }}>
+              <Group
+                justify="space-between"
+                align="flex-end"
+                pb={8}
+                style={{ borderBottom: `3px solid ${b.primaerfarbe}` }}
+              >
                 <div>
                   <Text fz={22} fw={700} c={b.primaerfarbe}>
-                    A.4 IT-Grundschutz-Check
+                    {t("A.4 IT-Grundschutz-Check")}
                   </Text>
                   <Text size="xs" c="#6c757d">
-                    {b.organisation && `${b.organisation} · `}Informationsverbund Beispiel
+                    {b.organisation && `${b.organisation} · `}
+                    {t("Informationsverbund Beispiel")}
                   </Text>
                 </div>
-                {b.logo && <Image src={b.logo} h={40} w="auto" fit="contain" alt="" />}
+                {b.logo && (
+                  <Image src={b.logo} h={40} w="auto" fit="contain" alt="" />
+                )}
               </Group>
               <Text fw={700} c={b.primaerfarbe} mt="md" size="sm">
-                Zusammenfassung
+                {t("Zusammenfassung")}
               </Text>
-              <Box mt={6} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                <Box p={6} style={{ background: b.primaerfarbe, color: "white", fontSize: 11, fontWeight: 600 }}>
-                  Kennung
+              <Box
+                mt={6}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 6,
+                }}
+              >
+                <Box
+                  p={6}
+                  style={{
+                    background: b.primaerfarbe,
+                    color: "white",
+                    fontSize: 11,
+                    fontWeight: 600,
+                  }}
+                >
+                  {t("Kennung")}
                 </Box>
-                <Box p={6} style={{ background: b.primaerfarbe, color: "white", fontSize: 11, fontWeight: 600 }}>
-                  Status
+                <Box
+                  p={6}
+                  style={{
+                    background: b.primaerfarbe,
+                    color: "white",
+                    fontSize: 11,
+                    fontWeight: 600,
+                  }}
+                >
+                  {t("Status")}
                 </Box>
                 <Box p={6} style={{ fontSize: 11 }}>
                   ARCH.1.1
                 </Box>
-                <Box p={6} style={{ fontSize: 11, background: "#E6F4EA", color: "#2F9E44", fontWeight: 600 }}>
+                <Box
+                  p={6}
+                  style={{
+                    fontSize: 11,
+                    background: "#E6F4EA",
+                    color: "#2F9E44",
+                    fontWeight: 600,
+                  }}
+                >
                   umgesetzt
                 </Box>
               </Box>
@@ -169,7 +304,7 @@ export function EinstellungenPage() {
                   {b.fusszeile || "A.4 IT-Grundschutz-Check – Beispiel"}
                 </Text>
                 <Text size="xs" c="#868e96">
-                  Seite 1 von 3
+                  {t("Seite 1 von 3")}
                 </Text>
               </Group>
             </Box>

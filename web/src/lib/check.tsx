@@ -1,7 +1,12 @@
+import { useTranslation } from "react-i18next";
 import { Badge } from "@mantine/core";
 import type { CheckStatistik, UmsetzungsStatus } from "../api";
 
-export const STATUS: { value: UmsetzungsStatus; label: string; color: string }[] = [
+export const STATUS: {
+  value: UmsetzungsStatus;
+  label: string;
+  color: string;
+}[] = [
   { value: "offen", label: "offen", color: "gray" },
   { value: "ja", label: "umgesetzt", color: "green" },
   { value: "teilweise", label: "teilweise", color: "yellow" },
@@ -9,20 +14,28 @@ export const STATUS: { value: UmsetzungsStatus; label: string; color: string }[]
   { value: "entbehrlich", label: "entbehrlich", color: "blue" },
 ];
 
-export const statusInfo = (s: UmsetzungsStatus) => STATUS.find((x) => x.value === s) ?? STATUS[0];
+export const statusInfo = (s: UmsetzungsStatus) =>
+  STATUS.find((x) => x.value === s) ?? STATUS[0];
 
 export function StatusBadge({ status }: { status: UmsetzungsStatus }) {
+  const { t } = useTranslation();
   const s = statusInfo(status);
   return (
-    <Badge color={s.color} variant={status === "offen" ? "outline" : "light"} w={120}>
-      {s.label}
+    <Badge
+      color={s.color}
+      variant={status === "offen" ? "outline" : "light"}
+      w={120}
+    >
+      {t(s.label)}
     </Badge>
   );
 }
 
 /** Share of requirements that are implemented or justified as dispensable. */
 export const umsetzungsgrad = (s: CheckStatistik) =>
-  s.gesamt ? Math.round(((s.ja + s.entbehrlich + s.teilweise * 0.5) / s.gesamt) * 100) : 0;
+  s.gesamt
+    ? Math.round(((s.ja + s.entbehrlich + s.teilweise * 0.5) / s.gesamt) * 100)
+    : 0;
 
 export const GRUND_LABEL: Record<string, string> = {
   kategorie: "Zielobjekt-Kategorie",

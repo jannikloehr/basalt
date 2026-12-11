@@ -93,8 +93,8 @@ export function VerbundForm({
   const gruppen = [
     ...GRUPPEN,
     {
-      titel: "Eigene Kataloge",
-      hinweis: "z. B. A5, AIC4 oder importierte Bausteine",
+      titel: t("Eigene Kataloge"),
+      hinweis: t("z. B. A5, AIC4 oder importierte Bausteine"),
       passt: (k: Katalog) => !k.system && !GRUPPEN.some((g) => g.passt(k)),
     },
   ];

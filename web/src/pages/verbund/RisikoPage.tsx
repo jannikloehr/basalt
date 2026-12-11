@@ -1,3 +1,5 @@
+import { tServer } from "../../i18n";
+import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -112,6 +114,7 @@ export function KategorieBadge({
 }
 
 export function RisikoPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   const reg = useRegistry();
@@ -172,7 +175,7 @@ export function RisikoPage() {
   const m = d.matrix;
   const aktuell = d.objekte.find((o) => key(o.zielobjektId) === ziel);
   const name = (o: RisikoObjekt) => {
-    if (!o.zielobjektId) return "Informationsverbund (übergreifend)";
+    if (!o.zielobjektId) return t("Informationsverbund (übergreifend)");
     const z = byId.get(o.zielobjektId);
     return z ? `${z.kuerzel} ${z.name}` : "?";
   };
@@ -182,22 +185,24 @@ export function RisikoPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>Risikoanalyse (BSI-Standard 200-3)</Title>
+          <Title order={3}>{t("Risikoanalyse (BSI-Standard 200-3)")}</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Für Zielobjekte mit hohem oder sehr hohem Schutzbedarf, ohne
-            passenden Baustein oder mit besonderen Einsatzbedingungen:
-            Gefährdungsübersicht aus den modellierten Anforderungen, Einstufung
-            nach Häufigkeit und Auswirkung, Behandlung des Risikos und
-            Restrisiko.
+            {t(
+              "Für Zielobjekte mit hohem oder sehr hohem Schutzbedarf, ohne passenden Baustein oder mit besonderen Einsatzbedingungen: Gefährdungsübersicht aus den modellierten Anforderungen, Einstufung nach Häufigkeit und Auswirkung, Behandlung des Risikos und Restrisiko.",
+            )}
           </Text>
         </div>
         <Group>
           <Kennzahl
-            titel="Zielobjekte mit Bedarf"
+            titel={t("Zielobjekte mit Bedarf")}
             wert={st.objekte_erforderlich ?? 0}
           />
-          <Kennzahl titel="bewertete Risiken" wert={st.risiken ?? 0} />
-          <Kennzahl titel="offen über Akzeptanz" wert={st.offen ?? 0} warn />
+          <Kennzahl titel={t("bewertete Risiken")} wert={st.risiken ?? 0} />
+          <Kennzahl
+            titel={t("offen über Akzeptanz")}
+            wert={st.offen ?? 0}
+            warn
+          />
           <MatrixKarte m={m} />
         </Group>
       </Group>
@@ -208,15 +213,16 @@ export function RisikoPage() {
             <Switch
               size="xs"
               mb="xs"
-              label="Alle Zielobjekte anzeigen"
+              label={t("Alle Zielobjekte anzeigen")}
               checked={alle}
               onChange={(e) => setAlle(e.currentTarget.checked)}
             />
             <ScrollArea.Autosize mah="70vh">
               {liste.length === 0 && (
                 <Text size="sm" c="dimmed" p="xs">
-                  Kein Zielobjekt benötigt nach den Kriterien eine
-                  Risikoanalyse.
+                  {t(
+                    "Kein Zielobjekt benötigt nach den Kriterien eine Risikoanalyse.",
+                  )}
                 </Text>
               )}
               {liste.map((o) => {
@@ -257,7 +263,7 @@ export function RisikoPage() {
                       <Group gap={4} mt={4}>
                         {aktuell.gruende.map((g) => (
                           <Badge key={g} color="orange" variant="light">
-                            {g}
+                            {tServer(g)}
                           </Badge>
                         ))}
                       </Group>
@@ -276,14 +282,14 @@ export function RisikoPage() {
                         variant="light"
                         onClick={() => setManuell(true)}
                       >
-                        Bedarf festlegen
+                        {t("Bedarf festlegen")}
                       </Button>
                       <Button
                         size="xs"
                         leftSection={<IconPlus size={14} />}
                         onClick={() => setNeu(true)}
                       >
-                        Gefährdung hinzufügen
+                        {t("Gefährdung hinzufügen")}
                       </Button>
                     </Group>
                   )}
@@ -293,7 +299,7 @@ export function RisikoPage() {
                       leftSection={<IconPlus size={14} />}
                       onClick={() => setNeu(true)}
                     >
-                      Gefährdung hinzufügen
+                      {t("Gefährdung hinzufügen")}
                     </Button>
                   )}
                 </Group>
@@ -304,9 +310,9 @@ export function RisikoPage() {
                 data={[
                   {
                     value: "gefaehrdungen",
-                    label: "Gefährdungsübersicht & Bewertung",
+                    label: t("Gefährdungsübersicht & Bewertung"),
                   },
-                  { value: "krt", label: "Kreuzreferenztabelle" },
+                  { value: "krt", label: t("Kreuzreferenztabelle") },
                 ]}
               />
               {ansicht === "krt" && (
@@ -324,12 +330,12 @@ export function RisikoPage() {
                   <Table highlightOnHover verticalSpacing="xs" fz="sm">
                     <Table.Thead>
                       <Table.Tr>
-                        <Table.Th w={90}>Kennung</Table.Th>
-                        <Table.Th>Gefährdung</Table.Th>
-                        <Table.Th w={150}>Maßnahmen</Table.Th>
-                        <Table.Th w={110}>Risiko</Table.Th>
-                        <Table.Th w={110}>Behandlung</Table.Th>
-                        <Table.Th w={110}>Restrisiko</Table.Th>
+                        <Table.Th w={90}>{t("Kennung")}</Table.Th>
+                        <Table.Th>{t("Gefährdung")}</Table.Th>
+                        <Table.Th w={150}>{t("Maßnahmen")}</Table.Th>
+                        <Table.Th w={110}>{t("Risiko")}</Table.Th>
+                        <Table.Th w={110}>{t("Behandlung")}</Table.Th>
+                        <Table.Th w={110}>{t("Restrisiko")}</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
@@ -357,7 +363,7 @@ export function RisikoPage() {
                                 </Text>
                               ) : (
                                 <Text size="xs" c="dimmed">
-                                  keine Anforderung
+                                  {t("keine Anforderung")}
                                 </Text>
                               )}
                             </Table.Td>
@@ -393,9 +399,9 @@ export function RisikoPage() {
                   </Table>
                   {aktuell.gefaehrdungen.length === 0 && (
                     <Text p="md" size="sm" c="dimmed">
-                      Für dieses Zielobjekt sind keine Anforderungen mit
-                      Gefährdungsbezug modelliert. Ergänze Gefährdungen manuell
-                      (elementare Gefährdungen oder eigene Szenarien).
+                      {t(
+                        "Für dieses Zielobjekt sind keine Anforderungen mit Gefährdungsbezug modelliert. Ergänze Gefährdungen manuell (elementare Gefährdungen oder eigene Szenarien).",
+                      )}
                     </Text>
                   )}
                 </Card>
@@ -492,10 +498,11 @@ export function MatrixKarte({
   h?: number | null;
   a?: number | null;
 }) {
+  const { t } = useTranslation();
   return (
     <Card p="xs">
       <Text size="xs" c="dimmed" mb={4}>
-        Risikomatrix {m.standard ? "(BSI 200-3)" : "(angepasst)"}
+        {t("Risikomatrix")} {m.standard ? "(BSI 200-3)" : "(angepasst)"}
       </Text>
       <table style={{ borderCollapse: "collapse", fontSize: 10 }}>
         <tbody>
@@ -516,7 +523,7 @@ export function MatrixKarte({
                 return (
                   <td
                     key={ai}
-                    title={`${m.haeufigkeiten[hi]} × ${m.auswirkungen[ai]}: ${m.kategorien[k - 1]}`}
+                    title={`${tServer(m.haeufigkeiten[hi])} × ${tServer(m.auswirkungen[ai])}: ${tServer(m.kategorien[k - 1])}`}
                     style={{
                       width: 22,
                       height: 16,
@@ -534,7 +541,7 @@ export function MatrixKarte({
         </tbody>
       </table>
       <Text size="xs" c="dimmed" ta="right">
-        Auswirkung →
+        {t("Auswirkung →")}
       </Text>
     </Card>
   );
@@ -550,6 +557,7 @@ function RisikoDrawer(props: {
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation();
   const { g, m } = props;
   const api = useApi();
   const vid = useVerbundId();
@@ -589,7 +597,7 @@ function RisikoDrawer(props: {
   const save = useMutation({
     mutationFn: () => api.putRisiko(vid, f),
     onSuccess: () => {
-      notifications.show({ color: "green", message: "Risiko gespeichert" });
+      notifications.show({ color: "green", message: t("Risiko gespeichert") });
       props.onSaved();
     },
     onError: (e) => notifications.show({ color: "red", message: e.message }),
@@ -614,7 +622,7 @@ function RisikoDrawer(props: {
         </Text>
         {!g.kennung.startsWith("G 0.") && (
           <TextInput
-            label="Bezeichnung des Szenarios"
+            label={t("Bezeichnung des Szenarios")}
             value={f.titel}
             onChange={(e) => set("titel", e.currentTarget.value)}
             readOnly={ro}
@@ -622,8 +630,10 @@ function RisikoDrawer(props: {
           />
         )}
         <Textarea
-          label="Gefährdungsszenario"
-          description="Wie wirkt die Gefährdung auf dieses Zielobjekt? (200-3, Kap. 4)"
+          label={t("Gefährdungsszenario")}
+          description={t(
+            "Wie wirkt die Gefährdung auf dieses Zielobjekt? (200-3, Kap. 4)",
+          )}
           autosize
           minRows={2}
           value={f.beschreibung}
@@ -637,11 +647,11 @@ function RisikoDrawer(props: {
         >
           <Group gap="xs">
             <Text size="sm" fw={500}>
-              Betroffene Grundwerte
+              {t("Betroffene Grundwerte")}
             </Text>
             {GRUNDWERTE.map((x) => (
               <Chip key={x.value} value={x.value} size="xs" disabled={ro}>
-                {x.label}
+                {t(x.label)}
               </Chip>
             ))}
           </Group>
@@ -649,7 +659,7 @@ function RisikoDrawer(props: {
         {g.massnahmen.length > 0 && (
           <Card withBorder p="xs">
             <Text size="sm" fw={500} mb={4}>
-              Vorhandene Sicherheitsanforderungen gegen diese Gefährdung
+              {t("Vorhandene Sicherheitsanforderungen gegen diese Gefährdung")}
             </Text>
             <Stack gap={2}>
               {g.massnahmen.map((x) => {
@@ -664,7 +674,11 @@ function RisikoDrawer(props: {
                       {a?.titel}
                     </Text>
                     {x.abgeleitet && (
-                      <Tooltip label="Gefährdungsbezug über die Zuordnung Kompendium → Grundschutz++ abgeleitet">
+                      <Tooltip
+                        label={t(
+                          "Gefährdungsbezug über die Zuordnung Kompendium → Grundschutz++ abgeleitet",
+                        )}
+                      >
                         <Badge size="xs" variant="outline">
                           abgeleitet
                         </Badge>
@@ -676,10 +690,10 @@ function RisikoDrawer(props: {
             </Stack>
           </Card>
         )}
-        <Title order={5}>Einstufung</Title>
+        <Title order={5}>{t("Einstufung")}</Title>
         <Group grow align="flex-end">
           <Select
-            label="Eintrittshäufigkeit"
+            label={t("Eintrittshäufigkeit")}
             data={stufen(m.haeufigkeiten)}
             value={f.haeufigkeit ? String(f.haeufigkeit) : null}
             onChange={(v) => set("haeufigkeit", v ? Number(v) : null)}
@@ -687,7 +701,7 @@ function RisikoDrawer(props: {
             clearable
           />
           <Select
-            label="Auswirkung"
+            label={t("Auswirkung")}
             data={stufen(m.auswirkungen)}
             value={f.auswirkung ? String(f.auswirkung) : null}
             onChange={(v) => set("auswirkung", v ? Number(v) : null)}
@@ -696,12 +710,12 @@ function RisikoDrawer(props: {
           />
           <Stack gap={4}>
             <Text size="sm" fw={500}>
-              Risikokategorie
+              {t("Risikokategorie")}
             </Text>
             <KategorieBadge m={m} k={kat} />
           </Stack>
         </Group>
-        <Title order={5}>Behandlung</Title>
+        <Title order={5}>{t("Behandlung")}</Title>
         <SegmentedControl
           value={f.behandlung}
           onChange={(v) => set("behandlung", v as Behandlung)}
@@ -715,7 +729,7 @@ function RisikoDrawer(props: {
             " · Die Kategorie liegt innerhalb der Akzeptanzgrenze."}
         </Text>
         <Textarea
-          label="Zusätzliche Maßnahmen"
+          label={t("Zusätzliche Maßnahmen")}
           autosize
           minRows={2}
           value={f.massnahmen}
@@ -723,7 +737,7 @@ function RisikoDrawer(props: {
           readOnly={ro}
         />
         <Textarea
-          label="Begründung"
+          label={t("Begründung")}
           description={
             brauchtBegruendung
               ? "Pflicht bei Risikoübernahme und -transfer"
@@ -739,7 +753,7 @@ function RisikoDrawer(props: {
         {f.behandlung !== "offen" && (
           <Group grow align="flex-end">
             <Select
-              label="Häufigkeit danach"
+              label={t("Häufigkeit danach")}
               data={stufen(m.haeufigkeiten)}
               value={f.haeufigkeitRest ? String(f.haeufigkeitRest) : null}
               onChange={(v) => set("haeufigkeitRest", v ? Number(v) : null)}
@@ -747,7 +761,7 @@ function RisikoDrawer(props: {
               clearable
             />
             <Select
-              label="Auswirkung danach"
+              label={t("Auswirkung danach")}
               data={stufen(m.auswirkungen)}
               value={f.auswirkungRest ? String(f.auswirkungRest) : null}
               onChange={(v) => set("auswirkungRest", v ? Number(v) : null)}
@@ -756,7 +770,7 @@ function RisikoDrawer(props: {
             />
             <Stack gap={4}>
               <Text size="sm" fw={500}>
-                Restrisiko
+                {t("Restrisiko")}
               </Text>
               <KategorieBadge m={m} k={katRest} leer="–" />
             </Stack>
@@ -764,14 +778,14 @@ function RisikoDrawer(props: {
         )}
         <Group grow>
           <TextInput
-            label="Verantwortlich"
+            label={t("Verantwortlich")}
             value={f.verantwortlich}
             onChange={(e) => set("verantwortlich", e.currentTarget.value)}
             readOnly={ro}
             maxLength={200}
           />
           <TextInput
-            label="Termin"
+            label={t("Termin")}
             type="date"
             value={f.termin ?? ""}
             onChange={(e) => set("termin", e.currentTarget.value || null)}
@@ -786,7 +800,7 @@ function RisikoDrawer(props: {
               loading={save.isPending}
               disabled={brauchtBegruendung && !f.begruendung.trim()}
             >
-              Speichern
+              {t("Speichern")}
             </Button>
           )}
         </Group>
@@ -801,6 +815,7 @@ function NeueGefaehrdung(props: {
   onClose: () => void;
   onWeiter: (kennung: string, titel: string) => void;
 }) {
+  const { t } = useTranslation();
   const [art, setArt] = useState("elementar");
   const [g0, setG0] = useState<string | null>(null);
   const [eigen, setEigen] = useState({ kennung: "", titel: "" });
@@ -809,19 +824,19 @@ function NeueGefaehrdung(props: {
     .sort(([a], [b]) => a.localeCompare(b, "de", { numeric: true }))
     .map(([k, t]) => ({ value: k, label: `${k} ${t}` }));
   return (
-    <Modal opened onClose={props.onClose} title="Gefährdung hinzufügen">
+    <Modal opened onClose={props.onClose} title={t("Gefährdung hinzufügen")}>
       <Stack>
         <SegmentedControl
           value={art}
           onChange={setArt}
           data={[
-            { value: "elementar", label: "Aus Gefährdungsliste" },
-            { value: "eigen", label: "Eigenes Szenario" },
+            { value: "elementar", label: t("Aus Gefährdungsliste") },
+            { value: "eigen", label: t("Eigenes Szenario") },
           ]}
         />
         {art === "elementar" ? (
           <Select
-            label="Gefährdung"
+            label={t("Gefährdung")}
             data={data}
             value={g0}
             onChange={setG0}
@@ -830,7 +845,7 @@ function NeueGefaehrdung(props: {
         ) : (
           <>
             <TextInput
-              label="Kennung"
+              label={t("Kennung")}
               placeholder="z. B. KI-R1"
               value={eigen.kennung}
               maxLength={60}
@@ -839,8 +854,8 @@ function NeueGefaehrdung(props: {
               }
             />
             <TextInput
-              label="Bezeichnung"
-              placeholder="z. B. Prompt-Injection"
+              label={t("Bezeichnung")}
+              placeholder={t("z. B. Prompt-Injection")}
               value={eigen.titel}
               maxLength={300}
               onChange={(e) =>
@@ -848,8 +863,9 @@ function NeueGefaehrdung(props: {
               }
             />
             <Text size="xs" c="dimmed">
-              Zusätzliche Gefährdungen nach 200-3, Kap. 4.2 – etwa aus
-              Bausteinen außerhalb des Kompendiums.
+              {t(
+                "Zusätzliche Gefährdungen nach 200-3, Kap. 4.2 – etwa aus Bausteinen außerhalb des Kompendiums.",
+              )}
             </Text>
           </>
         )}
@@ -867,7 +883,7 @@ function NeueGefaehrdung(props: {
                 : props.onWeiter(`${eigen.kennung.trim()}`, eigen.titel.trim())
             }
           >
-            Weiter zur Bewertung
+            {t("Weiter zur Bewertung")}
           </Button>
         </Group>
       </Stack>
@@ -884,30 +900,31 @@ function BedarfModal({
   onClose: () => void;
   onSave: (wert: boolean | null, begruendung: string) => void;
 }) {
+  const { t } = useTranslation();
   const [wert, setWert] = useState(
     o.manuell === null ? "auto" : o.manuell ? "ja" : "nein",
   );
   const [begruendung, setBegruendung] = useState(o.manuellGrund);
   return (
-    <Modal opened onClose={onClose} title="Bedarf an Risikoanalyse">
+    <Modal opened onClose={onClose} title={t("Bedarf an Risikoanalyse")}>
       <Stack>
         <SegmentedControl
           value={wert}
           onChange={setWert}
           data={[
-            { value: "auto", label: "nach Kriterien" },
+            { value: "auto", label: t("nach Kriterien") },
             { value: "ja", label: "erforderlich" },
-            { value: "nein", label: "nicht erforderlich" },
+            { value: "nein", label: t("nicht erforderlich") },
           ]}
         />
         <Text size="xs" c="dimmed">
-          „Erforderlich“ z. B. bei besonderen Einsatzbedingungen (200-3, Kap.
-          3). „Nicht erforderlich“ übersteuert die Kriterien und muss begründet
-          werden.
+          {t(
+            "„Erforderlich“ z. B. bei besonderen Einsatzbedingungen (200-3, Kap. 3). „Nicht erforderlich“ übersteuert die Kriterien und muss begründet werden.",
+          )}
         </Text>
         {wert !== "auto" && (
           <Textarea
-            label="Begründung"
+            label={t("Begründung")}
             withAsterisk
             autosize
             minRows={2}
@@ -917,8 +934,8 @@ function BedarfModal({
         )}
         {wert === "nein" && o.gruende.length > 0 && (
           <Alert color="yellow" icon={<IconAlertTriangle />}>
-            Nach den Kriterien ist eine Risikoanalyse erforderlich:{" "}
-            {o.gruende.join(", ")}.
+            {t("Nach den Kriterien ist eine Risikoanalyse erforderlich:")}{" "}
+            {o.gruende.map(tServer).join(", ")}.
           </Alert>
         )}
         <Group justify="flex-end">
@@ -928,7 +945,7 @@ function BedarfModal({
               onSave(wert === "auto" ? null : wert === "ja", begruendung.trim())
             }
           >
-            Übernehmen
+            {t("Übernehmen")}
           </Button>
         </Group>
       </Stack>

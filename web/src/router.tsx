@@ -1,4 +1,8 @@
-import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from "@tanstack/react-router";
 import { Shell } from "./components/Shell";
 import { VerbundListPage } from "./pages/VerbundListPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
@@ -25,41 +29,123 @@ import { Nis2Page } from "./pages/Nis2Page";
 
 const rootRoute = createRootRoute({ component: Shell });
 
-const listRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: VerbundListPage });
-const katalogeRoute = createRoute({ getParentRoute: () => rootRoute, path: "/kataloge", component: KatalogePage });
-const katalogRoute = createRoute({ getParentRoute: () => rootRoute, path: "/kataloge/$id", component: KatalogBrowserPage });
-const auditRoute = createRoute({ getParentRoute: () => rootRoute, path: "/audit", component: AuditLogPage });
+const listRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  component: VerbundListPage,
+});
+const katalogeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kataloge",
+  component: KatalogePage,
+});
+const katalogRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/kataloge/$id",
+  component: KatalogBrowserPage,
+});
+const auditRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/audit",
+  component: AuditLogPage,
+});
 
 export const verbundRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/verbuende/$id",
   component: VerbundLayout,
 });
-const overviewRoute = createRoute({ getParentRoute: () => verbundRoute, path: "/", component: VerbundOverview });
+const overviewRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "/",
+  component: VerbundOverview,
+});
 const strukturRoute = createRoute({
   getParentRoute: () => verbundRoute,
   path: "struktur",
   component: StrukturPage,
-  validateSearch: (s: Record<string, unknown>): { kategorie?: string; objekt?: string } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { kategorie?: string; objekt?: string } => ({
     kategorie: typeof s.kategorie === "string" ? s.kategorie : undefined,
     objekt: typeof s.objekt === "string" ? s.objekt : undefined,
   }),
 });
-const graphRoute = createRoute({ getParentRoute: () => verbundRoute, path: "graph", component: GraphPage });
-const schutzbedarfRoute = createRoute({ getParentRoute: () => verbundRoute, path: "schutzbedarf", component: SchutzbedarfPage });
-const checkRoute = createRoute({ getParentRoute: () => verbundRoute, path: "check", component: CheckPage });
-const netzplanRoute = createRoute({ getParentRoute: () => verbundRoute, path: "netzplan", component: NetzplanPage });
-const soaRoute = createRoute({ getParentRoute: () => verbundRoute, path: "iso27001", component: SoaPage });
-const bcmRoute = createRoute({ getParentRoute: () => verbundRoute, path: "bcm", component: BcmPage });
-const tisaxRoute = createRoute({ getParentRoute: () => verbundRoute, path: "tisax", component: TisaxPage });
-const methodikRoute = createRoute({ getParentRoute: () => verbundRoute, path: "methodik", component: MethodikPage });
-const risikoRoute = createRoute({ getParentRoute: () => verbundRoute, path: "risiko", component: RisikoPage });
-const reportsRoute = createRoute({ getParentRoute: () => verbundRoute, path: "reports", component: ReportsPage });
-const einstellungenRoute = createRoute({ getParentRoute: () => rootRoute, path: "/einstellungen", component: EinstellungenPage });
-const nis2Route = createRoute({ getParentRoute: () => rootRoute, path: "/nis2", component: Nis2Page });
-const gefaehrdungenRoute = createRoute({ getParentRoute: () => rootRoute, path: "/gefaehrdungen", component: GefaehrdungenPage });
-const importRoute = createRoute({ getParentRoute: () => rootRoute, path: "/import", component: ImportPage });
-const stammdatenRoute = createRoute({ getParentRoute: () => verbundRoute, path: "stammdaten", component: StammdatenPage });
+const graphRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "graph",
+  component: GraphPage,
+});
+const schutzbedarfRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "schutzbedarf",
+  component: SchutzbedarfPage,
+});
+const checkRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "check",
+  component: CheckPage,
+});
+const netzplanRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "netzplan",
+  component: NetzplanPage,
+});
+const soaRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "iso27001",
+  component: SoaPage,
+});
+const bcmRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "bcm",
+  component: BcmPage,
+});
+const tisaxRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "tisax",
+  component: TisaxPage,
+});
+const methodikRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "methodik",
+  component: MethodikPage,
+});
+const risikoRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "risiko",
+  component: RisikoPage,
+});
+const reportsRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "reports",
+  component: ReportsPage,
+});
+const einstellungenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/einstellungen",
+  component: EinstellungenPage,
+});
+const nis2Route = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/nis2",
+  component: Nis2Page,
+});
+const gefaehrdungenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/gefaehrdungen",
+  component: GefaehrdungenPage,
+});
+const importRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/import",
+  component: ImportPage,
+});
+const stammdatenRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "stammdaten",
+  component: StammdatenPage,
+});
 
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
@@ -71,7 +157,21 @@ export const router = createRouter({
     importRoute,
     gefaehrdungenRoute,
     nis2Route,
-    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, netzplanRoute, schutzbedarfRoute, checkRoute, risikoRoute, soaRoute, bcmRoute, tisaxRoute, methodikRoute, reportsRoute, stammdatenRoute]),
+    verbundRoute.addChildren([
+      overviewRoute,
+      strukturRoute,
+      graphRoute,
+      netzplanRoute,
+      schutzbedarfRoute,
+      checkRoute,
+      risikoRoute,
+      soaRoute,
+      bcmRoute,
+      tisaxRoute,
+      methodikRoute,
+      reportsRoute,
+      stammdatenRoute,
+    ]),
   ]),
   defaultPreload: "intent",
 });

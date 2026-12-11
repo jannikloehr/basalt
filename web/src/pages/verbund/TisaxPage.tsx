@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Alert,
@@ -34,6 +35,7 @@ const farbe = (rg: number | null, ziel: number) =>
         : "red";
 
 export function TisaxPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   const { data: me } = useMe();
@@ -48,11 +50,10 @@ export function TisaxPage() {
   const d = q.data!;
   if (!d.katalog) {
     return (
-      <Alert color="gray" title="Kein VDA-ISA-Katalog zugeordnet">
-        Importiere den lizenzierten ISA-Fragebogen (Excel) unter Import → Eigene
-        Bausteine / Kataloge mit dem Typ „tisax“ und wähle ihn im
-        IT-Grundschutz-Check unter „Kataloge wählen“ für diesen
-        Informationsverbund aus.
+      <Alert color="gray" title={t("Kein VDA-ISA-Katalog zugeordnet")}>
+        {t(
+          "Importiere den lizenzierten ISA-Fragebogen (Excel) unter Import → Eigene Bausteine / Kataloge mit dem Typ „tisax“ und wähle ihn im IT-Grundschutz-Check unter „Kataloge wählen“ für diesen Informationsverbund aus.",
+        )}
       </Alert>
     );
   }
@@ -68,12 +69,16 @@ export function TisaxPage() {
   return (
     <Stack>
       <div>
-        <Title order={3}>TISAX – VDA Information Security Assessment</Title>
+        <Title order={3}>
+          {t("TISAX – VDA Information Security Assessment")}
+        </Title>
         <Text size="sm" c="dimmed" maw={800}>
-          Reifegrad 0–5 je Kontrolle aus „{d.katalog.titel}“, Ziel {d.ziel}{" "}
-          (etabliert). Vorschläge stammen aus dem IT-Grundschutz-Check über die
-          ISO-27001-Verweise des ISA und die BSI-Zuordnung ISO 27001 →
-          Grundschutz++.
+          {t("Reifegrad 0–5 je Kontrolle aus „")}
+          {d.katalog.titel}
+          {t("“, Ziel")} {d.ziel}{" "}
+          {t(
+            "(etabliert). Vorschläge stammen aus dem IT-Grundschutz-Check über die ISO-27001-Verweise des ISA und die BSI-Zuordnung ISO 27001 → Grundschutz++.",
+          )}
         </Text>
       </div>
       <SimpleGrid cols={{ base: 2, md: 4 }}>
@@ -85,7 +90,7 @@ export function TisaxPage() {
         ].map(([l, n, c]) => (
           <Card key={l as string} p="sm">
             <Text size="sm" c="dimmed">
-              {l}
+              {t(l as string)}
             </Text>
             <Text fz={26} fw={700} c={c as string}>
               {n}
@@ -98,9 +103,9 @@ export function TisaxPage() {
         value={filter}
         onChange={setFilter}
         data={[
-          { value: "alle", label: "Alle" },
-          { value: "unter", label: "Unter Ziel / offen" },
-          { value: "vorschlag", label: "Offen mit Vorschlag" },
+          { value: "alle", label: t("Alle") },
+          { value: "unter", label: t("Unter Ziel / offen") },
+          { value: "vorschlag", label: t("Offen mit Vorschlag") },
         ]}
       />
       {kapitel.map((kap) => (
@@ -137,7 +142,7 @@ export function TisaxPage() {
                           label={`Grundschutz: ${SOA_STATUS[k.vorschlagBasis]?.label} (${k.grundlage} Anforderungen, ISO ${k.iso.join(", ")})`}
                         >
                           <Text size="xs" c="dimmed">
-                            Vorschlag {k.vorschlag}
+                            {t("Vorschlag")} {k.vorschlag}
                           </Text>
                         </Tooltip>
                       )}
@@ -171,6 +176,7 @@ function TisaxDrawer({
   edit: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const vid = useVerbundId();
   const qc = useQueryClient();
@@ -198,7 +204,7 @@ function TisaxDrawer({
     >
       <Stack>
         <Text size="sm" fw={500}>
-          Reifegrad
+          {t("Reifegrad")}
         </Text>
         <SimpleGrid cols={3} spacing="xs">
           {d.reifegrade.map((n, i) => (
@@ -215,9 +221,9 @@ function TisaxDrawer({
         </SimpleGrid>
         {k.vorschlag !== null && (
           <Alert color="blue" variant="light">
-            Vorschlag aus dem IT-Grundschutz-Check: <b>{k.vorschlag}</b> –{" "}
-            {k.grundlage} modellierte Anforderungen zu ISO 27001{" "}
-            {k.iso.join(", ")} sind insgesamt „
+            {t("Vorschlag aus dem IT-Grundschutz-Check:")} <b>{k.vorschlag}</b>{" "}
+            – {k.grundlage} {t("modellierte Anforderungen zu ISO 27001")}{" "}
+            {k.iso.join(", ")} {t("sind insgesamt „")}
             {SOA_STATUS[k.vorschlagBasis]?.label}“.
             {edit && (
               <Button
@@ -226,19 +232,19 @@ function TisaxDrawer({
                 variant="subtle"
                 onClick={() => setRg(k.vorschlag)}
               >
-                übernehmen
+                {t("übernehmen")}
               </Button>
             )}
           </Alert>
         )}
         {k.vorschlag === null && k.iso.length > 0 && (
           <Text size="xs" c="dimmed">
-            ISO 27001: {k.iso.join(", ")} – im Grundschutz-Check noch nicht
-            bewertet.
+            ISO 27001: {k.iso.join(", ")}{" "}
+            {t("– im Grundschutz-Check noch nicht bewertet.")}
           </Text>
         )}
         <Textarea
-          label="Bemerkung / Nachweis"
+          label={t("Bemerkung / Nachweis")}
           autosize
           minRows={3}
           maxLength={4000}
@@ -249,10 +255,10 @@ function TisaxDrawer({
         {edit && (
           <Group justify="space-between">
             <Button variant="subtle" color="gray" onClick={() => setRg(null)}>
-              Bewertung zurücksetzen
+              {t("Bewertung zurücksetzen")}
             </Button>
             <Button loading={save.isPending} onClick={() => save.mutate()}>
-              Speichern
+              {t("Speichern")}
             </Button>
           </Group>
         )}

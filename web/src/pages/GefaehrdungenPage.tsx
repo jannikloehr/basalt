@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
   Accordion,
@@ -22,6 +23,7 @@ import { useApi } from "../lib/context";
 
 /** Reference list of threats: elementary threats (G 0.x) and own threats. */
 export function GefaehrdungenPage() {
+  const { t } = useTranslation();
   const api = useApi();
   const navigate = useNavigate();
   const { data: me } = useMe();
@@ -48,13 +50,11 @@ export function GefaehrdungenPage() {
   return (
     <Stack maw={1100}>
       <div>
-        <Title order={2}>Gefährdungen</Title>
+        <Title order={2}>{t("Gefährdungen")}</Title>
         <Text size="sm" c="dimmed">
-          Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3)
-          – kein Anforderungskatalog. Die 47 elementaren Gefährdungen stammen
-          aus dem IT-Grundschutz-Kompendium; eigene Gefährdungen entstehen aus
-          importierten Bausteinen (Spalte „Gefährdungen“), aus eigenen
-          Gefährdungslisten und aus Risikoanalysen.
+          {t(
+            "Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3) – kein Anforderungskatalog. Die 47 elementaren Gefährdungen stammen aus dem IT-Grundschutz-Kompendium; eigene Gefährdungen entstehen aus importierten Bausteinen (Spalte „Gefährdungen“), aus eigenen Gefährdungslisten und aus Risikoanalysen.",
+          )}
         </Text>
       </div>
       {canDelete(me) && (
@@ -67,18 +67,19 @@ export function GefaehrdungenPage() {
               navigate({ to: "/import", hash: "gefaehrdungen" });
             }}
           >
-            Eigene Gefährdungsliste importieren
+            {t("Eigene Gefährdungsliste importieren")}
           </Button>
           <Text size="xs" c="dimmed">
-            Excel/CSV mit den Spalten Kennung, Titel, Text – z. B.
-            KI-spezifische Gefährdungen
+            {t(
+              "Excel/CSV mit den Spalten Kennung, Titel, Text – z. B. KI-spezifische Gefährdungen",
+            )}
           </Text>
         </Group>
       )}
       {listen.length > 0 && (
         <Stack gap={4}>
           <Text size="sm" fw={600}>
-            Eigene Gefährdungslisten
+            {t("Eigene Gefährdungslisten")}
           </Text>
           {listen.map((k) => (
             <Group key={k.id} gap="sm">
@@ -88,8 +89,9 @@ export function GefaehrdungenPage() {
               <Text size="sm">{k.titel}</Text>
               {k.zuKatalogId ? (
                 <Text size="xs" c="dimmed">
-                  gehört zum Katalog „{titelVon.get(k.zuKatalogId) ?? "?"}“ und
-                  wird mit ihm gelöscht
+                  {t("gehört zum Katalog „")}
+                  {titelVon.get(k.zuKatalogId) ?? "?"}
+                  {t("“ und wird mit ihm gelöscht")}
                 </Text>
               ) : (
                 canDelete(me) && <KatalogLoeschen id={k.id} titel={k.titel} />
@@ -103,13 +105,13 @@ export function GefaehrdungenPage() {
           value={art}
           onChange={setArt}
           data={[
-            { value: "alle", label: "Alle" },
-            { value: "elementar", label: "Elementar (G 0)" },
-            { value: "eigen", label: "Eigene" },
+            { value: "alle", label: t("Alle") },
+            { value: "elementar", label: t("Elementar (G 0)") },
+            { value: "eigen", label: t("Eigene") },
           ]}
         />
         <TextInput
-          placeholder="Suchen …"
+          placeholder={t("Suchen …")}
           leftSection={<IconSearch size={14} />}
           value={suche}
           onChange={(e) => setSuche(e.currentTarget.value)}
@@ -136,7 +138,7 @@ export function GefaehrdungenPage() {
                 </Group>
                 <Group gap="xs" wrap="nowrap">
                   <Badge variant="outline" color="gray">
-                    {g.anforderungen} Anforderungen
+                    {g.anforderungen} {t("Anforderungen")}
                   </Badge>
                   {g.quelle && !g.elementar && (
                     <Badge variant="outline" color="grape" tt="none">
@@ -144,7 +146,9 @@ export function GefaehrdungenPage() {
                     </Badge>
                   )}
                   {g.risiken > 0 && (
-                    <Badge variant="outline">{g.risiken} Risiken</Badge>
+                    <Badge variant="outline">
+                      {g.risiken} {t("Risiken")}
+                    </Badge>
                   )}
                 </Group>
               </Group>

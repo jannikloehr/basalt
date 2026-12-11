@@ -14,7 +14,12 @@ export function App() {
   const api = useMemo(() => createApi(() => auth.user?.access_token), [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!auth.isLoading && !auth.isAuthenticated && !auth.activeNavigator && !auth.error) {
+    if (
+      !auth.isLoading &&
+      !auth.isAuthenticated &&
+      !auth.activeNavigator &&
+      !auth.error
+    ) {
       void auth.signinRedirect();
     }
   }, [auth]);

@@ -1,11 +1,43 @@
+import { locale } from "../i18n";
+import { useTranslation } from "react-i18next";
 import { Fragment, useMemo, useState } from "react";
-import { Alert, Badge, Button, Group, Select, Stack, Table, Text, Title, Tooltip } from "@mantine/core";
-import { IconArrowBackUp, IconShieldCheck, IconShieldX } from "@tabler/icons-react";
-import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Select,
+  Stack,
+  Table,
+  Text,
+  Title,
+  Tooltip,
+} from "@mantine/core";
+import {
+  IconArrowBackUp,
+  IconShieldCheck,
+  IconShieldX,
+} from "@tabler/icons-react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
-import { ACTION_LABELS, ENTITY_LABELS, FIELD_LABELS, canWrite, type ChainVerification, type ChangeEvent } from "../api";
+import {
+  ACTION_LABELS,
+  ENTITY_LABELS,
+  FIELD_LABELS,
+  canWrite,
+  type ChainVerification,
+  type ChangeEvent,
+} from "../api";
 import { useApi, useMe } from "../lib/context";
-import { ActionBadge, ChangesTable, RestoreDialog } from "../components/History";
+import {
+  ActionBadge,
+  ChangesTable,
+  RestoreDialog,
+} from "../components/History";
 
 const PAGE = 50;
 
@@ -20,21 +52,30 @@ function objectName(e: ChangeEvent, all: ChangeEvent[]): string {
 }
 
 export function AuditLogPage() {
+  const { t } = useTranslation();
   const api = useApi();
   const { data: me } = useMe();
   const qc = useQueryClient();
   const [action, setAction] = useState<string | null>(null);
   const [actor, setActor] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
-  const [verification, setVerification] = useState<ChainVerification | null>(null);
+  const [verification, setVerification] = useState<ChainVerification | null>(
+    null,
+  );
   const [restoring, setRestoring] = useState<ChangeEvent | null>(null);
 
   const q = useInfiniteQuery({
     queryKey: ["audit", action, actor],
     queryFn: ({ pageParam }) =>
-      api.audit({ action: action ?? undefined, actor: actor ?? undefined, beforeId: pageParam, limit: PAGE }),
+      api.audit({
+        action: action ?? undefined,
+        actor: actor ?? undefined,
+        beforeId: pageParam,
+        limit: PAGE,
+      }),
     initialPageParam: undefined as number | undefined,
-    getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1].id : undefined),
+    getNextPageParam: (last) =>
+      last.length === PAGE ? last[last.length - 1].id : undefined,
   });
   const events = useMemo(() => q.data?.pages.flat() ?? [], [q.data]);
 
@@ -44,7 +85,10 @@ export function AuditLogPage() {
     return [...m].map(([value, label]) => ({ value, label }));
   }, [events]);
 
-  const verify = useMutation({ mutationFn: api.verifyAudit, onSuccess: setVerification });
+  const verify = useMutation({
+    mutationFn: api.verifyAudit,
+    onSuccess: setVerification,
+  });
 
   // Undelete: restore the last state before the deletion.
   const restore = useMutation({
@@ -58,15 +102,19 @@ export function AuditLogPage() {
       setRestoring(null);
       qc.invalidateQueries({ queryKey: ["audit"] });
       qc.invalidateQueries({ queryKey: ["verbuende"] });
-      notifications.show({ color: "green", message: `„${v.name}“ wiederhergestellt` });
+      notifications.show({
+        color: "green",
+        message: `„${v.name}“ wiederhergestellt`,
+      });
     },
-    onError: (err) => notifications.show({ color: "red", message: err.message }),
+    onError: (err) =>
+      notifications.show({ color: "red", message: err.message }),
   });
 
   return (
     <Stack>
       <Group justify="space-between">
-        <Title order={2}>Änderungsprotokoll</Title>
+        <Title order={2}>{t("Änderungsprotokoll")}</Title>
         <Group>
           {verification && (
             <Tooltip
@@ -79,33 +127,49 @@ export function AuditLogPage() {
               <Badge
                 size="lg"
                 color={verification.valid ? "green" : "red"}
-                leftSection={verification.valid ? <IconShieldCheck size={14} /> : <IconShieldX size={14} />}
+                leftSection={
+                  verification.valid ? (
+                    <IconShieldCheck size={14} />
+                  ) : (
+                    <IconShieldX size={14} />
+                  )
+                }
               >
-                {verification.valid ? "Integrität bestätigt" : "Integrität verletzt"}
+                {verification.valid
+                  ? "Integrität bestätigt"
+                  : "Integrität verletzt"}
               </Badge>
             </Tooltip>
           )}
-          <Button variant="light" loading={verify.isPending} onClick={() => verify.mutate()}>
-            Integrität prüfen
+          <Button
+            variant="light"
+            loading={verify.isPending}
+            onClick={() => verify.mutate()}
+          >
+            {t("Integrität prüfen")}
           </Button>
         </Group>
       </Group>
       <Text size="sm" c="dimmed">
-        Jede Änderung wird mit Benutzer, Zeitpunkt sowie Stand vorher und nachher protokolliert. Einträge können nicht
-        geändert oder gelöscht werden.
+        {t(
+          "Jede Änderung wird mit Benutzer, Zeitpunkt sowie Stand vorher und nachher protokolliert. Einträge können nicht geändert oder gelöscht werden.",
+        )}
       </Text>
 
       <Group>
         <Select
-          placeholder="Alle Aktionen"
+          placeholder={t("Alle Aktionen")}
           clearable
-          data={Object.entries(ACTION_LABELS).map(([value, a]) => ({ value, label: a.label }))}
+          data={Object.entries(ACTION_LABELS).map(([value, a]) => ({
+            value,
+            label: a.label,
+          }))}
           value={action}
           onChange={setAction}
           w={200}
         />
         <Select
-          placeholder="Alle Benutzer"
+          placeholder={t("Alle Benutzer")}
           clearable
           searchable
           data={actors}
@@ -120,11 +184,11 @@ export function AuditLogPage() {
       <Table highlightOnHover>
         <Table.Thead>
           <Table.Tr>
-            <Table.Th w={170}>Zeitpunkt</Table.Th>
-            <Table.Th>Benutzer</Table.Th>
-            <Table.Th>Aktion</Table.Th>
-            <Table.Th>Objekt</Table.Th>
-            <Table.Th>Felder</Table.Th>
+            <Table.Th w={170}>{t("Zeitpunkt")}</Table.Th>
+            <Table.Th>{t("Benutzer")}</Table.Th>
+            <Table.Th>{t("Aktion")}</Table.Th>
+            <Table.Th>{t("Objekt")}</Table.Th>
+            <Table.Th>{t("Felder")}</Table.Th>
             <Table.Th />
           </Table.Tr>
         </Table.Thead>
@@ -135,7 +199,7 @@ export function AuditLogPage() {
                 style={{ cursor: "pointer" }}
                 onClick={() => setExpanded(expanded === e.id ? null : e.id)}
               >
-                <Table.Td>{new Date(e.at).toLocaleString("de-DE")}</Table.Td>
+                <Table.Td>{new Date(e.at).toLocaleString(locale())}</Table.Td>
                 <Table.Td>{e.actor.name}</Table.Td>
                 <Table.Td>
                   <ActionBadge action={e.action} />
@@ -148,7 +212,11 @@ export function AuditLogPage() {
                 </Table.Td>
                 <Table.Td>
                   <Text size="sm" c="dimmed">
-                    {e.action === "update" || e.action === "restore" ? e.changes.map((c) => FIELD_LABELS[c.field] ?? c.field).join(", ") : ""}
+                    {e.action === "update" || e.action === "restore"
+                      ? e.changes
+                          .map((c) => FIELD_LABELS[c.field] ?? c.field)
+                          .join(", ")
+                      : ""}
                   </Text>
                 </Table.Td>
                 <Table.Td>
@@ -162,7 +230,7 @@ export function AuditLogPage() {
                         setRestoring(e);
                       }}
                     >
-                      Wiederherstellen
+                      {t("Wiederherstellen")}
                     </Button>
                   )}
                 </Table.Td>
@@ -170,7 +238,11 @@ export function AuditLogPage() {
               {expanded === e.id && (
                 <Table.Tr>
                   <Table.Td colSpan={6}>
-                    {e.reason && <Text size="sm">Begründung: {e.reason}</Text>}
+                    {e.reason && (
+                      <Text size="sm">
+                        {t("Begründung:")} {e.reason}
+                      </Text>
+                    )}
                     <ChangesTable changes={e.changes} />
                   </Table.Td>
                 </Table.Tr>
@@ -179,10 +251,16 @@ export function AuditLogPage() {
           ))}
         </Table.Tbody>
       </Table>
-      {!q.isLoading && events.length === 0 && <Text c="dimmed">Keine Einträge.</Text>}
+      {!q.isLoading && events.length === 0 && (
+        <Text c="dimmed">{t("Keine Einträge.")}</Text>
+      )}
       {q.hasNextPage && (
-        <Button variant="default" loading={q.isFetchingNextPage} onClick={() => q.fetchNextPage()}>
-          Ältere Einträge laden
+        <Button
+          variant="default"
+          loading={q.isFetchingNextPage}
+          onClick={() => q.fetchNextPage()}
+        >
+          {t("Ältere Einträge laden")}
         </Button>
       )}
 
@@ -190,7 +268,9 @@ export function AuditLogPage() {
         event={restoring}
         pending={restore.isPending}
         onClose={() => setRestoring(null)}
-        onConfirm={(reason) => restoring && restore.mutate({ ev: restoring, reason })}
+        onConfirm={(reason) =>
+          restoring && restore.mutate({ ev: restoring, reason })
+        }
       />
     </Stack>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
   Alert,
@@ -60,6 +61,7 @@ import { zeileOeffnet } from "../../lib/a11y";
 const zielKey = (id: string | null) => id ?? "verbund";
 
 export function CheckPage() {
+  const { t } = useTranslation();
   const vid = useVerbundId();
   const api = useApi();
   const reg = useRegistry();
@@ -216,7 +218,7 @@ export function CheckPage() {
 
   const grad = umsetzungsgrad(m.statistik);
   const zielName = (z: CheckZiel) => {
-    if (!z.zielobjektId) return "Informationsverbund (übergreifend)";
+    if (!z.zielobjektId) return t("Informationsverbund (übergreifend)");
     const o = byId.get(z.zielobjektId);
     return o ? `${o.kuerzel} ${o.name}` : "?";
   };
@@ -227,11 +229,11 @@ export function CheckPage() {
     <Stack>
       <Group justify="space-between" align="flex-start">
         <div>
-          <Title order={3}>Modellierung &amp; IT-Grundschutz-Check</Title>
+          <Title order={3}>{t("Modellierung & IT-Grundschutz-Check")}</Title>
           <Text size="sm" c="dimmed" maw={760}>
-            Anforderungen werden über Zielobjekt-Kategorien und Schutzbedarf
-            automatisch zugeordnet. Erfasse den Umsetzungsstand je Zielobjekt;
-            Ausnahmen werden begründet.
+            {t(
+              "Anforderungen werden über Zielobjekt-Kategorien und Schutzbedarf automatisch zugeordnet. Erfasse den Umsetzungsstand je Zielobjekt; Ausnahmen werden begründet.",
+            )}
           </Text>
           <Group gap={6} mt={6}>
             {m.kataloge.map((k) => (
@@ -249,7 +251,7 @@ export function CheckPage() {
                 variant="subtle"
                 onClick={() => setKatalogeOffen(true)}
               >
-                Kataloge wählen
+                {t("Kataloge wählen")}
               </Button>
             )}
           </Group>
@@ -272,12 +274,13 @@ export function CheckPage() {
             />
             <Stack gap={2}>
               <Text size="xs" c="dimmed">
-                Umsetzungsgrad ({m.statistik.gesamt} Zuordnungen)
+                {t("Umsetzungsgrad (")}
+                {m.statistik.gesamt} {t("Zuordnungen)")}
               </Text>
               {STATUS.map((s) => (
                 <Text key={s.value} size="xs">
                   <Badge size="xs" color={s.color} variant="dot">
-                    {s.label}
+                    {t(s.label)}
                   </Badge>{" "}
                   {m.statistik[s.value]}
                 </Text>
@@ -291,13 +294,13 @@ export function CheckPage() {
         <Alert
           variant="light"
           color="blue"
-          title="Kategorien ohne passendes Zielobjekt"
+          title={t("Kategorien ohne passendes Zielobjekt")}
         >
           <Text size="sm">
-            Für {m.ohneObjekt.join(", ")} gibt es noch kein Zielobjekt. Die
-            zugehörigen Anforderungen sind dem Informationsverbund zugeordnet,
-            damit nichts verloren geht. Ergänze passende Objekte oder
-            Kategorien.
+            {t("Für")} {m.ohneObjekt.join(", ")}{" "}
+            {t(
+              "gibt es noch kein Zielobjekt. Die zugehörigen Anforderungen sind dem Informationsverbund zugeordnet, damit nichts verloren geht. Ergänze passende Objekte oder Kategorien.",
+            )}
           </Text>
         </Alert>
       )}
@@ -306,15 +309,20 @@ export function CheckPage() {
         <Alert
           variant="light"
           color="gray"
-          title={`${m.nichtModelliert.length} Bausteine nicht modelliert`}
+          title={t("{{count}} Bausteine nicht modelliert", {
+            count: m.nichtModelliert.length,
+          })}
         >
           <Text size="sm">
-            Diese Bausteine sind keinem Zielobjekt zugeordnet:{" "}
+            {t("Diese Bausteine sind keinem Zielobjekt zugeordnet:")}{" "}
             {m.nichtModelliert.slice(0, 12).join(", ")}
             {m.nichtModelliert.length > 12 &&
-              ` und ${m.nichtModelliert.length - 12} weitere`}
-            . Wähle sie beim passenden Zielobjekt unter „Kategorien“ aus, falls
-            sie zutreffen.
+              t(" und {{count}} weitere", {
+                count: m.nichtModelliert.length - 12,
+              })}
+            {t(
+              ". Wähle sie beim passenden Zielobjekt unter „Kategorien“ aus, falls sie zutreffen.",
+            )}
           </Text>
         </Alert>
       )}
@@ -356,7 +364,7 @@ export function CheckPage() {
                         <Progress.Root size="sm" w={110}>
                           {statusSections(z.statistik).map((s) => (
                             <Progress.Section
-                              key={s.label}
+                              key={t(s.label)}
                               value={s.value}
                               color={s.color}
                             />
@@ -386,7 +394,7 @@ export function CheckPage() {
                     leftSection={<IconPlus size={14} />}
                     onClick={() => setHinzufuegen(true)}
                   >
-                    Anforderung hinzufügen
+                    {t("Anforderung hinzufügen")}
                   </Button>
                 )}
               </Group>
@@ -411,11 +419,11 @@ export function CheckPage() {
                   data={[
                     {
                       value: "alle",
-                      label: `Alle (${aktuell.statistik.gesamt})`,
+                      label: `${t("Alle")} (${aktuell.statistik.gesamt})`,
                     },
                     ...STATUS.map((s) => ({
                       value: s.value,
-                      label: `${s.label} (${aktuell.statistik[s.value]})`,
+                      label: `${t(s.label)} (${aktuell.statistik[s.value]})`,
                     })),
                   ]}
                 />
@@ -423,14 +431,14 @@ export function CheckPage() {
               <Group gap="sm" grow>
                 <TextInput
                   size="xs"
-                  placeholder="Suchen…"
+                  placeholder={t("Suchen…")}
                   leftSection={<IconSearch size={14} />}
                   value={suche}
                   onChange={(e) => setSuche(e.currentTarget.value)}
                 />
                 <Select
                   size="xs"
-                  placeholder="Bereich"
+                  placeholder={t("Bereich")}
                   clearable
                   searchable
                   data={bereiche}
@@ -439,7 +447,7 @@ export function CheckPage() {
                 />
                 <Select
                   size="xs"
-                  placeholder="Modalverb"
+                  placeholder={t("Modalverb")}
                   clearable
                   data={["MUSS", "SOLLTE", "KANN"]}
                   value={modalverb}
@@ -452,7 +460,7 @@ export function CheckPage() {
                 <Card p="xs" bg="var(--mantine-primary-color-light)">
                   <Group justify="space-between">
                     <Text size="sm" fw={600}>
-                      {selected.size} ausgewählt
+                      {selected.size} {t("ausgewählt")}
                     </Text>
                     <Group gap={6}>
                       {STATUS.filter((s) => s.value !== "entbehrlich").map(
@@ -465,7 +473,7 @@ export function CheckPage() {
                             loading={bulk.isPending}
                             onClick={() => bulk.mutate({ status: s.value })}
                           >
-                            {s.label}
+                            {t(s.label)}
                           </Button>
                         ),
                       )}
@@ -475,14 +483,14 @@ export function CheckPage() {
                         variant="light"
                         onClick={() => setBulkEntbehrlich(true)}
                       >
-                        entbehrlich…
+                        {t("entbehrlich…")}
                       </Button>
                       <Button
                         size="compact-xs"
                         variant="subtle"
                         onClick={() => setSelected(new Set())}
                       >
-                        Auswahl aufheben
+                        {t("Auswahl aufheben")}
                       </Button>
                     </Group>
                   </Group>
@@ -497,7 +505,7 @@ export function CheckPage() {
                         {writable && (
                           <Table.Th w={36}>
                             <Checkbox
-                              aria-label="Alle auswählen"
+                              aria-label={t("Alle auswählen")}
                               checked={allSelected}
                               indeterminate={
                                 !allSelected &&
@@ -513,10 +521,10 @@ export function CheckPage() {
                             />
                           </Table.Th>
                         )}
-                        <Table.Th w={100}>Kennung</Table.Th>
-                        <Table.Th>Anforderung</Table.Th>
-                        <Table.Th w={130}>Eigenschaften</Table.Th>
-                        <Table.Th w={140}>Status</Table.Th>
+                        <Table.Th w={100}>{t("Kennung")}</Table.Th>
+                        <Table.Th>{t("Anforderung")}</Table.Th>
+                        <Table.Th w={130}>{t("Eigenschaften")}</Table.Th>
+                        <Table.Th w={140}>{t("Status")}</Table.Th>
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
@@ -530,7 +538,9 @@ export function CheckPage() {
                             {writable && (
                               <Table.Td onClick={(ev) => ev.stopPropagation()}>
                                 <Checkbox
-                                  aria-label={`${a.kennung} auswählen`}
+                                  aria-label={t("{{kennung}} auswählen", {
+                                    kennung: a.kennung,
+                                  })}
                                   checked={selected.has(e.anforderungId)}
                                   onChange={() => {
                                     const n = new Set(selected);
@@ -552,7 +562,7 @@ export function CheckPage() {
                               <Text size="xs" c="dimmed">
                                 {a.bereichTitel}
                                 {e.grund !== "kategorie" &&
-                                  ` · ${GRUND_LABEL[e.grund]}`}
+                                  ` · ${t(GRUND_LABEL[e.grund])}`}
                                 {e.kategorie &&
                                   e.grund === "kategorie" &&
                                   ` · ${e.kategorie}`}
@@ -591,7 +601,7 @@ export function CheckPage() {
                                       }
                                       style={{ cursor: "pointer" }}
                                     >
-                                      {statusInfo(e.status).label}
+                                      {t(statusInfo(e.status).label)}
                                     </Badge>
                                   </Menu.Target>
                                   <Menu.Dropdown>
@@ -608,7 +618,7 @@ export function CheckPage() {
                                         }
                                       >
                                         <Badge color={s.color} variant="dot">
-                                          {s.label}
+                                          {t(s.label)}
                                         </Badge>
                                       </Menu.Item>
                                     ))}
@@ -626,12 +636,12 @@ export function CheckPage() {
                 </Table.ScrollContainer>
                 {rows.length > 400 && (
                   <Text size="xs" c="dimmed" p="sm">
-                    {rows.length - 400} weitere – Filter verwenden.
+                    {rows.length - 400} {t("weitere – Filter verwenden.")}
                   </Text>
                 )}
                 {rows.length === 0 && (
                   <Text c="dimmed" p="lg" size="sm">
-                    Keine Anforderungen für diese Auswahl.
+                    {t("Keine Anforderungen für diese Auswahl.")}
                   </Text>
                 )}
               </Card>
@@ -639,7 +649,8 @@ export function CheckPage() {
               {aktuell.ausgeschlossen.length > 0 && (
                 <Card>
                   <Text fw={600} size="sm" mb="xs">
-                    Nicht anwendbar ({aktuell.ausgeschlossen.length})
+                    {t("Nicht anwendbar (")}
+                    {aktuell.ausgeschlossen.length})
                   </Text>
                   <Stack gap={6}>
                     {aktuell.ausgeschlossen.map((x) => (
@@ -713,6 +724,7 @@ function KategorienEditor({
   writable: boolean;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const [extra, setExtra] = useState<string[]>(
     kategorien.filter((k) => !standard.includes(k)),
@@ -732,7 +744,7 @@ function KategorienEditor({
       onSaved();
       notifications.show({
         color: "green",
-        message: "Kategorien gespeichert – Modellierung aktualisiert",
+        message: t("Kategorien gespeichert – Modellierung aktualisiert"),
       });
     },
     onError: (err) =>
@@ -747,7 +759,7 @@ function KategorienEditor({
         Kategorien:
       </Text>
       {standard.map((k) => (
-        <Tooltip key={k} label="Standard für diesen Objekttyp">
+        <Tooltip key={k} label={t("Standard für diesen Objekttyp")}>
           <Badge variant="light" color="gray">
             {k}
           </Badge>
@@ -771,7 +783,7 @@ function KategorienEditor({
           loading={save.isPending}
           onClick={() => save.mutate()}
         >
-          Übernehmen
+          {t("Übernehmen")}
         </Button>
       )}
     </Group>
@@ -789,6 +801,7 @@ function AusschlussZeile({
   m: Modellierung;
   writable: boolean;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const qc = useQueryClient();
   const del = useMutation({
@@ -807,7 +820,7 @@ function AusschlussZeile({
           {a?.titel}
         </Text>
         <Text size="xs" c="dimmed">
-          Begründung: {x.begruendung}
+          {t("Begründung:")} {x.begruendung}
         </Text>
       </div>
       {writable && (
@@ -817,7 +830,7 @@ function AusschlussZeile({
           loading={del.isPending}
           onClick={() => del.mutate()}
         >
-          wieder aufnehmen
+          {t("wieder aufnehmen")}
         </Button>
       )}
     </Group>
@@ -837,6 +850,7 @@ function BulkEntbehrlich({
   onClose: () => void;
   onConfirm: (b: string) => void;
 }) {
+  const { t } = useTranslation();
   const [b, setB] = useState("");
   return (
     <Modal
@@ -846,7 +860,7 @@ function BulkEntbehrlich({
     >
       <Stack>
         <Textarea
-          label="Begründung"
+          label={t("Begründung")}
           required
           autosize
           minRows={3}
@@ -856,14 +870,14 @@ function BulkEntbehrlich({
         />
         <Group justify="flex-end">
           <Button variant="default" onClick={onClose}>
-            Abbrechen
+            {t("Abbrechen")}
           </Button>
           <Button
             disabled={!b.trim()}
             loading={pending}
             onClick={() => onConfirm(b)}
           >
-            Übernehmen
+            {t("Übernehmen")}
           </Button>
         </Group>
       </Stack>
@@ -886,6 +900,7 @@ function HinzufuegenDialog({
   m: Modellierung;
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const [anf, setAnf] = useState<string | null>(null);
   const [b, setB] = useState("");
@@ -913,21 +928,21 @@ function HinzufuegenDialog({
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Anforderung manuell zuordnen"
+      title={t("Anforderung manuell zuordnen")}
       size="lg"
     >
       <Stack>
         <Select
-          label="Anforderung"
+          label={t("Anforderung")}
           searchable
           data={data}
           value={anf}
           onChange={setAnf}
           limit={50}
-          nothingFoundMessage="Nichts gefunden"
+          nothingFoundMessage={t("Nichts gefunden")}
         />
         <Textarea
-          label="Begründung"
+          label={t("Begründung")}
           required
           autosize
           minRows={2}
@@ -941,7 +956,7 @@ function HinzufuegenDialog({
             loading={add.isPending}
             onClick={() => add.mutate()}
           >
-            Zuordnen
+            {t("Zuordnen")}
           </Button>
         </Group>
       </Stack>
@@ -962,6 +977,7 @@ function KatalogeDialog({
   aktuell: string[];
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
   const api = useApi();
   const { data } = useQuery({
     queryKey: ["kataloge"],
@@ -980,12 +996,13 @@ function KatalogeDialog({
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Kataloge des Informationsverbunds"
+      title={t("Kataloge des Informationsverbunds")}
     >
       <Stack>
         <Text size="sm" c="dimmed">
-          Mehrere Kataloge können kombiniert werden (z. B. Grundschutz++ mit C5
-          oder AIC4). Eigene Kataloge werden über den Katalog-Import ergänzt.
+          {t(
+            "Mehrere Kataloge können kombiniert werden (z. B. Grundschutz++ mit C5 oder AIC4). Eigene Kataloge werden über den Katalog-Import ergänzt.",
+          )}
         </Text>
         <MultiSelect
           data={(data?.kataloge ?? [])
@@ -1001,7 +1018,7 @@ function KatalogeDialog({
             loading={save.isPending}
             onClick={() => save.mutate()}
           >
-            Speichern
+            {t("Speichern")}
           </Button>
         </Group>
       </Stack>

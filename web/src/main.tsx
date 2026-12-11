@@ -20,7 +20,13 @@ import { theme } from "./theme";
 
 declare global {
   interface Window {
-    __GRC_CONFIG__: { oidcAuthority: string; oidcClientId: string; idleTimeoutMinutes?: number; privacyUrl?: string; imprintUrl?: string };
+    __GRC_CONFIG__: {
+      oidcAuthority: string;
+      oidcClientId: string;
+      idleTimeoutMinutes?: number;
+      privacyUrl?: string;
+      imprintUrl?: string;
+    };
   }
 }
 
@@ -36,7 +42,8 @@ const oidcConfig = {
   userStore: new WebStorageStateStore({ store: window.sessionStorage }),
   automaticSilentRenew: true,
   // Remove ?code=&state= from the URL after login.
-  onSigninCallback: () => window.history.replaceState({}, document.title, window.location.pathname),
+  onSigninCallback: () =>
+    window.history.replaceState({}, document.title, window.location.pathname),
 };
 
 const queryClient = new QueryClient({
