@@ -126,6 +126,8 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/export", s.getExport)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan", s.getNetzplan)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/soa", s.getSoa)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/tisax", s.getTisax)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/tisax/{aid}", s.putTisax)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/bcm", s.getBcm)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/bia/{zid}", s.putBia)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/bcm-ressourcen/{zid}", s.putBcmRessource)

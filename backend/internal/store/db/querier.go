@@ -58,9 +58,11 @@ type Querier interface {
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
 	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
+	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
 	InsertNetzplanLayout(ctx context.Context, arg InsertNetzplanLayoutParams) (NetzplanLayout, error)
 	InsertRisiko(ctx context.Context, arg InsertRisikoParams) (Risiko, error)
 	InsertSoa(ctx context.Context, arg InsertSoaParams) (SoaEintrag, error)
+	InsertTisax(ctx context.Context, arg InsertTisaxParams) (TisaxBewertung, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
 	KatalogUmsetzungen(ctx context.Context, arg KatalogUmsetzungenParams) (int32, error)
 	KatalogVerbuende(ctx context.Context, arg KatalogVerbuendeParams) ([]string, error)
@@ -87,6 +89,7 @@ type Querier interface {
 	// mapping refers to implementation statements of a requirement
 	// ("SYS.1.1.A16-UA.3"), which belong to the requirement as well.
 	ListMappingsFuer(ctx context.Context, arg ListMappingsFuerParams) ([]KatalogMapping, error)
+	ListMappingsVon(ctx context.Context, arg ListMappingsVonParams) ([]ListMappingsVonRow, error)
 	// Requirements of the given catalogs with the data the modelling rules need.
 	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)
 	ListRisiken(ctx context.Context, arg ListRisikenParams) ([]Risiko, error)
@@ -95,6 +98,7 @@ type Querier interface {
 	ListSoa(ctx context.Context, arg ListSoaParams) ([]SoaEintrag, error)
 	// System mappings onto a target catalog (e.g. ISO27001 → GSPP, ITGS2023 → GSPP).
 	ListSystemMappingsNach(ctx context.Context, arg ListSystemMappingsNachParams) ([]ListSystemMappingsNachRow, error)
+	ListTisax(ctx context.Context, arg ListTisaxParams) ([]TisaxBewertung, error)
 	// All rows deleted in the same transaction as a given event (cascade undo).
 	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
 	ListUmsetzung(ctx context.Context, arg ListUmsetzungParams) ([]Umsetzung, error)
@@ -123,6 +127,7 @@ type Querier interface {
 	UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Risiko, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
 	UpdateSoa(ctx context.Context, arg UpdateSoaParams) (SoaEintrag, error)
+	UpdateTisax(ctx context.Context, arg UpdateTisaxParams) (TisaxBewertung, error)
 	UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams) (Umsetzung, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)

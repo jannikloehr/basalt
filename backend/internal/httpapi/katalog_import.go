@@ -43,6 +43,7 @@ type KatalogImportErgebnis struct {
 	Anforderungen  int      `json:"anforderungen"`
 	MitGefaehrdung int      `json:"mitGefaehrdung"` // requirements that mitigate at least one threat
 	Gefaehrdungen  []string `json:"gefaehrdungen"`  // distinct threats referenced
+	Zuordnungen    int      `json:"zuordnungen"`    // mappings to ISO/IEC 27001 Annex A
 	Warnungen      []string `json:"warnungen"`
 }
 
@@ -177,7 +178,7 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		kw := &katalogWriter{r: r, q: q, tenant: tenant, katalog: k.ID, bekannt: bekannt, out: &out, gef: map[string]bool{},
+		kw := &katalogWriter{r: r, q: q, tenant: tenant, katalog: k.ID, kuerzel: k.Kuerzel, bekannt: bekannt, out: &out, gef: map[string]bool{},
 			alsBaustein: modellierung == "baustein", quelleExplizit: res.Catalog.ZielobjekteExplizit}
 		for _, g := range res.Catalog.Groups {
 			if err := kw.gruppe(g, nil, ""); err != nil {
@@ -213,6 +214,7 @@ type katalogWriter struct {
 	q              db.Querier
 	tenant         pgtype.Text
 	katalog        uuid.UUID
+	kuerzel        string
 	bekannt        []string
 	out            *KatalogImportErgebnis
 	gef            map[string]bool
@@ -329,6 +331,15 @@ func (kw *katalogWriter) anforderung(req *catalog.Requirement, gid uuid.UUID, pa
 		return fmt.Errorf("anforderung %q: %w", req.Kennung, err)
 	}
 	kw.out.Anforderungen++
+	// References to ISO/IEC 27001 Annex A (e.g. in the VDA ISA) become
+	// mappings, so the status can be derived from the IT-Grundschutz-Check.
+	for _, iso := range isoVerweise(req.Props["verweise"]) {
+		if err := kw.q.InsertEigeneMapping(kw.r.Context(), db.InsertEigeneMappingParams{TenantID: kw.tenant.String, QuelleKatalog: kw.kuerzel,
+			QuelleKennung: req.Kennung, ZielKatalog: "ISO27001", ZielKennung: iso, Herkunft: "Verweis im Katalog"}); err != nil {
+			return err
+		}
+		kw.out.Zuordnungen++
+	}
 	for _, c := range req.Children {
 		if err := kw.anforderung(c, gid, &aid, kategorie); err != nil {
 			return err
@@ -368,4 +379,23 @@ func jsonOr(v any, def string) json.RawMessage {
 		return json.RawMessage(def)
 	}
 	return b
+}
+
+var reISO = regexp.MustCompile(`A\.?\s?([5-8]\.\d{1,2})\b`)
+
+// isoVerweise extracts ISO/IEC 27001:2022 Annex A controls from a reference
+// text ("ISO 27001:2022: A.5.1, A.5.36 ------ …"); only the ISO section counts.
+func isoVerweise(text string) []string {
+	var out []string
+	for _, teil := range strings.Split(text, "------") {
+		if !strings.Contains(teil, "27001") {
+			continue
+		}
+		for _, m := range reISO.FindAllStringSubmatch(teil, -1) {
+			if !slices.Contains(out, m[1]) {
+				out = append(out, m[1])
+			}
+		}
+	}
+	return out
 }

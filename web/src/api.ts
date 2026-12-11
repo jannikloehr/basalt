@@ -529,6 +529,28 @@ export interface Nis2 {
   sonderfaelle: string[];
 }
 
+export interface TisaxKontrolle {
+  anforderungId: string;
+  kennung: string;
+  titel: string;
+  kapitel: string;
+  reifegrad: number | null;
+  bemerkung: string;
+  iso: string[];
+  vorschlag: number | null;
+  vorschlagBasis: string;
+  grundlage: number;
+  version: number;
+}
+
+export interface Tisax {
+  katalog: Katalog | null;
+  ziel: number;
+  reifegrade: string[];
+  kontrollen: TisaxKontrolle[];
+  statistik: Record<string, number>;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -768,6 +790,9 @@ export function createApi(getToken: () => string | undefined) {
       request<{ version: number }>("PUT", `/verbuende/${vid}/bia/${zid}`, b),
     putBcmRessource: (vid: string, zid: string, r: { waz: number | null; rpoIst: number | null; bemerkung: string; version: number }) =>
       request<{ version: number }>("PUT", `/verbuende/${vid}/bcm-ressourcen/${zid}`, r),
+    tisax: (vid: string) => request<Tisax>("GET", `/verbuende/${vid}/tisax`),
+    putTisax: (vid: string, aid: string, reifegrad: number | null, bemerkung: string, version: number) =>
+      request<{ version: number }>("PUT", `/verbuende/${vid}/tisax/${aid}`, { reifegrad, bemerkung, version }),
     soa: (vid: string) => request<Soa>("GET", `/verbuende/${vid}/soa`),
     putSoa: (vid: string, control: string, e: { anwendbar: boolean; gruende: string[]; begruendung: string; status: string | null; bemerkung: string; version: number }) =>
       request<{ version: number }>("PUT", `/verbuende/${vid}/soa/${control}`, e),

@@ -16,6 +16,7 @@ import { MethodikPage } from "./pages/verbund/MethodikPage";
 import { NetzplanPage } from "./pages/verbund/NetzplanPage";
 import { SoaPage } from "./pages/verbund/SoaPage";
 import { BcmPage } from "./pages/verbund/BcmPage";
+import { TisaxPage } from "./pages/verbund/TisaxPage";
 import { ReportsPage } from "./pages/verbund/ReportsPage";
 import { EinstellungenPage } from "./pages/EinstellungenPage";
 import { ImportPage } from "./pages/ImportPage";
@@ -50,6 +51,7 @@ const checkRoute = createRoute({ getParentRoute: () => verbundRoute, path: "chec
 const netzplanRoute = createRoute({ getParentRoute: () => verbundRoute, path: "netzplan", component: NetzplanPage });
 const soaRoute = createRoute({ getParentRoute: () => verbundRoute, path: "iso27001", component: SoaPage });
 const bcmRoute = createRoute({ getParentRoute: () => verbundRoute, path: "bcm", component: BcmPage });
+const tisaxRoute = createRoute({ getParentRoute: () => verbundRoute, path: "tisax", component: TisaxPage });
 const methodikRoute = createRoute({ getParentRoute: () => verbundRoute, path: "methodik", component: MethodikPage });
 const risikoRoute = createRoute({ getParentRoute: () => verbundRoute, path: "risiko", component: RisikoPage });
 const reportsRoute = createRoute({ getParentRoute: () => verbundRoute, path: "reports", component: ReportsPage });
@@ -69,7 +71,7 @@ export const router = createRouter({
     importRoute,
     gefaehrdungenRoute,
     nis2Route,
-    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, netzplanRoute, schutzbedarfRoute, checkRoute, risikoRoute, soaRoute, bcmRoute, methodikRoute, reportsRoute, stammdatenRoute]),
+    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, netzplanRoute, schutzbedarfRoute, checkRoute, risikoRoute, soaRoute, bcmRoute, tisaxRoute, methodikRoute, reportsRoute, stammdatenRoute]),
   ]),
   defaultPreload: "intent",
 });

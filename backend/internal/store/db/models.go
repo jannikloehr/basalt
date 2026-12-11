@@ -296,6 +296,18 @@ type SoaEintrag struct {
 	UpdatedAt   time.Time   `json:"updatedAt"`
 }
 
+type TisaxBewertung struct {
+	ID            uuid.UUID   `json:"id"`
+	TenantID      string      `json:"tenantId"`
+	VerbundID     uuid.UUID   `json:"verbundId"`
+	AnforderungID uuid.UUID   `json:"anforderungId"`
+	Reifegrad     pgtype.Int2 `json:"reifegrad"`
+	Bemerkung     string      `json:"bemerkung"`
+	Version       int32       `json:"version"`
+	CreatedBy     string      `json:"createdBy"`
+	UpdatedAt     time.Time   `json:"updatedAt"`
+}
+
 type Umsetzung struct {
 	ID             uuid.UUID   `json:"id"`
 	TenantID       string      `json:"tenantId"`
