@@ -224,6 +224,7 @@ export function CockpitPage() {
   const api = useApi();
   const { data: me } = useMe();
   const q = useQuery({ queryKey: ["cockpit"], queryFn: api.cockpit });
+  const aufgaben = useQuery({ queryKey: ["aufgaben"], queryFn: api.aufgaben });
   const audit = useQuery({
     queryKey: ["audit", "cockpit"],
     queryFn: () => api.audit({ limit: 8 }),
@@ -416,6 +417,56 @@ export function CockpitPage() {
               </Abschnitt>
             </Grid.Col>
 
+            {(aufgaben.data ?? []).length > 0 && (
+              <Grid.Col span={12}>
+                <Abschnitt
+                  titel={t("Meine Aufgaben")}
+                  mehr={{ to: "/aufgaben", label: t("Alle anzeigen") }}
+                >
+                  <Stack gap={6}>
+                    {(aufgaben.data ?? []).slice(0, 5).map((a) => (
+                      <Group
+                        key={a.anforderungId + (a.zielobjektId ?? "")}
+                        justify="space-between"
+                        wrap="nowrap"
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <Anchor
+                            component={Link}
+                            to="/verbuende/$id/check"
+                            params={{ id: a.verbundId } as never}
+                            search={
+                              {
+                                ziel: a.zielobjektId ?? "verbund",
+                                anforderung: a.anforderungId,
+                              } as never
+                            }
+                            size="sm"
+                            fw={600}
+                            lineClamp={1}
+                          >
+                            <span className="kennung">{a.kennung}</span>{" "}
+                            {a.titel}
+                          </Anchor>
+                          <Text size="xs" c="dimmed" lineClamp={1}>
+                            {a.verbund} · {a.zielobjekt || t("übergreifend")}
+                          </Text>
+                        </div>
+                        {a.termin && (
+                          <Badge
+                            color={a.ueberfaellig ? "red" : "gray"}
+                            variant={a.ueberfaellig ? "filled" : "light"}
+                            style={{ flexShrink: 0 }}
+                          >
+                            {new Date(a.termin).toLocaleDateString(locale())}
+                          </Badge>
+                        )}
+                      </Group>
+                    ))}
+                  </Stack>
+                </Abschnitt>
+              </Grid.Col>
+            )}
             {c.freigaben.length > 0 && (
               <Grid.Col span={12}>
                 <Abschnitt titel={t("Ausstehende Freigaben")}>

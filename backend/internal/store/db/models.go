@@ -68,6 +68,14 @@ type BcmRessource struct {
 	UpdatedAt    time.Time   `json:"updatedAt"`
 }
 
+type Benutzer struct {
+	TenantID     string    `json:"tenantId"`
+	Username     string    `json:"username"`
+	Name         string    `json:"name"`
+	Rollen       []string  `json:"rollen"`
+	ZuletztAktiv time.Time `json:"zuletztAktiv"`
+}
+
 type Beziehung struct {
 	ID           uuid.UUID       `json:"id"`
 	TenantID     string          `json:"tenantId"`
@@ -351,6 +359,7 @@ type Umsetzung struct {
 	CreatedBy      string      `json:"createdBy"`
 	CreatedAt      time.Time   `json:"createdAt"`
 	UpdatedAt      time.Time   `json:"updatedAt"`
+	ZugewiesenAn   string      `json:"zugewiesenAn"`
 }
 
 type VerbundKatalog struct {

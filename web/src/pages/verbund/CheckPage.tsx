@@ -57,6 +57,9 @@ import {
 import { UmsetzungDrawer } from "../../components/UmsetzungDrawer";
 import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
+import { useBenutzer, ZuweisungsAuswahl } from "../../components/Zuweisung";
+import { useSearch } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 const zielKey = (id: string | null) => id ?? "verbund";
 
@@ -75,6 +78,13 @@ export function CheckPage() {
   const [suche, setSuche] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [offen, setOffen] = useState<CheckEintrag | null>(null);
+  const [zustaendig, setZustaendig] = useState<string | null>(null);
+  const { name: benutzerName } = useBenutzer();
+  // Deep link from "Meine Aufgaben": ?ziel=<id|verbund>&anforderung=<id>
+  const such = useSearch({ strict: false }) as {
+    ziel?: string;
+    anforderung?: string;
+  };
   const [bulkEntbehrlich, setBulkEntbehrlich] = useState(false);
   const [hinzufuegen, setHinzufuegen] = useState(false);
   const [katalogeOffen, setKatalogeOffen] = useState(false);
@@ -134,6 +144,17 @@ export function CheckPage() {
     return aktuell.eintraege
       .filter((e) => statusFilter === "alle" || e.status === statusFilter)
       .filter((e) => {
+        if (!zustaendig) return true;
+        const z =
+          m.umsetzung[`${aktuell.zielobjektId ?? "verbund"}:${e.anforderungId}`]
+            ?.zugewiesenAn ?? "";
+        return zustaendig === "ich"
+          ? z === me?.username
+          : zustaendig === "niemand"
+            ? z === ""
+            : true;
+      })
+      .filter((e) => {
         const a = m.anforderungen[e.anforderungId];
         if (!a) return false;
         if (bereich && a.bereich !== bereich) return false;
@@ -147,7 +168,28 @@ export function CheckPage() {
           { numeric: true },
         ),
       );
-  }, [m, aktuell, statusFilter, bereich, modalverb, suche]);
+  }, [
+    m,
+    aktuell,
+    statusFilter,
+    bereich,
+    modalverb,
+    suche,
+    zustaendig,
+    me?.username,
+  ]);
+
+  // Open the requirement from a deep link once the data is there.
+  useEffect(() => {
+    if (!m || !such.anforderung) return;
+    const zk = such.ziel || "verbund";
+    const z = m.ziele.find((x) => (x.zielobjektId ?? "verbund") === zk);
+    const e = z?.eintraege.find((x) => x.anforderungId === such.anforderung);
+    if (z && e) {
+      setZiel(zk);
+      setOffen(e);
+    }
+  }, [m, such.anforderung, such.ziel]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["verbuende", vid, "modellierung"] });
@@ -180,6 +222,29 @@ export function CheckPage() {
     onSuccess: refresh,
     onError: (err) =>
       notifications.show({ color: "red", message: err.message }),
+  });
+
+  const zuweisen = useMutation({
+    mutationFn: (benutzer: string) =>
+      api.zuweisen(
+        vid,
+        benutzer,
+        [...selected].map((anforderungId) => ({
+          zielobjektId: aktuell!.zielobjektId,
+          anforderungId,
+        })),
+      ),
+    onSuccess: (_, benutzer) => {
+      setSelected(new Set());
+      refresh();
+      notifications.show({
+        color: "green",
+        message: benutzer
+          ? t("Zugewiesen an {{name}}", { name: benutzerName(benutzer) })
+          : t("Zuweisung aufgehoben"),
+      });
+    },
+    onError: (e) => notifications.show({ color: "red", message: e.message }),
   });
 
   const bulk = useMutation({
@@ -458,6 +523,18 @@ export function CheckPage() {
                   onChange={setModalverb}
                   maw={140}
                 />
+                <Select
+                  placeholder={t("Zuständig")}
+                  aria-label={t("Nach Zuständigkeit filtern")}
+                  clearable
+                  data={[
+                    { value: "ich", label: t("Mir zugewiesen") },
+                    { value: "niemand", label: t("Niemand zugewiesen") },
+                  ]}
+                  value={zustaendig}
+                  onChange={setZustaendig}
+                  maw={190}
+                />
               </Group>
 
               {writable && selected.size > 0 && (
@@ -489,6 +566,12 @@ export function CheckPage() {
                       >
                         {t("entbehrlich…")}
                       </Button>
+                      <ZuweisungsAuswahl
+                        size="xs"
+                        value=""
+                        placeholder={t("Zuweisen an …")}
+                        onChange={(u) => zuweisen.mutate(u)}
+                      />
                       <Button
                         size="compact-xs"
                         variant="subtle"
@@ -570,6 +653,10 @@ export function CheckPage() {
                                 {e.kategorie &&
                                   e.grund === "kategorie" &&
                                   ` · ${e.kategorie}`}
+                                {m.umsetzung[
+                                  `${aktuell.zielobjektId ?? "verbund"}:${e.anforderungId}`
+                                ]?.zugewiesenAn &&
+                                  ` · ${t("zuständig")}: ${benutzerName(m.umsetzung[`${aktuell.zielobjektId ?? "verbund"}:${e.anforderungId}`]?.zugewiesenAn)}`}
                               </Text>
                             </Table.Td>
                             <Table.Td>

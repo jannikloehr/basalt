@@ -115,6 +115,7 @@ type UmsetzungDTO struct {
 	GeprueftAm     *string   `json:"geprueftAm"`
 	Version        int32     `json:"version"`
 	UpdatedAt      time.Time `json:"updatedAt"`
+	ZugewiesenAn   string    `json:"zugewiesenAn"` // username of the person documenting it
 }
 
 type ModellierungResponse struct {
@@ -365,6 +366,7 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 		resp.Umsetzung[key] = UmsetzungDTO{
 			Status: u.Status, Beschreibung: u.Beschreibung, Verantwortlich: u.Verantwortlich, Termin: dateStr(u.Termin),
 			Begruendung: u.Begruendung, GeprueftAm: dateStr(u.GeprueftAm), Version: u.Version, UpdatedAt: u.UpdatedAt,
+			ZugewiesenAn: u.ZugewiesenAn,
 		}
 	}
 
@@ -536,7 +538,7 @@ func (s *Server) putUmsetzung(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, UmsetzungDTO{
 			Status: saved.Status, Beschreibung: saved.Beschreibung, Verantwortlich: saved.Verantwortlich,
 			Termin: dateStr(saved.Termin), Begruendung: saved.Begruendung, GeprueftAm: dateStr(saved.GeprueftAm),
-			Version: saved.Version, UpdatedAt: saved.UpdatedAt,
+			Version: saved.Version, UpdatedAt: saved.UpdatedAt, ZugewiesenAn: saved.ZugewiesenAn,
 		})
 	}
 }

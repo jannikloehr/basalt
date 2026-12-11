@@ -371,6 +371,7 @@ export function Shell() {
             leftSection={<IconGauge size={18} stroke={1.6} />}
             active={pathname === "/"}
           />
+          <MeineAufgabenLink pathname={pathname} />
           <NavLink
             component={Link}
             to="/verbuende"
@@ -446,6 +447,39 @@ export function Shell() {
         <Outlet />
       </AppShell.Main>
     </AppShell>
+  );
+}
+
+/** "Meine Aufgaben" with the number of open assigned requirements. */
+function MeineAufgabenLink({ pathname }: { pathname: string }) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const q = useQuery({
+    queryKey: ["aufgaben"],
+    queryFn: api.aufgaben,
+    staleTime: 60_000,
+  });
+  const n = q.data?.length ?? 0;
+  return (
+    <NavLink
+      component={Link}
+      to="/aufgaben"
+      label={t("Meine Aufgaben")}
+      leftSection={<IconChecklist size={18} stroke={1.6} />}
+      rightSection={
+        n > 0 ? (
+          <Badge
+            size="sm"
+            variant="filled"
+            circle={n < 10}
+            aria-label={t("{{count}} offen", { count: n })}
+          >
+            {n}
+          </Badge>
+        ) : undefined
+      }
+      active={pathname.startsWith("/aufgaben")}
+    />
   );
 }
 

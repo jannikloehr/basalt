@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Nachweise } from "./Nachweise";
+import { ZuweisungsAuswahl } from "./Zuweisung";
 import { useState } from "react";
 import {
   Alert,
@@ -97,6 +98,17 @@ function Body({
   const [begruendung, setBegruendung] = useState(u?.begruendung ?? "");
   const [ausschluss, setAusschluss] = useState("");
 
+  const zuweisen = useMutation({
+    mutationFn: (benutzer: string) =>
+      api.zuweisen(vid, benutzer, [
+        {
+          zielobjektId: ziel.zielobjektId,
+          anforderungId: eintrag.anforderungId,
+        },
+      ]),
+    onSuccess: () => onChanged(),
+  });
+
   const save = useMutation({
     mutationFn: () =>
       api.putUmsetzung(vid, {
@@ -172,6 +184,12 @@ function Body({
       </Text>
 
       <Divider label={t("Umsetzung")} labelPosition="left" />
+      <ZuweisungsAuswahl
+        label={t("Zuständig – dokumentiert die Umsetzung")}
+        value={u?.zugewiesenAn ?? ""}
+        disabled={!writable || zuweisen.isPending}
+        onChange={(b) => zuweisen.mutate(b)}
+      />
       <SegmentedControl
         fullWidth
         value={status}

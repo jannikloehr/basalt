@@ -10,6 +10,7 @@ import { useApi } from "../lib/context";
 // Searchable destinations: pages of the portal and of the open Verbund.
 const GLOBAL = [
   ["/", "Cockpit"],
+  ["/aufgaben", "Meine Aufgaben"],
   ["/verbuende", "Informationsverbünde"],
   ["/kataloge", "Kataloge"],
   ["/gefaehrdungen", "Gefährdungen"],

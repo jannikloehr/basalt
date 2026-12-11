@@ -108,6 +108,8 @@ func (s *Server) Routes() http.Handler {
 		r.Use(auth.Middleware(s.verifier, s.log, writeProblem))
 		r.Get("/me", s.me)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/cockpit", s.getCockpit)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/benutzer", s.listBenutzer)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/aufgaben", s.meineAufgaben)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/nachweise/{id}/datei", s.downloadNachweis)
 		r.With(s.requireRole(auth.WriteRoles...)).Delete("/nachweise/{id}", s.deleteNachweis)
 		r.With(s.requireRole(auth.DeleteRoles...)).Post("/risiken/{id}/freigabe", s.putRisikoFreigabe)
@@ -155,6 +157,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Delete("/{id}/risikoobjekte/{zid}", s.deleteRisikoObjekt)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/umsetzung", s.putUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/bulk", s.bulkUmsetzung)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/zuweisen", s.zuweisenUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/ausnahmen", s.createAusnahme)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/reports/{typ}", s.getReport)
 		})
@@ -220,6 +223,7 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
+	s.merkeBenutzer(r, p)
 	writeJSON(w, http.StatusOK, p)
 }
 

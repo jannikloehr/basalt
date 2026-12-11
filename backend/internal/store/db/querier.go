@@ -65,6 +65,7 @@ type Querier interface {
 	GefaehrdungsVerwendung(ctx context.Context) ([]GefaehrdungsVerwendungRow, error)
 	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
 	GetAuditKopf(ctx context.Context, tenantID string) (AuditKopf, error)
+	GetBenutzer(ctx context.Context, arg GetBenutzerParams) (GetBenutzerRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
@@ -98,6 +99,7 @@ type Querier interface {
 	ListAuditKoepfe(ctx context.Context) ([]AuditKopf, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
 	ListBcmRessourcen(ctx context.Context, arg ListBcmRessourcenParams) ([]BcmRessource, error)
+	ListBenutzer(ctx context.Context, tenantID string) ([]ListBenutzerRow, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
 	ListBia(ctx context.Context, arg ListBiaParams) ([]Bium, error)
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
@@ -134,6 +136,8 @@ type Querier interface {
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
 	MappingStatistik(ctx context.Context) ([]MappingStatistikRow, error)
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
+	// Open requirements assigned to a person, across all Verbünde of the tenant.
+	MeineAufgaben(ctx context.Context, arg MeineAufgabenParams) ([]MeineAufgabenRow, error)
 	NachweisAnzahl(ctx context.Context, arg NachweisAnzahlParams) ([]NachweisAnzahlRow, error)
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
@@ -161,6 +165,7 @@ type Querier interface {
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
+	UpsertBenutzer(ctx context.Context, arg UpsertBenutzerParams) error
 	UpsertBranding(ctx context.Context, arg UpsertBrandingParams) (MandantBranding, error)
 	UpsertNis2(ctx context.Context, arg UpsertNis2Params) (Nis2Betroffenheit, error)
 	UpsertRisikoEinstellung(ctx context.Context, arg UpsertRisikoEinstellungParams) (RisikoEinstellung, error)
@@ -174,6 +179,8 @@ type Querier interface {
 	// i.e. quelle is already reachable from ziel.
 	WouldCreateCycle(ctx context.Context, arg WouldCreateCycleParams) (bool, error)
 	ZielobjektKategorien(ctx context.Context, katalogID uuid.UUID) ([]string, error)
+	// Creates the implementation record if needed and sets the assignee.
+	ZuweisenUmsetzung(ctx context.Context, arg ZuweisenUmsetzungParams) (uuid.UUID, error)
 }
 
 var _ Querier = (*Queries)(nil)

@@ -26,6 +26,16 @@ Links wählst du das Zielobjekt (oder „Informationsverbund (übergreifend)“)
 
 Die Seitenleiste einer Anforderung enthält Text, Umsetzungsbeschreibung, Verantwortliche, Termin, Prüfdatum und die Zuordnungen zu anderen Frameworks. Mehrere Zeilen lassen sich markieren und gemeinsam setzen.
 
+### Zuständige Personen und „Meine Aufgaben“
+
+Die Umsetzung einer Anforderung weist du einer Person zu, die sie dokumentiert:
+- **Einzeln:** in der Seitenleiste unter „Zuständig“.
+- **Für mehrere Anforderungen:** markieren, dann „Zuweisen an …“ in der Auswahlleiste.
+
+Zuweisen kannst du Personen deines Mandanten mit Bearbeitungsrecht, die sich schon einmal angemeldet haben. Die Zuweisung steht im Änderungsprotokoll. Der Filter „Zuständig“ zeigt dir nur deine eigenen oder nur noch nicht zugewiesene Anforderungen.
+
+Die Zuständigen finden ihre Anforderungen unter **Meine Aufgaben** (Navigation mit Anzahl, auch im Cockpit), über alle Verbünde und mit Termin. Ein Klick öffnet die Anforderung im Check. Dort dokumentieren sie Umsetzung und Nachweise. Eine Aufgabe ist erledigt, sobald sie „umgesetzt“ oder „entbehrlich“ ist.
+
 ### Nachweise
 
 Unten in der Seitenleiste hängst du **Nachweise** an, also Belege für die Umsetzung, etwa Richtlinien, Konfigurationsauszüge oder Protokolle. Jeder Nachweis gilt je Anforderung und Zielobjekt.

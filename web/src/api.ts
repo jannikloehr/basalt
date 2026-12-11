@@ -233,6 +233,28 @@ export interface Umsetzung {
   geprueftAm: string | null;
   version: number;
   updatedAt?: string;
+  zugewiesenAn?: string;
+}
+
+export interface Benutzer {
+  username: string;
+  name: string;
+  bearbeiten: boolean;
+  zuletztAktiv: string;
+}
+
+export interface Aufgabe {
+  verbundId: string;
+  verbund: string;
+  zielobjektId: string | null;
+  zielobjekt: string;
+  anforderungId: string;
+  kennung: string;
+  titel: string;
+  modalverb: string;
+  status: UmsetzungsStatus;
+  termin: string | null;
+  ueberfaellig: boolean;
 }
 
 export interface Modellierung {
@@ -711,6 +733,10 @@ export function createApi(getToken: () => string | undefined) {
       return request<ChangeEvent[]>("GET", `/audit${qs.size ? `?${qs}` : ""}`);
     },
     cockpit: () => request<Cockpit>("GET", "/cockpit"),
+    benutzer: () => request<Benutzer[]>("GET", "/benutzer"),
+    aufgaben: () => request<Aufgabe[]>("GET", "/aufgaben"),
+    zuweisen: (vid: string, benutzer: string, eintraege: { zielobjektId: string | null; anforderungId: string }[]) =>
+      request<{ geaendert: number }>("POST", `/verbuende/${vid}/umsetzung/zuweisen`, { benutzer, eintraege }),
     freigabeRisiko: (id: string, entscheidung: "erteilt" | "abgelehnt", kommentar: string, version: number) =>
       request<Risiko>("POST", `/risiken/${id}/freigabe`, { entscheidung, kommentar, version }),
     verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),

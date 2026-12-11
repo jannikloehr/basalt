@@ -288,3 +288,4 @@ func (f *fakeDB) DeleteVerbundZielobjekte(context.Context, db.DeleteVerbundZielo
 func (f *fakeDB) DeleteVerbundNachweise(context.Context, db.DeleteVerbundNachweiseParams) error {
 	return nil
 }
+func (f *fakeDB) UpsertBenutzer(context.Context, db.UpsertBenutzerParams) error { return nil }

@@ -1,0 +1,19 @@
+{
+  "Alle anzeigen": "Show all",
+  "Anforderungen, deren Umsetzung du dokumentierst. Erledigt ist eine Aufgabe, sobald sie „umgesetzt“ oder „entbehrlich“ ist.": "Requirements whose implementation you document. A task is done as soon as it is “implemented” or “dispensable”.",
+  "Dir sind derzeit keine offenen Anforderungen zugewiesen.": "No open requirements are assigned to you at the moment.",
+  "Meine Aufgaben": "My tasks",
+  "Mir zugewiesen": "Assigned to me",
+  "Nach Zuständigkeit filtern": "Filter by assignee",
+  "Niemand zugewiesen": "Not assigned",
+  "Nur Personen mit Bearbeitungsrecht, die sich schon einmal angemeldet haben": "Only people with edit rights who have signed in at least once",
+  "Zugewiesen an {{name}}": "Assigned to {{name}}",
+  "Zuständig": "Assignee",
+  "Zuständig – dokumentiert die Umsetzung": "Assignee – documents the implementation",
+  "Zuständige Person": "Assignee",
+  "Zuweisen an …": "Assign to …",
+  "Zuweisung aufgehoben": "Assignment removed",
+  "zuständig": "assignee",
+  "{{count}} offen_one": "{{count}} open",
+  "{{count}} offen_other": "{{count}} open"
+}

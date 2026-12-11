@@ -6,6 +6,7 @@ import {
 import { Shell } from "./components/Shell";
 import { VerbundListPage } from "./pages/VerbundListPage";
 import { CockpitPage } from "./pages/CockpitPage";
+import { AufgabenPage } from "./pages/AufgabenPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { KatalogePage } from "./pages/katalog/KatalogePage";
 import { KatalogBrowserPage } from "./pages/katalog/KatalogBrowserPage";
@@ -34,6 +35,11 @@ const cockpitRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   component: CockpitPage,
+});
+const aufgabenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/aufgaben",
+  component: AufgabenPage,
 });
 const listRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -156,6 +162,7 @@ const stammdatenRoute = createRoute({
 export const router = createRouter({
   routeTree: rootRoute.addChildren([
     cockpitRoute,
+    aufgabenRoute,
     listRoute,
     auditRoute,
     katalogeRoute,
