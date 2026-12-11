@@ -285,3 +285,25 @@
   --mantine-color-brand-outline: color-mix(in srgb, var(--mantine-color-brand-9) 82%, #000);
   --mantine-color-placeholder: #6b7580;
 }
+
+/* Badges show their full text (they wrap instead of being cut off). */
+.mantine-Badge-root {
+  max-width: 100%;
+  height: auto;
+  min-height: var(--badge-height);
+}
+.mantine-Badge-label {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+}
+
+/* On low windows the whole navigation scrolls, including the bottom block
+   (Import, Einstellungen, Änderungsprotokoll, legal links). */
+.mantine-AppShell-navbar {
+  overflow-y: auto;
+}
+.mantine-AppShell-navbar > .mantine-AppShell-section[data-grow] {
+  min-height: 12rem;
+}

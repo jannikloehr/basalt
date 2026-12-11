@@ -19,7 +19,9 @@ import (
 	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
 )
 
-const maxGroesse = 256 << 20
+// maxGroesse bounds the unpacked JSON (zip bomb); real unit exports are far
+// smaller.
+const maxGroesse = 128 << 20
 
 type ref struct {
 	ID           string `json:"id"`

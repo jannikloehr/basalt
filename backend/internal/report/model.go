@@ -5,6 +5,7 @@ package report
 
 import (
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -140,9 +141,19 @@ func sanitize(s string) string {
 	return string(out)
 }
 
+// farbe returns the primary colour as six hex digits. It is validated again
+// here because it is written into CSS of the PDF renderer.
 func (b Branding) farbe() string {
 	if len(b.Primaerfarbe) == 7 && b.Primaerfarbe[0] == '#' {
-		return b.Primaerfarbe[1:]
+		ok := true
+		for _, c := range b.Primaerfarbe[1:] {
+			if !strings.ContainsRune("0123456789abcdefABCDEF", c) {
+				ok = false
+			}
+		}
+		if ok {
+			return b.Primaerfarbe[1:]
+		}
 	}
 	return "3044AF"
 }

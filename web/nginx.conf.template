@@ -24,6 +24,7 @@ server {
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
     add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Cross-Origin-Resource-Policy same-origin always;
 
     # API is proxied in compose; in Kubernetes the ingress routes /api to the api service.
     location /api/ {
@@ -32,6 +33,10 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 60s;
+        # The API sets its own, stricter security headers (CSP default-src
+        # 'none', nosniff, HSTS, no-store). Any add_header in this block stops
+        # the server-level headers from being inherited and duplicated.
+        add_header X-Robots-Tag "noindex, nofollow" always;
     }
 
     location / {
@@ -46,6 +51,9 @@ server {
         add_header X-Content-Type-Options nosniff always;
         add_header X-Frame-Options DENY always;
         add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+        add_header Cross-Origin-Opener-Policy same-origin always;
+        add_header Cross-Origin-Resource-Policy same-origin always;
     }
     location = /config.js {
         alias /tmp/grc/config.js;

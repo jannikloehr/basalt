@@ -32,3 +32,29 @@ Die Verantwortung teilt sich zwischen Projekt (Code, Images, Helm-Chart, Keycloa
 - ~~Base-Images per Digest pinnen~~ umgesetzt (Renovate aktualisiert die Digests)
 - ~~Link zu Datenschutzerklärung und Impressum in der App~~ umgesetzt (`GRC_PRIVACY_URL`, `GRC_IMPRINT_URL`, nur http/https); offen: Login-Seite (Keycloak-Theme)
 - Forgejo: GitHub-spezifische Schritte (CodeQL, Dependency-Review, Attestations) haben dort keine 1:1-Entsprechung; Alternativen sind Semgrep/osv-scanner und cosign-Attestations
+
+## Prüfstand 11.12.2026
+
+| Prüfung | Ergebnis |
+|---|---|
+| `govulncheck` (Go-Abhängigkeiten und Aufrufpfade) | keine bekannten Schwachstellen |
+| `npm audit` (Web) | 0 Schwachstellen |
+| `gosec` (statische Analyse) | keine ausnutzbaren Befunde. Ganzzahl-Konvertierungen sind vorher begrenzt (Limits, Stufen, Seitengrößen), alle Multipart-Uploads haben ein `MaxBytesReader`-Limit, Dateipfade im CLI stammen bewusst vom Betreiber (Eigentümerrolle), HTML im PDF-Renderer nur aus geescapten SVG-Texten und festen Farbtabellen |
+| Helm Pod Security Standard `restricted` | 0 Abweichungen |
+| Geheimnisse im Repository | keine Funde |
+| Laufzeit: Authentifizierung | API, MCP und Importe ohne Token bzw. mit unsigniertem `alg=none`-Token → 401 |
+| Laufzeit: CORS | keine CORS-Header für fremde Origins |
+| Laufzeit: Security-Header | Web: CSP, HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP, CORP; API: eigene strikte CSP (`default-src 'none'`), HSTS, `nosniff`, `no-store` – jeweils genau einmal |
+
+Behoben in diesem Durchgang:
+
+- nginx: Startseite ohne `Permissions-Policy`/COOP, weil `add_header` in einer `location` die geerbten Header ersetzt. API-Antworten hatten doppelte Header (zwei CSPs). Beides korrigiert.
+- PDF-Renderer: Primärfarbe wird vor der Ausgabe in CSS erneut als Hex geprüft (zweite Linie neben der API-Validierung).
+- veo-Import: Obergrenze für das entpackte JSON von 256 auf 128 MB gesenkt (ZIP-Bomben, Speicherverbrauch).
+- Web: persönliche Darstellungseinstellungen aus `localStorage` nur aus erlaubten Werten übernommen.
+
+Neu hinzugekommene Angriffsfläche und ihre Absicherung:
+
+- **MCP** (`/api/v1/mcp`): gleiche OIDC-Prüfung und Lese-Rollen wie die API, je Anfrage ein an den Aufrufer gebundener Server mit RLS, nur lesende Werkzeuge, Ergebnisse gekappt, Logereignis je Aufruf, abschaltbar.
+- **Mandanten-Offboarding:** nur per CLI mit Eigentümerrolle, Hash-Kette vor dem Löschen geprüft, Export mit Rechten 0600 in einem neuen Verzeichnis (0700), Probelauf als Standard.
+- **Verbund löschen:** nur ISB/Administration, in einer Transaktion, jede Zeile im Änderungsprotokoll.

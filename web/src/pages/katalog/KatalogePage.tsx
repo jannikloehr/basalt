@@ -84,8 +84,12 @@ export function KatalogePage() {
                     </Text>
                   </div>
                 </Group>
-                <Group gap={4}>
-                  {k.aktuell && <Badge color="green">aktuell</Badge>}
+                <Group
+                  gap={4}
+                  justify="flex-end"
+                  style={{ flexShrink: 0, maxWidth: "45%" }}
+                >
+                  {k.aktuell && <Badge color="green">{t("aktuell")}</Badge>}
                   {k.system ? (
                     <Badge
                       variant="outline"

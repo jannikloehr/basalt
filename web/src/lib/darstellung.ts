@@ -47,13 +47,26 @@ const SPEICHER = "basalt-darstellung";
 let aktuell: Darstellung = laden();
 const hoerer = new Set<() => void>();
 
+// Stored values are checked against the allowed ones (localStorage can be
+// edited by anything running in this origin).
 function laden(): Darstellung {
   try {
+    const x = JSON.parse(localStorage.getItem(SPEICHER) ?? "{}") as Record<
+      string,
+      unknown
+    >;
+    const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
     return {
-      ...STANDARD,
-      ...(JSON.parse(
-        localStorage.getItem(SPEICHER) ?? "{}",
-      ) as Partial<Darstellung>),
+      groesse: GROESSEN.includes(x.groesse as number)
+        ? (x.groesse as number)
+        : STANDARD.groesse,
+      schrift: SCHRIFTEN.some((s) => s.value === x.schrift)
+        ? (x.schrift as Darstellung["schrift"])
+        : STANDARD.schrift,
+      kontrast: bool(x.kontrast, STANDARD.kontrast),
+      abstand: bool(x.abstand, STANDARD.abstand),
+      bewegung: bool(x.bewegung, STANDARD.bewegung),
+      links: bool(x.links, STANDARD.links),
     };
   } catch {
     return STANDARD;
