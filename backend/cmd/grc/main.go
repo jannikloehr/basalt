@@ -11,12 +11,14 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -58,8 +60,10 @@ func main() {
 		err = importKRT(ctx, os.Args[2:], log)
 	case "audit-archiv":
 		err = auditArchiv(ctx, os.Args[2:], log)
+	case "mandant-offboarding":
+		err = mandantOffboarding(ctx, os.Args[2:], log)
 	default:
-		err = fmt.Errorf("unknown command %q (want serve|migrate|vna-inspect|import-kompendium|import-krt|audit-archiv)", cmd)
+		err = fmt.Errorf("unknown command %q (want serve|migrate|vna-inspect|import-kompendium|import-krt|audit-archiv|mandant-offboarding)", cmd)
 	}
 	if err != nil {
 		log.Error("fatal", "err", err)
@@ -290,4 +294,68 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// mandantOffboarding exports and deletes all data of a tenant. The target
+// directory receives daten.jsonl, audit.jsonl and loeschprotokoll.json.
+func mandantOffboarding(ctx context.Context, args []string, log *slog.Logger) error {
+	if len(args) < 2 || len(args) > 3 || (len(args) == 3 && args[2] != "--ausfuehren") {
+		return errors.New("usage: grc mandant-offboarding <mandant> <zielverzeichnis> [--ausfuehren]")
+	}
+	cfg, err := config.LoadDB()
+	if err != nil {
+		return err
+	}
+	if cfg.MigrateDatabaseURL == "" {
+		return errors.New("mandant-offboarding needs GRC_MIGRATE_DATABASE_URL (schema owner)")
+	}
+	dir := args[1]
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		return fmt.Errorf("Zielverzeichnis muss neu sein: %w", err)
+	}
+	open := func(name string) (*os.File, error) {
+		return os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	}
+	daten, err := open("daten.jsonl")
+	if err != nil {
+		return err
+	}
+	defer daten.Close()
+	audit, err := open("audit.jsonl")
+	if err != nil {
+		return err
+	}
+	defer audit.Close()
+	res, err := store.Offboarding(ctx, cfg.MigrateDatabaseURL, args[0], "grc mandant-offboarding ("+os.Getenv("USER")+")", daten, audit, len(args) == 3)
+	if err != nil {
+		return err
+	}
+	for _, f := range []*os.File{daten, audit} {
+		if err := f.Sync(); err != nil {
+			return err
+		}
+	}
+	prot, err := open("loeschprotokoll.json")
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(prot)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(res); err != nil {
+		prot.Close()
+		return err
+	}
+	if err := prot.Sync(); err != nil {
+		prot.Close()
+		return err
+	}
+	if err := prot.Close(); err != nil {
+		return err
+	}
+	log.Info("security", "event", "mandant_offboarding", "tenant", res.Mandant, "ausgefuehrt", res.Ausgefuehrt,
+		"audit_ereignisse", res.AuditEreignis, "daten_sha256", res.DatenSHA256, "audit_sha256", res.AuditSHA256, "verzeichnis", dir)
+	if !res.Ausgefuehrt {
+		log.Info("Probelauf: Export und Protokoll geschrieben, nichts gelöscht. Mit --ausfuehren wird gelöscht.")
+	}
+	return nil
 }

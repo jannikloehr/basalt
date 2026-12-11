@@ -74,3 +74,15 @@ Der API-Server meldet den Kopf der Hash-Kette je Mandant (letzte Ereignis-ID, Ha
 ## Zwei-Faktor-Anmeldung
 
 Das mitgelieferte Realm (`deploy/keycloak/grc-realm.json`) verwendet den Login-Ablauf `browser-mfa`: Benutzer mit der Rolle `mfa-pflicht` – sie ist Teil von `grc-admin` und `isb` – müssen nach dem Passwort ein Einmalpasswort (TOTP) eingeben und richten es bei der ersten Anmeldung ein. Der Token enthält die Anmeldemethoden im Claim `amr`. Mit `GRC_MFA_PFLICHT=true` (Helm: `api.mfaPflicht`, Standard `true`) lehnt die API ändernde Anfragen dieser Rollen ohne zweiten Faktor ab. Wer einen eigenen Identity Provider nutzt, muss den `amr`-Claim (z. B. `otp`, `mfa`, `hwk`) liefern oder die Prüfung bewusst abschalten.
+
+## Wartungsbefehle (Eigentümerrolle)
+
+Alle Befehle brauchen `GRC_MIGRATE_DATABASE_URL` (Schema-Eigentümer) und laufen ohne `--ausfuehren` als Probelauf.
+
+| Befehl | Zweck |
+|---|---|
+| `grc audit-archiv <mandant> <JJJJ-MM-TT> <archiv.jsonl> [--ausfuehren]` | Ereignisse des Änderungsprotokolls vor dem Stichtag archivieren und löschen (Checkpoint-Verfahren) |
+| `grc mandant-offboarding <mandant> <zielverzeichnis> [--ausfuehren]` | Alle Daten eines Mandanten exportieren und löschen, inklusive Änderungsprotokoll, mit Löschprotokoll; siehe [Löschkonzept](loeschkonzept.md) |
+| `grc import-kompendium <xml>` / `grc import-krt <xlsx>` | Lizenzierte BSI-Quellen als Systemkataloge einspielen |
+
+Im Cluster als einmaliger Job mit dem Image der API, z. B. `kubectl run grc-offboarding --rm -it --image=<api-image> --env=GRC_MIGRATE_DATABASE_URL=… -- mandant-offboarding acme /export/acme`. Das Zielverzeichnis muss auf einem persistenten Volume liegen.
