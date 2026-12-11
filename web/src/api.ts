@@ -510,6 +510,25 @@ export interface Bcm {
   statistik: Record<string, number>;
 }
 
+export interface Nis2Angaben {
+  sektor: string;
+  beschaeftigte: number;
+  umsatzMio: number;
+  bilanzMio: number;
+  sonderfaelle: string[];
+}
+
+export interface Nis2 {
+  angaben: Nis2Angaben;
+  ergebnis: { kategorie: "besonders_wichtig" | "wichtig" | "nicht_betroffen"; groesse: string; anhang: number; gruende: string[] } | null;
+  notiz: string;
+  version: number;
+  aktualisiert: string | null;
+  von: string;
+  sektoren: { key: string; label: string; anhang: number }[];
+  sonderfaelle: string[];
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -741,6 +760,8 @@ export function createApi(getToken: () => string | undefined) {
     },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    nis2: () => request<Nis2>("GET", "/nis2"),
+    putNis2: (angaben: Nis2Angaben, notiz: string, version: number) => request<Nis2>("PUT", "/nis2", { angaben, notiz, version }),
     gefaehrdungen: () => request<Gefaehrdung[]>("GET", "/gefaehrdungen"),
     bcm: (vid: string) => request<Bcm>("GET", `/verbuende/${vid}/bcm`),
     putBia: (vid: string, zid: string, b: Omit<Bia, "zielobjektId" | "mtaAbgeleitet" | "mta" | "zeitkritisch">) =>

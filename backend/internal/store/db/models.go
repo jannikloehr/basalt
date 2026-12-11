@@ -205,6 +205,17 @@ type NetzplanLayout struct {
 	UpdatedAt  time.Time       `json:"updatedAt"`
 }
 
+type Nis2Betroffenheit struct {
+	TenantID  string          `json:"tenantId"`
+	ID        uuid.UUID       `json:"id"`
+	Angaben   json.RawMessage `json:"angaben"`
+	Kategorie string          `json:"kategorie"`
+	Notiz     string          `json:"notiz"`
+	Version   int32           `json:"version"`
+	CreatedBy string          `json:"createdBy"`
+	UpdatedAt time.Time       `json:"updatedAt"`
+}
+
 type Risiko struct {
 	ID              uuid.UUID   `json:"id"`
 	TenantID        string      `json:"tenantId"`

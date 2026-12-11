@@ -178,6 +178,8 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.DeleteRoles...)).Delete("/risiken/{id}", s.deleteRisiko)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/risikomatrix", s.getRisikoMatrix)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/gefaehrdungen", s.listGefaehrdungen)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/nis2", s.getNis2)
+		r.With(s.requireRole(auth.DeleteRoles...)).Put("/nis2", s.putNis2)
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/risikomatrix", s.putRisikoMatrix)
 		r.Route("/audit", func(r chi.Router) {
 			r.Use(s.requireRole(auth.AuditRoles...))

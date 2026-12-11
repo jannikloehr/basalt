@@ -51,6 +51,7 @@ type Querier interface {
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetNetzplanLayout(ctx context.Context, arg GetNetzplanLayoutParams) (NetzplanLayout, error)
+	GetNis2(ctx context.Context, tenantID string) (Nis2Betroffenheit, error)
 	GetRisiko(ctx context.Context, arg GetRisikoParams) (Risiko, error)
 	GetRisikoEinstellung(ctx context.Context, tenantID string) (RisikoEinstellung, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
@@ -127,6 +128,7 @@ type Querier interface {
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
 	UpsertBranding(ctx context.Context, arg UpsertBrandingParams) (MandantBranding, error)
+	UpsertNis2(ctx context.Context, arg UpsertNis2Params) (Nis2Betroffenheit, error)
 	UpsertRisikoEinstellung(ctx context.Context, arg UpsertRisikoEinstellungParams) (RisikoEinstellung, error)
 	UpsertRisikoObjekt(ctx context.Context, arg UpsertRisikoObjektParams) (RisikoObjekt, error)
 	// Optimistic locking: a new row needs version 0, an existing one its current version.

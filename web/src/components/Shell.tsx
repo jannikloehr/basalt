@@ -35,6 +35,7 @@ import {
   IconCertificate,
   IconFlame,
   IconHeartbeat,
+  IconScale,
   IconFileAnalytics,
   IconAdjustments,
   IconFileImport,
@@ -243,6 +244,13 @@ export function Shell() {
             label="Gefährdungen"
             leftSection={<IconFlame size={18} stroke={1.6} />}
             active={pathname.startsWith("/gefaehrdungen")}
+          />
+          <NavLink
+            component={Link}
+            to="/nis2"
+            label="NIS2-Betroffenheit"
+            leftSection={<IconScale size={18} stroke={1.6} />}
+            active={pathname.startsWith("/nis2")}
           />
           {verbundId && <VerbundNav id={verbundId} pathname={pathname} />}
         </AppShell.Section>
