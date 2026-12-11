@@ -275,3 +275,75 @@ func blattName(s string) string {
 	}
 	return s
 }
+
+// risikoManagement adds the risk situation to the Management Summary.
+func (b *reportBuilder) risikoManagement(doc *report.Dokument) {
+	if b.ra == nil {
+		return
+	}
+	m := b.ra.Matrix
+	erf, bewertet, offen, akz := 0, 0, 0, 0
+	t := report.Tabelle{Titel: "Wesentliche Risiken", Spalten: []string{"Zielobjekt", "Gefährdung", "Risiko", "Behandlung", "Restrisiko", "Verantwortlich"},
+		Breiten: []int{5, 6, 2, 2, 2, 3}, BlattName: "Risiken"}
+	type zeile struct {
+		k   int
+		row []report.Zelle
+	}
+	var rows []zeile
+	for _, o := range b.ra.Objekte {
+		if o.Erforderlich {
+			erf++
+		}
+		for _, g := range o.Gefaehrdungen {
+			x := g.Risiko
+			if x == nil {
+				continue
+			}
+			bewertet++
+			if x.Kategorie > m.AkzeptanzBis && x.Behandlung == "offen" {
+				offen++
+			}
+			if x.Behandlung == "akzeptanz" {
+				akz++
+			}
+			if x.Kategorie > m.AkzeptanzBis {
+				rest := report.Zelle{Text: "–", Ton: report.TonGrau}
+				if x.Behandlung != "offen" {
+					rest = b.kategorieZelle(x.KategorieRest)
+				}
+				bh := report.Zelle{Text: behandlungLabel[x.Behandlung]}
+				if x.Behandlung == "offen" {
+					bh.Ton = report.TonRot
+				}
+				rows = append(rows, zeile{x.Kategorie, []report.Zelle{{Text: b.zielName(o.ZielobjektID)}, {Text: strings.TrimSpace(g.Kennung + " " + cmp.Or(g.Titel, x.Titel))},
+					b.kategorieZelle(x.Kategorie), bh, rest, {Text: x.Verantwortlich}}})
+			}
+		}
+	}
+	slices.SortStableFunc(rows, func(p, q zeile) int { return q.k - p.k })
+	for i, r := range rows {
+		if i == 15 {
+			break
+		}
+		t.Zeilen = append(t.Zeilen, r.row)
+	}
+	a := report.Abschnitt{Titel: "Risikolage (BSI-Standard 200-3)", Kennzahlen: []report.Kennzahl{
+		{Titel: "Zielobjekte mit Bedarf an Risikoanalyse", Wert: fmt.Sprint(erf)},
+		{Titel: "Bewertete Risiken", Wert: fmt.Sprint(bewertet)},
+		{Titel: "Nicht tragbar und unbehandelt", Wert: fmt.Sprint(offen), Ton: tonWenn(offen > 0, report.TonRot)},
+		{Titel: "Bewusst übernommen", Wert: fmt.Sprint(akz), Ton: tonWenn(akz > 0, report.TonGelb)},
+	}}
+	switch {
+	case bewertet == 0 && erf > 0:
+		a.Absaetze = []string{plural(erf, "Für ein Zielobjekt ist eine Risikoanalyse erforderlich, aber noch nicht durchgeführt.", "Für %d Zielobjekte ist eine Risikoanalyse erforderlich, aber noch nicht durchgeführt.")}
+	case offen > 0:
+		a.Absaetze = []string{plural(offen, "Ein nicht tragbares Risiko ist noch nicht behandelt – Entscheidung der Leitung erforderlich.", "%d nicht tragbare Risiken sind noch nicht behandelt – Entscheidung der Leitung erforderlich.")}
+	}
+	if akz > 0 {
+		a.Absaetze = append(a.Absaetze, plural(akz, "Ein Risiko wird bewusst getragen; die Übernahme ist durch die Leitung freizugeben.", "%d Risiken werden bewusst getragen; die Übernahme ist durch die Leitung freizugeben."))
+	}
+	if len(t.Zeilen) > 0 {
+		a.Tabellen = []report.Tabelle{t}
+	}
+	doc.Abschnitte = append(doc.Abschnitte, a)
+}

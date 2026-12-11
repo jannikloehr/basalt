@@ -112,6 +112,7 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	switch typ {
 	case "management":
 		b.management(doc)
+		b.risikoManagement(doc)
 	case "strukturanalyse":
 		b.strukturanalyse(doc)
 	case "schutzbedarf":

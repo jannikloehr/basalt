@@ -19,6 +19,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import { canDelete, type Branding } from "../api";
 import { useApi, useMe } from "../lib/context";
+import { RisikomatrixEditor } from "../components/RisikomatrixEditor";
 
 const MAX_LOGO = 512 * 1024;
 
@@ -175,6 +176,7 @@ export function EinstellungenPage() {
           </Card>
         </Grid.Col>
       </Grid>
+      <RisikomatrixEditor schreibbar={canDelete(me)} />
     </Stack>
   );
 }
