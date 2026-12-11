@@ -32,6 +32,10 @@ type Querier interface {
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
+	EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error
+	EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error)
+	// Kennungen of the elementary threats (system catalog from the Kompendium).
+	GefaehrdungsKennungen(ctx context.Context) ([]string, error)
 	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)

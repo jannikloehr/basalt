@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Alert, Badge, Button, Card, FileInput, Group, List, SimpleGrid, Stack, Stepper, Table, Text, Title } from "@mantine/core";
+import { Alert, Badge, Button, Card, FileInput, Group, List, SimpleGrid, Stack, Stepper, Table, Tabs, Text, Title } from "@mantine/core";
+import { KatalogImport } from "../components/KatalogImport";
 import { IconAlertTriangle, IconCheck, IconFileImport, IconUpload } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -9,11 +10,40 @@ import { useRegistry } from "../lib/registry";
 import { STATUS } from "../lib/check";
 
 export function ImportPage() {
+  const { data: me } = useMe();
+  if (!canDelete(me)) {
+    return <Alert color="gray">Importe dürfen nur ISB und Administration durchführen.</Alert>;
+  }
+  return (
+    <Stack maw={1100}>
+      <div>
+        <Title order={2}>Import</Title>
+        <Text size="sm" c="dimmed">
+          Daten aus anderen Werkzeugen übernehmen und eigene Bausteine einspielen. Jeder Import zeigt zuerst eine Vorschau
+          und wird erst nach Bestätigung in einer Transaktion gespeichert und protokolliert.
+        </Text>
+      </div>
+      <Tabs defaultValue={window.location.hash === "#katalog" ? "katalog" : "vna"} keepMounted={false}>
+        <Tabs.List mb="md">
+          <Tabs.Tab value="vna">verinice (VNA)</Tabs.Tab>
+          <Tabs.Tab value="katalog">Eigene Bausteine / Kataloge</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel value="vna">
+          <VnaImport />
+        </Tabs.Panel>
+        <Tabs.Panel value="katalog">
+          <KatalogImport />
+        </Tabs.Panel>
+      </Tabs>
+    </Stack>
+  );
+}
+
+function VnaImport() {
   const api = useApi();
   const reg = useRegistry();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { data: me } = useMe();
   const [datei, setDatei] = useState<File | null>(null);
   const [vorschau, setVorschau] = useState<ImportErgebnis | null>(null);
   const [ergebnis, setErgebnis] = useState<ImportErgebnis | null>(null);
@@ -34,22 +64,15 @@ export function ImportPage() {
     },
   });
 
-  if (!canDelete(me)) {
-    return <Alert color="gray">Importe dürfen nur ISB und Administration durchführen.</Alert>;
-  }
   const aktiv = ergebnis ? 2 : vorschau ? 1 : 0;
   const daten = ergebnis ?? vorschau;
 
   return (
-    <Stack maw={1100}>
-      <div>
-        <Title order={2}>Import</Title>
-        <Text size="sm" c="dimmed">
-          Übernahme aus verinice (VNA-Archiv, modernisierter IT-Grundschutz): Zielobjekte, Abhängigkeiten,
-          Schutzbedarf, modellierte Bausteine und Umsetzungsstand. Weitere Formate (verinice.veo, OSCAL, Excel)
-          folgen.
-        </Text>
-      </div>
+    <Stack>
+      <Text size="sm" c="dimmed">
+        Übernahme aus verinice (VNA-Archiv, modernisierter IT-Grundschutz): Zielobjekte, Abhängigkeiten, Schutzbedarf,
+        modellierte Bausteine und Umsetzungsstand. Eigene Bausteine landen in einem mandanteneigenen Katalog.
+      </Text>
       <Stepper active={aktiv} size="sm">
         <Stepper.Step label="Datei wählen" description="verinice-Export (.vna)" />
         <Stepper.Step label="Vorschau prüfen" description="es wird noch nichts gespeichert" />

@@ -1,0 +1,146 @@
+package httpapi
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+)
+
+func uploadKatalog(t *testing.T, ts *httptest.Server, token, name string, data []byte, probelauf bool, felder map[string]string) (int, KatalogImportErgebnis, string) {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, _ := mw.CreateFormFile("datei", name)
+	_, _ = fw.Write(data)
+	for k, v := range felder {
+		_ = mw.WriteField(k, v)
+	}
+	_ = mw.Close()
+	q := "true"
+	if !probelauf {
+		q = "false"
+	}
+	req, _ := http.NewRequest("POST", ts.URL+"/api/v1/kataloge/import?probelauf="+q, &body)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	req.Header.Set("Authorization", "Bearer "+token)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	var out KatalogImportErgebnis
+	_ = json.Unmarshal(raw, &out)
+	return res.StatusCode, out, string(raw)
+}
+
+func TestImportEigenerKatalog(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	ctx := context.Background()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := catalog.ImportKompendium(ctx, tdb.OwnerURL, strings.NewReader(miniKompendium), log); err != nil {
+		t.Fatal(err)
+	}
+
+	// Template download.
+	code, tpl := do(t, ts, "bob", "GET", "/api/v1/kataloge/vorlage", "")
+	if code != 200 || !bytes.HasPrefix(tpl, []byte("PK")) {
+		t.Fatalf("vorlage: %d", code)
+	}
+
+	csv := "Baustein;Baustein-Titel;Kennung;Titel;Text;Modalverb;Niveau;Zielobjekte;Gefährdungen\n" +
+		"AIC4-SR;Security & Robustness;SR-01;Robustheit;Text;MUSS;basis;Anwendung;G 0.1, G 0.99\n" +
+		"AIC4-SR;;SR-02;Tests;Text;SOLLTE;standard;;KI-Risiko 7\n" +
+		";;GEN-1;Allgemein;Text;MUSS;basis;;\n"
+
+	code, pre, raw := uploadKatalog(t, ts, "alice", "aic4.csv", []byte(csv), true, map[string]string{"titel": "AIC4 Auszug", "typ": "aic4"})
+	if code != 200 || pre.Format != "csv" || pre.Anforderungen != 3 || pre.Bausteine != 2 || pre.MitGefaehrdung != 2 ||
+		len(pre.Gefaehrdungen) != 3 || pre.Katalog.Kuerzel != "AIC4-AUSZUG" {
+		t.Fatalf("preview: %d %s", code, raw)
+	}
+	if !strings.Contains(strings.Join(pre.Warnungen, "|"), "G 0.99") {
+		t.Errorf("unknown threat not reported: %v", pre.Warnungen)
+	}
+	code, body := do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		if !k.System {
+			t.Fatalf("dry run created catalog %+v", k)
+		}
+	}
+
+	code, res, raw := uploadKatalog(t, ts, "alice", "aic4.csv", []byte(csv), false, map[string]string{"titel": "AIC4 Auszug", "typ": "aic4", "version": "2021"})
+	if code != 200 || res.Probelauf {
+		t.Fatalf("import: %d %s", code, raw)
+	}
+	if c, _, _ := uploadKatalog(t, ts, "alice", "aic4.csv", []byte(csv), false, map[string]string{"titel": "AIC4 Auszug", "version": "2021"}); c != 409 {
+		t.Errorf("duplicate version: %d", c)
+	}
+	if c, _, _ := uploadKatalog(t, ts, "bob", "aic4.csv", []byte(csv), true, nil); c != 403 {
+		t.Errorf("reader import: %d", c)
+	}
+	if c, _, _ := uploadKatalog(t, ts, "alice", "x.csv", []byte(csv), true, map[string]string{"typ": "kompendium"}); c != 422 {
+		t.Errorf("reserved type: %d", c)
+	}
+	if c, _, _ := uploadKatalog(t, ts, "alice", "x.csv", []byte("Titel\nfoo\n"), true, nil); c != 422 {
+		t.Errorf("missing column: %d", c)
+	}
+	// Other tenant does not see it.
+	code, body = do(t, ts, "carol", "GET", "/api/v1/kataloge", "")
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		if !k.System {
+			t.Errorf("tenant isolation: carol sees %+v", k)
+		}
+	}
+
+	// Requirement carries the threats.
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge/"+res.Katalog.ID.String()+"/anforderungen?q=SR-01", "")
+	if code != 200 || !strings.Contains(string(body), "Robustheit") {
+		t.Fatalf("anforderungen: %d %s", code, body)
+	}
+
+	// Modelling: SR-01 via "Anwendung" on the application, SR-02 only once the
+	// Baustein is assigned, GEN-1 on the Verbund.
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"KI-Verbund"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"anwendung","name":"Chatbot"}`)
+	app := mustJSON[Zielobjekt](t, code, 201, body)
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/kataloge", `{"katalogIds":["`+res.Katalog.ID.String()+`"]}`); c != 200 && c != 204 {
+		t.Fatalf("kataloge: %d %s", c, b)
+	}
+	kennungen := func() map[string]string {
+		code, body := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/modellierung", "")
+		m := mustJSON[ModellierungResponse](t, code, 200, body)
+		out := map[string]string{}
+		for _, z := range m.Ziele {
+			ziel := "verbund"
+			if z.ZielobjektID != nil {
+				ziel = "app"
+			}
+			for _, e := range z.Eintraege {
+				out[m.Anforderungen[e.AnforderungID].Kennung] = ziel
+			}
+		}
+		return out
+	}
+	k := kennungen()
+	if k["SR-01"] != "app" || k["GEN-1"] != "verbund" || k["SR-02"] != "" {
+		t.Errorf("modelling before assignment: %v", k)
+	}
+	attr := `{"kategorien":["AIC4-SR Security & Robustness"]}`
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/zielobjekte/"+app.ID.String(), `{"name":"Chatbot","anzahl":1,"attribute":`+attr+`,"version":`+strconv.Itoa(int(app.Version))+`}`); c != 200 {
+		t.Fatalf("assign baustein: %d %s", c, b)
+	}
+	if k := kennungen(); k["SR-02"] != "app" {
+		t.Errorf("modelling after assignment: %v", k)
+	}
+}

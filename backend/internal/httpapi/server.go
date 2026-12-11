@@ -145,6 +145,8 @@ func (s *Server) Routes() http.Handler {
 		r.Route("/kataloge", func(r chi.Router) {
 			r.Use(s.requireRole(auth.ReadRoles...))
 			r.Get("/", s.listKataloge)
+			r.Get("/vorlage", s.getKatalogVorlage)
+			r.With(s.requireRole(auth.DeleteRoles...)).Post("/import", s.importKatalog)
 			r.Get("/{id}", s.getKatalog)
 			r.Get("/{id}/anforderungen", s.listAnforderungen)
 		})

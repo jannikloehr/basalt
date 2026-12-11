@@ -14,24 +14,29 @@ import (
 )
 
 const createEigeneAnforderung = `-- name: CreateEigeneAnforderung :one
-INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, kennung, titel, text, modalverb,
-                         sicherheitsniveau, zielobjekt_kategorien, sort)
-VALUES ($1, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10)
+INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, parent_id, kennung, titel, text, erlaeuterung,
+                         modalverb, sicherheitsniveau, relevanz, gefaehrdungen, zielobjekt_kategorien, tags, sort)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10, $11, $12, $13, $14, $15)
 RETURNING id
 `
 
 type CreateEigeneAnforderungParams struct {
-	KatalogID            uuid.UUID   `json:"katalogId"`
-	TenantID             pgtype.Text `json:"tenantId"`
-	GruppeID             pgtype.UUID `json:"gruppeId"`
-	Kennung              string      `json:"kennung"`
-	Titel                string      `json:"titel"`
-	Text                 string      `json:"text"`
-	Modalverb            string      `json:"modalverb"`
-	Sicherheitsniveau    string      `json:"sicherheitsniveau"`
-	ZielobjektKategorien []string    `json:"zielobjektKategorien"`
-	Sort                 int32       `json:"sort"`
+	KatalogID            uuid.UUID       `json:"katalogId"`
+	TenantID             pgtype.Text     `json:"tenantId"`
+	GruppeID             pgtype.UUID     `json:"gruppeId"`
+	ParentID             pgtype.UUID     `json:"parentId"`
+	Kennung              string          `json:"kennung"`
+	Titel                string          `json:"titel"`
+	Text                 string          `json:"text"`
+	Erlaeuterung         string          `json:"erlaeuterung"`
+	Modalverb            string          `json:"modalverb"`
+	Sicherheitsniveau    string          `json:"sicherheitsniveau"`
+	Relevanz             json.RawMessage `json:"relevanz"`
+	Gefaehrdungen        []string        `json:"gefaehrdungen"`
+	ZielobjektKategorien []string        `json:"zielobjektKategorien"`
+	Tags                 []string        `json:"tags"`
+	Sort                 int32           `json:"sort"`
 }
 
 func (q *Queries) CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneAnforderungParams) (uuid.UUID, error) {
@@ -39,12 +44,17 @@ func (q *Queries) CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneA
 		arg.KatalogID,
 		arg.TenantID,
 		arg.GruppeID,
+		arg.ParentID,
 		arg.Kennung,
 		arg.Titel,
 		arg.Text,
+		arg.Erlaeuterung,
 		arg.Modalverb,
 		arg.Sicherheitsniveau,
+		arg.Relevanz,
+		arg.Gefaehrdungen,
 		arg.ZielobjektKategorien,
+		arg.Tags,
 		arg.Sort,
 	)
 	var id uuid.UUID
@@ -53,14 +63,15 @@ func (q *Queries) CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneA
 }
 
 const createEigeneGruppe = `-- name: CreateEigeneGruppe :one
-INSERT INTO katalog_gruppe (katalog_id, tenant_id, kennung, titel, sort)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO katalog_gruppe (katalog_id, tenant_id, parent_id, kennung, titel, sort)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id
 `
 
 type CreateEigeneGruppeParams struct {
 	KatalogID uuid.UUID   `json:"katalogId"`
 	TenantID  pgtype.Text `json:"tenantId"`
+	ParentID  pgtype.UUID `json:"parentId"`
 	Kennung   string      `json:"kennung"`
 	Titel     string      `json:"titel"`
 	Sort      int32       `json:"sort"`
@@ -70,6 +81,7 @@ func (q *Queries) CreateEigeneGruppe(ctx context.Context, arg CreateEigeneGruppe
 	row := q.db.QueryRow(ctx, createEigeneGruppe,
 		arg.KatalogID,
 		arg.TenantID,
+		arg.ParentID,
 		arg.Kennung,
 		arg.Titel,
 		arg.Sort,
@@ -122,6 +134,63 @@ func (q *Queries) CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKat
 		&i.ImportiertAm,
 	)
 	return i, err
+}
+
+const eigeneKatalogeNichtAktuell = `-- name: EigeneKatalogeNichtAktuell :exec
+UPDATE katalog SET aktuell = false WHERE tenant_id = $1::text AND kuerzel = $2
+`
+
+type EigeneKatalogeNichtAktuellParams struct {
+	TenantID string `json:"tenantId"`
+	Kuerzel  string `json:"kuerzel"`
+}
+
+func (q *Queries) EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error {
+	_, err := q.db.Exec(ctx, eigeneKatalogeNichtAktuell, arg.TenantID, arg.Kuerzel)
+	return err
+}
+
+const eigenerKatalogExistiert = `-- name: EigenerKatalogExistiert :one
+SELECT EXISTS (SELECT 1 FROM katalog WHERE tenant_id = $1::text AND kuerzel = $2 AND version = $3)
+`
+
+type EigenerKatalogExistiertParams struct {
+	TenantID string `json:"tenantId"`
+	Kuerzel  string `json:"kuerzel"`
+	Version  string `json:"version"`
+}
+
+func (q *Queries) EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error) {
+	row := q.db.QueryRow(ctx, eigenerKatalogExistiert, arg.TenantID, arg.Kuerzel, arg.Version)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const gefaehrdungsKennungen = `-- name: GefaehrdungsKennungen :many
+SELECT DISTINCT a.kennung FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
+WHERE k.tenant_id IS NULL AND k.typ = 'gefaehrdungen'
+`
+
+// Kennungen of the elementary threats (system catalog from the Kompendium).
+func (q *Queries) GefaehrdungsKennungen(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, gefaehrdungsKennungen)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var kennung string
+		if err := rows.Scan(&kennung); err != nil {
+			return nil, err
+		}
+		items = append(items, kennung)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getAnforderung = `-- name: GetAnforderung :one

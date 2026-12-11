@@ -1,0 +1,333 @@
+package httpapi
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/grc-tool/grc-tool/backend/internal/modellierung"
+	"github.com/grc-tool/grc-tool/backend/internal/registry"
+	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+)
+
+const maxKatalogDatei = 32 << 20
+
+var (
+	reKatalogTyp = regexp.MustCompile(`^[a-z0-9][a-z0-9+._-]{0,39}$`)
+	reVersion    = regexp.MustCompile(`^[\p{L}\p{N} ._:+()/-]{1,60}$`)
+	// Types reserved for shipped catalogs and internal use.
+	reservierteTypen = []string{"grundschutz++", "kompendium", "gefaehrdungen", "verinice"}
+	reBSIGef         = regexp.MustCompile(`^G 0\.\d+$`)
+)
+
+// KatalogImportErgebnis is returned for preview (dry run) and execution.
+type KatalogImportErgebnis struct {
+	Probelauf      bool     `json:"probelauf"`
+	Katalog        Katalog  `json:"katalog"`
+	Format         string   `json:"format"`
+	Bausteine      int      `json:"bausteine"`
+	Anforderungen  int      `json:"anforderungen"`
+	MitGefaehrdung int      `json:"mitGefaehrdung"` // requirements that mitigate at least one threat
+	Gefaehrdungen  []string `json:"gefaehrdungen"`  // distinct threats referenced
+	Warnungen      []string `json:"warnungen"`
+}
+
+// getKatalogVorlage handles GET /kataloge/vorlage (XLSX template).
+func (s *Server) getKatalogVorlage(w http.ResponseWriter, r *http.Request) {
+	var b bytes.Buffer
+	if err := catalog.Vorlage(&b); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="basalt-vorlage-eigene-bausteine.xlsx"`)
+	_, _ = w.Write(b.Bytes())
+}
+
+// importKatalog handles POST /kataloge/import?probelauf=true|false with the
+// multipart fields datei (XLSX, CSV or OSCAL catalog JSON) and optionally
+// titel, kuerzel, version, typ.
+func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
+	probelauf := r.URL.Query().Get("probelauf") != "false"
+	r.Body = http.MaxBytesReader(w, r.Body, maxKatalogDatei+1<<20)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		writeProblem(w, http.StatusBadRequest, "upload must be multipart/form-data with field 'datei' (max. 32 MB)")
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+	f, hdr, err := r.FormFile("datei")
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "missing file field 'datei'")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxKatalogDatei+1))
+	if err != nil || len(data) > maxKatalogDatei {
+		writeProblem(w, http.StatusRequestEntityTooLarge, "file too large (max. 32 MB)")
+		return
+	}
+
+	// Format by content, not by name.
+	var (
+		res    *catalog.TabellenErgebnis
+		format string
+	)
+	trimmed := bytes.TrimLeft(bytes.TrimPrefix(data, []byte("\xEF\xBB\xBF")), " \t\r\n")
+	switch {
+	case bytes.HasPrefix(data, []byte("PK\x03\x04")):
+		format = "xlsx"
+		res, err = catalog.ParseXLSX(bytes.NewReader(data))
+	case bytes.HasPrefix(trimmed, []byte("{")):
+		format = "oscal"
+		var c *catalog.Catalog
+		if c, err = catalog.ParseCatalog(bytes.NewReader(trimmed)); err == nil {
+			res = &catalog.TabellenErgebnis{Catalog: c, Warnungen: []string{}}
+			if c.Requirements == 0 {
+				err = errors.New("catalog: OSCAL-Katalog enthält keine Anforderungen")
+			}
+		}
+	default:
+		format = "csv"
+		res, err = catalog.ParseCSV(bytes.NewReader(data))
+	}
+	if err != nil {
+		writeProblem(w, http.StatusUnprocessableEntity, strings.TrimPrefix(err.Error(), "catalog: "))
+		return
+	}
+
+	base := strings.TrimSuffix(filepath.Base(hdr.Filename), filepath.Ext(hdr.Filename))
+	titel := truncateRunes(strings.TrimSpace(firstNonEmptyStr(r.FormValue("titel"), firstNonEmptyStr(res.Catalog.Title, base))), 200)
+	kuerzel := strings.TrimSpace(r.FormValue("kuerzel"))
+	if kuerzel == "" {
+		kuerzel = catalog.Kuerzel(titel)
+	}
+	version := strings.TrimSpace(firstNonEmptyStr(r.FormValue("version"), firstNonEmptyStr(res.Catalog.Version, time.Now().Format("2006-01-02"))))
+	typ := strings.TrimSpace(firstNonEmptyStr(r.FormValue("typ"), "eigen"))
+	switch {
+	case titel == "":
+		writeProblem(w, http.StatusUnprocessableEntity, "Titel fehlt")
+		return
+	case catalog.Kuerzel(kuerzel) != strings.ToUpper(kuerzel):
+		writeProblem(w, http.StatusUnprocessableEntity, "Kürzel: nur Buchstaben, Ziffern und _+.- (max. 40 Zeichen)")
+		return
+	case !reVersion.MatchString(version):
+		writeProblem(w, http.StatusUnprocessableEntity, "Version: max. 60 Zeichen ohne Sonderzeichen")
+		return
+	case !reKatalogTyp.MatchString(typ) || slices.Contains(reservierteTypen, typ):
+		writeProblem(w, http.StatusUnprocessableEntity, "Typ ist ungültig oder für mitgelieferte Kataloge reserviert")
+		return
+	}
+	kuerzel = strings.ToUpper(kuerzel)
+
+	sc := scope(r)
+	sc.Reason = truncate("Katalogimport ("+hdr.Filename+")", maxReasonLen)
+	out := KatalogImportErgebnis{Probelauf: probelauf, Format: format, Gefaehrdungen: []string{}, Warnungen: res.Warnungen}
+	errRollback := errors.New("dry run")
+	errExists := errors.New("exists")
+	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		ctx := r.Context()
+		tenant := pgtype.Text{String: sc.TenantID, Valid: true}
+		exists, err := q.EigenerKatalogExistiert(ctx, db.EigenerKatalogExistiertParams{TenantID: sc.TenantID, Kuerzel: kuerzel, Version: version})
+		if err != nil {
+			return err
+		}
+		if exists {
+			return errExists
+		}
+		if err := q.EigeneKatalogeNichtAktuell(ctx, db.EigeneKatalogeNichtAktuellParams{TenantID: sc.TenantID, Kuerzel: kuerzel}); err != nil {
+			return err
+		}
+		meta, _ := json.Marshal(map[string]string{"datei": truncateRunes(hdr.Filename, 200), "format": format})
+		k, err := q.CreateEigenerKatalog(ctx, db.CreateEigenerKatalogParams{
+			TenantID: tenant, Kuerzel: kuerzel, Titel: titel, Version: version, Typ: typ, Quelle: "Import (" + format + ")", Metadata: meta,
+		})
+		if err != nil {
+			return err
+		}
+		bekannt, err := q.GefaehrdungsKennungen(ctx)
+		if err != nil {
+			return err
+		}
+		kw := &katalogWriter{r: r, q: q, tenant: tenant, katalog: k.ID, bekannt: bekannt, out: &out, gef: map[string]bool{}}
+		for _, g := range res.Catalog.Groups {
+			if err := kw.gruppe(g, nil, ""); err != nil {
+				return err
+			}
+		}
+		kw.warnungen()
+		if err := q.SetKatalogAnzahl(ctx, db.SetKatalogAnzahlParams{ID: k.ID, TenantID: sc.TenantID}); err != nil {
+			return err
+		}
+		k.AnzahlAnforderungen = int32(out.Anforderungen)
+		out.Katalog = toKatalog(k)
+		if probelauf {
+			return errRollback
+		}
+		return nil
+	})
+	switch {
+	case errors.Is(err, errExists):
+		writeProblem(w, http.StatusConflict, fmt.Sprintf("Katalog %s in Version %s ist bereits importiert", kuerzel, version))
+		return
+	case err != nil && !errors.Is(err, errRollback):
+		s.internalError(w, r, err)
+		return
+	}
+	s.log.Info("security", "event", "import_katalog", "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
+		"datei", hdr.Filename, "format", format, "bytes", len(data), "request_id", middleware.GetReqID(r.Context()))
+	writeJSON(w, http.StatusOK, out)
+}
+
+type katalogWriter struct {
+	r          *http.Request
+	q          db.Querier
+	tenant     pgtype.Text
+	katalog    uuid.UUID
+	bekannt    []string
+	out        *KatalogImportErgebnis
+	gef        map[string]bool
+	sort       int
+	unbekannt  []string
+	ohneZiel   int
+	typHinweis map[string]bool
+}
+
+// zielKategorien maps object type names (e.g. "Anwendung", "IT-System") to
+// the categories the modelling uses; other values are kept as categories.
+func (kw *katalogWriter) zielKategorien(in []string) []string {
+	out := []string{}
+	for _, v := range in {
+		mapped := v
+		for _, t := range registry.Objekttypen() {
+			if strings.EqualFold(v, t.Key) || strings.EqualFold(v, t.Label) || strings.EqualFold(v, t.Plural) {
+				if ks := modellierung.DefaultKategorien[t.Key]; len(ks) > 0 {
+					mapped = ks[0]
+				} else {
+					if kw.typHinweis == nil {
+						kw.typHinweis = map[string]bool{}
+					}
+					kw.typHinweis[t.Plural] = true
+				}
+			}
+		}
+		if !slices.Contains(out, mapped) {
+			out = append(out, truncateRunes(mapped, 200))
+		}
+	}
+	return out
+}
+
+func (kw *katalogWriter) gruppe(g *catalog.Group, parent *uuid.UUID, kategorie string) error {
+	kw.sort++
+	gid, err := kw.q.CreateEigeneGruppe(kw.r.Context(), db.CreateEigeneGruppeParams{
+		KatalogID: kw.katalog, TenantID: kw.tenant, ParentID: optUUID(parent),
+		Kennung: truncateRunes(g.Kennung, 100), Titel: truncateRunes(firstNonEmptyStr(g.Titel, g.Kennung), 300), Sort: int32(kw.sort),
+	})
+	if err != nil {
+		return fmt.Errorf("baustein %q: %w", g.Kennung, err)
+	}
+	// Like the Kompendium: a Baustein without explicit target objects is a
+	// category of its own that is assigned to objects in the modelling.
+	if parent == nil {
+		kw.out.Bausteine++
+		kategorie = ""
+		if g.Kennung != "ALLGEMEIN" {
+			kategorie = catalog.KompendiumKategorie(g.Kennung, firstNonEmptyStr(g.Titel, g.Kennung))
+		}
+	}
+	for _, sg := range g.Groups {
+		if err := kw.gruppe(sg, &gid, kategorie); err != nil {
+			return err
+		}
+	}
+	for _, req := range g.Controls {
+		if err := kw.anforderung(req, gid, nil, kategorie); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (kw *katalogWriter) anforderung(req *catalog.Requirement, gid uuid.UUID, parent *uuid.UUID, kategorie string) error {
+	kw.sort++
+	kats := kw.zielKategorien(req.ZielobjektKategorien)
+	if len(kats) == 0 && kategorie != "" {
+		kats = []string{kategorie}
+	}
+	if len(kats) == 0 {
+		kw.ohneZiel++
+	}
+	gef := []string{}
+	for _, g := range req.Gefaehrdungen {
+		g = truncateRunes(strings.TrimSpace(g), 200)
+		if g == "" || slices.Contains(gef, g) {
+			continue
+		}
+		gef = append(gef, g)
+		if !kw.gef[g] {
+			kw.gef[g] = true
+			kw.out.Gefaehrdungen = append(kw.out.Gefaehrdungen, g)
+			if reBSIGef.MatchString(g) && len(kw.bekannt) > 0 && !slices.Contains(kw.bekannt, g) {
+				kw.unbekannt = append(kw.unbekannt, g)
+			}
+		}
+	}
+	if len(gef) > 0 {
+		kw.out.MitGefaehrdung++
+	}
+	rel, _ := json.Marshal(req.Relevanz)
+	if string(rel) == "null" {
+		rel = []byte("{}")
+	}
+	tags := req.Tags
+	if tags == nil {
+		tags = []string{}
+	}
+	aid, err := kw.q.CreateEigeneAnforderung(kw.r.Context(), db.CreateEigeneAnforderungParams{
+		KatalogID: kw.katalog, TenantID: kw.tenant, GruppeID: pgtype.UUID{Bytes: gid, Valid: true}, ParentID: optUUID(parent),
+		Kennung: truncateRunes(req.Kennung, 100), Titel: truncateRunes(firstNonEmptyStr(req.Titel, req.Kennung), 500),
+		Text: truncateRunes(req.Text, 20000), Erlaeuterung: truncateRunes(req.Erlaeuterung, 20000),
+		Modalverb: firstNonEmptyStr(req.Modalverb, "SOLLTE"), Sicherheitsniveau: firstNonEmptyStr(req.Sicherheitsniveau, "standard"),
+		Relevanz: rel, Gefaehrdungen: gef, ZielobjektKategorien: kats, Tags: tags, Sort: int32(kw.sort),
+	})
+	if err != nil {
+		return fmt.Errorf("anforderung %q: %w", req.Kennung, err)
+	}
+	kw.out.Anforderungen++
+	for _, c := range req.Children {
+		if err := kw.anforderung(c, gid, &aid, kategorie); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (kw *katalogWriter) warnungen() {
+	slices.Sort(kw.out.Gefaehrdungen)
+	if len(kw.unbekannt) > 0 {
+		slices.Sort(kw.unbekannt)
+		kw.out.Warnungen = append(kw.out.Warnungen, "Nicht im Katalog der elementaren Gefährdungen: "+strings.Join(kw.unbekannt, ", "))
+	}
+	if len(kw.bekannt) == 0 && len(kw.out.Gefaehrdungen) > 0 {
+		kw.out.Warnungen = append(kw.out.Warnungen, "Die elementaren Gefährdungen (G 0) sind nicht importiert; Gefährdungsangaben werden ungeprüft übernommen.")
+	}
+	if kw.ohneZiel > 0 {
+		kw.out.Warnungen = append(kw.out.Warnungen, fmt.Sprintf("%d Anforderungen ohne Baustein und Zielobjekte gelten für den Informationsverbund als Ganzes.", kw.ohneZiel))
+	}
+	for t := range kw.typHinweis {
+		kw.out.Warnungen = append(kw.out.Warnungen, t+" haben keine Zielobjekt-Kategorie; die Anforderungen werden über die Modellierung zugeordnet.")
+	}
+}

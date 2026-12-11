@@ -1,13 +1,15 @@
-import { Badge, Card, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
-import { IconBooks, IconLock } from "@tabler/icons-react";
+import { Badge, Button, Card, Group, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
+import { IconBooks, IconLock, IconUpload } from "@tabler/icons-react";
+import { canDelete } from "../../api";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useApi } from "../../lib/context";
+import { useApi, useMe } from "../../lib/context";
 import { BEZIEHUNG_LABEL, KATALOG_NAMEN } from "../../lib/katalog";
 
 export function KatalogePage() {
   const api = useApi();
   const navigate = useNavigate();
+  const { data: me } = useMe();
   const { data } = useQuery({ queryKey: ["kataloge"], queryFn: api.kataloge, staleTime: 5 * 60_000 });
 
   const mappingSummary = new Map<string, number>();
@@ -18,13 +20,27 @@ export function KatalogePage() {
 
   return (
     <Stack maw={1200}>
-      <div>
-        <Title order={2}>Kataloge</Title>
-        <Text c="dimmed" size="sm">
-          Anforderungskataloge für Modellierung und IT-Grundschutz-Check. Mitgelieferte Kataloge sind schreibgeschützt;
-          eigene Kataloge und weitere Frameworks (ISO 27001, NIS2, BCM) folgen als Module.
-        </Text>
-      </div>
+      <Group justify="space-between" align="flex-start">
+        <div style={{ flex: 1 }}>
+          <Title order={2}>Kataloge</Title>
+          <Text c="dimmed" size="sm">
+            Anforderungskataloge für Modellierung und IT-Grundschutz-Check. Mitgelieferte Kataloge sind schreibgeschützt;
+            eigene Bausteine und Kataloge (z. B. AIC4, C5, Maßnahmen aus der Risikoanalyse) gehören dem Mandanten.
+          </Text>
+        </div>
+        {canDelete(me) && (
+          <Button
+            variant="light"
+            leftSection={<IconUpload size={16} />}
+            onClick={() => {
+              window.location.hash = "katalog";
+              navigate({ to: "/import", hash: "katalog" });
+            }}
+          >
+            Eigene Bausteine importieren
+          </Button>
+        )}
+      </Group>
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         {(data?.kataloge ?? []).map((k) => (
           <Card
@@ -47,9 +63,13 @@ export function KatalogePage() {
               </Group>
               <Group gap={4}>
                 {k.aktuell && <Badge color="green">aktuell</Badge>}
-                {k.system && (
+                {k.system ? (
                   <Badge variant="outline" leftSection={<IconLock size={10} />}>
                     System
+                  </Badge>
+                ) : (
+                  <Badge variant="light" color="grape">
+                    eigen · {k.typ}
                   </Badge>
                 )}
               </Group>

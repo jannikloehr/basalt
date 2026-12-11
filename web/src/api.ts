@@ -289,6 +289,17 @@ export interface ImportErgebnis {
   warnungen: string[];
 }
 
+export interface KatalogImportErgebnis {
+  probelauf: boolean;
+  katalog: Katalog;
+  format: string;
+  bausteine: number;
+  anforderungen: number;
+  mitGefaehrdung: number;
+  gefaehrdungen: string[];
+  warnungen: string[];
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -435,6 +446,31 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       return name;
+    },
+    downloadVorlage: async () => {
+      const res = await fetch("/api/v1/kataloge/vorlage", { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      if (!res.ok) throw new ApiError(res.status, res.statusText);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "basalt-vorlage-eigene-bausteine.xlsx";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    importKatalog: async (datei: File, felder: Record<string, string>, probelauf: boolean): Promise<KatalogImportErgebnis> => {
+      const form = new FormData();
+      form.append("datei", datei);
+      for (const [k, v] of Object.entries(felder)) if (v.trim()) form.append(k, v.trim());
+      const res = await fetch(`/api/v1/kataloge/import?probelauf=${probelauf}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        body: form,
+      });
+      if (!res.ok) {
+        const problem = await res.json().catch(() => null);
+        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      }
+      return res.json();
     },
     importVNA: async (datei: File, probelauf: boolean): Promise<ImportErgebnis> => {
       const form = new FormData();

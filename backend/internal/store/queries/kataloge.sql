@@ -57,16 +57,27 @@ VALUES (@tenant_id, @kuerzel, @titel, @version, @typ, @quelle, '', @metadata)
 RETURNING *;
 
 -- name: CreateEigeneGruppe :one
-INSERT INTO katalog_gruppe (katalog_id, tenant_id, kennung, titel, sort)
-VALUES (@katalog_id, @tenant_id, @kennung, @titel, @sort)
+INSERT INTO katalog_gruppe (katalog_id, tenant_id, parent_id, kennung, titel, sort)
+VALUES (@katalog_id, @tenant_id, sqlc.narg(parent_id), @kennung, @titel, @sort)
 RETURNING id;
 
 -- name: CreateEigeneAnforderung :one
-INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, kennung, titel, text, modalverb,
-                         sicherheitsniveau, zielobjekt_kategorien, sort)
-VALUES (@katalog_id, @tenant_id, @gruppe_id, @kennung, @titel, @text, @modalverb,
-        @sicherheitsniveau, @zielobjekt_kategorien, @sort)
+INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, parent_id, kennung, titel, text, erlaeuterung,
+                         modalverb, sicherheitsniveau, relevanz, gefaehrdungen, zielobjekt_kategorien, tags, sort)
+VALUES (@katalog_id, @tenant_id, @gruppe_id, sqlc.narg(parent_id), @kennung, @titel, @text, @erlaeuterung,
+        @modalverb, @sicherheitsniveau, @relevanz, @gefaehrdungen, @zielobjekt_kategorien, @tags, @sort)
 RETURNING id;
+
+-- name: EigenerKatalogExistiert :one
+SELECT EXISTS (SELECT 1 FROM katalog WHERE tenant_id = @tenant_id::text AND kuerzel = @kuerzel AND version = @version);
+
+-- name: EigeneKatalogeNichtAktuell :exec
+UPDATE katalog SET aktuell = false WHERE tenant_id = @tenant_id::text AND kuerzel = @kuerzel;
+
+-- name: GefaehrdungsKennungen :many
+-- Kennungen of the elementary threats (system catalog from the Kompendium).
+SELECT DISTINCT a.kennung FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
+WHERE k.tenant_id IS NULL AND k.typ = 'gefaehrdungen';
 
 -- name: SetKatalogAnzahl :exec
 UPDATE katalog k SET anzahl_anforderungen = (SELECT count(*) FROM anforderung a WHERE a.katalog_id = k.id)

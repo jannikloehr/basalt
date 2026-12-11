@@ -292,8 +292,10 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 		resp.ZusatzKategorien[typ] = slices.Clone(ks)
 	}
 	katTyp := map[uuid.UUID]string{}
+	katEigen := map[uuid.UUID]bool{}
 	for _, k := range kataloge {
 		katTyp[k.ID] = k.Typ
+		katEigen[k.ID] = k.TenantID.Valid
 	}
 	for _, k := range kataloge {
 		resp.Kataloge = append(resp.Kataloge, toKatalog(k))
@@ -303,7 +305,7 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 		var rel map[string]int
 		_ = json.Unmarshal(a.Relevanz, &rel)
 		kompendium := katTyp[a.KatalogID] == "kompendium"
-		eigen := katTyp[a.KatalogID] == "verinice"
+		eigen := katEigen[a.KatalogID] // tenant catalogs (own Bausteine, verinice import)
 		in = append(in, modellierung.Anforderung{
 			ID: a.ID.String(), Kategorien: a.ZielobjektKategorien, Niveau: a.Sicherheitsniveau,
 			Modalverb: a.Modalverb, Relevanz: rel, OhneFallback: kompendium || eigen,

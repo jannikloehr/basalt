@@ -408,6 +408,7 @@ func (imp *vnaImporter) eigenerKatalog(pv vna.PlanVerbund, v db.Informationsverb
 				KatalogID: k.ID, TenantID: tenant, GruppeID: pgtype.UUID{Bytes: gid, Valid: true},
 				Kennung: truncateRunes(u.Kennung, 100), Titel: truncateRunes(firstNonEmptyStr(u.Titel, u.Kennung), 500),
 				Text: truncateRunes(u.Text, 20000), Modalverb: n[0], Sicherheitsniveau: n[1], ZielobjektKategorien: kats, Sort: int32(sort),
+				Relevanz: json.RawMessage("{}"), Gefaehrdungen: []string{}, Tags: []string{},
 			})
 			if err != nil {
 				return fmt.Errorf("anforderung %q: %w", u.Kennung, err)
