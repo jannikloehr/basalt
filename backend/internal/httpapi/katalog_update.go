@@ -210,6 +210,9 @@ func (s *Server) postKatalogUpdate(w http.ResponseWriter, r *http.Request) {
 		if res.Risiken, err = q.UpdateRisikoKatalog(r.Context(), db.UpdateRisikoKatalogParams{AltKatalog: a, NeuKatalog: neuID, TenantID: t, VerbundID: vid}); err != nil {
 			return err
 		}
+		if _, err = q.UpdateKommentarKatalog(r.Context(), db.UpdateKommentarKatalogParams{NeuKatalog: neuID, AltKatalog: a, TenantID: t, VerbundID: vid}); err != nil {
+			return err
+		}
 		if err := q.EntferneVerbundKatalog(r.Context(), db.EntferneVerbundKatalogParams{TenantID: t, VerbundID: vid, KatalogID: a}); err != nil {
 			return err
 		}

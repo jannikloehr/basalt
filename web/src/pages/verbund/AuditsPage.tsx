@@ -1,3 +1,4 @@
+import { Kommentare } from "../../components/Kommentare";
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import {
@@ -897,6 +898,7 @@ function ErgebnisForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const vid = useVerbundId();
   const api = useApi();
   const qc = useQueryClient();
   const [f, setF] = useState(punkt);
@@ -1017,6 +1019,10 @@ function ErgebnisForm({
           })}
         </Text>
       )}
+      <Kommentare
+        vid={vid}
+        ziel={{ objekt: "pruefpunkt", pruefpunktId: punkt.id }}
+      />
     </Stack>
   );
 }

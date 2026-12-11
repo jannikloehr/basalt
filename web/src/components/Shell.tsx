@@ -467,7 +467,13 @@ function MeineAufgabenLink({ pathname }: { pathname: string }) {
     queryFn: api.aufgaben,
     staleTime: 60_000,
   });
-  const n = q.data?.length ?? 0;
+  const rf = useQuery({
+    queryKey: ["rueckfragen"],
+    queryFn: api.rueckfragen,
+    staleTime: 60_000,
+  });
+  // Open tasks plus open questions mentioning me.
+  const n = (q.data?.length ?? 0) + (rf.data?.length ?? 0);
   return (
     <NavLink
       component={Link}

@@ -15,6 +15,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { locale } from "../i18n";
 import { StatusBadge } from "../lib/check";
+import type { Rueckfrage } from "../api";
 import { useApi } from "../lib/context";
 import { MODALVERB_COLOR } from "../lib/katalog";
 import { Fehler } from "../components/Fehler";
@@ -42,6 +43,7 @@ export function AufgabenPage() {
           )}
         </Text>
       </div>
+      <Rueckfragen />
       {liste.length === 0 && (
         <Alert color="gray">
           {t("Dir sind derzeit keine offenen Anforderungen zugewiesen.")}
@@ -123,5 +125,85 @@ export function AufgabenPage() {
         );
       })}
     </Stack>
+  );
+}
+
+/** Open questions in which someone mentioned me (@username). */
+function Rueckfragen() {
+  const { t } = useTranslation();
+  const api = useApi();
+  const q = useQuery({ queryKey: ["rueckfragen"], queryFn: api.rueckfragen });
+  const l = q.data ?? [];
+  if (l.length === 0) return null;
+  const ziel = (r: Rueckfrage) => {
+    switch (r.objekt) {
+      case "umsetzung":
+        return {
+          to: "/verbuende/$id/check",
+          search: {
+            ziel: r.zielobjektId ?? "verbund",
+            anforderung: r.anforderungId,
+          },
+        };
+      case "zielobjekt":
+        return {
+          to: "/verbuende/$id/struktur",
+          search: { objekt: r.zielobjektId },
+        };
+      case "risiko":
+        return { to: "/verbuende/$id/risiko", search: {} };
+      case "pruefpunkt":
+        return r.auditId
+          ? {
+              to: "/verbuende/$id/audits/$auditId",
+              search: {},
+              auditId: r.auditId,
+            }
+          : { to: "/verbuende/$id/audits", search: {} };
+      default:
+        return { to: "/verbuende/$id", search: {} };
+    }
+  };
+  return (
+    <Card component="section" aria-label={t("Rückfragen an mich")}>
+      <Group justify="space-between" mb="xs">
+        <Title order={2} size="h4">
+          {t("Rückfragen an mich")}
+        </Title>
+        <Badge color="grape" variant="light">
+          {l.length}
+        </Badge>
+      </Group>
+      <Stack gap="sm">
+        {l.map((r) => {
+          const z = ziel(r);
+          return (
+            <div key={r.id}>
+              <Anchor
+                component={Link}
+                to={z.to as never}
+                params={{ id: r.verbundId, auditId: z.auditId } as never}
+                search={z.search as never}
+                fw={600}
+                size="sm"
+              >
+                {[r.kennung, r.titel || r.zielobjekt]
+                  .filter(Boolean)
+                  .join(" ") || t("Informationsverbund")}
+              </Anchor>
+              <Text size="xs" c="dimmed">
+                {r.verbund}
+                {r.zielobjekt && r.kennung ? ` · ${r.zielobjekt}` : ""} ·{" "}
+                {r.autorName},{" "}
+                {new Date(r.createdAt).toLocaleDateString(locale())}
+              </Text>
+              <Text size="sm" lineClamp={2} style={{ whiteSpace: "pre-wrap" }}>
+                {r.text}
+              </Text>
+            </div>
+          );
+        })}
+      </Stack>
+    </Card>
   );
 }

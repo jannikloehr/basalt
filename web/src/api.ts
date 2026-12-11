@@ -878,6 +878,44 @@ export interface KatalogUpdate {
   ohneNachfolger: KatalogUpdateEintrag[];
 }
 
+export interface KommentarZiel {
+  objekt: "umsetzung" | "zielobjekt" | "risiko" | "pruefpunkt" | "verbund";
+  zielobjektId?: string | null;
+  anforderungId?: string | null;
+  risikoId?: string | null;
+  pruefpunktId?: string | null;
+}
+
+export interface Kommentar {
+  id: string;
+  antwortAuf: string | null;
+  text: string;
+  erwaehnt: string[];
+  erledigt: boolean;
+  erledigtVon: string;
+  erledigtAm: string | null;
+  autor: string;
+  autorName: string;
+  createdAt: string;
+}
+
+export interface OffeneKommentare extends KommentarZiel {
+  anzahl: number;
+}
+
+export interface Rueckfrage extends KommentarZiel {
+  id: string;
+  verbundId: string;
+  verbund: string;
+  auditId: string | null;
+  text: string;
+  autorName: string;
+  createdAt: string;
+  kennung: string;
+  titel: string;
+  zielobjekt: string;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -1051,6 +1089,25 @@ export function createApi(getToken: () => string | undefined) {
       request<void>("POST", `/brandings/${id}/standard`),
     putVerbundBranding: (vid: string, brandingId: string | null) =>
       request<void>("PUT", `/verbuende/${vid}/branding`, { brandingId }),
+    kommentare: (vid: string, z: KommentarZiel) => {
+      const qs = new URLSearchParams({ objekt: z.objekt });
+      if (z.zielobjektId) qs.set("zielobjekt", z.zielobjektId);
+      if (z.anforderungId) qs.set("anforderung", z.anforderungId);
+      if (z.risikoId) qs.set("risiko", z.risikoId);
+      if (z.pruefpunktId) qs.set("pruefpunkt", z.pruefpunktId);
+      return request<Kommentar[]>("GET", `/verbuende/${vid}/kommentare?${qs}`);
+    },
+    offeneKommentare: (vid: string) =>
+      request<OffeneKommentare[]>("GET", `/verbuende/${vid}/kommentare/offen`),
+    kommentieren: (
+      vid: string,
+      k: KommentarZiel & { text: string; antwortAuf?: string },
+    ) => request<Kommentar>("POST", `/verbuende/${vid}/kommentare`, k),
+    kommentarErledigt: (id: string, erledigt: boolean) =>
+      request<Kommentar>("POST", `/kommentare/${id}/erledigt`, { erledigt }),
+    kommentarLoeschen: (id: string) =>
+      request<void>("DELETE", `/kommentare/${id}`),
+    rueckfragen: () => request<Rueckfrage[]>("GET", "/rueckfragen"),
     katalogUpdates: (vid: string) =>
       request<KatalogUpdate[]>("GET", `/verbuende/${vid}/katalog-updates`),
     katalogUpdateAnwenden: (vid: string, altKatalogId: string) =>
@@ -1495,6 +1552,9 @@ export const canFreigeben = (me?: Me) => hatRolle(me, ["grc-admin", "isb"]);
 /** Plan audits and choose checkpoints. */
 export const canAuditPlanen = (me?: Me) =>
   hatRolle(me, ["grc-admin", "isb", "auditor", "berater"]);
+/** Write comments and questions. */
+export const canKommentieren = (me?: Me) =>
+  hatRolle(me, ["grc-admin", "isb", "editor", "berater", "auditor"]);
 /** Record audit results and findings. */
 export const canAuditErgebnis = (me?: Me) =>
   hatRolle(me, ["grc-admin", "isb", "auditor"]);
@@ -1546,6 +1606,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   mandant_branding: "Branding",
   audit_vorhaben: "Audit",
   audit_pruefpunkt: "Audit-Prüfpunkt",
+  kommentar: "Kommentar",
   branding: "Branding",
   nis2_betroffenheit: "NIS2-Betroffenheit",
   katalog: "Katalog",

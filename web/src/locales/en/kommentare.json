@@ -1,0 +1,19 @@
+{
+  "Antwort": "Reply",
+  "Antworten": "Reply",
+  "Antworten …": "Reply …",
+  "Erledigt": "Resolve",
+  "Erledigte ausblenden": "Hide resolved",
+  "Keine offenen Kommentare.": "No open comments.",
+  "Kommentar löschen": "Delete comment",
+  "Kommentare": "Comments",
+  "Kommentare und Rückfragen": "Comments and questions",
+  "Kommentieren": "Comment",
+  "Mit @benutzername fragst du jemanden direkt; die Rückfrage erscheint unter „Meine Aufgaben“.": "Use @username to ask someone directly; the question appears under “My tasks”.",
+  "Neuer Kommentar": "New comment",
+  "Rückfragen an mich": "Questions for me",
+  "erledigt von {{wer}}": "resolved by {{wer}}",
+  "wieder öffnen": "reopen",
+  "{{n}} erledigte anzeigen": "show {{n}} resolved",
+  "{{n}} offene Kommentare": "{{n}} open comments"
+}

@@ -1,3 +1,4 @@
+import { Kommentare, KommentarBadge, useOffeneKommentare } from "./Kommentare";
 import { locale } from "../i18n";
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
@@ -25,6 +26,7 @@ import {
   IconLink,
   IconTrash,
   IconX,
+  IconMessageCircle,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
@@ -112,6 +114,7 @@ function DrawerBody({
   onClose,
   onOpen,
 }: Props & { objekt: Zielobjekt }) {
+  const offen = useOffeneKommentare(verbundId);
   const { t } = useTranslation();
   const api = useApi();
   const { data: me } = useMe();
@@ -197,6 +200,20 @@ function DrawerBody({
           <Tabs.Tab value="historie" leftSection={<IconHistory size={16} />}>
             {t("Historie")}
           </Tabs.Tab>
+          <Tabs.Tab
+            value="kommentare"
+            leftSection={<IconMessageCircle size={16} />}
+          >
+            {t("Kommentare")}
+            {offen({ objekt: "zielobjekt", zielobjektId: objekt.id }) > 0 && (
+              <KommentarBadge
+                anzahl={offen({
+                  objekt: "zielobjekt",
+                  zielobjektId: objekt.id,
+                })}
+              />
+            )}
+          </Tabs.Tab>
         </Tabs.List>
 
         <Tabs.Panel value="details">
@@ -266,6 +283,12 @@ function DrawerBody({
               onRestore={setRestoring}
             />
           )}
+        </Tabs.Panel>
+        <Tabs.Panel value="kommentare">
+          <Kommentare
+            vid={verbundId}
+            ziel={{ objekt: "zielobjekt", zielobjektId: objekt.id }}
+          />
         </Tabs.Panel>
       </Tabs>
       <RestoreDialog

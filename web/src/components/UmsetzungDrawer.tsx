@@ -1,3 +1,4 @@
+import { Kommentare } from "./Kommentare";
 import { tServer } from "../i18n";
 import { useTranslation } from "react-i18next";
 import { Nachweise } from "./Nachweise";
@@ -317,6 +318,15 @@ function Body({
         anforderungId={eintrag.anforderungId}
         zielobjektId={ziel.zielobjektId ?? null}
         writable={writable}
+      />
+      <Divider />
+      <Kommentare
+        vid={vid}
+        ziel={{
+          objekt: "umsetzung",
+          zielobjektId: ziel.zielobjektId ?? null,
+          anforderungId: eintrag.anforderungId,
+        }}
       />
     </Stack>
   );

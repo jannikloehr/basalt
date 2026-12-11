@@ -1,3 +1,4 @@
+import { Kommentare } from "../../components/Kommentare";
 import { tServer } from "../../i18n";
 import { useTranslation } from "react-i18next";
 import { RisikoFreigabe } from "../../components/RisikoFreigabe";
@@ -8,6 +9,7 @@ import {
   Button,
   Card,
   Chip,
+  Divider,
   Drawer,
   Grid,
   Group,
@@ -817,6 +819,12 @@ function RisikoDrawer(props: {
             </Button>
           )}
         </Group>
+        {r && (
+          <>
+            <Divider />
+            <Kommentare vid={vid} ziel={{ objekt: "risiko", risikoId: r.id }} />
+          </>
+        )}
       </Stack>
     </Drawer>
   );

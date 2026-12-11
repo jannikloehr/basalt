@@ -235,6 +235,28 @@ type KatalogMapping struct {
 	Herkunft      string      `json:"herkunft"`
 }
 
+type Kommentar struct {
+	ID            uuid.UUID          `json:"id"`
+	TenantID      string             `json:"tenantId"`
+	VerbundID     uuid.UUID          `json:"verbundId"`
+	Objekt        string             `json:"objekt"`
+	ZielobjektID  pgtype.UUID        `json:"zielobjektId"`
+	AnforderungID pgtype.UUID        `json:"anforderungId"`
+	RisikoID      pgtype.UUID        `json:"risikoId"`
+	PruefpunktID  pgtype.UUID        `json:"pruefpunktId"`
+	AntwortAuf    pgtype.UUID        `json:"antwortAuf"`
+	Text          string             `json:"text"`
+	Erwaehnt      []string           `json:"erwaehnt"`
+	Erledigt      bool               `json:"erledigt"`
+	ErledigtVon   string             `json:"erledigtVon"`
+	ErledigtAm    pgtype.Timestamptz `json:"erledigtAm"`
+	Autor         string             `json:"autor"`
+	AutorName     string             `json:"autorName"`
+	Version       int32              `json:"version"`
+	CreatedAt     time.Time          `json:"createdAt"`
+	UpdatedAt     time.Time          `json:"updatedAt"`
+}
+
 type ModellierungAusnahme struct {
 	ID            uuid.UUID   `json:"id"`
 	TenantID      string      `json:"tenantId"`

@@ -17,6 +17,7 @@ type Querier interface {
 	AnforderungInKatalogen(ctx context.Context, arg AnforderungInKatalogenParams) (bool, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
+	BekannteBenutzer(ctx context.Context, arg BekannteBenutzerParams) ([]string, error)
 	// Bulk change of status (last write wins; every row is audited).
 	BulkStatusUmsetzung(ctx context.Context, arg BulkStatusUmsetzungParams) (Umsetzung, error)
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
@@ -38,6 +39,7 @@ type Querier interface {
 	DeleteBranding(ctx context.Context, arg DeleteBrandingParams) (int64, error)
 	DeleteBrandingLogo(ctx context.Context, arg DeleteBrandingLogoParams) error
 	DeleteEigenerKatalog(ctx context.Context, arg DeleteEigenerKatalogParams) (int64, error)
+	DeleteKommentar(ctx context.Context, arg DeleteKommentarParams) (int64, error)
 	DeleteNachweis(ctx context.Context, arg DeleteNachweisParams) (int64, error)
 	DeleteNetzplanLayout(ctx context.Context, arg DeleteNetzplanLayoutParams) (int64, error)
 	DeleteRisiko(ctx context.Context, arg DeleteRisikoParams) (int64, error)
@@ -82,6 +84,7 @@ type Querier interface {
 	GetBrandingLogo(ctx context.Context, arg GetBrandingLogoParams) (GetBrandingLogoRow, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
+	GetKommentar(ctx context.Context, arg GetKommentarParams) (Kommentar, error)
 	GetNachweisDatei(ctx context.Context, arg GetNachweisDateiParams) (GetNachweisDateiRow, error)
 	GetNetzplanLayout(ctx context.Context, arg GetNetzplanLayoutParams) (NetzplanLayout, error)
 	GetNis2(ctx context.Context, tenantID string) (Nis2Betroffenheit, error)
@@ -94,6 +97,7 @@ type Querier interface {
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
 	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
 	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
+	InsertKommentar(ctx context.Context, arg InsertKommentarParams) (Kommentar, error)
 	InsertNachweis(ctx context.Context, arg InsertNachweisParams) (InsertNachweisRow, error)
 	InsertNachweisDatei(ctx context.Context, arg InsertNachweisDateiParams) error
 	InsertNetzplanLayout(ctx context.Context, arg InsertNetzplanLayoutParams) (NetzplanLayout, error)
@@ -140,6 +144,8 @@ type Querier interface {
 	ListGruppenFuerKataloge(ctx context.Context, katalogIds []uuid.UUID) ([]KatalogGruppe, error)
 	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)
 	ListKataloge(ctx context.Context) ([]Katalog, error)
+	// Comments on one object (root comments and their replies).
+	ListKommentare(ctx context.Context, arg ListKommentareParams) ([]Kommentar, error)
 	// Mappings where this requirement is source or target. The BSI Kompendium
 	// mapping refers to implementation statements of a requirement
 	// ("SYS.1.1.A16-UA.3"), which belong to the requirement as well.
@@ -167,11 +173,15 @@ type Querier interface {
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
 	// Open requirements assigned to a person, across all Verbünde of the tenant.
 	MeineAufgaben(ctx context.Context, arg MeineAufgabenParams) ([]MeineAufgabenRow, error)
+	// Open questions that mention a person (in the root comment or a reply).
+	MeineRueckfragen(ctx context.Context, arg MeineRueckfragenParams) ([]MeineRueckfragenRow, error)
 	NachweisAnzahl(ctx context.Context, arg NachweisAnzahlParams) ([]NachweisAnzahlRow, error)
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
 	// Accepted risks without a decision, for the cockpit.
 	OffeneFreigaben(ctx context.Context, tenantID string) ([]OffeneFreigabenRow, error)
+	// Number of open (unresolved) root comments per object of a Verbund.
+	OffeneKommentare(ctx context.Context, arg OffeneKommentareParams) ([]OffeneKommentareRow, error)
 	RemoveVerbundKatalog(ctx context.Context, arg RemoveVerbundKatalogParams) (int64, error)
 	RestoreBeziehung(ctx context.Context, arg RestoreBeziehungParams) (Beziehung, error)
 	// Re-creates a deleted Informationsverbund with its original id.
@@ -182,6 +192,7 @@ type Querier interface {
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
 	SetBrandingLogo(ctx context.Context, arg SetBrandingLogoParams) error
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
+	SetKommentarErledigt(ctx context.Context, arg SetKommentarErledigtParams) (Kommentar, error)
 	SetVerbundBranding(ctx context.Context, arg SetVerbundBrandingParams) (int64, error)
 	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
 	StandardBrandingAus(ctx context.Context, tenantID string) error
@@ -193,6 +204,8 @@ type Querier interface {
 	UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error)
 	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)
 	UpdateBranding(ctx context.Context, arg UpdateBrandingParams) (Branding, error)
+	// Catalogue update: comments follow their requirement to the new version.
+	UpdateKommentarKatalog(ctx context.Context, arg UpdateKommentarKatalogParams) (int64, error)
 	UpdateNachweisKatalog(ctx context.Context, arg UpdateNachweisKatalogParams) (int64, error)
 	UpdateNetzplanLayout(ctx context.Context, arg UpdateNetzplanLayoutParams) (NetzplanLayout, error)
 	UpdatePruefpunktKatalog(ctx context.Context, arg UpdatePruefpunktKatalogParams) (int64, error)

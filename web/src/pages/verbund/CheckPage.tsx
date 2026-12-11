@@ -61,6 +61,10 @@ import { useBenutzer, ZuweisungsAuswahl } from "../../components/Zuweisung";
 import { useSearch } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { KatalogUpdateHinweis } from "../../components/KatalogUpdates";
+import {
+  KommentarBadge,
+  useOffeneKommentare,
+} from "../../components/Kommentare";
 import { Fehler } from "../../components/Fehler";
 
 const zielKey = (id: string | null) => id ?? "verbund";
@@ -68,6 +72,7 @@ const zielKey = (id: string | null) => id ?? "verbund";
 export function CheckPage() {
   const { t } = useTranslation();
   const vid = useVerbundId();
+  const offeneKommentare = useOffeneKommentare(vid);
   const api = useApi();
   const reg = useRegistry();
   const qc = useQueryClient();
@@ -656,6 +661,13 @@ export function CheckPage() {
                                 {e.kategorie &&
                                   e.grund === "kategorie" &&
                                   ` · ${e.kategorie}`}
+                                <KommentarBadge
+                                  anzahl={offeneKommentare({
+                                    objekt: "umsetzung",
+                                    zielobjektId: aktuell.zielobjektId ?? null,
+                                    anforderungId: e.anforderungId,
+                                  })}
+                                />
                                 {m.umsetzung[
                                   `${aktuell.zielobjektId ?? "verbund"}:${e.anforderungId}`
                                 ]?.updateHinweis && (

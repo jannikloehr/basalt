@@ -8,6 +8,7 @@ Stand: 2026-12-11. Grundlage sind DSGVO Art. 5 und 17 sowie das Löschkonzept na
 |---|---|---|---|
 | Benutzerkonten (Name, E-Mail, Rollen) | Keycloak | Anmeldung, Berechtigung | Löschung im IdP bei Austritt; Mandanten-Offboarding |
 | Personenverzeichnis (Benutzername, Anzeigename, Rollen, letzte Anmeldung; keine E-Mail) | Tabelle `benutzer` | Zuweisung von Anforderungen | wird bei jeder Anmeldung aktualisiert; bei Austritt Eintrag löschen (Zuweisungen bleiben als Benutzername im Umsetzungsstand und im Änderungsprotokoll); Mandanten-Offboarding |
+| Kommentare (Text, Verfasser, erwähnte Benutzernamen) | Tabelle `kommentar` | Rückfragen zur Dokumentation | mit dem kommentierten Objekt bzw. dem Verbund; einzeln durch Verfasser oder ISB; Mandanten-Offboarding |
 | Benutzerkennung (`sub`, pseudonym) | Audit-Trail `change_event.actor_sub`, `created_by` | Nachvollziehbarkeit (ISMS-Nachweispflicht) | Aufbewahrung gemäß Frist (s. u.), danach Archivierung bzw. Löschung |
 | Anzeigename im Audit-Trail | `change_event.actor_name` | Lesbarkeit | **anonymisierbar** auf Antrag, ohne die Hash-Kette zu brechen (`[anonymisiert]`) |
 | Personen/Rollen als Zielobjekte | `zielobjekt` (Typ `person`) und deren Historie | Strukturanalyse, Verantwortlichkeiten | Löschung des Objekts; Historie: siehe offene Punkte |

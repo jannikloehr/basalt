@@ -36,6 +36,14 @@ Zuweisen kannst du Personen deines Mandanten mit Bearbeitungsrecht, die sich sch
 
 Die Zuständigen finden ihre Anforderungen unter **Meine Aufgaben** (Navigation mit Anzahl, auch im Cockpit), über alle Verbünde und mit Termin. Ein Klick öffnet die Anforderung im Check. Dort dokumentieren sie Umsetzung und Nachweise. Eine Aufgabe ist erledigt, sobald sie „umgesetzt“ oder „entbehrlich“ ist.
 
+### Kommentare und Rückfragen
+
+Unten in der Seitenleiste einer Anforderung schreibst du Kommentare und Rückfragen. Dasselbe gibt es an Zielobjekten (Reiter „Kommentare“), an Risiken und an Audit-Prüfpunkten.
+- Mit `@benutzername` fragst du jemanden direkt. Die Rückfrage erscheint bei dieser Person unter **Meine Aufgaben**, bis sie erledigt ist.
+- Antworten bleiben beim Kommentar. „Erledigt“ schließt die Rückfrage; „wieder öffnen“ holt sie zurück.
+- Die Check-Liste zeigt an jeder Anforderung die Zahl der offenen Kommentare.
+- Kommentieren dürfen alle Rollen außer „Lesen“, also auch Auditoren. Eigene Kommentare löschst du selbst; der ISB kann alle löschen.
+
 ### Nachweise
 
 Unten in der Seitenleiste hängst du **Nachweise** an, also Belege für die Umsetzung, etwa Richtlinien, Konfigurationsauszüge oder Protokolle. Jeder Nachweis gilt je Anforderung und Zielobjekt.
