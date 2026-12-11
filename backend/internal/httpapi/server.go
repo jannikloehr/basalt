@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -112,7 +113,7 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/aufgaben", s.meineAufgaben)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/nachweise/{id}/datei", s.downloadNachweis)
 		r.With(s.requireRole(auth.WriteRoles...)).Delete("/nachweise/{id}", s.deleteNachweis)
-		r.With(s.requireRole(auth.DeleteRoles...)).Post("/risiken/{id}/freigabe", s.putRisikoFreigabe)
+		r.With(s.requireRole(auth.ApproveRoles...)).Post("/risiken/{id}/freigabe", s.putRisikoFreigabe)
 		if !s.Options.MCPAus {
 			r.With(s.requireLeseRolle(auth.ReadRoles...)).Handle("/mcp", s.mcpHandler())
 		}
@@ -142,7 +143,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/katalog-updates", s.postKatalogUpdate)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/branding", s.putVerbundBranding)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/audit-vorhaben", s.listAuditVorhaben)
-			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/audit-vorhaben", s.createAuditVorhaben)
+			r.With(s.requireRole(auth.AuditPlanRoles...)).Post("/{id}/audit-vorhaben", s.createAuditVorhaben)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/nachweise", s.listNachweise)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/nachweise", s.uploadNachweis)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/module", s.getModule)
@@ -167,24 +168,24 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/reports/{typ}", s.getReport)
 		})
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/reports", s.listReports)
-		r.With(s.requireRole(auth.DeleteRoles...)).Post("/import/vna", s.importVNA)
-		r.With(s.requireRole(auth.DeleteRoles...)).Post("/import/basalt", s.importArchiv)
-		r.With(s.requireRole(auth.DeleteRoles...)).Post("/import/veo", s.importVeo)
-		r.With(s.requireRole(auth.DeleteRoles...)).Post("/import/oscal-ssp", s.importOscalSSP)
+		r.With(s.requireRole(auth.ManageRoles...)).Post("/import/vna", s.importVNA)
+		r.With(s.requireRole(auth.ManageRoles...)).Post("/import/basalt", s.importArchiv)
+		r.With(s.requireRole(auth.ManageRoles...)).Post("/import/veo", s.importVeo)
+		r.With(s.requireRole(auth.ManageRoles...)).Post("/import/oscal-ssp", s.importOscalSSP)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/branding", s.getBranding)
-		r.With(s.requireRole(auth.DeleteRoles...)).Put("/branding", s.putBranding)
+		r.With(s.requireRole(auth.ManageRoles...)).Put("/branding", s.putBranding)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/audit-vorhaben/{id}", s.getAuditVorhaben)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/audit-vorhaben/{id}/checkliste", s.getAuditCheckliste)
-		r.With(s.requireRole(auth.WriteRoles...)).Put("/audit-vorhaben/{id}", s.updateAuditVorhaben)
+		r.With(s.requireRole(auth.AuditPlanRoles...)).Put("/audit-vorhaben/{id}", s.updateAuditVorhaben)
 		r.With(s.requireRole(auth.DeleteRoles...)).Delete("/audit-vorhaben/{id}", s.deleteAuditVorhaben)
-		r.With(s.requireRole(auth.WriteRoles...)).Post("/audit-vorhaben/{id}/pruefpunkte", s.addPruefpunkte)
-		r.With(s.requireRole(auth.WriteRoles...)).Put("/audit-pruefpunkte/{id}", s.updatePruefpunkt)
-		r.With(s.requireRole(auth.WriteRoles...)).Delete("/audit-pruefpunkte/{id}", s.deletePruefpunkt)
+		r.With(s.requireRole(auth.AuditPlanRoles...)).Post("/audit-vorhaben/{id}/pruefpunkte", s.addPruefpunkte)
+		r.With(s.requireRole(append(slices.Clone(auth.WriteRoles), auth.RoleAuditor)...)).Put("/audit-pruefpunkte/{id}", s.updatePruefpunkt)
+		r.With(s.requireRole(auth.AuditPlanRoles...)).Delete("/audit-pruefpunkte/{id}", s.deletePruefpunkt)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/brandings", s.listBrandings)
-		r.With(s.requireRole(auth.DeleteRoles...)).Post("/brandings", s.createBranding)
-		r.With(s.requireRole(auth.DeleteRoles...)).Put("/brandings/{id}", s.updateBranding)
-		r.With(s.requireRole(auth.DeleteRoles...)).Delete("/brandings/{id}", s.deleteBranding)
-		r.With(s.requireRole(auth.DeleteRoles...)).Post("/brandings/{id}/standard", s.setStandardBranding)
+		r.With(s.requireRole(auth.ManageRoles...)).Post("/brandings", s.createBranding)
+		r.With(s.requireRole(auth.ManageRoles...)).Put("/brandings/{id}", s.updateBranding)
+		r.With(s.requireRole(auth.ManageRoles...)).Delete("/brandings/{id}", s.deleteBranding)
+		r.With(s.requireRole(auth.ManageRoles...)).Post("/brandings/{id}/standard", s.setStandardBranding)
 		r.With(s.requireRole(auth.WriteRoles...)).Delete("/ausnahmen/{id}", s.deleteAusnahme)
 		r.Route("/zielobjekte/{id}", func(r chi.Router) {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/", s.getZielobjekt)
@@ -205,7 +206,7 @@ func (s *Server) Routes() http.Handler {
 			r.Use(s.requireRole(auth.ReadRoles...))
 			r.Get("/", s.listKataloge)
 			r.Get("/vorlage", s.getKatalogVorlage)
-			r.With(s.requireRole(auth.DeleteRoles...)).Post("/import", s.importKatalog)
+			r.With(s.requireRole(auth.ManageRoles...)).Post("/import", s.importKatalog)
 			r.Get("/{id}", s.getKatalog)
 			r.Get("/{id}/verwendung", s.getKatalogVerwendung)
 			r.With(s.requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteKatalog)

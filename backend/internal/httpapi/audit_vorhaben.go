@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
@@ -42,6 +43,8 @@ var (
 )
 
 const maxPruefpunkte = 5000
+
+var errNurAuditseite = errors.New("result and finding are recorded by the audit side")
 
 type AuditDTO struct {
 	ID           uuid.UUID  `json:"id"`
@@ -621,8 +624,20 @@ func (s *Server) updatePruefpunkt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sc := scope(r)
+	darfErgebnis := principal(r).HasAnyRole(auth.AuditResultRoles...)
 	var p db.AuditPruefpunkt
 	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
+		// Editors and consultants maintain the corrective action; result and
+		// finding are recorded by the audit side (independence).
+		if !darfErgebnis {
+			alt, err := q.GetAuditPruefpunkt(r.Context(), db.GetAuditPruefpunktParams{TenantID: sc.TenantID, ID: id})
+			if err != nil {
+				return err
+			}
+			if alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung {
+				return errNurAuditseite
+			}
+		}
 		p, err = q.UpdateAuditPruefpunkt(r.Context(), db.UpdateAuditPruefpunktParams{Ergebnis: in.Ergebnis, Feststellung: in.Feststellung,
 			Massnahme: in.Massnahme, Verantwortlich: in.Verantwortlich, Termin: termin, UpdatedBy: principal(r).Username,
 			TenantID: sc.TenantID, ID: id, Version: in.Version})
@@ -637,6 +652,8 @@ func (s *Server) updatePruefpunkt(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "checkpoint not found")
+	case errors.Is(err, errNurAuditseite):
+		writeProblem(w, http.StatusForbidden, "Ergebnis und Feststellung erfassen nur Auditoren und der ISB")
 	case errors.Is(err, errVersionConflict):
 		writeProblem(w, http.StatusConflict, "checkpoint was modified by someone else; reload and retry")
 	case err != nil:

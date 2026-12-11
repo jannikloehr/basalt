@@ -1476,12 +1476,28 @@ export const VORGEHENSWEISEN: { value: Vorgehensweise; label: string }[] = [
 /** Catalog types that need an IT-Grundschutz approach (BSI 200-2). */
 export const BSI_KATALOGTYPEN = ["grundschutz++", "kompendium", "verinice"];
 
+// Role concept (docs/rollen.md); the server enforces the same groups.
+const hatRolle = (me: Me | undefined, rollen: string[]) =>
+  !!me?.roles.some((r) => rollen.includes(r));
+/** Document: structure, implementation, evidence, risks. */
 export const canWrite = (me?: Me) =>
-  !!me?.roles.some((r) => ["grc-admin", "isb", "editor"].includes(r));
+  hatRolle(me, ["grc-admin", "isb", "editor", "berater"]);
+/** Read the change log. */
 export const canAudit = (me?: Me) =>
-  !!me?.roles.some((r) => ["grc-admin", "isb", "auditor"].includes(r));
-export const canDelete = (me?: Me) =>
-  !!me?.roles.some((r) => ["grc-admin", "isb"].includes(r));
+  hatRolle(me, ["grc-admin", "isb", "auditor"]);
+/** Delete; tenant-wide rules (risk matrix, NIS2). */
+export const canDelete = (me?: Me) => hatRolle(me, ["grc-admin", "isb"]);
+/** Set up: imports, catalogue import, brandings. */
+export const canVerwalten = (me?: Me) =>
+  hatRolle(me, ["grc-admin", "isb", "berater"]);
+/** Approve accepted risks. */
+export const canFreigeben = (me?: Me) => hatRolle(me, ["grc-admin", "isb"]);
+/** Plan audits and choose checkpoints. */
+export const canAuditPlanen = (me?: Me) =>
+  hatRolle(me, ["grc-admin", "isb", "auditor", "berater"]);
+/** Record audit results and findings. */
+export const canAuditErgebnis = (me?: Me) =>
+  hatRolle(me, ["grc-admin", "isb", "auditor"]);
 
 export const ACTION_LABELS: Record<
   ChangeAction,

@@ -63,6 +63,69 @@
       "groups": [
         "/tenants/globex"
       ]
+    },
+    {
+      "username": "eve",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Eve",
+      "lastName": "Bearbeiterin",
+      "email": "eve@acme.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Eve-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "editor"
+      ],
+      "groups": [
+        "/tenants/acme"
+      ]
+    },
+    {
+      "username": "ben",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ben",
+      "lastName": "Berater",
+      "email": "ben@acme.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Ben-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "berater"
+      ],
+      "groups": [
+        "/tenants/acme"
+      ]
+    },
+    {
+      "username": "uta",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Uta",
+      "lastName": "Auditorin",
+      "email": "uta@acme.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Uta-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "auditor"
+      ],
+      "groups": [
+        "/tenants/acme"
+      ]
     }
   ]
 }

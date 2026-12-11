@@ -50,7 +50,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
-import { canAudit, canDelete } from "../api";
+import { canAudit, canVerwalten } from "../api";
 import { useApi, useMe } from "../lib/context";
 import { BasaltMark } from "./BasaltMark";
 import { FunktionsSuche } from "./FunktionsSuche";
@@ -63,6 +63,7 @@ const ROLE_LABELS: Record<string, string> = {
   "grc-admin": "Administration",
   isb: "ISB",
   editor: "Bearbeitung",
+  berater: "Berater",
   auditor: "Auditor",
   reader: "Lesen",
 };
@@ -411,7 +412,7 @@ export function Shell() {
         </AppShell.Section>
         <AppShell.Section>
           <Divider mb="sm" />
-          {canDelete(me) && (
+          {canVerwalten(me) && (
             <NavLink
               component={Link}
               to="/import"

@@ -1,5 +1,5 @@
 # Local development stack: docker compose -f deploy/compose/docker-compose.yml up --build
-# App:      http://localhost:8081   (users: alice/Alice-Dev-2026!, bob/Bob-Dev-2026!, carol/Carol-Dev-2026!)
+# App:      http://localhost:8081   (users: alice/Alice-Dev-2026! ISB, eve/Eve-Dev-2026! Bearbeitung, ben/Ben-Dev-2026! Berater, uta/Uta-Dev-2026! Auditorin, bob/Bob-Dev-2026! Lesen, carol/Carol-Dev-2026! anderer Mandant)
 # Keycloak: http://localhost:8180   (admin/admin)
 name: grc-tool
 

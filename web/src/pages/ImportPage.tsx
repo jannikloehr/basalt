@@ -26,7 +26,7 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { canDelete, type ImportErgebnis } from "../api";
+import { canVerwalten, type ImportErgebnis } from "../api";
 import { useApi, useMe } from "../lib/context";
 import { useRegistry } from "../lib/registry";
 import { STATUS } from "../lib/check";
@@ -35,10 +35,10 @@ import { Fehler } from "../components/Fehler";
 export function ImportPage() {
   const { t } = useTranslation();
   const { data: me } = useMe();
-  if (!canDelete(me)) {
+  if (!canVerwalten(me)) {
     return (
       <Alert color="gray">
-        {t("Importe dürfen nur ISB und Administration durchführen.")}
+        {t("Importe führen ISB, Berater und Administration durch.")}
       </Alert>
     );
   }

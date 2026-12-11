@@ -29,11 +29,21 @@
       },
       {
         "name": "editor",
-        "description": "Bearbeitung zugewiesener Informationsverbünde"
+        "description": "Bearbeitung: dokumentiert Struktur, Schutzbedarf, Umsetzung, Nachweise und Risiken; pflegt Korrekturmaßnahmen"
+      },
+      {
+        "name": "berater",
+        "description": "Berater: wie Bearbeitung, zusätzlich Importe, Brandings und Audit-Vorbereitung; keine Risikofreigabe, kein Löschen",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "mfa-pflicht"
+          ]
+        }
       },
       {
         "name": "auditor",
-        "description": "Lesen und Prüfvermerke"
+        "description": "Auditor: liest alles inkl. Änderungsprotokoll, plant Audits, erfasst Ergebnisse und Feststellungen; ändert keine Umsetzung"
       },
       {
         "name": "reader",
@@ -41,7 +51,7 @@
       },
       {
         "name": "mfa-pflicht",
-        "description": "Anmeldung nur mit zweitem Faktor (TOTP); Teilrolle von grc-admin und isb"
+        "description": "Anmeldung nur mit zweitem Faktor (TOTP); Teilrolle von grc-admin, isb und berater"
       }
     ]
   },

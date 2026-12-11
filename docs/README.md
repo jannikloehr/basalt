@@ -18,6 +18,7 @@ Basalt ist ein Open-Source-ISMS nach BSI IT-Grundschutz (200-2, 200-3, 200-4) mi
 | [10 Import](handbuch/10-import.md) | verinice, verinice.veo, OSCAL, eigene Kataloge und Gefährdungslisten |
 | [11 Kataloge & Gefährdungen](handbuch/11-kataloge-gefaehrdungen.md) | Kataloge, Zuordnungen, Kreuzreferenzen, Gefährdungen |
 | [12 Änderungsprotokoll](handbuch/12-aenderungsprotokoll.md) | Nachvollziehbarkeit, Wiederherstellen, Integritätsprüfung |
+| [Rollen](rollen.md) | Wer darf was: ISB, Bearbeitung, Berater, Auditor, Lesen, Administration |
 | [13 Audits](handbuch/13-audits.md) | Audits planen, Stichprobe, Vorbereitungsstand, Feststellungen, Checkliste |
 | [Methodik-Check](handbuch/05-modellierung-check.md#methodik-check) | Prüfung der Vorgehensweise vor dem Audit |
 | [English user guide](en/user-guide.md) | Short guide and glossary in English |

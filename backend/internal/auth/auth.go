@@ -17,22 +17,36 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-// Roles, configured as Keycloak realm roles.
+// Roles, configured as Keycloak realm roles (see docs/rollen.md).
 const (
-	RoleAdmin   = "grc-admin"
-	RoleISB     = "isb"
-	RoleEditor  = "editor"
-	RoleAuditor = "auditor"
+	RoleAdmin   = "grc-admin" // technical administration of the tenant
+	RoleISB     = "isb"       // information security officer: everything
+	RoleEditor  = "editor"    // Bearbeiter: documents the implementation
+	RoleBerater = "berater"   // consultant: sets up and documents, no approvals
+	RoleAuditor = "auditor"   // reads everything, records audit results
 	RoleReader  = "reader"
 )
 
 var (
-	ReadRoles   = []string{RoleAdmin, RoleISB, RoleEditor, RoleAuditor, RoleReader}
-	WriteRoles  = []string{RoleAdmin, RoleISB, RoleEditor}
+	ReadRoles = []string{RoleAdmin, RoleISB, RoleEditor, RoleBerater, RoleAuditor, RoleReader}
+	// WriteRoles document: structure, protection needs, implementation,
+	// evidence, risks. Auditors are not among them (independence).
+	WriteRoles = []string{RoleAdmin, RoleISB, RoleEditor, RoleBerater}
+	// ManageRoles set up a tenant: catalogue and data imports, brandings.
+	ManageRoles = []string{RoleAdmin, RoleISB, RoleBerater}
+	// DeleteRoles delete information domains, catalogues and risks and set
+	// tenant-wide rules (risk matrix, NIS2).
 	DeleteRoles = []string{RoleAdmin, RoleISB}
+	// ApproveRoles approve accepted risks (four-eyes principle). External
+	// consultants may not accept risks on behalf of the organisation.
+	ApproveRoles = []string{RoleAdmin, RoleISB}
 	// AuditRoles may read the tenant-wide change log. It records what each
 	// employee did, so access is restricted (works council / GDPR).
 	AuditRoles = []string{RoleAdmin, RoleISB, RoleAuditor}
+	// AuditPlanRoles plan audits and choose their checkpoints.
+	AuditPlanRoles = []string{RoleAdmin, RoleISB, RoleAuditor, RoleBerater}
+	// AuditResultRoles record results and findings of audit checkpoints.
+	AuditResultRoles = []string{RoleAdmin, RoleISB, RoleAuditor}
 )
 
 type Principal struct {
@@ -48,7 +62,7 @@ type Principal struct {
 }
 
 // MFARoles must have authenticated with a second factor when MFA is enforced.
-var MFARoles = []string{RoleAdmin, RoleISB}
+var MFARoles = []string{RoleAdmin, RoleISB, RoleBerater}
 
 // HasMFA reports whether the session used a second factor.
 func (p Principal) HasMFA() bool {

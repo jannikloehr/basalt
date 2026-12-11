@@ -33,6 +33,8 @@ import { Link, useParams } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
 import {
   canDelete,
+  canAuditErgebnis,
+  canAuditPlanen,
   canWrite,
   type AuditAuswahl,
   type AuditDetail,
@@ -79,6 +81,9 @@ const VORBEREITUNG: Record<
 };
 const FORMATE = ["pdf", "docx", "xlsx", "csv"];
 
+/** What the current user may do with a checkpoint (role concept). */
+type Rechte = { ergebnis: boolean; massnahme: boolean; planen: boolean };
+
 const datum = (d: string | null) =>
   d ? new Date(d).toLocaleDateString(locale()) : "";
 
@@ -114,7 +119,7 @@ export function AuditsPage() {
             )}
           </Text>
         </div>
-        {canWrite(me) && (
+        {canAuditPlanen(me) && (
           <Button
             leftSection={<IconPlus size={16} />}
             onClick={() => setNeu(true)}
@@ -548,7 +553,7 @@ export function AuditDetailPage() {
               ))}
             </Menu.Dropdown>
           </Menu>
-          {canWrite(me) && (
+          {canAuditPlanen(me) && (
             <>
               <Button variant="default" onClick={() => setMehr(true)}>
                 {t("Prüfpunkte hinzufügen")}
@@ -754,7 +759,11 @@ export function AuditDetailPage() {
         punkt={offen}
         detail={d}
         objektName={objektName}
-        editable={canWrite(me)}
+        rechte={{
+          ergebnis: canAuditErgebnis(me),
+          massnahme: canWrite(me) || canAuditErgebnis(me),
+          planen: canAuditPlanen(me),
+        }}
         onClose={() => setOffen(null)}
       />
       {bearbeiten && (
@@ -839,13 +848,13 @@ function ErgebnisDrawer({
   punkt,
   detail,
   objektName,
-  editable,
+  rechte,
   onClose,
 }: {
   punkt: Pruefpunkt | null;
   detail: AuditDetail;
   objektName: (id: string | null) => string;
-  editable: boolean;
+  rechte: Rechte;
   onClose: () => void;
 }) {
   return (
@@ -866,7 +875,7 @@ function ErgebnisDrawer({
           punkt={punkt}
           auditId={detail.audit.id}
           titel={detail.anforderungen[punkt.anforderungId]?.titel ?? ""}
-          editable={editable}
+          rechte={rechte}
           onDone={onClose}
         />
       )}
@@ -878,13 +887,13 @@ function ErgebnisForm({
   punkt,
   auditId,
   titel,
-  editable,
+  rechte,
   onDone,
 }: {
   punkt: Pruefpunkt;
   auditId: string;
   titel: string;
-  editable: boolean;
+  rechte: Rechte;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -925,7 +934,7 @@ function ErgebnisForm({
         value={f.ergebnis}
         onChange={(v) => v && setF({ ...f, ergebnis: v as AuditErgebnis })}
         allowDeselect={false}
-        disabled={!editable}
+        disabled={!rechte.ergebnis}
       />
       <Textarea
         label={t("Feststellung")}
@@ -936,7 +945,7 @@ function ErgebnisForm({
         maxLength={10000}
         value={f.feststellung}
         onChange={(e) => setF({ ...f, feststellung: e.currentTarget.value })}
-        readOnly={!editable}
+        readOnly={!rechte.ergebnis}
       />
       <Textarea
         label={t("Korrekturmaßnahme")}
@@ -945,7 +954,7 @@ function ErgebnisForm({
         maxLength={4000}
         value={f.massnahme}
         onChange={(e) => setF({ ...f, massnahme: e.currentTarget.value })}
-        readOnly={!editable}
+        readOnly={!rechte.massnahme}
       />
       <SimpleGrid cols={{ base: 1, sm: 2 }}>
         <TextInput
@@ -955,7 +964,7 @@ function ErgebnisForm({
           onChange={(e) =>
             setF({ ...f, verantwortlich: e.currentTarget.value })
           }
-          readOnly={!editable}
+          readOnly={!rechte.massnahme}
         />
         <TextInput
           type="date"
@@ -964,22 +973,33 @@ function ErgebnisForm({
           onChange={(e) =>
             setF({ ...f, termin: e.currentTarget.value || null })
           }
-          readOnly={!editable}
+          readOnly={!rechte.massnahme}
         />
       </SimpleGrid>
       {(speichern.error || entfernen.error) && (
         <Fehler kompakt error={speichern.error ?? entfernen.error} />
       )}
-      {editable && (
+      {!rechte.ergebnis && rechte.massnahme && (
+        <Text size="xs" c="dimmed">
+          {t(
+            "Ergebnis und Feststellung erfassen Auditoren und der ISB. Du pflegst die Korrekturmaßnahme.",
+          )}
+        </Text>
+      )}
+      {rechte.massnahme && (
         <Group justify="space-between">
-          <Button
-            variant="subtle"
-            color="red"
-            loading={entfernen.isPending}
-            onClick={() => entfernen.mutate()}
-          >
-            {t("Aus dem Audit entfernen")}
-          </Button>
+          {rechte.planen ? (
+            <Button
+              variant="subtle"
+              color="red"
+              loading={entfernen.isPending}
+              onClick={() => entfernen.mutate()}
+            >
+              {t("Aus dem Audit entfernen")}
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button
             loading={speichern.isPending}
             disabled={abweichung && !f.feststellung.trim()}

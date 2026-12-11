@@ -10,7 +10,7 @@ import {
 } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { canDelete, type Risiko } from "../api";
+import { canFreigeben, type Risiko } from "../api";
 import { locale } from "../i18n";
 import { useApi, useMe } from "../lib/context";
 
@@ -35,7 +35,7 @@ export function RisikoFreigabe({
     },
   });
   const eigeneAenderung = me?.username === r.updatedBy;
-  const darf = canDelete(me) && !eigeneAenderung;
+  const darf = canFreigeben(me) && !eigeneAenderung;
   return (
     <Stack gap="xs" className="freigabe-block">
       <Group justify="space-between">
@@ -101,7 +101,7 @@ export function RisikoFreigabe({
           </Group>
         </>
       )}
-      {!r.freigabe && canDelete(me) && eigeneAenderung && (
+      {!r.freigabe && canFreigeben(me) && eigeneAenderung && (
         <Text size="xs" c="dimmed">
           {t(
             "Du hast das Risiko zuletzt geändert und kannst es deshalb nicht selbst freigeben.",

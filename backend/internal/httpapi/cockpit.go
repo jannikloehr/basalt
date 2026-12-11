@@ -102,7 +102,7 @@ func (s *Server) getCockpit(w http.ResponseWriter, r *http.Request) {
 		for _, f := range fr {
 			res.Freigaben = append(res.Freigaben, CockpitFreigabe{RisikoID: f.ID, VerbundID: f.VerbundID, Verbund: f.Verbund,
 				Gefaehrdung: f.Gefaehrdung, Titel: f.Titel, BeantragtVon: f.UpdatedBy, Seit: f.UpdatedAt,
-				DarfFreigeben: p.HasAnyRole(auth.DeleteRoles...) && f.UpdatedBy != p.Username})
+				DarfFreigeben: p.HasAnyRole(auth.ApproveRoles...) && f.UpdatedBy != p.Username})
 		}
 		vs, err := q.ListVerbuende(r.Context(), sc.TenantID)
 		if err != nil {

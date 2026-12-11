@@ -19,7 +19,7 @@ import {
 import { IconPhotoUp, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
-import { canDelete, type Branding } from "../api";
+import { canDelete, canVerwalten, type Branding } from "../api";
 import { useApi, useMe } from "../lib/context";
 import { RisikomatrixEditor } from "../components/RisikomatrixEditor";
 
@@ -30,7 +30,7 @@ export function EinstellungenPage() {
   const api = useApi();
   const qc = useQueryClient();
   const { data: me } = useMe();
-  const editable = canDelete(me); // isb / grc-admin
+  const editable = canVerwalten(me); // isb / grc-admin / berater
   const liste = useQuery({ queryKey: ["brandings"], queryFn: api.brandings });
   const [gewaehlt, setGewaehlt] = useState<string | null>(null);
   const [b, setB] = useState<Branding | null>(null);
@@ -133,7 +133,7 @@ export function EinstellungenPage() {
       </div>
       {!editable && (
         <Alert color="gray">
-          {t("Nur ISB und Administration können das Branding ändern.")}
+          {t("Brandings ändern ISB, Berater und Administration.")}
         </Alert>
       )}
       <Grid gap="lg">

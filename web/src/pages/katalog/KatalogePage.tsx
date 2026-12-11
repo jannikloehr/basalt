@@ -12,7 +12,7 @@ import {
   Title,
 } from "@mantine/core";
 import { IconBooks, IconLock, IconUpload } from "@tabler/icons-react";
-import { canDelete } from "../../api";
+import { canVerwalten } from "../../api";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useApi, useMe } from "../../lib/context";
@@ -48,7 +48,7 @@ export function KatalogePage() {
             )}
           </Text>
         </div>
-        {canDelete(me) && (
+        {canVerwalten(me) && (
           <Button
             variant="light"
             leftSection={<IconUpload size={16} />}
