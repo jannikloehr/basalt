@@ -1,4 +1,4 @@
-import { Badge, createTheme, ScrollArea, type MantineColorsTuple } from "@mantine/core";
+import { Badge, createTheme, type MantineColorsTuple } from "@mantine/core";
 
 // Basalt design tokens.
 // Feldspat: the accent, a mineral of basalt. Kept away from the status
@@ -73,10 +73,9 @@ export const theme = createTheme({
     Table: { defaultProps: { verticalSpacing: "sm", highlightOnHover: true } },
     // Long dialogs scroll inside with a visible scrollbar instead of ending at
     // the window edge (macOS hides overlay scrollbars).
-    Modal: {
-      defaultProps: { radius: "md", overlayProps: { backgroundOpacity: 0.45 }, scrollAreaComponent: ScrollArea.Autosize, yOffset: "3dvh" },
-    },
-    Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35 }, scrollAreaComponent: ScrollArea.Autosize } },
+    // Dialogs scroll natively; the scrollbar is always visible (styles.css).
+    Modal: { defaultProps: { radius: "md", overlayProps: { backgroundOpacity: 0.45 }, yOffset: "3dvh" } },
+    Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35 } } },
     ScrollArea: { defaultProps: { type: "auto", scrollbarSize: 10 } },
     // Spin buttons are not focusable and unnamed; arrow keys still work.
     NumberInput: { defaultProps: { hideControls: true } },
