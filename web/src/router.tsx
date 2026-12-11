@@ -12,6 +12,7 @@ import { StammdatenPage } from "./pages/verbund/StammdatenPage";
 import { SchutzbedarfPage } from "./pages/verbund/SchutzbedarfPage";
 import { CheckPage } from "./pages/verbund/CheckPage";
 import { RisikoPage } from "./pages/verbund/RisikoPage";
+import { MethodikPage } from "./pages/verbund/MethodikPage";
 import { ReportsPage } from "./pages/verbund/ReportsPage";
 import { EinstellungenPage } from "./pages/EinstellungenPage";
 import { ImportPage } from "./pages/ImportPage";
@@ -41,6 +42,7 @@ const strukturRoute = createRoute({
 const graphRoute = createRoute({ getParentRoute: () => verbundRoute, path: "graph", component: GraphPage });
 const schutzbedarfRoute = createRoute({ getParentRoute: () => verbundRoute, path: "schutzbedarf", component: SchutzbedarfPage });
 const checkRoute = createRoute({ getParentRoute: () => verbundRoute, path: "check", component: CheckPage });
+const methodikRoute = createRoute({ getParentRoute: () => verbundRoute, path: "methodik", component: MethodikPage });
 const risikoRoute = createRoute({ getParentRoute: () => verbundRoute, path: "risiko", component: RisikoPage });
 const reportsRoute = createRoute({ getParentRoute: () => verbundRoute, path: "reports", component: ReportsPage });
 const einstellungenRoute = createRoute({ getParentRoute: () => rootRoute, path: "/einstellungen", component: EinstellungenPage });
@@ -55,7 +57,7 @@ export const router = createRouter({
     katalogRoute,
     einstellungenRoute,
     importRoute,
-    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, schutzbedarfRoute, checkRoute, risikoRoute, reportsRoute, stammdatenRoute]),
+    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, schutzbedarfRoute, checkRoute, risikoRoute, methodikRoute, reportsRoute, stammdatenRoute]),
   ]),
   defaultPreload: "intent",
 });

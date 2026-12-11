@@ -29,6 +29,7 @@ import {
   IconSettings,
   IconChecklist,
   IconAlertTriangle,
+  IconListCheck,
   IconFileAnalytics,
   IconAdjustments,
   IconFileImport,
@@ -147,6 +148,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     { to: "/verbuende/$id/schutzbedarf", label: "Schutzbedarf", icon: IconShieldHalfFilled, active: pathname.startsWith(`${base}/schutzbedarf`) },
     { to: "/verbuende/$id/check", label: "Modellierung & Check", icon: IconChecklist, active: pathname.startsWith(`${base}/check`) },
     { to: "/verbuende/$id/risiko", label: "Risikoanalyse", icon: IconAlertTriangle, active: pathname.startsWith(`${base}/risiko`) },
+    { to: "/verbuende/$id/methodik", label: "Methodik-Check", icon: IconListCheck, active: pathname.startsWith(`${base}/methodik`) },
     { to: "/verbuende/$id/reports", label: "Reports", icon: IconFileAnalytics, active: pathname.startsWith(`${base}/reports`) },
     { to: "/verbuende/$id/stammdaten", label: "Stammdaten & Historie", icon: IconSettings, active: pathname.startsWith(`${base}/stammdaten`) },
   ] as const;

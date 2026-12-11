@@ -119,6 +119,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/modellierung", s.getModellierung)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/kataloge", s.putVerbundKataloge)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/risikoanalyse", s.getRisikoanalyse)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/methodik", s.getMethodik)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/abhaengigkeiten.svg", s.getAbhaengigkeitenSVG)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/risiken", s.putRisiko)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/risikoobjekte/{zid}", s.putRisikoObjekt)

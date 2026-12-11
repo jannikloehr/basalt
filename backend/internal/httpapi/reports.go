@@ -31,6 +31,7 @@ var ReportTypen = []struct {
 	{"risikoanalyse", "A.5", "Risikoanalyse", "Bewertung und Behandlung der Risiken nach BSI-Standard 200-3"},
 	{"realisierungsplan", "A.6", "Realisierungsplan", "Offene Anforderungen und Maßnahmen aus der Risikoanalyse mit Verantwortlichen und Terminen"},
 	{"kreuzreferenz", "", "Kreuzreferenztabellen", "Anforderungen × Gefährdungen je Zielobjekt mit Umsetzungsstand"},
+	{"methodik", "", "Methodik-Check", "Vollständigkeit und Schlüssigkeit der Vorgehensweise nach BSI 200-2/200-3"},
 }
 
 var reportFormate = map[string]string{
@@ -99,7 +100,7 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		b.objekte[o.ID] = o
 	}
 	switch typ {
-	case "risikoanalyse", "kreuzreferenz", "realisierungsplan", "management":
+	case "risikoanalyse", "kreuzreferenz", "realisierungsplan", "management", "methodik":
 		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 			var err error
 			b.ra, err = ladeRisikoanalyse(r, q, vid)
@@ -128,6 +129,8 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	case "risikoanalyse":
 		doc.Querformat = true
 		b.risikoanalyse(doc)
+	case "methodik":
+		b.methodikReport(doc)
 	case "kreuzreferenz":
 		doc.Querformat = true
 		b.kreuzreferenz(doc, r.URL.Query().Get("umfang") == "erforderlich")

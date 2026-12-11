@@ -366,6 +366,23 @@ export interface Risikoanalyse {
   statistik: Record<string, number>;
 }
 
+export type Ampel = "gruen" | "gelb" | "rot" | "info";
+
+export interface Pruefung {
+  key: string;
+  titel: string;
+  beschreibung: string;
+  ampel: Ampel;
+  anzahl: number;
+  fundstellen: { zielobjektId?: string; anforderungId?: string; text: string }[];
+}
+
+export interface Methodik {
+  ampel: Ampel;
+  geprueft: string;
+  schritte: { key: string; titel: string; standard: string; ampel: Ampel; pruefungen: Pruefung[] }[];
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -566,6 +583,7 @@ export function createApi(getToken: () => string | undefined) {
     },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    methodik: (vid: string) => request<Methodik>("GET", `/verbuende/${vid}/methodik`),
     risikoanalyse: (vid: string) => request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),
     putRisiko: (vid: string, r: RisikoInput) => request<Risiko>("PUT", `/verbuende/${vid}/risiken`, r),
     deleteRisiko: (id: string, reason: string) => request<void>("DELETE", `/risiken/${id}`, undefined, reasonHeader(reason)),
