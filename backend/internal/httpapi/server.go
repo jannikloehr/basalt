@@ -108,6 +108,8 @@ func (s *Server) Routes() http.Handler {
 		r.Use(auth.Middleware(s.verifier, s.log, writeProblem))
 		r.Get("/me", s.me)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/cockpit", s.getCockpit)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/nachweise/{id}/datei", s.downloadNachweis)
+		r.With(s.requireRole(auth.WriteRoles...)).Delete("/nachweise/{id}", s.deleteNachweis)
 		if !s.Options.MCPAus {
 			r.With(s.requireLeseRolle(auth.ReadRoles...)).Handle("/mcp", s.mcpHandler())
 		}
@@ -133,6 +135,8 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan", s.getNetzplan)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/soa", s.getSoa)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/inhalt", s.getVerbundInhalt)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/nachweise", s.listNachweise)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/nachweise", s.uploadNachweis)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/module", s.getModule)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/reports", s.listReports)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/tisax", s.getTisax)

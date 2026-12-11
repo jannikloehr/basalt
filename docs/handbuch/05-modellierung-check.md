@@ -26,6 +26,15 @@ Links wählst du das Zielobjekt (oder „Informationsverbund (übergreifend)“)
 
 Die Seitenleiste einer Anforderung enthält Text, Umsetzungsbeschreibung, Verantwortliche, Termin, Prüfdatum und die Zuordnungen zu anderen Frameworks. Mehrere Zeilen lassen sich markieren und gemeinsam setzen.
 
+### Nachweise
+
+Unten in der Seitenleiste hängst du **Nachweise** an, also Belege für die Umsetzung, etwa Richtlinien, Konfigurationsauszüge oder Protokolle. Jeder Nachweis gilt je Anforderung und Zielobjekt.
+
+- **Erlaubt:** PDF, PNG, JPEG, DOCX, XLSX, PPTX und Text, höchstens 10 MB. Den Dateityp prüft Basalt am Inhalt, nicht am Dateinamen.
+- **Herunterladen:** Die Datei wird immer heruntergeladen und nie im Browser geöffnet. Ihre Prüfsumme (SHA-256) wird dabei nachgerechnet.
+- **Protokoll:** Hochladen und Entfernen stehen im Änderungsprotokoll, und zwar Dateiname, Größe und Prüfsumme, nicht der Inhalt.
+- **Löschen:** Wird der Informationsverbund gelöscht, gehen seine Nachweise mit.
+
 ## Methodik-Check
 
 **Methodik-Check** prüft die Vorgehensweise nach BSI 200-2/200-3 auf Vollständigkeit und Schlüssigkeit – von der Strukturanalyse bis zum Realisierungsplan – und zeigt je Schritt eine Ampel mit Fundstellen (z. B. Zielobjekte ohne Beziehung, MUSS-Anforderungen nicht bewertet, Risiken über der Akzeptanzgrenze ohne Behandlung, Maßnahmen ohne Termin). Er ersetzt keine fachliche Prüfung, zeigt aber Lücken vor einem Audit. Der vollständige Befund steht im Report „Methodik-Check“.

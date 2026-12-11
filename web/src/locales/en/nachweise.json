@@ -1,0 +1,14 @@
+{
+  "Beschreibung (optional)": "Description (optional)",
+  "Beschreibung des Nachweises": "Description of the evidence",
+  "Datei hochladen": "Upload file",
+  "Herunterladen": "Download",
+  "Nachweis entfernt": "Evidence removed",
+  "Nachweis „{{name}}“ hochgeladen": "Evidence “{{name}}” uploaded",
+  "Nachweis": "Evidence",
+  "Nachweise": "Evidence",
+  "Noch keine Nachweise. Belege wie Richtlinien, Konfigurationsauszüge oder Protokolle erleichtern das Audit.": "No evidence yet. Documents such as policies, configuration excerpts or logs make the audit easier.",
+  "PDF, PNG, JPEG, DOCX, XLSX, PPTX oder Text, höchstens 10 MB. Der Dateityp wird am Inhalt geprüft.": "PDF, PNG, JPEG, DOCX, XLSX, PPTX or text, at most 10 MB. The file type is checked from the content.",
+  "{{name}} entfernen": "Remove {{name}}",
+  "{{name}} herunterladen": "Download {{name}}"
+}

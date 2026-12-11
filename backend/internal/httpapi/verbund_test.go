@@ -285,3 +285,6 @@ func (f *fakeDB) DeleteVerbundSchutzbedarf(context.Context, db.DeleteVerbundSchu
 func (f *fakeDB) DeleteVerbundZielobjekte(context.Context, db.DeleteVerbundZielobjekteParams) error {
 	return nil
 }
+func (f *fakeDB) DeleteVerbundNachweise(context.Context, db.DeleteVerbundNachweiseParams) error {
+	return nil
+}

@@ -617,6 +617,19 @@ export interface Cockpit {
   abgeschnitten: boolean;
 }
 
+export interface Nachweis {
+  id: string;
+  zielobjektId: string | null;
+  anforderungId: string;
+  dateiname: string;
+  mime: string;
+  groesse: number;
+  sha256: string;
+  beschreibung: string;
+  createdBy: string;
+  createdAt: string;
+}
+
 export interface AuditFilter {
   action?: string;
   actor?: string;
@@ -776,6 +789,36 @@ export function createApi(getToken: () => string | undefined) {
       }
       return res.json();
     },
+    nachweise: (vid: string, anforderungId: string) =>
+      request<Nachweis[]>("GET", `/verbuende/${vid}/nachweise?anforderung=${encodeURIComponent(anforderungId)}`),
+    uploadNachweis: async (vid: string, datei: File, felder: { anforderungId: string; zielobjektId: string | null; beschreibung: string }) => {
+      const form = new FormData();
+      form.append("datei", datei);
+      form.append("anforderungId", felder.anforderungId);
+      if (felder.zielobjektId) form.append("zielobjektId", felder.zielobjektId);
+      if (felder.beschreibung.trim()) form.append("beschreibung", felder.beschreibung.trim());
+      const res = await fetch(`/api/v1/verbuende/${vid}/nachweise`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        body: form,
+      });
+      if (!res.ok) {
+        const problem = await res.json().catch(() => null);
+        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      }
+      return (await res.json()) as Nachweis;
+    },
+    downloadNachweis: async (n: Nachweis) => {
+      const res = await fetch(`/api/v1/nachweise/${n.id}/datei`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      if (!res.ok) throw new ApiError(res.status, res.statusText);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = n.dateiname;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    deleteNachweis: (id: string, reason = "") => request<void>("DELETE", `/nachweise/${id}`, undefined, reasonHeader(reason)),
     downloadVorlage: async () => {
       const res = await fetch("/api/v1/kataloge/vorlage", { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
@@ -938,4 +981,5 @@ export const ENTITY_LABELS: Record<string, string> = {
   nis2_betroffenheit: "NIS2-Betroffenheit",
   katalog: "Katalog",
   anforderung: "Anforderung",
+  nachweis: "Nachweis",
 };

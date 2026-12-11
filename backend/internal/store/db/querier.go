@@ -31,6 +31,7 @@ type Querier interface {
 	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	DeleteEigenerKatalog(ctx context.Context, arg DeleteEigenerKatalogParams) (int64, error)
+	DeleteNachweis(ctx context.Context, arg DeleteNachweisParams) (int64, error)
 	DeleteNetzplanLayout(ctx context.Context, arg DeleteNetzplanLayoutParams) (int64, error)
 	DeleteRisiko(ctx context.Context, arg DeleteRisikoParams) (int64, error)
 	DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjektParams) (int64, error)
@@ -40,6 +41,7 @@ type Querier interface {
 	DeleteVerbundBeziehungen(ctx context.Context, arg DeleteVerbundBeziehungenParams) error
 	DeleteVerbundBia(ctx context.Context, arg DeleteVerbundBiaParams) error
 	DeleteVerbundKataloge(ctx context.Context, arg DeleteVerbundKatalogeParams) error
+	DeleteVerbundNachweise(ctx context.Context, arg DeleteVerbundNachweiseParams) error
 	DeleteVerbundNetzplan(ctx context.Context, arg DeleteVerbundNetzplanParams) error
 	DeleteVerbundRisiken(ctx context.Context, arg DeleteVerbundRisikenParams) error
 	DeleteVerbundRisikoObjekte(ctx context.Context, arg DeleteVerbundRisikoObjekteParams) error
@@ -65,6 +67,7 @@ type Querier interface {
 	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
+	GetNachweisDatei(ctx context.Context, arg GetNachweisDateiParams) (GetNachweisDateiRow, error)
 	GetNetzplanLayout(ctx context.Context, arg GetNetzplanLayoutParams) (NetzplanLayout, error)
 	GetNis2(ctx context.Context, tenantID string) (Nis2Betroffenheit, error)
 	GetRisiko(ctx context.Context, arg GetRisikoParams) (Risiko, error)
@@ -74,6 +77,8 @@ type Querier interface {
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
 	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
 	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
+	InsertNachweis(ctx context.Context, arg InsertNachweisParams) (InsertNachweisRow, error)
+	InsertNachweisDatei(ctx context.Context, arg InsertNachweisDateiParams) error
 	InsertNetzplanLayout(ctx context.Context, arg InsertNetzplanLayoutParams) (NetzplanLayout, error)
 	InsertRisiko(ctx context.Context, arg InsertRisikoParams) (Risiko, error)
 	InsertSoa(ctx context.Context, arg InsertSoaParams) (SoaEintrag, error)
@@ -109,6 +114,7 @@ type Querier interface {
 	ListMappingsVon(ctx context.Context, arg ListMappingsVonParams) ([]ListMappingsVonRow, error)
 	// Requirements of the given catalogs with the data the modelling rules need.
 	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)
+	ListNachweise(ctx context.Context, arg ListNachweiseParams) ([]ListNachweiseRow, error)
 	ListRisiken(ctx context.Context, arg ListRisikenParams) ([]Risiko, error)
 	ListRisikoObjekte(ctx context.Context, arg ListRisikoObjekteParams) ([]RisikoObjekt, error)
 	ListSchutzbedarf(ctx context.Context, arg ListSchutzbedarfParams) ([]Schutzbedarf, error)
@@ -126,6 +132,7 @@ type Querier interface {
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
 	MappingStatistik(ctx context.Context) ([]MappingStatistikRow, error)
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
+	NachweisAnzahl(ctx context.Context, arg NachweisAnzahlParams) ([]NachweisAnzahlRow, error)
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
 	RemoveVerbundKatalog(ctx context.Context, arg RemoveVerbundKatalogParams) (int64, error)

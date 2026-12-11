@@ -196,6 +196,27 @@ type ModellierungAusnahme struct {
 	UpdatedAt     time.Time   `json:"updatedAt"`
 }
 
+type Nachwei struct {
+	ID            uuid.UUID   `json:"id"`
+	TenantID      string      `json:"tenantId"`
+	VerbundID     uuid.UUID   `json:"verbundId"`
+	ZielobjektID  pgtype.UUID `json:"zielobjektId"`
+	AnforderungID uuid.UUID   `json:"anforderungId"`
+	Dateiname     string      `json:"dateiname"`
+	Mime          string      `json:"mime"`
+	Groesse       int32       `json:"groesse"`
+	Sha256        string      `json:"sha256"`
+	Beschreibung  string      `json:"beschreibung"`
+	CreatedBy     string      `json:"createdBy"`
+	CreatedAt     time.Time   `json:"createdAt"`
+}
+
+type NachweisDatei struct {
+	NachweisID uuid.UUID `json:"nachweisId"`
+	TenantID   string    `json:"tenantId"`
+	Inhalt     []byte    `json:"inhalt"`
+}
+
 type NetzplanLayout struct {
 	ID         uuid.UUID       `json:"id"`
 	TenantID   string          `json:"tenantId"`

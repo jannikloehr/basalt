@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Nachweise } from "./Nachweise";
 import { useState } from "react";
 import {
   Alert,
@@ -285,6 +286,13 @@ function Body({
           {exclude.error && <Alert color="red">{exclude.error.message}</Alert>}
         </>
       )}
+      <Divider />
+      <Nachweise
+        vid={vid}
+        anforderungId={eintrag.anforderungId}
+        zielobjektId={ziel.zielobjektId ?? null}
+        writable={writable}
+      />
     </Stack>
   );
 }
