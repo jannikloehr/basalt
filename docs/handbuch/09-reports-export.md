@@ -18,7 +18,15 @@
 
 ## Branding
 
-*Einstellungen → Branding* (ISB/Administration): Organisation, Logo (PNG/JPEG, max. 512 KB), Primärfarbe, Standard-Einstufung (z. B. VS-NfD) und Fußzeile gelten für alle Reports des Mandanten.
+*Einstellungen → Branding* (ISB/Administration): Organisation, Logo (PNG/JPEG, max. 512 KB), Primärfarbe, Standard-Einstufung (z. B. VS-NfD) und Fußzeile prägen die Reports.
+
+Du kannst mehrere Brandings speichern, z. B. eines je Kunde, wenn du als Beratung für mehrere Organisationen arbeitest:
+- **Neues Branding** legt ein weiteres an. Der Name ist Pflicht und muss eindeutig sein.
+- Ein Branding ist der **Standard**. Er gilt für alle Verbünde ohne eigene Wahl. Mit „Als Standard setzen“ wechselst du ihn. Den Standard selbst kannst du nicht löschen.
+- In den **Stammdaten** eines Informationsverbunds wählst du unter „Branding für Reports“, welches Branding seine PDF-, Word- und Excel-Reports tragen.
+- Löschst du ein Branding, das ein Verbund nutzt, gilt dort wieder der Standard.
+
+Änderungen an Brandings stehen im Änderungsprotokoll. Für das Logo steht dort nur die Prüfsumme, nicht das Bild.
 
 ## Export des Informationsverbunds
 

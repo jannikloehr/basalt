@@ -10,6 +10,7 @@ import {
   Grid,
   Group,
   Image,
+  Select,
   Stack,
   Text,
   TextInput,
@@ -30,21 +31,78 @@ export function EinstellungenPage() {
   const qc = useQueryClient();
   const { data: me } = useMe();
   const editable = canDelete(me); // isb / grc-admin
-  const { data } = useQuery({ queryKey: ["branding"], queryFn: api.branding });
+  const liste = useQuery({ queryKey: ["brandings"], queryFn: api.brandings });
+  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
   const [b, setB] = useState<Branding | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const NEU = "__neu";
   useEffect(() => {
-    if (data) setB(data);
-  }, [data]);
+    const l = liste.data;
+    if (!l) return;
+    if (gewaehlt === NEU) return;
+    const x = l.find((y) => y.id === gewaehlt) ?? l[0];
+    if (x) {
+      setGewaehlt(x.id ?? null);
+      setB(x);
+    } else {
+      setGewaehlt(NEU);
+      setB({
+        name: t("Standard"),
+        organisation: "",
+        primaerfarbe: "#2B6787",
+        fusszeile: "",
+        einstufung: "Intern",
+        logo: null,
+      });
+    }
+  }, [liste.data, gewaehlt, t]);
+  const neu = () => {
+    setGewaehlt(NEU);
+    setB({
+      name: "",
+      organisation: "",
+      primaerfarbe: "#2B6787",
+      fusszeile: "",
+      einstufung: "Intern",
+      logo: null,
+    });
+  };
+  const fertig = (saved?: Branding) => {
+    // Put the saved branding into the list first, so the selection does not
+    // fall back to the default until the list is reloaded.
+    if (saved?.id) {
+      qc.setQueryData<Branding[]>(["brandings"], (l) =>
+        l?.some((x) => x.id === saved.id)
+          ? l.map((x) => (x.id === saved.id ? saved : x))
+          : [...(l ?? []), saved],
+      );
+      setGewaehlt(saved.id);
+    }
+    qc.invalidateQueries({ queryKey: ["brandings"] });
+    qc.invalidateQueries({ queryKey: ["branding"] });
+  };
 
   const save = useMutation({
-    mutationFn: () => api.putBranding(b!),
+    mutationFn: () => (b!.id ? api.updateBranding(b!) : api.createBranding(b!)),
     onSuccess: (saved) => {
-      qc.setQueryData(["branding"], saved);
+      fertig(saved);
       notifications.show({
         color: "green",
         message: t("Branding gespeichert"),
       });
+    },
+    onError: (e) => notifications.show({ color: "red", message: e.message }),
+  });
+  const alsStandard = useMutation({
+    mutationFn: () => api.standardBranding(b!.id!),
+    onSuccess: () => fertig(),
+    onError: (e) => notifications.show({ color: "red", message: e.message }),
+  });
+  const loeschen = useMutation({
+    mutationFn: () => api.deleteBranding(b!.id!),
+    onSuccess: () => {
+      setGewaehlt(null);
+      fertig();
     },
     onError: (e) => notifications.show({ color: "red", message: e.message }),
   });
@@ -81,10 +139,45 @@ export function EinstellungenPage() {
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 6 }}>
           <Card>
-            <Title order={2} size="h4" mb="md">
-              {t("Branding")}
-            </Title>
+            <Group justify="space-between" mb="md">
+              <Title order={2} size="h4">
+                {t("Branding")}
+              </Title>
+              {editable && (
+                <Button size="compact-sm" variant="light" onClick={neu}>
+                  {t("Neues Branding")}
+                </Button>
+              )}
+            </Group>
             <Stack>
+              <Select
+                label={t("Branding für")}
+                description={t(
+                  "Mehrere Brandings, z. B. eines je Kunde. Jeder Informationsverbund wählt seins in den Stammdaten; sonst gilt der Standard.",
+                )}
+                data={[
+                  ...(liste.data ?? []).map((x) => ({
+                    value: x.id!,
+                    label: x.standard
+                      ? `${x.name} (${t("Standard")})`
+                      : x.name!,
+                  })),
+                  ...(gewaehlt === NEU
+                    ? [{ value: NEU, label: t("Neues Branding") }]
+                    : []),
+                ]}
+                value={gewaehlt}
+                onChange={(v) => v && setGewaehlt(v)}
+                allowDeselect={false}
+              />
+              <TextInput
+                label={t("Name des Brandings")}
+                required
+                maxLength={120}
+                value={b.name ?? ""}
+                onChange={(e) => setB({ ...b, name: e.currentTarget.value })}
+                readOnly={!editable}
+              />
               <TextInput
                 label={t("Organisation")}
                 maxLength={200}
@@ -200,9 +293,31 @@ export function EinstellungenPage() {
                 )}
               </div>
               {editable && (
-                <Group justify="flex-end">
+                <Group justify="space-between">
+                  <Group gap="xs">
+                    {b.id && !b.standard && (
+                      <Button
+                        variant="subtle"
+                        loading={alsStandard.isPending}
+                        onClick={() => alsStandard.mutate()}
+                      >
+                        {t("Als Standard setzen")}
+                      </Button>
+                    )}
+                    {b.id && !b.standard && (
+                      <Button
+                        variant="subtle"
+                        color="red"
+                        loading={loeschen.isPending}
+                        onClick={() => loeschen.mutate()}
+                      >
+                        {t("Löschen")}
+                      </Button>
+                    )}
+                  </Group>
                   <Button
                     loading={save.isPending}
+                    disabled={!b.name?.trim()}
                     onClick={() => save.mutate()}
                   >
                     {t("Speichern")}

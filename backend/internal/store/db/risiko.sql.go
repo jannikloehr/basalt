@@ -512,7 +512,8 @@ func (q *Queries) ListRisikoObjekte(ctx context.Context, arg ListRisikoObjektePa
 }
 
 const offeneFreigaben = `-- name: OffeneFreigaben :many
-SELECT r.id, r.verbund_id, v.name AS verbund, r.zielobjekt_id, r.gefaehrdung, r.titel, r.updated_by, r.updated_at
+SELECT r.id, r.verbund_id, v.name AS verbund, r.zielobjekt_id, r.gefaehrdung, r.titel,
+       COALESCE(NULLIF(r.updated_by, ''), r.created_by)::text AS updated_by, r.updated_at
 FROM risiko r JOIN informationsverbund v ON v.id = r.verbund_id AND v.tenant_id = r.tenant_id
 WHERE r.tenant_id = $1 AND r.behandlung = 'akzeptanz' AND r.freigabe = ''
 ORDER BY r.updated_at

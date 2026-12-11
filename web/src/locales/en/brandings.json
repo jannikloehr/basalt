@@ -1,0 +1,11 @@
+{
+  "Als Standard setzen": "Set as default",
+  "Branding für": "Branding for",
+  "Branding für Reports": "Branding for reports",
+  "Logo, Farbe, Organisation und Einstufung in PDF, Word und Excel. Brandings verwaltest du unter Einstellungen.": "Logo, colour, organisation and classification in PDF, Word and Excel. Manage brandings under Settings.",
+  "Mehrere Brandings, z. B. eines je Kunde. Jeder Informationsverbund wählt seins in den Stammdaten; sonst gilt der Standard.": "Several brandings, e.g. one per client. Each information domain chooses its own in the master data; otherwise the default applies.",
+  "Name des Brandings": "Name of the branding",
+  "Neues Branding": "New branding",
+  "Standard": "Default",
+  "Standard ({{name}})": "Default ({{name}})"
+}

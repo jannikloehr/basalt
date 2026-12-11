@@ -8,25 +8,50 @@ package db
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getBranding = `-- name: GetBranding :one
-SELECT tenant_id, id, organisation, primaerfarbe, fusszeile, einstufung, logo, logo_mime, version, created_by, updated_at FROM mandant_branding WHERE tenant_id = $1
+const createBranding = `-- name: CreateBranding :one
+INSERT INTO branding (tenant_id, name, standard, organisation, primaerfarbe, fusszeile, einstufung, logo_sha256, created_by)
+VALUES ($1, $2, NOT EXISTS (SELECT 1 FROM branding x WHERE x.tenant_id = $1 AND x.standard),
+        $3, $4, $5, $6, $7, $8)
+RETURNING id, tenant_id, name, standard, organisation, primaerfarbe, fusszeile, einstufung, logo_sha256, version, created_by, updated_at
 `
 
-func (q *Queries) GetBranding(ctx context.Context, tenantID string) (MandantBranding, error) {
-	row := q.db.QueryRow(ctx, getBranding, tenantID)
-	var i MandantBranding
+type CreateBrandingParams struct {
+	TenantID     string `json:"tenantId"`
+	Name         string `json:"name"`
+	Organisation string `json:"organisation"`
+	Primaerfarbe string `json:"primaerfarbe"`
+	Fusszeile    string `json:"fusszeile"`
+	Einstufung   string `json:"einstufung"`
+	LogoSha256   string `json:"logoSha256"`
+	CreatedBy    string `json:"createdBy"`
+}
+
+func (q *Queries) CreateBranding(ctx context.Context, arg CreateBrandingParams) (Branding, error) {
+	row := q.db.QueryRow(ctx, createBranding,
+		arg.TenantID,
+		arg.Name,
+		arg.Organisation,
+		arg.Primaerfarbe,
+		arg.Fusszeile,
+		arg.Einstufung,
+		arg.LogoSha256,
+		arg.CreatedBy,
+	)
+	var i Branding
 	err := row.Scan(
-		&i.TenantID,
 		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Standard,
 		&i.Organisation,
 		&i.Primaerfarbe,
 		&i.Fusszeile,
 		&i.Einstufung,
-		&i.Logo,
-		&i.LogoMime,
+		&i.LogoSha256,
 		&i.Version,
 		&i.CreatedBy,
 		&i.UpdatedAt,
@@ -34,48 +59,292 @@ func (q *Queries) GetBranding(ctx context.Context, tenantID string) (MandantBran
 	return i, err
 }
 
-const upsertBranding = `-- name: UpsertBranding :one
-INSERT INTO mandant_branding (tenant_id, organisation, primaerfarbe, fusszeile, einstufung, logo, logo_mime, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-ON CONFLICT (tenant_id) DO UPDATE
-SET organisation = excluded.organisation, primaerfarbe = excluded.primaerfarbe, fusszeile = excluded.fusszeile,
-    einstufung = excluded.einstufung, logo = excluded.logo, logo_mime = excluded.logo_mime,
-    version = mandant_branding.version + 1, updated_at = now()
-RETURNING tenant_id, id, organisation, primaerfarbe, fusszeile, einstufung, logo, logo_mime, version, created_by, updated_at
+const deleteBranding = `-- name: DeleteBranding :execrows
+DELETE FROM branding WHERE tenant_id = $1 AND id = $2 AND NOT standard
 `
 
-type UpsertBrandingParams struct {
-	TenantID     string      `json:"tenantId"`
-	Organisation string      `json:"organisation"`
-	Primaerfarbe string      `json:"primaerfarbe"`
-	Fusszeile    string      `json:"fusszeile"`
-	Einstufung   string      `json:"einstufung"`
-	Logo         []byte      `json:"logo"`
-	LogoMime     pgtype.Text `json:"logoMime"`
-	CreatedBy    string      `json:"createdBy"`
+type DeleteBrandingParams struct {
+	TenantID string    `json:"tenantId"`
+	ID       uuid.UUID `json:"id"`
 }
 
-func (q *Queries) UpsertBranding(ctx context.Context, arg UpsertBrandingParams) (MandantBranding, error) {
-	row := q.db.QueryRow(ctx, upsertBranding,
-		arg.TenantID,
-		arg.Organisation,
-		arg.Primaerfarbe,
-		arg.Fusszeile,
-		arg.Einstufung,
-		arg.Logo,
-		arg.LogoMime,
-		arg.CreatedBy,
-	)
-	var i MandantBranding
+// The default branding cannot be deleted (choose another default first).
+func (q *Queries) DeleteBranding(ctx context.Context, arg DeleteBrandingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteBranding, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteBrandingLogo = `-- name: DeleteBrandingLogo :exec
+DELETE FROM branding_logo WHERE tenant_id = $1 AND branding_id = $2
+`
+
+type DeleteBrandingLogoParams struct {
+	TenantID   string    `json:"tenantId"`
+	BrandingID uuid.UUID `json:"brandingId"`
+}
+
+func (q *Queries) DeleteBrandingLogo(ctx context.Context, arg DeleteBrandingLogoParams) error {
+	_, err := q.db.Exec(ctx, deleteBrandingLogo, arg.TenantID, arg.BrandingID)
+	return err
+}
+
+const getBrandingByID = `-- name: GetBrandingByID :one
+SELECT id, tenant_id, name, standard, organisation, primaerfarbe, fusszeile, einstufung, logo_sha256, version, created_by, updated_at FROM branding WHERE tenant_id = $1 AND id = $2
+`
+
+type GetBrandingByIDParams struct {
+	TenantID string    `json:"tenantId"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) GetBrandingByID(ctx context.Context, arg GetBrandingByIDParams) (Branding, error) {
+	row := q.db.QueryRow(ctx, getBrandingByID, arg.TenantID, arg.ID)
+	var i Branding
 	err := row.Scan(
-		&i.TenantID,
 		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Standard,
 		&i.Organisation,
 		&i.Primaerfarbe,
 		&i.Fusszeile,
 		&i.Einstufung,
-		&i.Logo,
-		&i.LogoMime,
+		&i.LogoSha256,
+		&i.Version,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getBrandingLogo = `-- name: GetBrandingLogo :one
+SELECT logo, logo_mime FROM branding_logo WHERE tenant_id = $1 AND branding_id = $2
+`
+
+type GetBrandingLogoParams struct {
+	TenantID   string    `json:"tenantId"`
+	BrandingID uuid.UUID `json:"brandingId"`
+}
+
+type GetBrandingLogoRow struct {
+	Logo     []byte `json:"logo"`
+	LogoMime string `json:"logoMime"`
+}
+
+func (q *Queries) GetBrandingLogo(ctx context.Context, arg GetBrandingLogoParams) (GetBrandingLogoRow, error) {
+	row := q.db.QueryRow(ctx, getBrandingLogo, arg.TenantID, arg.BrandingID)
+	var i GetBrandingLogoRow
+	err := row.Scan(&i.Logo, &i.LogoMime)
+	return i, err
+}
+
+const getStandardBranding = `-- name: GetStandardBranding :one
+SELECT id, tenant_id, name, standard, organisation, primaerfarbe, fusszeile, einstufung, logo_sha256, version, created_by, updated_at FROM branding WHERE tenant_id = $1 AND standard
+`
+
+func (q *Queries) GetStandardBranding(ctx context.Context, tenantID string) (Branding, error) {
+	row := q.db.QueryRow(ctx, getStandardBranding, tenantID)
+	var i Branding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Standard,
+		&i.Organisation,
+		&i.Primaerfarbe,
+		&i.Fusszeile,
+		&i.Einstufung,
+		&i.LogoSha256,
+		&i.Version,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const listBrandings = `-- name: ListBrandings :many
+SELECT id, tenant_id, name, standard, organisation, primaerfarbe, fusszeile, einstufung, logo_sha256, version, created_by, updated_at FROM branding WHERE tenant_id = $1 ORDER BY standard DESC, lower(name)
+`
+
+func (q *Queries) ListBrandings(ctx context.Context, tenantID string) ([]Branding, error) {
+	rows, err := q.db.Query(ctx, listBrandings, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Branding
+	for rows.Next() {
+		var i Branding
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.Name,
+			&i.Standard,
+			&i.Organisation,
+			&i.Primaerfarbe,
+			&i.Fusszeile,
+			&i.Einstufung,
+			&i.LogoSha256,
+			&i.Version,
+			&i.CreatedBy,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const setBrandingLogo = `-- name: SetBrandingLogo :exec
+INSERT INTO branding_logo (branding_id, tenant_id, logo, logo_mime) VALUES ($1, $2, $3, $4)
+ON CONFLICT (branding_id) DO UPDATE SET logo = excluded.logo, logo_mime = excluded.logo_mime
+`
+
+type SetBrandingLogoParams struct {
+	BrandingID uuid.UUID `json:"brandingId"`
+	TenantID   string    `json:"tenantId"`
+	Logo       []byte    `json:"logo"`
+	LogoMime   string    `json:"logoMime"`
+}
+
+func (q *Queries) SetBrandingLogo(ctx context.Context, arg SetBrandingLogoParams) error {
+	_, err := q.db.Exec(ctx, setBrandingLogo,
+		arg.BrandingID,
+		arg.TenantID,
+		arg.Logo,
+		arg.LogoMime,
+	)
+	return err
+}
+
+const setVerbundBranding = `-- name: SetVerbundBranding :execrows
+UPDATE informationsverbund SET branding_id = $1, version = version + 1, updated_at = now()
+WHERE tenant_id = $2 AND id = $3
+`
+
+type SetVerbundBrandingParams struct {
+	BrandingID pgtype.UUID `json:"brandingId"`
+	TenantID   string      `json:"tenantId"`
+	ID         uuid.UUID   `json:"id"`
+}
+
+func (q *Queries) SetVerbundBranding(ctx context.Context, arg SetVerbundBrandingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setVerbundBranding, arg.BrandingID, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const standardBrandingAus = `-- name: StandardBrandingAus :exec
+UPDATE branding SET standard = false, version = version + 1, updated_at = now() WHERE tenant_id = $1 AND standard
+`
+
+func (q *Queries) StandardBrandingAus(ctx context.Context, tenantID string) error {
+	_, err := q.db.Exec(ctx, standardBrandingAus, tenantID)
+	return err
+}
+
+const standardBrandingSetzen = `-- name: StandardBrandingSetzen :execrows
+UPDATE branding SET standard = true, version = version + 1, updated_at = now() WHERE tenant_id = $1 AND id = $2
+`
+
+type StandardBrandingSetzenParams struct {
+	TenantID string    `json:"tenantId"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, standardBrandingSetzen, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateBranding = `-- name: UpdateBranding :one
+UPDATE branding
+SET name = $1, organisation = $2, primaerfarbe = $3, fusszeile = $4,
+    einstufung = $5, logo_sha256 = $6, version = version + 1, updated_at = now()
+WHERE tenant_id = $7 AND id = $8 AND version = $9
+RETURNING id, tenant_id, name, standard, organisation, primaerfarbe, fusszeile, einstufung, logo_sha256, version, created_by, updated_at
+`
+
+type UpdateBrandingParams struct {
+	Name         string    `json:"name"`
+	Organisation string    `json:"organisation"`
+	Primaerfarbe string    `json:"primaerfarbe"`
+	Fusszeile    string    `json:"fusszeile"`
+	Einstufung   string    `json:"einstufung"`
+	LogoSha256   string    `json:"logoSha256"`
+	TenantID     string    `json:"tenantId"`
+	ID           uuid.UUID `json:"id"`
+	Version      int32     `json:"version"`
+}
+
+func (q *Queries) UpdateBranding(ctx context.Context, arg UpdateBrandingParams) (Branding, error) {
+	row := q.db.QueryRow(ctx, updateBranding,
+		arg.Name,
+		arg.Organisation,
+		arg.Primaerfarbe,
+		arg.Fusszeile,
+		arg.Einstufung,
+		arg.LogoSha256,
+		arg.TenantID,
+		arg.ID,
+		arg.Version,
+	)
+	var i Branding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Standard,
+		&i.Organisation,
+		&i.Primaerfarbe,
+		&i.Fusszeile,
+		&i.Einstufung,
+		&i.LogoSha256,
+		&i.Version,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const verbundBranding = `-- name: VerbundBranding :one
+SELECT b.id, b.tenant_id, b.name, b.standard, b.organisation, b.primaerfarbe, b.fusszeile, b.einstufung, b.logo_sha256, b.version, b.created_by, b.updated_at FROM branding b
+WHERE b.tenant_id = $1
+  AND b.id = COALESCE((SELECT v.branding_id FROM informationsverbund v WHERE v.tenant_id = $1 AND v.id = $2),
+                      (SELECT s.id FROM branding s WHERE s.tenant_id = $1 AND s.standard))
+`
+
+type VerbundBrandingParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+// Branding chosen by the Verbund, otherwise the default branding.
+func (q *Queries) VerbundBranding(ctx context.Context, arg VerbundBrandingParams) (Branding, error) {
+	row := q.db.QueryRow(ctx, verbundBranding, arg.TenantID, arg.VerbundID)
+	var i Branding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Standard,
+		&i.Organisation,
+		&i.Primaerfarbe,
+		&i.Fusszeile,
+		&i.Einstufung,
+		&i.LogoSha256,
 		&i.Version,
 		&i.CreatedBy,
 		&i.UpdatedAt,

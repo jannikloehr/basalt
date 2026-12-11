@@ -11,6 +11,7 @@ export interface Verbund {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  brandingId?: string | null;
 }
 
 export interface VerbundInput {
@@ -21,7 +22,13 @@ export interface VerbundInput {
   katalogIds?: string[]; // create only: frameworks assigned right away
 }
 
-export type Kategorie = "prozesse" | "anwendungen" | "systeme" | "netze" | "infrastruktur" | "organisation";
+export type Kategorie =
+  | "prozesse"
+  | "anwendungen"
+  | "systeme"
+  | "netze"
+  | "infrastruktur"
+  | "organisation";
 
 export interface Objekttyp {
   key: string;
@@ -155,7 +162,12 @@ export interface AnforderungKurz {
   modalverb: string;
   sicherheitsniveau: string;
   aufwand: number | null;
-  relevanz: Partial<Record<"vertraulichkeit" | "integritaet" | "verfuegbarkeit" | "authentizitaet", number>>;
+  relevanz: Partial<
+    Record<
+      "vertraulichkeit" | "integritaet" | "verfuegbarkeit" | "authentizitaet",
+      number
+    >
+  >;
   zielobjektKategorien: string[];
   tags: string[];
 }
@@ -187,7 +199,8 @@ export interface AnforderungFilter {
   zielobjekt?: string;
 }
 
-export type UmsetzungsStatus = "offen" | "ja" | "teilweise" | "nein" | "entbehrlich";
+export type UmsetzungsStatus =
+  "offen" | "ja" | "teilweise" | "nein" | "entbehrlich";
 
 export interface CheckEintrag {
   anforderungId: string;
@@ -210,7 +223,11 @@ export interface CheckZiel {
   zielobjektId: string | null;
   kategorien: string[];
   eintraege: CheckEintrag[];
-  ausgeschlossen: { ausnahmeId: string; anforderungId: string; begruendung: string }[];
+  ausgeschlossen: {
+    ausnahmeId: string;
+    anforderungId: string;
+    begruendung: string;
+  }[];
   statistik: CheckStatistik;
 }
 
@@ -283,6 +300,10 @@ export interface ReportTyp {
 }
 
 export interface Branding {
+  id?: string;
+  name?: string;
+  standard?: boolean;
+  version?: number;
   organisation: string;
   primaerfarbe: string;
   fusszeile: string;
@@ -339,7 +360,8 @@ export interface RisikoMatrix {
   standard: boolean;
 }
 
-export type Behandlung = "offen" | "vermeidung" | "reduktion" | "transfer" | "akzeptanz";
+export type Behandlung =
+  "offen" | "vermeidung" | "reduktion" | "transfer" | "akzeptanz";
 
 export interface Risiko {
   id: string;
@@ -371,13 +393,25 @@ export interface Risiko {
 
 export type RisikoInput = Omit<
   Risiko,
-  "id" | "kategorie" | "kategorieRest" | "updatedAt" | "updatedBy" | "freigabe" | "freigabeVon" | "freigabeAm" | "freigabeKommentar"
+  | "id"
+  | "kategorie"
+  | "kategorieRest"
+  | "updatedAt"
+  | "updatedBy"
+  | "freigabe"
+  | "freigabeVon"
+  | "freigabeAm"
+  | "freigabeKommentar"
 >;
 
 export interface RisikoGefaehrdung {
   kennung: string;
   titel: string;
-  massnahmen: { anforderungId: string; status: UmsetzungsStatus; abgeleitet: boolean }[];
+  massnahmen: {
+    anforderungId: string;
+    status: UmsetzungsStatus;
+    abgeleitet: boolean;
+  }[];
   risiko: Risiko | null;
 }
 
@@ -409,13 +443,23 @@ export interface Pruefung {
   beschreibung: string;
   ampel: Ampel;
   anzahl: number;
-  fundstellen: { zielobjektId?: string; anforderungId?: string; text: string }[];
+  fundstellen: {
+    zielobjektId?: string;
+    anforderungId?: string;
+    text: string;
+  }[];
 }
 
 export interface Methodik {
   ampel: Ampel;
   geprueft: string;
-  schritte: { key: string; titel: string; standard: string; ampel: Ampel; pruefungen: Pruefung[] }[];
+  schritte: {
+    key: string;
+    titel: string;
+    standard: string;
+    ampel: Ampel;
+    pruefungen: Pruefung[];
+  }[];
 }
 
 export interface ArchivImportErgebnis {
@@ -489,7 +533,12 @@ export interface SoaEintrag {
   statusEffektiv: string;
   bemerkung: string;
   zuordnungen: number;
-  anforderungen: { kennung: string; titel: string; ziel: string; status: UmsetzungsStatus }[];
+  anforderungen: {
+    kennung: string;
+    titel: string;
+    ziel: string;
+    status: UmsetzungsStatus;
+  }[];
   version: number;
 }
 
@@ -554,7 +603,12 @@ export interface Nis2Angaben {
 
 export interface Nis2 {
   angaben: Nis2Angaben;
-  ergebnis: { kategorie: "besonders_wichtig" | "wichtig" | "nicht_betroffen"; groesse: string; anhang: number; gruende: string[] } | null;
+  ergebnis: {
+    kategorie: "besonders_wichtig" | "wichtig" | "nicht_betroffen";
+    groesse: string;
+    anhang: number;
+    gruende: string[];
+  } | null;
   notiz: string;
   version: number;
   aktualisiert: string | null;
@@ -637,7 +691,15 @@ export interface Cockpit {
     seit: string;
     darfFreigeben: boolean;
   }[];
-  verbuende: { id: string; name: string; vorgehensweise: Vorgehensweise; zielobjekte: number; check: CheckStatistik; risikenOffen: number; ueberfaellig: number }[];
+  verbuende: {
+    id: string;
+    name: string;
+    vorgehensweise: Vorgehensweise;
+    zielobjekte: number;
+    check: CheckStatistik;
+    risikenOffen: number;
+    ueberfaellig: number;
+  }[];
   kataloge: CockpitAnteil[];
   bereiche: CockpitAnteil[];
   faellig: {
@@ -697,7 +759,12 @@ const reasonHeader = (reason: string): Record<string, string> | undefined =>
   reason ? { "X-Change-Reason": encodeURIComponent(reason) } : undefined;
 
 export function createApi(getToken: () => string | undefined) {
-  async function request<T>(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<T> {
+  async function request<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    extra?: Record<string, string>,
+  ): Promise<T> {
     const res = await fetch(`/api/v1${path}`, {
       method,
       headers: {
@@ -718,65 +785,151 @@ export function createApi(getToken: () => string | undefined) {
     me: () => request<Me>("GET", "/me"),
     listVerbuende: () => request<Verbund[]>("GET", "/verbuende"),
     getVerbund: (id: string) => request<Verbund>("GET", `/verbuende/${id}`),
-    createVerbund: (v: VerbundInput) => request<Verbund>("POST", "/verbuende", v),
-    updateVerbund: (id: string, v: VerbundInput) => request<Verbund>("PUT", `/verbuende/${id}`, v),
+    createVerbund: (v: VerbundInput) =>
+      request<Verbund>("POST", "/verbuende", v),
+    updateVerbund: (id: string, v: VerbundInput) =>
+      request<Verbund>("PUT", `/verbuende/${id}`, v),
     // The reason travels in a header, not the URL (keeps it out of access logs).
     deleteVerbund: (id: string, reason = "") =>
-      request<void>("DELETE", `/verbuende/${id}`, undefined, reasonHeader(reason)),
-    verbundHistory: (id: string) => request<ChangeEvent[]>("GET", `/verbuende/${id}/history`),
+      request<void>(
+        "DELETE",
+        `/verbuende/${id}`,
+        undefined,
+        reasonHeader(reason),
+      ),
+    verbundHistory: (id: string) =>
+      request<ChangeEvent[]>("GET", `/verbuende/${id}/history`),
     restoreVerbund: (id: string, eventId: number, reason: string) =>
       request<Verbund>("POST", `/verbuende/${id}/restore`, { eventId, reason }),
     audit: (f: AuditFilter = {}) => {
       const qs = new URLSearchParams(
-        Object.entries(f).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]),
+        Object.entries(f)
+          .filter(([, v]) => v !== undefined && v !== "")
+          .map(([k, v]) => [k, String(v)]),
       );
       return request<ChangeEvent[]>("GET", `/audit${qs.size ? `?${qs}` : ""}`);
     },
     cockpit: () => request<Cockpit>("GET", "/cockpit"),
     benutzer: () => request<Benutzer[]>("GET", "/benutzer"),
     aufgaben: () => request<Aufgabe[]>("GET", "/aufgaben"),
-    zuweisen: (vid: string, benutzer: string, eintraege: { zielobjektId: string | null; anforderungId: string }[]) =>
-      request<{ geaendert: number }>("POST", `/verbuende/${vid}/umsetzung/zuweisen`, { benutzer, eintraege }),
-    freigabeRisiko: (id: string, entscheidung: "erteilt" | "abgelehnt", kommentar: string, version: number) =>
-      request<Risiko>("POST", `/risiken/${id}/freigabe`, { entscheidung, kommentar, version }),
+    zuweisen: (
+      vid: string,
+      benutzer: string,
+      eintraege: { zielobjektId: string | null; anforderungId: string }[],
+    ) =>
+      request<{ geaendert: number }>(
+        "POST",
+        `/verbuende/${vid}/umsetzung/zuweisen`,
+        { benutzer, eintraege },
+      ),
+    freigabeRisiko: (
+      id: string,
+      entscheidung: "erteilt" | "abgelehnt",
+      kommentar: string,
+      version: number,
+    ) =>
+      request<Risiko>("POST", `/risiken/${id}/freigabe`, {
+        entscheidung,
+        kommentar,
+        version,
+      }),
     verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),
     registry: () => request<Registry>("GET", "/objekttypen"),
     kataloge: () =>
-      request<{ kataloge: Katalog[]; mappings: { quelleKatalog: string; zielKatalog: string; beziehung: string; anzahl: number }[] }>(
-        "GET",
-        "/kataloge",
-      ),
+      request<{
+        kataloge: Katalog[];
+        mappings: {
+          quelleKatalog: string;
+          zielKatalog: string;
+          beziehung: string;
+          anzahl: number;
+        }[];
+      }>("GET", "/kataloge"),
     katalog: (id: string) => request<KatalogDetail>("GET", `/kataloge/${id}`),
     katalogVerwendung: (id: string) =>
-      request<{ loeschbar: boolean; system: boolean; verbuende: string[]; umsetzungen: number }>("GET", `/kataloge/${id}/verwendung`),
-    deleteKatalog: (id: string, reason: string) => request<void>("DELETE", `/kataloge/${id}`, undefined, reasonHeader(reason)),
+      request<{
+        loeschbar: boolean;
+        system: boolean;
+        verbuende: string[];
+        umsetzungen: number;
+      }>("GET", `/kataloge/${id}/verwendung`),
+    deleteKatalog: (id: string, reason: string) =>
+      request<void>(
+        "DELETE",
+        `/kataloge/${id}`,
+        undefined,
+        reasonHeader(reason),
+      ),
     anforderungen: (id: string, f: AnforderungFilter) => {
-      const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
-      return request<AnforderungKurz[]>("GET", `/kataloge/${id}/anforderungen${qs.size ? `?${qs}` : ""}`);
+      const qs = new URLSearchParams(
+        Object.entries(f).filter(([, v]) => v) as [string, string][],
+      );
+      return request<AnforderungKurz[]>(
+        "GET",
+        `/kataloge/${id}/anforderungen${qs.size ? `?${qs}` : ""}`,
+      );
     },
-    anforderung: (id: string) => request<Anforderung>("GET", `/anforderungen/${id}`),
-    modellierung: (vid: string) => request<Modellierung>("GET", `/verbuende/${vid}/modellierung`),
-    putUmsetzung: (vid: string, u: UmsetzungInput) => request<Umsetzung>("PUT", `/verbuende/${vid}/umsetzung`, u),
+    anforderung: (id: string) =>
+      request<Anforderung>("GET", `/anforderungen/${id}`),
+    modellierung: (vid: string) =>
+      request<Modellierung>("GET", `/verbuende/${vid}/modellierung`),
+    putUmsetzung: (vid: string, u: UmsetzungInput) =>
+      request<Umsetzung>("PUT", `/verbuende/${vid}/umsetzung`, u),
     bulkUmsetzung: (
       vid: string,
       status: UmsetzungsStatus,
       eintraege: { zielobjektId: string | null; anforderungId: string }[],
       begruendung = "",
-    ) => request<{ aktualisiert: number }>("POST", `/verbuende/${vid}/umsetzung/bulk`, { status, begruendung, eintraege }),
+    ) =>
+      request<{ aktualisiert: number }>(
+        "POST",
+        `/verbuende/${vid}/umsetzung/bulk`,
+        { status, begruendung, eintraege },
+      ),
     createAusnahme: (
       vid: string,
-      a: { zielobjektId: string | null; anforderungId: string; art: "ausgeschlossen" | "hinzugefuegt"; begruendung: string },
+      a: {
+        zielobjektId: string | null;
+        anforderungId: string;
+        art: "ausgeschlossen" | "hinzugefuegt";
+        begruendung: string;
+      },
     ) => request<{ id: string }>("POST", `/verbuende/${vid}/ausnahmen`, a),
     deleteAusnahme: (id: string) => request<void>("DELETE", `/ausnahmen/${id}`),
     reports: () => request<ReportTyp[]>("GET", "/reports"),
-    reportsFuer: (vid: string) => request<ReportTyp[]>("GET", `/verbuende/${vid}/reports`),
+    reportsFuer: (vid: string) =>
+      request<ReportTyp[]>("GET", `/verbuende/${vid}/reports`),
     module: (vid: string) =>
-      request<{ grundschutz: boolean; iso27001: boolean; tisax: boolean; nis2: boolean; dora: boolean; typen: string[] }>("GET", `/verbuende/${vid}/module`),
+      request<{
+        grundschutz: boolean;
+        iso27001: boolean;
+        tisax: boolean;
+        nis2: boolean;
+        dora: boolean;
+        typen: string[];
+      }>("GET", `/verbuende/${vid}/module`),
     branding: () => request<Branding>("GET", "/branding"),
     putBranding: (b: Branding) => request<Branding>("PUT", "/branding", b),
+    brandings: () => request<Branding[]>("GET", "/brandings"),
+    createBranding: (b: Branding) => request<Branding>("POST", "/brandings", b),
+    updateBranding: (b: Branding) =>
+      request<Branding>("PUT", `/brandings/${b.id}`, b),
+    deleteBranding: (id: string) => request<void>("DELETE", `/brandings/${id}`),
+    standardBranding: (id: string) =>
+      request<void>("POST", `/brandings/${id}/standard`),
+    putVerbundBranding: (vid: string, brandingId: string | null) =>
+      request<void>("PUT", `/verbuende/${vid}/branding`, { brandingId }),
     /** Downloads a report with the bearer token and saves it via a blob link. */
-    downloadReport: async (vid: string, typ: string, format: string, einstufung: string) => {
-      const qs = new URLSearchParams({ format, ...(einstufung && { einstufung }) });
+    downloadReport: async (
+      vid: string,
+      typ: string,
+      format: string,
+      einstufung: string,
+    ) => {
+      const qs = new URLSearchParams({
+        format,
+        ...(einstufung && { einstufung }),
+      });
       const res = await fetch(`/api/v1/verbuende/${vid}/reports/${typ}?${qs}`, {
         headers: { Authorization: `Bearer ${getToken() ?? ""}` },
       });
@@ -796,7 +949,9 @@ export function createApi(getToken: () => string | undefined) {
       return name;
     },
     downloadAbhaengigkeiten: async (vid: string) => {
-      const res = await fetch(`/api/v1/verbuende/${vid}/abhaengigkeiten.svg`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      const res = await fetch(`/api/v1/verbuende/${vid}/abhaengigkeiten.svg`, {
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const cd = res.headers.get("Content-Disposition") ?? "";
       const m = /filename="([^"]+)"/.exec(cd);
@@ -807,13 +962,21 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    downloadExport: async (vid: string, format: "basalt" | "oscal-ssp" | "oscal-poam") => {
-      const res = await fetch(`/api/v1/verbuende/${vid}/export?format=${format}`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+    downloadExport: async (
+      vid: string,
+      format: "basalt" | "oscal-ssp" | "oscal-poam",
+    ) => {
+      const res = await fetch(
+        `/api/v1/verbuende/${vid}/export?format=${format}`,
+        { headers: { Authorization: `Bearer ${getToken() ?? ""}` } },
+      );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
         throw new ApiError(res.status, problem?.detail ?? res.statusText);
       }
-      const m = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "");
+      const m = /filename\*=UTF-8''([^;]+)/.exec(
+        res.headers.get("Content-Disposition") ?? "",
+      );
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
@@ -821,7 +984,10 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    importArchiv: async (datei: File, probelauf: boolean): Promise<ArchivImportErgebnis> => {
+    importArchiv: async (
+      datei: File,
+      probelauf: boolean,
+    ): Promise<ArchivImportErgebnis> => {
       const form = new FormData();
       form.append("datei", datei);
       const res = await fetch(`/api/v1/import/basalt?probelauf=${probelauf}`, {
@@ -836,13 +1002,25 @@ export function createApi(getToken: () => string | undefined) {
       return res.json();
     },
     nachweise: (vid: string, anforderungId: string) =>
-      request<Nachweis[]>("GET", `/verbuende/${vid}/nachweise?anforderung=${encodeURIComponent(anforderungId)}`),
-    uploadNachweis: async (vid: string, datei: File, felder: { anforderungId: string; zielobjektId: string | null; beschreibung: string }) => {
+      request<Nachweis[]>(
+        "GET",
+        `/verbuende/${vid}/nachweise?anforderung=${encodeURIComponent(anforderungId)}`,
+      ),
+    uploadNachweis: async (
+      vid: string,
+      datei: File,
+      felder: {
+        anforderungId: string;
+        zielobjektId: string | null;
+        beschreibung: string;
+      },
+    ) => {
       const form = new FormData();
       form.append("datei", datei);
       form.append("anforderungId", felder.anforderungId);
       if (felder.zielobjektId) form.append("zielobjektId", felder.zielobjektId);
-      if (felder.beschreibung.trim()) form.append("beschreibung", felder.beschreibung.trim());
+      if (felder.beschreibung.trim())
+        form.append("beschreibung", felder.beschreibung.trim());
       const res = await fetch(`/api/v1/verbuende/${vid}/nachweise`, {
         method: "POST",
         headers: { Authorization: `Bearer ${getToken() ?? ""}` },
@@ -855,7 +1033,9 @@ export function createApi(getToken: () => string | undefined) {
       return (await res.json()) as Nachweis;
     },
     downloadNachweis: async (n: Nachweis) => {
-      const res = await fetch(`/api/v1/nachweise/${n.id}/datei`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      const res = await fetch(`/api/v1/nachweise/${n.id}/datei`, {
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
@@ -864,9 +1044,17 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    deleteNachweis: (id: string, reason = "") => request<void>("DELETE", `/nachweise/${id}`, undefined, reasonHeader(reason)),
+    deleteNachweis: (id: string, reason = "") =>
+      request<void>(
+        "DELETE",
+        `/nachweise/${id}`,
+        undefined,
+        reasonHeader(reason),
+      ),
     downloadVorlage: async () => {
-      const res = await fetch("/api/v1/kataloge/vorlage", { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      const res = await fetch("/api/v1/kataloge/vorlage", {
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
@@ -875,61 +1063,142 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    importKatalog: async (datei: File, felder: Record<string, string>, probelauf: boolean): Promise<KatalogImportErgebnis> => {
+    importKatalog: async (
+      datei: File,
+      felder: Record<string, string>,
+      probelauf: boolean,
+    ): Promise<KatalogImportErgebnis> => {
       const form = new FormData();
       form.append("datei", datei);
-      for (const [k, v] of Object.entries(felder)) if (v.trim()) form.append(k, v.trim());
-      const res = await fetch(`/api/v1/kataloge/import?probelauf=${probelauf}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
-        body: form,
-      });
+      for (const [k, v] of Object.entries(felder))
+        if (v.trim()) form.append(k, v.trim());
+      const res = await fetch(
+        `/api/v1/kataloge/import?probelauf=${probelauf}`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+          body: form,
+        },
+      );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
         throw new ApiError(res.status, problem?.detail ?? res.statusText);
       }
       return res.json();
     },
-    importVNA: async (datei: File, probelauf: boolean, quelle: "vna" | "veo" | "oscal-ssp" = "vna"): Promise<ImportErgebnis> => {
+    importVNA: async (
+      datei: File,
+      probelauf: boolean,
+      quelle: "vna" | "veo" | "oscal-ssp" = "vna",
+    ): Promise<ImportErgebnis> => {
       const form = new FormData();
       form.append("datei", datei);
-      const res = await fetch(`/api/v1/import/${quelle}?probelauf=${probelauf}`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
-        body: form,
-      });
+      const res = await fetch(
+        `/api/v1/import/${quelle}?probelauf=${probelauf}`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+          body: form,
+        },
+      );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
         throw new ApiError(res.status, problem?.detail ?? res.statusText);
       }
       return res.json();
     },
-    putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
-    uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    putVerbundKataloge: (vid: string, katalogIds: string[]) =>
+      request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
+    uebersicht: (vid: string) =>
+      request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
     nis2: () => request<Nis2>("GET", "/nis2"),
-    putNis2: (angaben: Nis2Angaben, notiz: string, version: number) => request<Nis2>("PUT", "/nis2", { angaben, notiz, version }),
+    putNis2: (angaben: Nis2Angaben, notiz: string, version: number) =>
+      request<Nis2>("PUT", "/nis2", { angaben, notiz, version }),
     gefaehrdungen: () => request<Gefaehrdung[]>("GET", "/gefaehrdungen"),
     bcm: (vid: string) => request<Bcm>("GET", `/verbuende/${vid}/bcm`),
-    putBia: (vid: string, zid: string, b: Omit<Bia, "zielobjektId" | "mtaAbgeleitet" | "mta" | "zeitkritisch">) =>
-      request<{ version: number }>("PUT", `/verbuende/${vid}/bia/${zid}`, b),
-    putBcmRessource: (vid: string, zid: string, r: { waz: number | null; rpoIst: number | null; bemerkung: string; version: number }) =>
-      request<{ version: number }>("PUT", `/verbuende/${vid}/bcm-ressourcen/${zid}`, r),
+    putBia: (
+      vid: string,
+      zid: string,
+      b: Omit<Bia, "zielobjektId" | "mtaAbgeleitet" | "mta" | "zeitkritisch">,
+    ) => request<{ version: number }>("PUT", `/verbuende/${vid}/bia/${zid}`, b),
+    putBcmRessource: (
+      vid: string,
+      zid: string,
+      r: {
+        waz: number | null;
+        rpoIst: number | null;
+        bemerkung: string;
+        version: number;
+      },
+    ) =>
+      request<{ version: number }>(
+        "PUT",
+        `/verbuende/${vid}/bcm-ressourcen/${zid}`,
+        r,
+      ),
     tisax: (vid: string) => request<Tisax>("GET", `/verbuende/${vid}/tisax`),
-    putTisax: (vid: string, aid: string, reifegrad: number | null, bemerkung: string, version: number) =>
-      request<{ version: number }>("PUT", `/verbuende/${vid}/tisax/${aid}`, { reifegrad, bemerkung, version }),
+    putTisax: (
+      vid: string,
+      aid: string,
+      reifegrad: number | null,
+      bemerkung: string,
+      version: number,
+    ) =>
+      request<{ version: number }>("PUT", `/verbuende/${vid}/tisax/${aid}`, {
+        reifegrad,
+        bemerkung,
+        version,
+      }),
     soa: (vid: string) => request<Soa>("GET", `/verbuende/${vid}/soa`),
-    putSoa: (vid: string, control: string, e: { anwendbar: boolean; gruende: string[]; begruendung: string; status: string | null; bemerkung: string; version: number }) =>
-      request<{ version: number }>("PUT", `/verbuende/${vid}/soa/${control}`, e),
-    netzplan: (vid: string) => request<Netzplan>("GET", `/verbuende/${vid}/netzplan`),
-    putNetzplanLayout: (vid: string, positionen: Record<string, NetzPosition>, version: number) =>
-      request<{ version: number }>("PUT", `/verbuende/${vid}/netzplan/layout`, { positionen, version }),
-    deleteNetzplanLayout: (vid: string) => request<void>("DELETE", `/verbuende/${vid}/netzplan/layout`),
-    putBeziehung: (id: string, beschreibung: string, attribute: Record<string, unknown>, version: number) =>
-      request<Beziehung>("PUT", `/beziehungen/${id}`, { beschreibung, attribute, version }),
+    putSoa: (
+      vid: string,
+      control: string,
+      e: {
+        anwendbar: boolean;
+        gruende: string[];
+        begruendung: string;
+        status: string | null;
+        bemerkung: string;
+        version: number;
+      },
+    ) =>
+      request<{ version: number }>(
+        "PUT",
+        `/verbuende/${vid}/soa/${control}`,
+        e,
+      ),
+    netzplan: (vid: string) =>
+      request<Netzplan>("GET", `/verbuende/${vid}/netzplan`),
+    putNetzplanLayout: (
+      vid: string,
+      positionen: Record<string, NetzPosition>,
+      version: number,
+    ) =>
+      request<{ version: number }>("PUT", `/verbuende/${vid}/netzplan/layout`, {
+        positionen,
+        version,
+      }),
+    deleteNetzplanLayout: (vid: string) =>
+      request<void>("DELETE", `/verbuende/${vid}/netzplan/layout`),
+    putBeziehung: (
+      id: string,
+      beschreibung: string,
+      attribute: Record<string, unknown>,
+      version: number,
+    ) =>
+      request<Beziehung>("PUT", `/beziehungen/${id}`, {
+        beschreibung,
+        attribute,
+        version,
+      }),
     downloadNetzplan: async (vid: string, format: "drawio" | "svg") => {
-      const res = await fetch(`/api/v1/verbuende/${vid}/netzplan.${format}`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      const res = await fetch(`/api/v1/verbuende/${vid}/netzplan.${format}`, {
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
-      const m = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "");
+      const m = /filename\*=UTF-8''([^;]+)/.exec(
+        res.headers.get("Content-Disposition") ?? "",
+      );
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
@@ -937,32 +1206,80 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
-    methodik: (vid: string) => request<Methodik>("GET", `/verbuende/${vid}/methodik`),
+    methodik: (vid: string) =>
+      request<Methodik>("GET", `/verbuende/${vid}/methodik`),
     verbundInhalt: (vid: string) =>
-      request<{ zielobjekte: number; beziehungen: number; umsetzungen: number; risiken: number }>("GET", `/verbuende/${vid}/inhalt`),
-    risikoanalyse: (vid: string) => request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),
-    putRisiko: (vid: string, r: RisikoInput) => request<Risiko>("PUT", `/verbuende/${vid}/risiken`, r),
-    deleteRisiko: (id: string, reason: string) => request<void>("DELETE", `/risiken/${id}`, undefined, reasonHeader(reason)),
-    putRisikoObjekt: (vid: string, zid: string, erforderlich: boolean, begruendung: string) =>
-      request<void>("PUT", `/verbuende/${vid}/risikoobjekte/${zid}`, { erforderlich, begruendung }),
-    deleteRisikoObjekt: (vid: string, zid: string) => request<void>("DELETE", `/verbuende/${vid}/risikoobjekte/${zid}`),
+      request<{
+        zielobjekte: number;
+        beziehungen: number;
+        umsetzungen: number;
+        risiken: number;
+      }>("GET", `/verbuende/${vid}/inhalt`),
+    risikoanalyse: (vid: string) =>
+      request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),
+    putRisiko: (vid: string, r: RisikoInput) =>
+      request<Risiko>("PUT", `/verbuende/${vid}/risiken`, r),
+    deleteRisiko: (id: string, reason: string) =>
+      request<void>(
+        "DELETE",
+        `/risiken/${id}`,
+        undefined,
+        reasonHeader(reason),
+      ),
+    putRisikoObjekt: (
+      vid: string,
+      zid: string,
+      erforderlich: boolean,
+      begruendung: string,
+    ) =>
+      request<void>("PUT", `/verbuende/${vid}/risikoobjekte/${zid}`, {
+        erforderlich,
+        begruendung,
+      }),
+    deleteRisikoObjekt: (vid: string, zid: string) =>
+      request<void>("DELETE", `/verbuende/${vid}/risikoobjekte/${zid}`),
     risikomatrix: () => request<RisikoMatrix>("GET", "/risikomatrix"),
-    putRisikomatrix: (m: RisikoMatrix) => request<RisikoMatrix>("PUT", "/risikomatrix", m),
-    listZielobjekte: (vid: string) => request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),
-    createZielobjekt: (vid: string, z: ZielobjektInput) => request<Zielobjekt>("POST", `/verbuende/${vid}/zielobjekte`, z),
-    updateZielobjekt: (id: string, z: ZielobjektInput) => request<Zielobjekt>("PUT", `/zielobjekte/${id}`, z),
+    putRisikomatrix: (m: RisikoMatrix) =>
+      request<RisikoMatrix>("PUT", "/risikomatrix", m),
+    listZielobjekte: (vid: string) =>
+      request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),
+    createZielobjekt: (vid: string, z: ZielobjektInput) =>
+      request<Zielobjekt>("POST", `/verbuende/${vid}/zielobjekte`, z),
+    updateZielobjekt: (id: string, z: ZielobjektInput) =>
+      request<Zielobjekt>("PUT", `/zielobjekte/${id}`, z),
     deleteZielobjekt: (id: string, reason = "") =>
-      request<void>("DELETE", `/zielobjekte/${id}`, undefined, reasonHeader(reason)),
-    zielobjektHistory: (id: string) => request<ChangeEvent[]>("GET", `/zielobjekte/${id}/history`),
+      request<void>(
+        "DELETE",
+        `/zielobjekte/${id}`,
+        undefined,
+        reasonHeader(reason),
+      ),
+    zielobjektHistory: (id: string) =>
+      request<ChangeEvent[]>("GET", `/zielobjekte/${id}/history`),
     restoreZielobjekt: (id: string, eventId: number, reason: string) =>
-      request<Zielobjekt>("POST", `/zielobjekte/${id}/restore`, { eventId, reason }),
-    listBeziehungen: (vid: string) => request<Beziehung[]>("GET", `/verbuende/${vid}/beziehungen`),
-    createBeziehung: (vid: string, b: { quelleId: string; zielId: string; typ: string; beschreibung?: string }) =>
-      request<Beziehung>("POST", `/verbuende/${vid}/beziehungen`, b),
-    deleteBeziehung: (id: string) => request<void>("DELETE", `/beziehungen/${id}`),
-    schutzbedarf: (vid: string) => request<SchutzbedarfObjekt[]>("GET", `/verbuende/${vid}/schutzbedarf`),
-    putSchutzbedarf: (id: string, v: SchutzbedarfInput) => request<unknown>("PUT", `/zielobjekte/${id}/schutzbedarf`, v),
-    restoreBeziehung: (id: string, reason = "") => request<Beziehung>("POST", `/beziehungen/${id}/restore`, { reason }),
+      request<Zielobjekt>("POST", `/zielobjekte/${id}/restore`, {
+        eventId,
+        reason,
+      }),
+    listBeziehungen: (vid: string) =>
+      request<Beziehung[]>("GET", `/verbuende/${vid}/beziehungen`),
+    createBeziehung: (
+      vid: string,
+      b: {
+        quelleId: string;
+        zielId: string;
+        typ: string;
+        beschreibung?: string;
+      },
+    ) => request<Beziehung>("POST", `/verbuende/${vid}/beziehungen`, b),
+    deleteBeziehung: (id: string) =>
+      request<void>("DELETE", `/beziehungen/${id}`),
+    schutzbedarf: (vid: string) =>
+      request<SchutzbedarfObjekt[]>("GET", `/verbuende/${vid}/schutzbedarf`),
+    putSchutzbedarf: (id: string, v: SchutzbedarfInput) =>
+      request<unknown>("PUT", `/zielobjekte/${id}/schutzbedarf`, v),
+    restoreBeziehung: (id: string, reason = "") =>
+      request<Beziehung>("POST", `/beziehungen/${id}/restore`, { reason }),
   };
 }
 
@@ -978,11 +1295,17 @@ export const VORGEHENSWEISEN: { value: Vorgehensweise; label: string }[] = [
 /** Catalog types that need an IT-Grundschutz approach (BSI 200-2). */
 export const BSI_KATALOGTYPEN = ["grundschutz++", "kompendium", "verinice"];
 
-export const canWrite = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb", "editor"].includes(r));
-export const canAudit = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb", "auditor"].includes(r));
-export const canDelete = (me?: Me) => !!me?.roles.some((r) => ["grc-admin", "isb"].includes(r));
+export const canWrite = (me?: Me) =>
+  !!me?.roles.some((r) => ["grc-admin", "isb", "editor"].includes(r));
+export const canAudit = (me?: Me) =>
+  !!me?.roles.some((r) => ["grc-admin", "isb", "auditor"].includes(r));
+export const canDelete = (me?: Me) =>
+  !!me?.roles.some((r) => ["grc-admin", "isb"].includes(r));
 
-export const ACTION_LABELS: Record<ChangeAction, { label: string; color: string }> = {
+export const ACTION_LABELS: Record<
+  ChangeAction,
+  { label: string; color: string }
+> = {
   create: { label: "Angelegt", color: "green" },
   update: { label: "Geändert", color: "blue" },
   delete: { label: "Gelöscht", color: "red" },
@@ -1024,6 +1347,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   tisax_bewertung: "TISAX-Bewertung",
   netzplan_layout: "Netzplan-Layout",
   mandant_branding: "Branding",
+  branding: "Branding",
   nis2_betroffenheit: "NIS2-Betroffenheit",
   katalog: "Katalog",
   anforderung: "Anforderung",

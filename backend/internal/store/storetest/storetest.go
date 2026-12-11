@@ -35,6 +35,13 @@ type DB struct {
 
 func New(t *testing.T) DB {
 	t.Helper()
+	return NewBis(t, 0)
+}
+
+// NewBis migrates only up to version (0 = all), for tests of data
+// migrations: insert old rows, then run store.Migrate.
+func NewBis(t *testing.T, version int64) DB {
+	t.Helper()
 	adminURL := os.Getenv("GRC_TEST_ADMIN_URL")
 	if adminURL == "" {
 		t.Skip("GRC_TEST_ADMIN_URL not set; skipping database integration test")
@@ -86,7 +93,7 @@ func New(t *testing.T) DB {
 	u.User = url.UserPassword(appRole, appRole)
 	appDB := u.String()
 
-	if err := store.Migrate(ctx, ownerDB); err != nil {
+	if err := store.MigrateTo(ctx, ownerDB, version); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return DB{AppURL: appDB, OwnerURL: ownerDB, AdminURL: adminDB}

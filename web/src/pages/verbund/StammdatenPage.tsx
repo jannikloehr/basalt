@@ -9,6 +9,7 @@ import {
   List,
   Loader,
   Modal,
+  Select,
   Stack,
   Text,
   TextInput,
@@ -131,6 +132,11 @@ export function StammdatenPage() {
             onSubmit={(input) => update.mutate(input)}
           />
         </Card>
+        <BrandingWahl
+          vid={id}
+          brandingId={v.brandingId ?? null}
+          editable={canWrite(me)}
+        />
         {canDelete(me) && (
           <Card mt="lg" style={{ borderColor: "var(--mantine-color-red-4)" }}>
             <Stack gap="xs">
@@ -235,5 +241,58 @@ export function StammdatenPage() {
         }
       />
     </Grid>
+  );
+}
+
+/** Branding used for the reports of this Verbund (e.g. the client's). */
+function BrandingWahl({
+  vid,
+  brandingId,
+  editable,
+}: {
+  vid: string;
+  brandingId: string | null;
+  editable: boolean;
+}) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const qc = useQueryClient();
+  const liste = useQuery({ queryKey: ["brandings"], queryFn: api.brandings });
+  const setzen = useMutation({
+    mutationFn: (bid: string | null) => api.putVerbundBranding(vid, bid),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["verbuende", vid] });
+      notifications.show({
+        color: "green",
+        message: t("Branding gespeichert"),
+      });
+    },
+    onError: (e) => notifications.show({ color: "red", message: e.message }),
+  });
+  const standard = (liste.data ?? []).find((b) => b.standard);
+  return (
+    <Card mt="lg">
+      <Select
+        label={t("Branding für Reports")}
+        description={t(
+          "Logo, Farbe, Organisation und Einstufung in PDF, Word und Excel. Brandings verwaltest du unter Einstellungen.",
+        )}
+        data={[
+          {
+            value: "",
+            label: standard
+              ? t("Standard ({{name}})", { name: standard.name })
+              : t("Standard"),
+          },
+          ...(liste.data ?? [])
+            .filter((b) => !b.standard)
+            .map((b) => ({ value: b.id!, label: b.name! })),
+        ]}
+        value={brandingId ?? ""}
+        onChange={(v) => setzen.mutate(v ? v : null)}
+        disabled={!editable || setzen.isPending}
+        allowDeselect={false}
+      />
+    </Card>
   );
 }

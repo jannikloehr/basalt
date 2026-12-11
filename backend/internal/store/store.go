@@ -96,7 +96,17 @@ func Migrate(ctx context.Context, url string) error {
 	return migrateFS(ctx, url, migrations.FS)
 }
 
+// MigrateTo applies the migrations up to and including version (tests of
+// data migrations with existing rows).
+func MigrateTo(ctx context.Context, url string, version int64) error {
+	return migrateFSTo(ctx, url, migrations.FS, version)
+}
+
 func migrateFS(ctx context.Context, url string, fsys embed.FS) error {
+	return migrateFSTo(ctx, url, fsys, 0)
+}
+
+func migrateFSTo(ctx context.Context, url string, fsys embed.FS, version int64) error {
 	cfg, err := pgx.ParseConfig(url)
 	if err != nil {
 		return err
@@ -106,6 +116,9 @@ func migrateFS(ctx context.Context, url string, fsys embed.FS) error {
 	goose.SetBaseFS(fsys)
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err
+	}
+	if version > 0 {
+		return goose.UpToContext(ctx, sqlDB, ".", version)
 	}
 	return goose.UpContext(ctx, sqlDB, ".")
 }

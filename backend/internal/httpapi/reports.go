@@ -114,15 +114,14 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusConflict, "Dieser Report setzt einen passenden Katalog im Informationsverbund voraus")
 		return
 	}
-	branding := report.Branding{Primaerfarbe: "#3044AF", Einstufung: "Intern"}
-	_ = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		b, err := q.GetBranding(r.Context(), sc.TenantID)
-		if err == nil {
-			branding = report.Branding{Organisation: b.Organisation, Primaerfarbe: b.Primaerfarbe, Fusszeile: b.Fusszeile,
-				Einstufung: b.Einstufung, Logo: b.Logo, LogoMime: b.LogoMime.String}
-		}
-		return nil
-	})
+	var branding report.Branding
+	if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
+		branding, err = reportBranding(r, q, sc.TenantID, vid)
+		return err
+	}); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	if e := strings.TrimSpace(r.URL.Query().Get("einstufung")); e != "" && len([]rune(e)) <= 60 {
 		branding.Einstufung = e
 	}

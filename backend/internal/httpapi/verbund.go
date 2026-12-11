@@ -18,20 +18,22 @@ import (
 
 // Verbund is the API representation of an Informationsverbund.
 type Verbund struct {
-	ID             uuid.UUID `json:"id"`
-	Name           string    `json:"name"`
-	Beschreibung   string    `json:"beschreibung"`
-	Vorgehensweise string    `json:"vorgehensweise"`
-	Version        int32     `json:"version"`
-	CreatedBy      string    `json:"createdBy"`
-	CreatedAt      time.Time `json:"createdAt"`
-	UpdatedAt      time.Time `json:"updatedAt"`
+	ID             uuid.UUID  `json:"id"`
+	Name           string     `json:"name"`
+	Beschreibung   string     `json:"beschreibung"`
+	Vorgehensweise string     `json:"vorgehensweise"`
+	Version        int32      `json:"version"`
+	CreatedBy      string     `json:"createdBy"`
+	CreatedAt      time.Time  `json:"createdAt"`
+	UpdatedAt      time.Time  `json:"updatedAt"`
+	BrandingID     *uuid.UUID `json:"brandingId"` // report branding; null = default
 }
 
 func toVerbund(v db.Informationsverbund) Verbund {
 	return Verbund{
 		ID: v.ID, Name: v.Name, Beschreibung: v.Beschreibung, Vorgehensweise: v.Vorgehensweise,
 		Version: v.Version, CreatedBy: v.CreatedBy, CreatedAt: v.CreatedAt, UpdatedAt: v.UpdatedAt,
+		BrandingID: uuidPtr(v.BrandingID),
 	}
 }
 

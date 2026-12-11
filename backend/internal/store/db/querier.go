@@ -22,6 +22,7 @@ type Querier interface {
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
 	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
 	CreateBeziehung(ctx context.Context, arg CreateBeziehungParams) (Beziehung, error)
+	CreateBranding(ctx context.Context, arg CreateBrandingParams) (Branding, error)
 	CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneAnforderungParams) (uuid.UUID, error)
 	CreateEigeneGruppe(ctx context.Context, arg CreateEigeneGruppeParams) (uuid.UUID, error)
 	CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKatalogParams) (Katalog, error)
@@ -30,6 +31,9 @@ type Querier interface {
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
 	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
+	// The default branding cannot be deleted (choose another default first).
+	DeleteBranding(ctx context.Context, arg DeleteBrandingParams) (int64, error)
+	DeleteBrandingLogo(ctx context.Context, arg DeleteBrandingLogoParams) error
 	DeleteEigenerKatalog(ctx context.Context, arg DeleteEigenerKatalogParams) (int64, error)
 	DeleteNachweis(ctx context.Context, arg DeleteNachweisParams) (int64, error)
 	DeleteNetzplanLayout(ctx context.Context, arg DeleteNetzplanLayoutParams) (int64, error)
@@ -67,7 +71,8 @@ type Querier interface {
 	GetAuditKopf(ctx context.Context, tenantID string) (AuditKopf, error)
 	GetBenutzer(ctx context.Context, arg GetBenutzerParams) (GetBenutzerRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
-	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)
+	GetBrandingByID(ctx context.Context, arg GetBrandingByIDParams) (Branding, error)
+	GetBrandingLogo(ctx context.Context, arg GetBrandingLogoParams) (GetBrandingLogoRow, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetNachweisDatei(ctx context.Context, arg GetNachweisDateiParams) (GetNachweisDateiRow, error)
@@ -75,6 +80,7 @@ type Querier interface {
 	GetNis2(ctx context.Context, tenantID string) (Nis2Betroffenheit, error)
 	GetRisiko(ctx context.Context, arg GetRisikoParams) (Risiko, error)
 	GetRisikoEinstellung(ctx context.Context, tenantID string) (RisikoEinstellung, error)
+	GetStandardBranding(ctx context.Context, tenantID string) (Branding, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
@@ -102,6 +108,7 @@ type Querier interface {
 	ListBenutzer(ctx context.Context, tenantID string) ([]ListBenutzerRow, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
 	ListBia(ctx context.Context, arg ListBiaParams) ([]Bium, error)
+	ListBrandings(ctx context.Context, tenantID string) ([]Branding, error)
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
@@ -151,11 +158,16 @@ type Querier interface {
 	RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error)
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
+	SetBrandingLogo(ctx context.Context, arg SetBrandingLogoParams) error
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
+	SetVerbundBranding(ctx context.Context, arg SetVerbundBrandingParams) (int64, error)
 	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
+	StandardBrandingAus(ctx context.Context, tenantID string) error
+	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
 	UpdateBcmRessource(ctx context.Context, arg UpdateBcmRessourceParams) (BcmRessource, error)
 	UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error)
 	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)
+	UpdateBranding(ctx context.Context, arg UpdateBrandingParams) (Branding, error)
 	UpdateNetzplanLayout(ctx context.Context, arg UpdateNetzplanLayoutParams) (NetzplanLayout, error)
 	UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Risiko, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
@@ -166,12 +178,13 @@ type Querier interface {
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
 	UpsertBenutzer(ctx context.Context, arg UpsertBenutzerParams) error
-	UpsertBranding(ctx context.Context, arg UpsertBrandingParams) (MandantBranding, error)
 	UpsertNis2(ctx context.Context, arg UpsertNis2Params) (Nis2Betroffenheit, error)
 	UpsertRisikoEinstellung(ctx context.Context, arg UpsertRisikoEinstellungParams) (RisikoEinstellung, error)
 	UpsertRisikoObjekt(ctx context.Context, arg UpsertRisikoObjektParams) (RisikoObjekt, error)
 	// Optimistic locking: a new row needs version 0, an existing one its current version.
 	UpsertSchutzbedarf(ctx context.Context, arg UpsertSchutzbedarfParams) (Schutzbedarf, error)
+	// Branding chosen by the Verbund, otherwise the default branding.
+	VerbundBranding(ctx context.Context, arg VerbundBrandingParams) (Branding, error)
 	VerbundInhalt(ctx context.Context, arg VerbundInhaltParams) (VerbundInhaltRow, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)

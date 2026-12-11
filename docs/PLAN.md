@@ -385,7 +385,8 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 
 ### Offene Punkte (Stand 2026-12-11)
 
-0. ~~Zuweisung der Umsetzung an Personen und „Meine Aufgaben“~~ umgesetzt; offen: mehrere Brandings je Kunde, Audit-Vorbereitung
+0. ~~Zuweisung der Umsetzung an Personen und „Meine Aufgaben“~~ umgesetzt
+0. ~~Mehrere Brandings (z. B. je Kunde), Wahl je Informationsverbund~~ umgesetzt; offen: Audit-Vorbereitung, anpassbares Dashboard, Feldkommentare
 0. ~~OWASP AISVS 1.01~~ als mitgelieferter Katalog (213 Anforderungen, Zuordnung über Kategorie „KI-System (AISVS)“, Konverter im Repo); ~~Freigabe-Workflow Risikoübernahme~~ umgesetzt
 0. ~~Nachweise je Anforderung und Zielobjekt~~ umgesetzt (Upload mit Typprüfung am Inhalt, 10 MB, SHA-256, sandboxed Download, Protokoll ohne Inhalt); offen: Nachweise im Basalt-Archiv und als Spalte im Report A.4; ~~Cockpit~~, ~~Funktionssuche~~, ~~Katalogbrowser mit Baum~~ umgesetzt
 0. ~~Dokumentation~~ umgesetzt (docs/README.md: Benutzerhandbuch in 12 Kapiteln, englische Kurzfassung mit Glossar, Barrierefreiheit); ~~UI/UX- und Barrierefreiheitsprüfung~~ umgesetzt (WCAG-AA-Kontrast, Überschriften, Tastatur)

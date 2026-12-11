@@ -107,6 +107,28 @@ type Bium struct {
 	UpdatedAt    time.Time       `json:"updatedAt"`
 }
 
+type Branding struct {
+	ID           uuid.UUID `json:"id"`
+	TenantID     string    `json:"tenantId"`
+	Name         string    `json:"name"`
+	Standard     bool      `json:"standard"`
+	Organisation string    `json:"organisation"`
+	Primaerfarbe string    `json:"primaerfarbe"`
+	Fusszeile    string    `json:"fusszeile"`
+	Einstufung   string    `json:"einstufung"`
+	LogoSha256   string    `json:"logoSha256"`
+	Version      int32     `json:"version"`
+	CreatedBy    string    `json:"createdBy"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
+type BrandingLogo struct {
+	BrandingID uuid.UUID `json:"brandingId"`
+	TenantID   string    `json:"tenantId"`
+	Logo       []byte    `json:"logo"`
+	LogoMime   string    `json:"logoMime"`
+}
+
 type ChangeEvent struct {
 	ID            int64           `json:"id"`
 	TenantID      string          `json:"tenantId"`
@@ -127,15 +149,16 @@ type ChangeEvent struct {
 }
 
 type Informationsverbund struct {
-	ID             uuid.UUID `json:"id"`
-	TenantID       string    `json:"tenantId"`
-	Name           string    `json:"name"`
-	Beschreibung   string    `json:"beschreibung"`
-	Vorgehensweise string    `json:"vorgehensweise"`
-	Version        int32     `json:"version"`
-	CreatedBy      string    `json:"createdBy"`
-	CreatedAt      time.Time `json:"createdAt"`
-	UpdatedAt      time.Time `json:"updatedAt"`
+	ID             uuid.UUID   `json:"id"`
+	TenantID       string      `json:"tenantId"`
+	Name           string      `json:"name"`
+	Beschreibung   string      `json:"beschreibung"`
+	Vorgehensweise string      `json:"vorgehensweise"`
+	Version        int32       `json:"version"`
+	CreatedBy      string      `json:"createdBy"`
+	CreatedAt      time.Time   `json:"createdAt"`
+	UpdatedAt      time.Time   `json:"updatedAt"`
+	BrandingID     pgtype.UUID `json:"brandingId"`
 }
 
 type Katalog struct {
@@ -174,20 +197,6 @@ type KatalogMapping struct {
 	ZielKennung   string      `json:"zielKennung"`
 	Beziehung     string      `json:"beziehung"`
 	Herkunft      string      `json:"herkunft"`
-}
-
-type MandantBranding struct {
-	TenantID     string      `json:"tenantId"`
-	ID           uuid.UUID   `json:"id"`
-	Organisation string      `json:"organisation"`
-	Primaerfarbe string      `json:"primaerfarbe"`
-	Fusszeile    string      `json:"fusszeile"`
-	Einstufung   string      `json:"einstufung"`
-	Logo         []byte      `json:"logo"`
-	LogoMime     pgtype.Text `json:"logoMime"`
-	Version      int32       `json:"version"`
-	CreatedBy    string      `json:"createdBy"`
-	UpdatedAt    time.Time   `json:"updatedAt"`
 }
 
 type ModellierungAusnahme struct {
