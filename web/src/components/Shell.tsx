@@ -32,6 +32,7 @@ import {
   IconListCheck,
   IconTopologyStar3,
   IconCertificate,
+  IconFlame,
   IconFileAnalytics,
   IconAdjustments,
   IconFileImport,
@@ -232,6 +233,13 @@ export function Shell() {
             label="Kataloge"
             leftSection={<IconBooks size={18} stroke={1.6} />}
             active={pathname.startsWith("/kataloge")}
+          />
+          <NavLink
+            component={Link}
+            to="/gefaehrdungen"
+            label="Gefährdungen"
+            leftSection={<IconFlame size={18} stroke={1.6} />}
+            active={pathname.startsWith("/gefaehrdungen")}
           />
           {verbundId && <VerbundNav id={verbundId} pathname={pathname} />}
         </AppShell.Section>

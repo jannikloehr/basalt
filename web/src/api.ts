@@ -465,6 +465,15 @@ export interface Soa {
   titel: boolean;
 }
 
+export interface Gefaehrdung {
+  kennung: string;
+  titel: string;
+  text?: string;
+  elementar: boolean;
+  anforderungen: number;
+  risiken: number;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -693,6 +702,7 @@ export function createApi(getToken: () => string | undefined) {
     },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    gefaehrdungen: () => request<Gefaehrdung[]>("GET", "/gefaehrdungen"),
     soa: (vid: string) => request<Soa>("GET", `/verbuende/${vid}/soa`),
     putSoa: (vid: string, control: string, e: { anwendbar: boolean; gruende: string[]; begruendung: string; status: string | null; bemerkung: string; version: number }) =>
       request<{ version: number }>("PUT", `/verbuende/${vid}/soa/${control}`, e),

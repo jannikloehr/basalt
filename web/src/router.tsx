@@ -18,6 +18,7 @@ import { SoaPage } from "./pages/verbund/SoaPage";
 import { ReportsPage } from "./pages/verbund/ReportsPage";
 import { EinstellungenPage } from "./pages/EinstellungenPage";
 import { ImportPage } from "./pages/ImportPage";
+import { GefaehrdungenPage } from "./pages/GefaehrdungenPage";
 
 const rootRoute = createRootRoute({ component: Shell });
 
@@ -50,6 +51,7 @@ const methodikRoute = createRoute({ getParentRoute: () => verbundRoute, path: "m
 const risikoRoute = createRoute({ getParentRoute: () => verbundRoute, path: "risiko", component: RisikoPage });
 const reportsRoute = createRoute({ getParentRoute: () => verbundRoute, path: "reports", component: ReportsPage });
 const einstellungenRoute = createRoute({ getParentRoute: () => rootRoute, path: "/einstellungen", component: EinstellungenPage });
+const gefaehrdungenRoute = createRoute({ getParentRoute: () => rootRoute, path: "/gefaehrdungen", component: GefaehrdungenPage });
 const importRoute = createRoute({ getParentRoute: () => rootRoute, path: "/import", component: ImportPage });
 const stammdatenRoute = createRoute({ getParentRoute: () => verbundRoute, path: "stammdaten", component: StammdatenPage });
 
@@ -61,6 +63,7 @@ export const router = createRouter({
     katalogRoute,
     einstellungenRoute,
     importRoute,
+    gefaehrdungenRoute,
     verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, netzplanRoute, schutzbedarfRoute, checkRoute, risikoRoute, soaRoute, methodikRoute, reportsRoute, stammdatenRoute]),
   ]),
   defaultPreload: "intent",

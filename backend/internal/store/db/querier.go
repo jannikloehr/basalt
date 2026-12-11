@@ -35,10 +35,14 @@ type Querier interface {
 	DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjektParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
+	// Own threats assessed in risk analyses of the tenant.
+	EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error)
 	EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error
 	EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error)
 	// Kennungen of the elementary threats (system catalog from the Kompendium).
 	GefaehrdungsKennungen(ctx context.Context) ([]string, error)
+	// How many requirements (system and own catalogs, current versions) mitigate each threat.
+	GefaehrdungsVerwendung(ctx context.Context) ([]GefaehrdungsVerwendungRow, error)
 	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)

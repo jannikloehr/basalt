@@ -46,6 +46,73 @@ func (q *Queries) DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjekt
 	return result.RowsAffected(), nil
 }
 
+const eigeneGefaehrdungenRisiko = `-- name: EigeneGefaehrdungenRisiko :many
+SELECT gefaehrdung, max(titel)::text AS titel, count(*)::int AS risiken
+FROM risiko WHERE tenant_id = $1 AND gefaehrdung NOT LIKE 'G 0.%'
+GROUP BY gefaehrdung
+`
+
+type EigeneGefaehrdungenRisikoRow struct {
+	Gefaehrdung string `json:"gefaehrdung"`
+	Titel       string `json:"titel"`
+	Risiken     int32  `json:"risiken"`
+}
+
+// Own threats assessed in risk analyses of the tenant.
+func (q *Queries) EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error) {
+	rows, err := q.db.Query(ctx, eigeneGefaehrdungenRisiko, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EigeneGefaehrdungenRisikoRow
+	for rows.Next() {
+		var i EigeneGefaehrdungenRisikoRow
+		if err := rows.Scan(&i.Gefaehrdung, &i.Titel, &i.Risiken); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const gefaehrdungsVerwendung = `-- name: GefaehrdungsVerwendung :many
+SELECT g.kennung::text AS kennung, count(*)::int AS anforderungen
+FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
+CROSS JOIN LATERAL unnest(a.gefaehrdungen) AS g(kennung)
+WHERE k.aktuell AND k.typ <> 'gefaehrdungen'
+GROUP BY g.kennung
+`
+
+type GefaehrdungsVerwendungRow struct {
+	Kennung       string `json:"kennung"`
+	Anforderungen int32  `json:"anforderungen"`
+}
+
+// How many requirements (system and own catalogs, current versions) mitigate each threat.
+func (q *Queries) GefaehrdungsVerwendung(ctx context.Context) ([]GefaehrdungsVerwendungRow, error) {
+	rows, err := q.db.Query(ctx, gefaehrdungsVerwendung)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GefaehrdungsVerwendungRow
+	for rows.Next() {
+		var i GefaehrdungsVerwendungRow
+		if err := rows.Scan(&i.Kennung, &i.Anforderungen); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getRisiko = `-- name: GetRisiko :one
 SELECT id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at FROM risiko WHERE tenant_id = $1 AND id = $2
 `

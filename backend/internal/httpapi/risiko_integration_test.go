@@ -293,3 +293,29 @@ func TestStrukturanalyseAbhaengigkeiten(t *testing.T) {
 		t.Errorf("object without relations missing: %s", joined)
 	}
 }
+
+func TestGefaehrdungen(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	if err := catalog.ImportBundled(context.Background(), tdb.OwnerURL, slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	csv := "Baustein;Kennung;Titel;Gefährdungen\nKI.1;KI.1.A1;Filter;G 0.28, KI-R1 Prompt-Injection\n"
+	if c, _, raw := uploadKatalog(t, ts, "alice", "ki.csv", []byte(csv), false, nil); c != 200 {
+		t.Fatalf("katalog: %s", raw)
+	}
+	code, body := do(t, ts, "bob", "GET", "/api/v1/gefaehrdungen", "")
+	gs := mustJSON[[]Gefaehrdung](t, code, 200, body)
+	if len(gs) != 48 || gs[0].Kennung != "G 0.1" || gs[47].Kennung != "KI-R1 Prompt-Injection" {
+		t.Fatalf("liste: %d %+v", len(gs), gs[len(gs)-1])
+	}
+	for _, g := range gs {
+		if g.Kennung == "G 0.28" && g.Anforderungen < 2 {
+			t.Errorf("G 0.28 usage: %d", g.Anforderungen)
+		}
+	}
+	// Carol does not see Alice's own threat.
+	code, body = do(t, ts, "carol", "GET", "/api/v1/gefaehrdungen", "")
+	if n := len(mustJSON[[]Gefaehrdung](t, code, 200, body)); n != 47 {
+		t.Errorf("tenant isolation: %d", n)
+	}
+}

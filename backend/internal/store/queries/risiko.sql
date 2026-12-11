@@ -76,3 +76,17 @@ SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text
 FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
 WHERE k.tenant_id IS NULL AND k.typ = 'gefaehrdungen'
 ORDER BY a.kennung, k.importiert_am DESC;
+
+-- name: GefaehrdungsVerwendung :many
+-- How many requirements (system and own catalogs, current versions) mitigate each threat.
+SELECT g.kennung::text AS kennung, count(*)::int AS anforderungen
+FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
+CROSS JOIN LATERAL unnest(a.gefaehrdungen) AS g(kennung)
+WHERE k.aktuell AND k.typ <> 'gefaehrdungen'
+GROUP BY g.kennung;
+
+-- name: EigeneGefaehrdungenRisiko :many
+-- Own threats assessed in risk analyses of the tenant.
+SELECT gefaehrdung, max(titel)::text AS titel, count(*)::int AS risiken
+FROM risiko WHERE tenant_id = @tenant_id AND gefaehrdung NOT LIKE 'G 0.%'
+GROUP BY gefaehrdung;

@@ -42,7 +42,7 @@ export function KatalogePage() {
         )}
       </Group>
       <SimpleGrid cols={{ base: 1, md: 2 }}>
-        {(data?.kataloge ?? []).map((k) => (
+        {(data?.kataloge ?? []).filter((k) => k.typ !== "gefaehrdungen").map((k) => (
           <Card
             key={k.id}
             className="stat-card"
