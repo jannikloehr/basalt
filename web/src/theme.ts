@@ -1,4 +1,4 @@
-import { Badge, createTheme, type MantineColorsTuple } from "@mantine/core";
+import { Badge, createTheme, ScrollArea, type MantineColorsTuple } from "@mantine/core";
 
 // Basalt design tokens.
 // Feldspat: the accent, a mineral of basalt. Kept away from the status
@@ -68,8 +68,13 @@ export const theme = createTheme({
       vars: (_theme, props) => (props.size === "xs" ? { root: { "--badge-fz": "11px", "--badge-height": "18px" } } : { root: {} }),
     }),
     Table: { defaultProps: { verticalSpacing: "sm", highlightOnHover: true } },
-    Modal: { defaultProps: { radius: "md", overlayProps: { backgroundOpacity: 0.45 } } },
-    Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35 } } },
+    // Long dialogs scroll inside with a visible scrollbar instead of ending at
+    // the window edge (macOS hides overlay scrollbars).
+    Modal: {
+      defaultProps: { radius: "md", overlayProps: { backgroundOpacity: 0.45 }, scrollAreaComponent: ScrollArea.Autosize, yOffset: "3dvh" },
+    },
+    Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35 }, scrollAreaComponent: ScrollArea.Autosize } },
+    ScrollArea: { defaultProps: { type: "auto", scrollbarSize: 10 } },
     Tooltip: { defaultProps: { withArrow: true, openDelay: 300 } },
   },
 });

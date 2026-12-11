@@ -217,3 +217,20 @@
 [data-schrift-vorschau="lexend"] { font-family: "Lexend Variable", sans-serif; }
 [data-schrift-vorschau="opendyslexic"] { font-family: "OpenDyslexic", sans-serif; }
 [data-schrift-vorschau="system"] { font-family: system-ui, sans-serif; }
+
+/* The last lines of a page stay readable above the window edge. */
+.app-main {
+  padding-bottom: calc(var(--mantine-spacing-xl) * 2);
+}
+/* Dialogs: full screen on small viewports, never taller than the window. */
+@media (max-width: 640px), (max-height: 560px) {
+  .mantine-Modal-inner {
+    padding: 0 !important;
+  }
+  .mantine-Modal-content {
+    max-height: 100dvh !important;
+    height: 100dvh;
+    border-radius: 0;
+    flex: 1 0 100%;
+  }
+}
