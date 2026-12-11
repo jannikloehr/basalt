@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, Badge, Button, Card, FileInput, Group, List, SimpleGrid, Stack, Stepper, Table, Tabs, Text, Title } from "@mantine/core";
 import { KatalogImport } from "../components/KatalogImport";
+import { ArchivImport } from "../components/ArchivImport";
 import { IconAlertTriangle, IconCheck, IconFileImport, IconUpload } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -23,16 +24,20 @@ export function ImportPage() {
           und wird erst nach Bestätigung in einer Transaktion gespeichert und protokolliert.
         </Text>
       </div>
-      <Tabs defaultValue={window.location.hash === "#katalog" ? "katalog" : "vna"} keepMounted={false}>
+      <Tabs defaultValue={({ "#katalog": "katalog", "#archiv": "archiv" } as Record<string, string>)[window.location.hash] ?? "vna"} keepMounted={false}>
         <Tabs.List mb="md">
           <Tabs.Tab value="vna">verinice (VNA)</Tabs.Tab>
           <Tabs.Tab value="katalog">Eigene Bausteine / Kataloge</Tabs.Tab>
+          <Tabs.Tab value="archiv">Basalt-Archiv</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="vna">
           <VnaImport />
         </Tabs.Panel>
         <Tabs.Panel value="katalog">
           <KatalogImport />
+        </Tabs.Panel>
+        <Tabs.Panel value="archiv">
+          <ArchivImport />
         </Tabs.Panel>
       </Tabs>
     </Stack>

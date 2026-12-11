@@ -63,10 +63,15 @@ RETURNING id;
 
 -- name: CreateEigeneAnforderung :one
 INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, parent_id, kennung, titel, text, erlaeuterung,
-                         modalverb, sicherheitsniveau, relevanz, gefaehrdungen, zielobjekt_kategorien, tags, sort)
+                         modalverb, sicherheitsniveau, aufwand, relevanz, gefaehrdungen, zielobjekt_kategorien,
+                         dokumentation, tags, params, props, sort)
 VALUES (@katalog_id, @tenant_id, @gruppe_id, sqlc.narg(parent_id), @kennung, @titel, @text, @erlaeuterung,
-        @modalverb, @sicherheitsniveau, @relevanz, @gefaehrdungen, @zielobjekt_kategorien, @tags, @sort)
+        @modalverb, @sicherheitsniveau, sqlc.narg(aufwand), @relevanz, @gefaehrdungen, @zielobjekt_kategorien,
+        @dokumentation, @tags, @params, @props, @sort)
 RETURNING id;
+
+-- name: ListAnforderungenVoll :many
+SELECT * FROM anforderung WHERE katalog_id = ANY(@katalog_ids::uuid[]) ORDER BY katalog_id, sort;
 
 -- name: EigenerKatalogExistiert :one
 SELECT EXISTS (SELECT 1 FROM katalog WHERE tenant_id = @tenant_id::text AND kuerzel = @kuerzel AND version = @version);

@@ -323,6 +323,7 @@ func (kw *katalogWriter) anforderung(req *catalog.Requirement, gid uuid.UUID, pa
 		Text: truncateRunes(req.Text, 20000), Erlaeuterung: truncateRunes(req.Erlaeuterung, 20000),
 		Modalverb: firstNonEmptyStr(req.Modalverb, "SOLLTE"), Sicherheitsniveau: firstNonEmptyStr(req.Sicherheitsniveau, "standard"),
 		Relevanz: rel, Gefaehrdungen: gef, ZielobjektKategorien: kats, Tags: tags, Sort: int32(kw.sort),
+		Dokumentation: truncateRunes(req.Dokumentation, 4000), Aufwand: aufwand(req.Aufwand), Params: jsonOr(req.Params, "[]"), Props: jsonOr(req.Props, "{}"),
 	})
 	if err != nil {
 		return fmt.Errorf("anforderung %q: %w", req.Kennung, err)
@@ -351,4 +352,20 @@ func (kw *katalogWriter) warnungen() {
 	for t := range kw.typHinweis {
 		kw.out.Warnungen = append(kw.out.Warnungen, t+" haben keine Zielobjekt-Kategorie; die Anforderungen werden über die Modellierung zugeordnet.")
 	}
+}
+
+func aufwand(v *int) pgtype.Int2 {
+	if v == nil || *v < 0 || *v > 5 {
+		return pgtype.Int2{}
+	}
+	return pgtype.Int2{Int16: int16(*v), Valid: true}
+}
+
+// jsonOr marshals v, falling back to def for nil/empty values.
+func jsonOr(v any, def string) json.RawMessage {
+	b, err := json.Marshal(v)
+	if err != nil || string(b) == "null" || string(b) == "{}" && def == "{}" {
+		return json.RawMessage(def)
+	}
+	return b
 }

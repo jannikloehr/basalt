@@ -1,0 +1,774 @@
+package httpapi
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/grc-tool/grc-tool/backend/internal/registry"
+	"github.com/grc-tool/grc-tool/backend/internal/store"
+	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+)
+
+// Basalt-Archiv: a lossless JSON export of one Informationsverbund for backup,
+// migration between instances and re-import. Requirements are referenced by
+// catalog Kürzel and Kennung, so archives stay valid across instances; own
+// catalogs are embedded completely.
+
+const (
+	archivFormat  = "basalt-archiv"
+	archivVersion = 1
+	maxArchiv     = 64 << 20
+)
+
+type Archiv struct {
+	Format        string               `json:"format"`
+	Version       int                  `json:"version"`
+	Erstellt      time.Time            `json:"erstellt"`
+	ErstelltVon   string               `json:"erstelltVon"`
+	Anwendung     string               `json:"anwendung"`
+	Verbund       ArchivVerbund        `json:"verbund"`
+	Kataloge      []ArchivKatalog      `json:"kataloge"`
+	Objekte       []ArchivObjekt       `json:"objekte"`
+	Beziehungen   []ArchivBeziehung    `json:"beziehungen"`
+	Schutzbedarf  []ArchivSchutzbedarf `json:"schutzbedarf"`
+	Ausnahmen     []ArchivAusnahme     `json:"ausnahmen"`
+	Umsetzung     []ArchivUmsetzung    `json:"umsetzung"`
+	Risiken       []ArchivRisiko       `json:"risiken"`
+	RisikoObjekte []ArchivRisikoObjekt `json:"risikoObjekte"`
+	Risikomatrix  *RisikoMatrixDTO     `json:"risikomatrix,omitempty"` // informative, not imported
+}
+
+type ArchivVerbund struct {
+	Name           string `json:"name"`
+	Beschreibung   string `json:"beschreibung"`
+	Vorgehensweise string `json:"vorgehensweise"`
+}
+
+type AnfRef struct {
+	Katalog string `json:"katalog"` // Kürzel
+	Kennung string `json:"kennung"`
+}
+
+type ArchivKatalog struct {
+	Kuerzel string `json:"kuerzel"`
+	Version string `json:"version"`
+	Titel   string `json:"titel"`
+	Typ     string `json:"typ"`
+	System  bool   `json:"system"`
+	// Own catalogs only: complete content.
+	Quelle        string              `json:"quelle,omitempty"`
+	Gruppen       []ArchivGruppe      `json:"gruppen,omitempty"`
+	Anforderungen []ArchivAnforderung `json:"anforderungen,omitempty"`
+}
+
+type ArchivGruppe struct {
+	Kennung string `json:"kennung"`
+	Titel   string `json:"titel"`
+	Parent  string `json:"parent,omitempty"`
+}
+
+type ArchivAnforderung struct {
+	Kennung              string          `json:"kennung"`
+	Gruppe               string          `json:"gruppe,omitempty"`
+	Parent               string          `json:"parent,omitempty"`
+	Titel                string          `json:"titel"`
+	Text                 string          `json:"text"`
+	Erlaeuterung         string          `json:"erlaeuterung,omitempty"`
+	Modalverb            string          `json:"modalverb"`
+	Sicherheitsniveau    string          `json:"sicherheitsniveau"`
+	Aufwand              *int            `json:"aufwand,omitempty"`
+	Relevanz             json.RawMessage `json:"relevanz,omitempty"`
+	Gefaehrdungen        []string        `json:"gefaehrdungen,omitempty"`
+	ZielobjektKategorien []string        `json:"zielobjektKategorien,omitempty"`
+	Dokumentation        string          `json:"dokumentation,omitempty"`
+	Tags                 []string        `json:"tags,omitempty"`
+	Params               json.RawMessage `json:"params,omitempty"`
+	Props                json.RawMessage `json:"props,omitempty"`
+}
+
+type ArchivObjekt struct {
+	ID             string          `json:"id"` // archive-local reference
+	Typ            string          `json:"typ"`
+	Kuerzel        string          `json:"kuerzel"`
+	Name           string          `json:"name"`
+	Beschreibung   string          `json:"beschreibung"`
+	Anzahl         int32           `json:"anzahl"`
+	Verantwortlich string          `json:"verantwortlich"`
+	Attribute      json.RawMessage `json:"attribute"`
+	ExternalID     string          `json:"externalId,omitempty"`
+}
+
+type ArchivBeziehung struct {
+	Quelle       string          `json:"quelle"`
+	Ziel         string          `json:"ziel"`
+	Typ          string          `json:"typ"`
+	Beschreibung string          `json:"beschreibung,omitempty"`
+	Attribute    json.RawMessage `json:"attribute,omitempty"`
+}
+
+type ArchivSchutzbedarf struct {
+	Zielobjekt  string `json:"zielobjekt"`
+	Grundwert   string `json:"grundwert"`
+	Methode     string `json:"methode"`
+	Wert        *int   `json:"wert"`
+	Begruendung string `json:"begruendung"`
+}
+
+type ArchivAusnahme struct {
+	Zielobjekt  string `json:"zielobjekt,omitempty"` // empty = Verbund
+	Anforderung AnfRef `json:"anforderung"`
+	Art         string `json:"art"`
+	Begruendung string `json:"begruendung"`
+}
+
+type ArchivUmsetzung struct {
+	Zielobjekt     string  `json:"zielobjekt,omitempty"`
+	Anforderung    AnfRef  `json:"anforderung"`
+	Status         string  `json:"status"`
+	Beschreibung   string  `json:"beschreibung,omitempty"`
+	Verantwortlich string  `json:"verantwortlich,omitempty"`
+	Termin         *string `json:"termin,omitempty"`
+	Begruendung    string  `json:"begruendung,omitempty"`
+	GeprueftAm     *string `json:"geprueftAm,omitempty"`
+}
+
+type ArchivRisiko struct {
+	Zielobjekt      string   `json:"zielobjekt,omitempty"`
+	Gefaehrdung     string   `json:"gefaehrdung"`
+	Titel           string   `json:"titel,omitempty"`
+	Beschreibung    string   `json:"beschreibung,omitempty"`
+	Grundwerte      []string `json:"grundwerte,omitempty"`
+	Haeufigkeit     *int     `json:"haeufigkeit,omitempty"`
+	Auswirkung      *int     `json:"auswirkung,omitempty"`
+	Behandlung      string   `json:"behandlung"`
+	Massnahmen      string   `json:"massnahmen,omitempty"`
+	Anforderungen   []AnfRef `json:"anforderungen,omitempty"`
+	HaeufigkeitRest *int     `json:"haeufigkeitRest,omitempty"`
+	AuswirkungRest  *int     `json:"auswirkungRest,omitempty"`
+	Begruendung     string   `json:"begruendung,omitempty"`
+	Verantwortlich  string   `json:"verantwortlich,omitempty"`
+	Termin          *string  `json:"termin,omitempty"`
+}
+
+type ArchivRisikoObjekt struct {
+	Zielobjekt   string `json:"zielobjekt"`
+	Erforderlich bool   `json:"erforderlich"`
+	Begruendung  string `json:"begruendung"`
+}
+
+// --- Export ------------------------------------------------------------------
+
+func uuidStr(u pgtype.UUID) string {
+	if !u.Valid {
+		return ""
+	}
+	return uuid.UUID(u.Bytes).String()
+}
+
+func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error) {
+	ctx := r.Context()
+	sc := scope(r)
+	v, err := q.GetVerbund(ctx, db.GetVerbundParams{TenantID: sc.TenantID, ID: vid})
+	if err != nil {
+		return nil, err
+	}
+	a := &Archiv{Format: archivFormat, Version: archivVersion, Erstellt: time.Now().UTC(), ErstelltVon: sc.ActorName, Anwendung: "Basalt",
+		Verbund:  ArchivVerbund{Name: v.Name, Beschreibung: v.Beschreibung, Vorgehensweise: v.Vorgehensweise},
+		Kataloge: []ArchivKatalog{}, Objekte: []ArchivObjekt{}, Beziehungen: []ArchivBeziehung{}, Schutzbedarf: []ArchivSchutzbedarf{},
+		Ausnahmen: []ArchivAusnahme{}, Umsetzung: []ArchivUmsetzung{}, Risiken: []ArchivRisiko{}, RisikoObjekte: []ArchivRisikoObjekt{}}
+
+	ks, err := q.ListVerbundKataloge(ctx, db.ListVerbundKatalogeParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	kuerzel := map[uuid.UUID]string{}
+	var eigene []uuid.UUID
+	for _, k := range ks {
+		kuerzel[k.ID] = k.Kuerzel
+		ak := ArchivKatalog{Kuerzel: k.Kuerzel, Version: k.Version, Titel: k.Titel, Typ: k.Typ, System: !k.TenantID.Valid}
+		if k.TenantID.Valid {
+			eigene = append(eigene, k.ID)
+			ak.Quelle = k.Quelle
+		}
+		a.Kataloge = append(a.Kataloge, ak)
+	}
+	// Requirements referenced anywhere (incl. risk measures) by id.
+	anf, err := q.ListAnforderungenVoll(ctx, katalogIDs(ks))
+	if err != nil {
+		return nil, err
+	}
+	ref := map[uuid.UUID]AnfRef{}
+	kennungVon := map[uuid.UUID]string{}
+	for _, x := range anf {
+		ref[x.ID] = AnfRef{Katalog: kuerzel[x.KatalogID], Kennung: x.Kennung}
+		kennungVon[x.ID] = x.Kennung
+	}
+	if len(eigene) > 0 {
+		gs, err := q.ListGruppenFuerKataloge(ctx, eigene)
+		if err != nil {
+			return nil, err
+		}
+		gKennung := map[uuid.UUID]string{}
+		for _, g := range gs {
+			gKennung[g.ID] = g.Kennung
+		}
+		for i, ak := range a.Kataloge {
+			if ak.System {
+				continue
+			}
+			var kid uuid.UUID
+			for id, k := range kuerzel {
+				if k == ak.Kuerzel && slices.Contains(eigene, id) {
+					kid = id
+				}
+			}
+			slices.SortStableFunc(gs, func(x, y db.KatalogGruppe) int { return int(x.Sort - y.Sort) })
+			for _, g := range gs {
+				if g.KatalogID == kid {
+					a.Kataloge[i].Gruppen = append(a.Kataloge[i].Gruppen, ArchivGruppe{Kennung: g.Kennung, Titel: g.Titel, Parent: gKennung[uuid.UUID(g.ParentID.Bytes)]})
+				}
+			}
+			for _, x := range anf {
+				if x.KatalogID != kid {
+					continue
+				}
+				aa := ArchivAnforderung{Kennung: x.Kennung, Gruppe: gKennung[uuid.UUID(x.GruppeID.Bytes)], Titel: x.Titel, Text: x.Text,
+					Erlaeuterung: x.Erlaeuterung, Modalverb: x.Modalverb, Sicherheitsniveau: x.Sicherheitsniveau, Aufwand: int2(x.Aufwand),
+					Relevanz: x.Relevanz, Gefaehrdungen: x.Gefaehrdungen, ZielobjektKategorien: x.ZielobjektKategorien,
+					Dokumentation: x.Dokumentation, Tags: x.Tags, Params: x.Params, Props: x.Props}
+				if x.ParentID.Valid {
+					aa.Parent = kennungVon[uuid.UUID(x.ParentID.Bytes)]
+				}
+				a.Kataloge[i].Anforderungen = append(a.Kataloge[i].Anforderungen, aa)
+			}
+		}
+	}
+
+	objs, err := q.ListZielobjekte(ctx, db.ListZielobjekteParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, o := range objs {
+		a.Objekte = append(a.Objekte, ArchivObjekt{ID: o.ID.String(), Typ: o.Typ, Kuerzel: o.Kuerzel, Name: o.Name, Beschreibung: o.Beschreibung,
+			Anzahl: o.Anzahl, Verantwortlich: o.Verantwortlich, Attribute: o.Attribute, ExternalID: o.ExternalID.String})
+	}
+	bz, err := q.ListBeziehungen(ctx, db.ListBeziehungenParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, b := range bz {
+		a.Beziehungen = append(a.Beziehungen, ArchivBeziehung{Quelle: b.QuelleID.String(), Ziel: b.ZielID.String(), Typ: b.Typ, Beschreibung: b.Beschreibung, Attribute: b.Attribute})
+	}
+	sbs, err := q.ListSchutzbedarf(ctx, db.ListSchutzbedarfParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range sbs {
+		a.Schutzbedarf = append(a.Schutzbedarf, ArchivSchutzbedarf{Zielobjekt: x.ZielobjektID.String(), Grundwert: x.Grundwert, Methode: x.Methode, Wert: int2(x.Wert), Begruendung: x.Begruendung})
+	}
+	aus, err := q.ListAusnahmen(ctx, db.ListAusnahmenParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range aus {
+		if r, ok := ref[x.AnforderungID]; ok {
+			a.Ausnahmen = append(a.Ausnahmen, ArchivAusnahme{Zielobjekt: uuidStr(x.ZielobjektID), Anforderung: r, Art: x.Art, Begruendung: x.Begruendung})
+		}
+	}
+	ums, err := q.ListUmsetzung(ctx, db.ListUmsetzungParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range ums {
+		if r, ok := ref[x.AnforderungID]; ok {
+			a.Umsetzung = append(a.Umsetzung, ArchivUmsetzung{Zielobjekt: uuidStr(x.ZielobjektID), Anforderung: r, Status: x.Status, Beschreibung: x.Beschreibung,
+				Verantwortlich: x.Verantwortlich, Termin: dateStr(x.Termin), Begruendung: x.Begruendung, GeprueftAm: dateStr(x.GeprueftAm)})
+		}
+	}
+	rs, err := q.ListRisiken(ctx, db.ListRisikenParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range rs {
+		ar := ArchivRisiko{Zielobjekt: uuidStr(x.ZielobjektID), Gefaehrdung: x.Gefaehrdung, Titel: x.Titel, Beschreibung: x.Beschreibung, Grundwerte: x.Grundwerte,
+			Haeufigkeit: int2(x.Haeufigkeit), Auswirkung: int2(x.Auswirkung), Behandlung: x.Behandlung, Massnahmen: x.Massnahmen,
+			HaeufigkeitRest: int2(x.HaeufigkeitRest), AuswirkungRest: int2(x.AuswirkungRest), Begruendung: x.Begruendung,
+			Verantwortlich: x.Verantwortlich, Termin: dateStr(x.Termin)}
+		for _, id := range x.AnforderungIds {
+			if r, ok := ref[id]; ok {
+				ar.Anforderungen = append(ar.Anforderungen, r)
+			}
+		}
+		a.Risiken = append(a.Risiken, ar)
+	}
+	ros, err := q.ListRisikoObjekte(ctx, db.ListRisikoObjekteParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range ros {
+		a.RisikoObjekte = append(a.RisikoObjekte, ArchivRisikoObjekt{Zielobjekt: x.ZielobjektID.String(), Erforderlich: x.Erforderlich, Begruendung: x.Begruendung})
+	}
+	m, err := ladeMatrix(r, q, sc.TenantID)
+	if err != nil {
+		return nil, err
+	}
+	a.Risikomatrix = &m
+	return a, nil
+}
+
+func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	format := r.URL.Query().Get("format")
+	sc := scope(r)
+	var body []byte
+	var name, ctype string
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		a, err := exportArchiv(r, q, vid)
+		if err != nil {
+			return err
+		}
+		datum := a.Erstellt.Format("2006-01-02")
+		switch format {
+		case "", "basalt":
+			body, err = json.MarshalIndent(a, "", "  ")
+			name, ctype = fmt.Sprintf("%s - Basalt-Archiv - %s.json", a.Verbund.Name, datum), "application/json"
+		case "oscal-ssp":
+			d, err := ladeVerbundDatenIn(r, q, vid)
+			if err != nil {
+				return err
+			}
+			body, err = oscalSSP(a, d)
+			name, ctype = fmt.Sprintf("%s - OSCAL SSP - %s.json", a.Verbund.Name, datum), "application/json"
+		default:
+			return errUnbekanntesFormat
+		}
+		return err
+	})
+	switch {
+	case errors.Is(err, errUnbekanntesFormat):
+		writeProblem(w, http.StatusBadRequest, "format must be basalt or oscal-ssp")
+		return
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+		return
+	case err != nil:
+		s.internalError(w, r, err)
+		return
+	}
+	s.log.Info("security", "event", "verbund_export", "sub", sc.ActorSub, "tenant", sc.TenantID, "verbund", vid, "format", cmpOr(format, "basalt"),
+		"bytes", len(body), "request_id", middleware.GetReqID(r.Context()))
+	w.Header().Set("Content-Type", ctype)
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", asciiName(name), url.PathEscape(name)))
+	_, _ = w.Write(body)
+}
+
+var errUnbekanntesFormat = errors.New("unknown format")
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// --- Import ------------------------------------------------------------------
+
+type ArchivImportErgebnis struct {
+	Probelauf     bool           `json:"probelauf"`
+	VerbundID     *uuid.UUID     `json:"verbundId,omitempty"`
+	Name          string         `json:"name"`
+	Zaehler       map[string]int `json:"zaehler"`
+	Kataloge      []string       `json:"kataloge"` // how catalogs were resolved
+	Warnungen     []string       `json:"warnungen"`
+	Uebersprungen int            `json:"uebersprungen"`
+}
+
+// importArchiv handles POST /import/basalt?probelauf=true|false (multipart "datei").
+func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
+	probelauf := r.URL.Query().Get("probelauf") != "false"
+	r.Body = http.MaxBytesReader(w, r.Body, maxArchiv+1<<20)
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		writeProblem(w, http.StatusBadRequest, "upload must be multipart/form-data with field 'datei' (max. 64 MB)")
+		return
+	}
+	defer r.MultipartForm.RemoveAll()
+	f, hdr, err := r.FormFile("datei")
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "missing file field 'datei'")
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxArchiv+1))
+	if err != nil || len(data) > maxArchiv {
+		writeProblem(w, http.StatusRequestEntityTooLarge, "file too large (max. 64 MB)")
+		return
+	}
+	var a Archiv
+	dec := json.NewDecoder(bytes.NewReader(data))
+	if err := dec.Decode(&a); err != nil || a.Format != archivFormat {
+		writeProblem(w, http.StatusUnprocessableEntity, "kein Basalt-Archiv")
+		return
+	}
+	if a.Version != archivVersion {
+		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("Archivversion %d wird nicht unterstützt", a.Version))
+		return
+	}
+	if len(a.Objekte) > 100000 || len(a.Beziehungen) > 500000 || len(a.Umsetzung) > 2000000 {
+		writeProblem(w, http.StatusUnprocessableEntity, "Archiv zu groß")
+		return
+	}
+	sc := scope(r)
+	sc.Reason = truncate("Import Basalt-Archiv ("+hdr.Filename+")", maxReasonLen)
+	res := ArchivImportErgebnis{Probelauf: probelauf, Name: a.Verbund.Name, Zaehler: map[string]int{}, Kataloge: []string{}, Warnungen: []string{}}
+	errRollback := errors.New("dry run")
+	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		im := &archivImporter{r: r, q: q, sc: sc, user: principal(r).Username, a: &a, res: &res}
+		if err := im.run(); err != nil {
+			return err
+		}
+		if probelauf {
+			res.VerbundID = nil
+			return errRollback
+		}
+		return nil
+	})
+	var verr archivFehler
+	switch {
+	case errors.As(err, &verr):
+		writeProblem(w, http.StatusUnprocessableEntity, verr.Error())
+		return
+	case pgCode(err) == pgCheckViolation || pgCode(err) == pgUniqueViolation || pgCode(err) == pgForeignKeyViolation:
+		writeProblem(w, http.StatusUnprocessableEntity, "Archiv enthält ungültige oder widersprüchliche Daten")
+		return
+	case err != nil && !errors.Is(err, errRollback):
+		s.internalError(w, r, err)
+		return
+	}
+	s.log.Info("security", "event", "import_basalt", "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
+		"datei", hdr.Filename, "bytes", len(data), "request_id", middleware.GetReqID(r.Context()))
+	writeJSON(w, http.StatusOK, res)
+}
+
+type archivFehler struct{ msg string }
+
+func (e archivFehler) Error() string { return e.msg }
+
+type archivImporter struct {
+	r    *http.Request
+	q    db.Querier
+	sc   store.Scope
+	user string
+	a    *Archiv
+	res  *ArchivImportErgebnis
+	vid  uuid.UUID
+	obj  map[string]uuid.UUID
+	anf  map[AnfRef]uuid.UUID
+	typ  map[string]string
+}
+
+func (im *archivImporter) warn(format string, args ...any) {
+	if len(im.res.Warnungen) < 200 {
+		im.res.Warnungen = append(im.res.Warnungen, fmt.Sprintf(format, args...))
+	}
+}
+
+func (im *archivImporter) zid(ref string) (pgtype.UUID, bool) {
+	if ref == "" {
+		return pgtype.UUID{}, true
+	}
+	id, ok := im.obj[ref]
+	return pgtype.UUID{Bytes: id, Valid: ok}, ok
+}
+
+func (im *archivImporter) run() error {
+	ctx := im.r.Context()
+	a := im.a
+	name := truncateRunes(strings.TrimSpace(a.Verbund.Name), 200)
+	if name == "" {
+		return archivFehler{"Archiv ohne Namen des Informationsverbunds"}
+	}
+	vg := a.Verbund.Vorgehensweise
+	if vg != "basis" && vg != "standard" && vg != "kern" {
+		vg = "standard"
+	}
+	v, err := im.q.CreateVerbund(ctx, db.CreateVerbundParams{TenantID: im.sc.TenantID, Name: name, Beschreibung: truncateRunes(a.Verbund.Beschreibung, 10000), Vorgehensweise: vg, CreatedBy: im.user})
+	if err != nil {
+		return err
+	}
+	im.vid = v.ID
+	im.res.VerbundID = &v.ID
+	if err := im.kataloge(); err != nil {
+		return err
+	}
+
+	im.obj, im.typ = map[string]uuid.UUID{}, map[string]string{}
+	for _, o := range a.Objekte {
+		if _, ok := registry.ObjekttypByKey(o.Typ); !ok || strings.TrimSpace(o.Name) == "" || o.ID == "" {
+			im.warn("Zielobjekt %q (Typ %s) übersprungen", o.Name, o.Typ)
+			im.res.Uebersprungen++
+			continue
+		}
+		attr := o.Attribute
+		if len(attr) == 0 || !json.Valid(attr) {
+			attr = json.RawMessage("{}")
+		}
+		z, err := im.q.CreateZielobjektImport(ctx, db.CreateZielobjektImportParams{
+			TenantID: im.sc.TenantID, VerbundID: v.ID, Typ: o.Typ, Kuerzel: truncateRunes(o.Kuerzel, 30), Name: truncateRunes(o.Name, 200),
+			Beschreibung: truncateRunes(o.Beschreibung, 10000), Anzahl: max(1, o.Anzahl), Verantwortlich: truncateRunes(o.Verantwortlich, 200),
+			Attribute: attr, ExternalID: pgtype.Text{String: o.ExternalID, Valid: o.ExternalID != ""}, CreatedBy: im.user,
+		})
+		if err != nil {
+			return err
+		}
+		im.obj[o.ID] = z.ID
+		im.typ[o.ID] = o.Typ
+		im.res.Zaehler["objekte"]++
+	}
+	vererbung := registry.VererbungTypen()
+	for _, b := range a.Beziehungen {
+		qid, ok1 := im.obj[b.Quelle]
+		zid, ok2 := im.obj[b.Ziel]
+		bt, ok3 := registry.BeziehungstypByKey(b.Typ)
+		if !ok1 || !ok2 || !ok3 || !bt.Allowed(im.typ[b.Quelle], im.typ[b.Ziel]) {
+			im.res.Uebersprungen++
+			continue
+		}
+		if bt.Vererbung {
+			cyc, err := im.q.WouldCreateCycle(ctx, db.WouldCreateCycleParams{QuelleID: qid, ZielID: zid, TenantID: im.sc.TenantID, Typen: vererbung})
+			if err != nil {
+				return err
+			}
+			if cyc {
+				im.warn("Beziehung würde einen Zyklus bilden und wurde übersprungen")
+				im.res.Uebersprungen++
+				continue
+			}
+		}
+		attr := b.Attribute
+		if len(attr) == 0 || !json.Valid(attr) {
+			attr = json.RawMessage("{}")
+		}
+		if _, err := im.q.CreateBeziehung(ctx, db.CreateBeziehungParams{TenantID: im.sc.TenantID, VerbundID: v.ID, QuelleID: qid, ZielID: zid, Typ: bt.Key,
+			Beschreibung: truncateRunes(b.Beschreibung, 4000), Attribute: attr, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["beziehungen"]++
+	}
+	for _, x := range a.Schutzbedarf {
+		zid, ok := im.obj[x.Zielobjekt]
+		if !ok {
+			im.res.Uebersprungen++
+			continue
+		}
+		w := pgtype.Int2{}
+		if x.Wert != nil {
+			w = pgtype.Int2{Int16: int16(*x.Wert), Valid: true}
+		}
+		if _, err := im.q.UpsertSchutzbedarf(ctx, db.UpsertSchutzbedarfParams{TenantID: im.sc.TenantID, Grundwert: x.Grundwert, Methode: x.Methode, Wert: w,
+			Begruendung: truncateRunes(x.Begruendung, 4000), CreatedBy: im.user, ZielobjektID: zid}); err != nil {
+			return err
+		}
+		im.res.Zaehler["schutzbedarf"]++
+	}
+	for _, x := range a.Ausnahmen {
+		zid, ok1 := im.zid(x.Zielobjekt)
+		aid, ok2 := im.anf[x.Anforderung]
+		if !ok1 || !ok2 {
+			im.res.Uebersprungen++
+			continue
+		}
+		if _, err := im.q.CreateAusnahme(ctx, db.CreateAusnahmeParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid, AnforderungID: aid,
+			Art: x.Art, Begruendung: truncateRunes(x.Begruendung, 4000), CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["ausnahmen"]++
+	}
+	for _, x := range a.Umsetzung {
+		zid, ok1 := im.zid(x.Zielobjekt)
+		aid, ok2 := im.anf[x.Anforderung]
+		if !ok1 || !ok2 {
+			im.res.Uebersprungen++
+			continue
+		}
+		termin, e1 := parseDate(x.Termin)
+		gepr, e2 := parseDate(x.GeprueftAm)
+		if e1 != nil || e2 != nil {
+			return archivFehler{"ungültiges Datum in der Umsetzung"}
+		}
+		if _, err := im.q.InsertUmsetzung(ctx, db.InsertUmsetzungParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid, AnforderungID: aid,
+			Status: x.Status, Beschreibung: truncateRunes(x.Beschreibung, 10000), Verantwortlich: truncateRunes(x.Verantwortlich, 200), Termin: termin,
+			Begruendung: truncateRunes(x.Begruendung, 4000), GeprueftAm: gepr, CreatedBy: im.user}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		im.res.Zaehler["umsetzung"]++
+	}
+	for _, x := range a.Risiken {
+		zid, ok := im.zid(x.Zielobjekt)
+		if !ok {
+			im.res.Uebersprungen++
+			continue
+		}
+		in := risikoInput{Gefaehrdung: x.Gefaehrdung, Titel: x.Titel, Beschreibung: x.Beschreibung, Grundwerte: x.Grundwerte, Haeufigkeit: x.Haeufigkeit,
+			Auswirkung: x.Auswirkung, Behandlung: x.Behandlung, Massnahmen: x.Massnahmen, HaeufigkeitRest: x.HaeufigkeitRest,
+			AuswirkungRest: x.AuswirkungRest, Begruendung: x.Begruendung, Verantwortlich: x.Verantwortlich, Termin: x.Termin}
+		for _, ar := range x.Anforderungen {
+			if id, ok := im.anf[ar]; ok {
+				in.AnforderungIDs = append(in.AnforderungIDs, id)
+			}
+		}
+		if msg := in.validate(); msg != "" {
+			return archivFehler{"Risiko " + x.Gefaehrdung + ": " + msg}
+		}
+		h, _ := stufe(in.Haeufigkeit)
+		au, _ := stufe(in.Auswirkung)
+		hr, _ := stufe(in.HaeufigkeitRest)
+		ar, _ := stufe(in.AuswirkungRest)
+		termin, _ := parseDate(in.Termin)
+		if _, err := im.q.InsertRisiko(ctx, db.InsertRisikoParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid, Gefaehrdung: in.Gefaehrdung,
+			Titel: in.Titel, Beschreibung: in.Beschreibung, Grundwerte: in.Grundwerte, Haeufigkeit: h, Auswirkung: au, Behandlung: in.Behandlung,
+			Massnahmen: in.Massnahmen, AnforderungIds: in.AnforderungIDs, HaeufigkeitRest: hr, AuswirkungRest: ar, Begruendung: in.Begruendung,
+			Verantwortlich: in.Verantwortlich, Termin: termin, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["risiken"]++
+	}
+	for _, x := range a.RisikoObjekte {
+		zid, ok := im.obj[x.Zielobjekt]
+		if !ok || strings.TrimSpace(x.Begruendung) == "" {
+			im.res.Uebersprungen++
+			continue
+		}
+		if _, err := im.q.UpsertRisikoObjekt(ctx, db.UpsertRisikoObjektParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid,
+			Erforderlich: x.Erforderlich, Begruendung: truncateRunes(x.Begruendung, 4000), CreatedBy: im.user}); err != nil {
+			return err
+		}
+	}
+	if im.res.Uebersprungen > 0 {
+		im.warn("%d Einträge konnten nicht zugeordnet werden und wurden übersprungen", im.res.Uebersprungen)
+	}
+	return nil
+}
+
+// kataloge resolves the catalogs: system catalogs by Kürzel (current
+// version), own catalogs by Kürzel and version or – if missing – created
+// from the archive content.
+func (im *archivImporter) kataloge() error {
+	ctx := im.r.Context()
+	alle, err := im.q.ListKataloge(ctx)
+	if err != nil {
+		return err
+	}
+	im.anf = map[AnfRef]uuid.UUID{}
+	tenant := pgtype.Text{String: im.sc.TenantID, Valid: true}
+	for _, ak := range im.a.Kataloge {
+		var treffer *db.Katalog
+		for i, k := range alle {
+			if k.Kuerzel != ak.Kuerzel || k.TenantID.Valid == ak.System {
+				continue
+			}
+			if ak.System && k.Aktuell || !ak.System && k.Version == ak.Version {
+				treffer = &alle[i]
+				break
+			}
+		}
+		switch {
+		case treffer != nil:
+			if treffer.Version != ak.Version {
+				im.warn("Katalog %s: Archiv verwendet Version %s, zugeordnet wird die aktuelle Version %s", ak.Kuerzel, ak.Version, treffer.Version)
+			}
+			im.res.Kataloge = append(im.res.Kataloge, treffer.Titel+" (vorhanden)")
+		case ak.System:
+			im.warn("Systemkatalog %s (%s) ist in dieser Instanz nicht vorhanden – zugehörige Einträge werden übersprungen", ak.Kuerzel, ak.Titel)
+			continue
+		default:
+			if len(ak.Anforderungen) == 0 {
+				im.warn("Eigener Katalog %s ohne Inhalt übersprungen", ak.Kuerzel)
+				continue
+			}
+			k, err := im.katalogAnlegen(ak, tenant)
+			if err != nil {
+				return err
+			}
+			treffer = &k
+			im.res.Kataloge = append(im.res.Kataloge, k.Titel+" (neu angelegt)")
+		}
+		if err := im.q.AddVerbundKatalog(ctx, db.AddVerbundKatalogParams{TenantID: im.sc.TenantID, VerbundID: im.vid, KatalogID: treffer.ID, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		rows, err := im.q.ListModellierungsAnforderungen(ctx, []uuid.UUID{treffer.ID})
+		if err != nil {
+			return err
+		}
+		for _, x := range rows {
+			im.anf[AnfRef{Katalog: ak.Kuerzel, Kennung: x.Kennung}] = x.ID
+		}
+	}
+	return nil
+}
+
+func (im *archivImporter) katalogAnlegen(ak ArchivKatalog, tenant pgtype.Text) (db.Katalog, error) {
+	ctx := im.r.Context()
+	if catalog.Kuerzel(ak.Kuerzel) != strings.ToUpper(ak.Kuerzel) || !reKatalogTyp.MatchString(ak.Typ) || ak.Typ == "" || slices.Contains([]string{"grundschutz++", "kompendium", "gefaehrdungen"}, ak.Typ) {
+		return db.Katalog{}, archivFehler{"ungültiger eigener Katalog " + ak.Kuerzel}
+	}
+	meta, _ := json.Marshal(map[string]string{"herkunft": "Basalt-Archiv"})
+	k, err := im.q.CreateEigenerKatalog(ctx, db.CreateEigenerKatalogParams{TenantID: tenant, Kuerzel: ak.Kuerzel, Titel: truncateRunes(cmpOr(ak.Titel, ak.Kuerzel), 200),
+		Version: truncateRunes(cmpOr(ak.Version, "1"), 60), Typ: ak.Typ, Quelle: truncateRunes(cmpOr(ak.Quelle, "Basalt-Archiv"), 300), Metadata: meta})
+	if err != nil {
+		return db.Katalog{}, err
+	}
+	gid := map[string]uuid.UUID{}
+	for i, g := range ak.Gruppen {
+		var parent pgtype.UUID
+		if p, ok := gid[g.Parent]; ok {
+			parent = pgtype.UUID{Bytes: p, Valid: true}
+		}
+		id, err := im.q.CreateEigeneGruppe(ctx, db.CreateEigeneGruppeParams{KatalogID: k.ID, TenantID: tenant, ParentID: parent,
+			Kennung: truncateRunes(g.Kennung, 100), Titel: truncateRunes(g.Titel, 300), Sort: int32(i + 1)})
+		if err != nil {
+			return db.Katalog{}, err
+		}
+		gid[g.Kennung] = id
+	}
+	aid := map[string]uuid.UUID{}
+	for i, x := range ak.Anforderungen {
+		var gruppe, parent pgtype.UUID
+		if g, ok := gid[x.Gruppe]; ok {
+			gruppe = pgtype.UUID{Bytes: g, Valid: true}
+		}
+		if p, ok := aid[x.Parent]; ok {
+			parent = pgtype.UUID{Bytes: p, Valid: true}
+		}
+		id, err := im.q.CreateEigeneAnforderung(ctx, db.CreateEigeneAnforderungParams{KatalogID: k.ID, TenantID: tenant, GruppeID: gruppe, ParentID: parent,
+			Kennung: truncateRunes(x.Kennung, 100), Titel: truncateRunes(cmpOr(x.Titel, x.Kennung), 500), Text: truncateRunes(x.Text, 20000),
+			Erlaeuterung: truncateRunes(x.Erlaeuterung, 20000), Modalverb: x.Modalverb, Sicherheitsniveau: x.Sicherheitsniveau, Aufwand: aufwand(x.Aufwand),
+			Relevanz: jsonOr(x.Relevanz, "{}"), Gefaehrdungen: nonNilStr(x.Gefaehrdungen), ZielobjektKategorien: nonNilStr(x.ZielobjektKategorien),
+			Dokumentation: truncateRunes(x.Dokumentation, 4000), Tags: nonNilStr(x.Tags), Params: jsonOr(x.Params, "[]"), Props: jsonOr(x.Props, "{}"),
+			Sort: int32(i + 1)})
+		if err != nil {
+			return db.Katalog{}, err
+		}
+		aid[x.Kennung] = id
+	}
+	if err := im.q.SetKatalogAnzahl(ctx, db.SetKatalogAnzahlParams{ID: k.ID, TenantID: im.sc.TenantID}); err != nil {
+		return db.Katalog{}, err
+	}
+	return k, nil
+}

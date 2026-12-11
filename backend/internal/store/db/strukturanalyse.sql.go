@@ -157,21 +157,22 @@ const createZielobjektImport = `-- name: CreateZielobjektImport :one
 INSERT INTO zielobjekt (tenant_id, verbund_id, typ, kuerzel, name, beschreibung, anzahl,
                         verantwortlich, attribute, external_id, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-        '', $8, $9, $10)
+        $8, $9, $10, $11)
 RETURNING id, tenant_id, verbund_id, typ, kuerzel, name, beschreibung, anzahl, verantwortlich, attribute, external_id, version, created_by, created_at, updated_at
 `
 
 type CreateZielobjektImportParams struct {
-	TenantID     string          `json:"tenantId"`
-	VerbundID    uuid.UUID       `json:"verbundId"`
-	Typ          string          `json:"typ"`
-	Kuerzel      string          `json:"kuerzel"`
-	Name         string          `json:"name"`
-	Beschreibung string          `json:"beschreibung"`
-	Anzahl       int32           `json:"anzahl"`
-	Attribute    json.RawMessage `json:"attribute"`
-	ExternalID   pgtype.Text     `json:"externalId"`
-	CreatedBy    string          `json:"createdBy"`
+	TenantID       string          `json:"tenantId"`
+	VerbundID      uuid.UUID       `json:"verbundId"`
+	Typ            string          `json:"typ"`
+	Kuerzel        string          `json:"kuerzel"`
+	Name           string          `json:"name"`
+	Beschreibung   string          `json:"beschreibung"`
+	Anzahl         int32           `json:"anzahl"`
+	Verantwortlich string          `json:"verantwortlich"`
+	Attribute      json.RawMessage `json:"attribute"`
+	ExternalID     pgtype.Text     `json:"externalId"`
+	CreatedBy      string          `json:"createdBy"`
 }
 
 func (q *Queries) CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error) {
@@ -183,6 +184,7 @@ func (q *Queries) CreateZielobjektImport(ctx context.Context, arg CreateZielobje
 		arg.Name,
 		arg.Beschreibung,
 		arg.Anzahl,
+		arg.Verantwortlich,
 		arg.Attribute,
 		arg.ExternalID,
 		arg.CreatedBy,

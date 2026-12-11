@@ -383,6 +383,16 @@ export interface Methodik {
   schritte: { key: string; titel: string; standard: string; ampel: Ampel; pruefungen: Pruefung[] }[];
 }
 
+export interface ArchivImportErgebnis {
+  probelauf: boolean;
+  verbundId?: string;
+  name: string;
+  zaehler: Record<string, number>;
+  kataloge: string[];
+  warnungen: string[];
+  uebersprungen: number;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -541,6 +551,34 @@ export function createApi(getToken: () => string | undefined) {
       a.download = m ? m[1] : "Abhaengigkeiten.svg";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    downloadExport: async (vid: string, format: "basalt" | "oscal-ssp") => {
+      const res = await fetch(`/api/v1/verbuende/${vid}/export?format=${format}`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      if (!res.ok) {
+        const problem = await res.json().catch(() => null);
+        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      }
+      const m = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "");
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = m ? decodeURIComponent(m[1]) : `${format}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    importArchiv: async (datei: File, probelauf: boolean): Promise<ArchivImportErgebnis> => {
+      const form = new FormData();
+      form.append("datei", datei);
+      const res = await fetch(`/api/v1/import/basalt?probelauf=${probelauf}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        body: form,
+      });
+      if (!res.ok) {
+        const problem = await res.json().catch(() => null);
+        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      }
+      return res.json();
     },
     downloadVorlage: async () => {
       const res = await fetch("/api/v1/kataloge/vorlage", { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });

@@ -500,6 +500,7 @@ func (imp *vnaImporter) eigenerKatalog(pv vna.PlanVerbund, v db.Informationsverb
 			sort++
 			n := niveau[u.Kategorie]
 			aid, err := imp.q.CreateEigeneAnforderung(ctx, db.CreateEigeneAnforderungParams{
+				Params: json.RawMessage("[]"), Props: json.RawMessage("{}"),
 				KatalogID: k.ID, TenantID: tenant, GruppeID: pgtype.UUID{Bytes: gid, Valid: true},
 				Kennung: truncateRunes(u.Kennung, 100), Titel: truncateRunes(firstNonEmptyStr(u.Titel, u.Kennung), 500),
 				Text: truncateRunes(u.Text, 20000), Modalverb: n[0], Sicherheitsniveau: n[1], ZielobjektKategorien: kats, Sort: int32(sort),

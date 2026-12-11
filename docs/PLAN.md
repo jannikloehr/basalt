@@ -390,7 +390,7 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 3. Matrix-Editor für die Risikomatrix in den Einstellungen (API vorhanden)
 4. ~~Kreuzreferenztabellen (M7b)~~ umgesetzt: Import der BSI-Tabellen (`grc import-krt`), Ansicht je Zielobjekt, Report (PDF/DOCX/XLSX/CSV)
 4a. ~~A.1 mit Abhängigkeiten~~ umgesetzt: Abhängigkeiten je Zielobjekt (hängt ab von / wird benötigt von), Abhängigkeitsgraph im PDF, SVG-Export; offen: draw.io-Export mit dem Netzplan
-5. Export (M7e)
+5. Export (M7e): ~~Basalt-Archiv (Export/Import, verlustfrei, mandantenübergreifend)~~ und ~~OSCAL SSP 1.1.3 (gegen NIST-Schema validiert)~~ umgesetzt; offen: OSCAL POA&M, verinice-VNA-Export, eigene Kataloge als OSCAL/XLSX
 6. Bereinigter Netzplan (M7c)
 7. verinice.veo-Import; OSCAL-SSP-Import
 8. Weitere Module: ISO 27001 (SoA), NIS2, BCM (BSI 200-4), DORA, TISAX

@@ -99,5 +99,5 @@ RETURNING *;
 INSERT INTO zielobjekt (tenant_id, verbund_id, typ, kuerzel, name, beschreibung, anzahl,
                         verantwortlich, attribute, external_id, created_by)
 VALUES (@tenant_id, @verbund_id, @typ, @kuerzel, @name, @beschreibung, @anzahl,
-        '', @attribute, @external_id, @created_by)
+        @verantwortlich, @attribute, @external_id, @created_by)
 RETURNING *;

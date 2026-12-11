@@ -15,9 +15,11 @@ import (
 
 const createEigeneAnforderung = `-- name: CreateEigeneAnforderung :one
 INSERT INTO anforderung (katalog_id, tenant_id, gruppe_id, parent_id, kennung, titel, text, erlaeuterung,
-                         modalverb, sicherheitsniveau, relevanz, gefaehrdungen, zielobjekt_kategorien, tags, sort)
+                         modalverb, sicherheitsniveau, aufwand, relevanz, gefaehrdungen, zielobjekt_kategorien,
+                         dokumentation, tags, params, props, sort)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-        $9, $10, $11, $12, $13, $14, $15)
+        $9, $10, $11, $12, $13, $14,
+        $15, $16, $17, $18, $19)
 RETURNING id
 `
 
@@ -32,10 +34,14 @@ type CreateEigeneAnforderungParams struct {
 	Erlaeuterung         string          `json:"erlaeuterung"`
 	Modalverb            string          `json:"modalverb"`
 	Sicherheitsniveau    string          `json:"sicherheitsniveau"`
+	Aufwand              pgtype.Int2     `json:"aufwand"`
 	Relevanz             json.RawMessage `json:"relevanz"`
 	Gefaehrdungen        []string        `json:"gefaehrdungen"`
 	ZielobjektKategorien []string        `json:"zielobjektKategorien"`
+	Dokumentation        string          `json:"dokumentation"`
 	Tags                 []string        `json:"tags"`
+	Params               json.RawMessage `json:"params"`
+	Props                json.RawMessage `json:"props"`
 	Sort                 int32           `json:"sort"`
 }
 
@@ -51,10 +57,14 @@ func (q *Queries) CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneA
 		arg.Erlaeuterung,
 		arg.Modalverb,
 		arg.Sicherheitsniveau,
+		arg.Aufwand,
 		arg.Relevanz,
 		arg.Gefaehrdungen,
 		arg.ZielobjektKategorien,
+		arg.Dokumentation,
 		arg.Tags,
+		arg.Params,
+		arg.Props,
 		arg.Sort,
 	)
 	var id uuid.UUID
@@ -351,6 +361,51 @@ func (q *Queries) ListAnforderungen(ctx context.Context, arg ListAnforderungenPa
 			&i.Relevanz,
 			&i.ZielobjektKategorien,
 			&i.Tags,
+			&i.Sort,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAnforderungenVoll = `-- name: ListAnforderungenVoll :many
+SELECT id, katalog_id, tenant_id, gruppe_id, parent_id, kennung, titel, text, erlaeuterung, modalverb, sicherheitsniveau, aufwand, relevanz, gefaehrdungen, zielobjekt_kategorien, dokumentation, tags, params, props, sort FROM anforderung WHERE katalog_id = ANY($1::uuid[]) ORDER BY katalog_id, sort
+`
+
+func (q *Queries) ListAnforderungenVoll(ctx context.Context, katalogIds []uuid.UUID) ([]Anforderung, error) {
+	rows, err := q.db.Query(ctx, listAnforderungenVoll, katalogIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Anforderung
+	for rows.Next() {
+		var i Anforderung
+		if err := rows.Scan(
+			&i.ID,
+			&i.KatalogID,
+			&i.TenantID,
+			&i.GruppeID,
+			&i.ParentID,
+			&i.Kennung,
+			&i.Titel,
+			&i.Text,
+			&i.Erlaeuterung,
+			&i.Modalverb,
+			&i.Sicherheitsniveau,
+			&i.Aufwand,
+			&i.Relevanz,
+			&i.Gefaehrdungen,
+			&i.ZielobjektKategorien,
+			&i.Dokumentation,
+			&i.Tags,
+			&i.Params,
+			&i.Props,
 			&i.Sort,
 		); err != nil {
 			return nil, err

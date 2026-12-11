@@ -54,6 +54,7 @@ type Querier interface {
 	ListAnforderungGefaehrdungen(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungGefaehrdungenRow, error)
 	// Lean list for the catalog browser; full text via GetAnforderung.
 	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
+	ListAnforderungenVoll(ctx context.Context, katalogIds []uuid.UUID) ([]Anforderung, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.

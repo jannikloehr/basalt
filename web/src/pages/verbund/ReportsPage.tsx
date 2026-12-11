@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Badge, Button, Card, Group, Select, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import {
+  IconFileExport,
   IconFileSpreadsheet,
   IconFileText,
   IconFileTypeCsv,
@@ -100,6 +101,55 @@ export function ReportsPage() {
           </Card>
         ))}
       </SimpleGrid>
+      <Title order={4} mt="md">
+        Export des Informationsverbunds
+      </Title>
+      <SimpleGrid cols={{ base: 1, md: 2 }}>
+        <ExportKarte
+          titel="Basalt-Archiv"
+          text="Verlustfreie Sicherung des gesamten Verbunds (Zielobjekte, Abhängigkeiten, Schutzbedarf, Modellierung, Check, Risikoanalyse, eigene Kataloge) – zum Umzug in eine andere Instanz oder zum Wiederherstellen über Import."
+          format="basalt"
+        />
+        <ExportKarte
+          titel="OSCAL System Security Plan"
+          text="Austauschformat OSCAL 1.1.3 (NIST): Zielobjekte als Komponenten, Schutzbedarf als Impact Level, Umsetzungsstand je Anforderung und Komponente."
+          format="oscal-ssp"
+        />
+      </SimpleGrid>
     </Stack>
+  );
+}
+
+function ExportKarte({ titel, text, format }: { titel: string; text: string; format: "basalt" | "oscal-ssp" }) {
+  const api = useApi();
+  const vid = useVerbundId();
+  const [laeuft, setLaeuft] = useState(false);
+  return (
+    <Card>
+      <Text fw={700}>{titel}</Text>
+      <Text size="sm" c="dimmed" mb="sm">
+        {text}
+      </Text>
+      <Group>
+        <Button
+          size="xs"
+          variant="light"
+          leftSection={<IconFileExport size={16} />}
+          loading={laeuft}
+          onClick={async () => {
+            setLaeuft(true);
+            try {
+              await api.downloadExport(vid, format);
+            } catch (e) {
+              notifications.show({ color: "red", message: (e as Error).message });
+            } finally {
+              setLaeuft(false);
+            }
+          }}
+        >
+          JSON herunterladen
+        </Button>
+      </Group>
+    </Card>
   );
 }
