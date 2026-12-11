@@ -9,24 +9,45 @@ import (
 )
 
 type Querier interface {
+	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
+	CreateBeziehung(ctx context.Context, arg CreateBeziehungParams) (Beziehung, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
+	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
+	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
+	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
+	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
+	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
+	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
+	// All rows deleted in the same transaction as a given event (cascade undo).
+	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
 	ListVerbuende(ctx context.Context, tenantID string) ([]Informationsverbund, error)
+	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
+	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
+	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
+	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
+	RestoreBeziehung(ctx context.Context, arg RestoreBeziehungParams) (Beziehung, error)
 	// Re-creates a deleted Informationsverbund with its original id.
 	RestoreVerbundInsert(ctx context.Context, arg RestoreVerbundInsertParams) (Informationsverbund, error)
 	// Restores the content fields of an older version as a new version.
 	RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error)
+	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
+	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
+	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)
+	// True if adding quelle → ziel to the inheritance graph closes a cycle,
+	// i.e. quelle is already reachable from ziel.
+	WouldCreateCycle(ctx context.Context, arg WouldCreateCycleParams) (bool, error)
 }
 
 var _ Querier = (*Queries)(nil)

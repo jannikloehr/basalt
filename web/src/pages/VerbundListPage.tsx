@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
 import { VORGEHENSWEISEN, canWrite, type VerbundInput } from "../api";
-import { useApi, useMe } from "../App";
+import { useApi, useMe } from "../lib/context";
 import { VerbundForm } from "./VerbundForm";
 
 export function VerbundListPage() {

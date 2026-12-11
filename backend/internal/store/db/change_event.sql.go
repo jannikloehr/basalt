@@ -13,7 +13,7 @@ import (
 )
 
 const getChangeEvent = `-- name: GetChangeEvent :one
-SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash FROM change_event
+SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash, txid FROM change_event
 WHERE tenant_id = $1 AND id = $2
 `
 
@@ -41,12 +41,13 @@ func (q *Queries) GetChangeEvent(ctx context.Context, arg GetChangeEventParams) 
 		&i.After,
 		&i.PrevHash,
 		&i.Hash,
+		&i.Txid,
 	)
 	return i, err
 }
 
 const listChangeEvents = `-- name: ListChangeEvents :many
-SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash FROM change_event
+SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash, txid FROM change_event
 WHERE tenant_id = $1
   AND ($2::text IS NULL OR entity_type = $2)
   AND ($3::uuid IS NULL OR entity_id = $3)
@@ -101,6 +102,7 @@ func (q *Queries) ListChangeEvents(ctx context.Context, arg ListChangeEventsPara
 			&i.After,
 			&i.PrevHash,
 			&i.Hash,
+			&i.Txid,
 		); err != nil {
 			return nil, err
 		}
@@ -113,7 +115,7 @@ func (q *Queries) ListChangeEvents(ctx context.Context, arg ListChangeEventsPara
 }
 
 const listEntityHistory = `-- name: ListEntityHistory :many
-SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash FROM change_event
+SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash, txid FROM change_event
 WHERE tenant_id = $1 AND entity_type = $2 AND entity_id = $3
 ORDER BY id DESC
 `
@@ -149,6 +151,7 @@ func (q *Queries) ListEntityHistory(ctx context.Context, arg ListEntityHistoryPa
 			&i.After,
 			&i.PrevHash,
 			&i.Hash,
+			&i.Txid,
 		); err != nil {
 			return nil, err
 		}

@@ -1,0 +1,38 @@
+import { Alert, Anchor, Badge, Breadcrumbs, Group, Loader, Stack, Text, Title } from "@mantine/core";
+import { useQuery } from "@tanstack/react-query";
+import { Link, Outlet, useParams } from "@tanstack/react-router";
+import { VORGEHENSWEISEN } from "../../api";
+import { useApi } from "../../lib/context";
+
+export function useVerbundId(): string {
+  return useParams({ from: "/verbuende/$id" }).id;
+}
+
+export function VerbundLayout() {
+  const id = useVerbundId();
+  const api = useApi();
+  const { data: v, isLoading, error } = useQuery({ queryKey: ["verbuende", id], queryFn: () => api.getVerbund(id) });
+
+  if (isLoading) return <Loader />;
+  if (error) return <Alert color="red">{error.message}</Alert>;
+  if (!v) return null;
+  return (
+    <Stack gap="lg" maw={1400}>
+      <Stack gap={4}>
+        <Breadcrumbs separatorMargin={6}>
+          <Anchor component={Link} to="/" size="sm">
+            Informationsverbünde
+          </Anchor>
+          <Text size="sm">{v.name}</Text>
+        </Breadcrumbs>
+        <Group gap="sm" align="center">
+          <Title order={2}>{v.name}</Title>
+          <Badge variant="light" size="lg">
+            {VORGEHENSWEISEN.find((x) => x.value === v.vorgehensweise)?.label}
+          </Badge>
+        </Group>
+      </Stack>
+      <Outlet />
+    </Stack>
+  );
+}

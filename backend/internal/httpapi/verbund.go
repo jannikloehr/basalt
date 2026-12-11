@@ -195,6 +195,10 @@ func (s *Server) deleteVerbund(w http.ResponseWriter, r *http.Request) {
 		n, err = q.DeleteVerbund(r.Context(), db.DeleteVerbundParams{TenantID: p.TenantID, ID: id})
 		return err
 	})
+	if pgCode(err) == pgForeignKeyViolation {
+		writeProblem(w, http.StatusConflict, "informationsverbund still contains zielobjekte; delete them first")
+		return
+	}
 	if err != nil {
 		s.internalError(w, r, err)
 		return

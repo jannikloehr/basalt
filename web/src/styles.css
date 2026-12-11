@@ -1,0 +1,48 @@
+:root {
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle app background so cards stand out in both color schemes. */
+[data-mantine-color-scheme="light"] .app-main {
+  background: var(--mantine-color-gray-0);
+}
+[data-mantine-color-scheme="dark"] .app-main {
+  background: var(--mantine-color-dark-8);
+}
+
+.app-brand {
+  background: linear-gradient(135deg, var(--mantine-color-brand-5), var(--mantine-color-violet-6));
+  color: white;
+  border-radius: var(--mantine-radius-md);
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+
+.stat-card {
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mantine-shadow-md);
+}
+
+.clickable-row {
+  cursor: pointer;
+}
+
+/* React Flow follows the Mantine color scheme. */
+.react-flow {
+  --xy-background-color: transparent;
+}
+.graph-node {
+  border-radius: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--mantine-color-default-border);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-xs);
+  font-size: 13px;
+  min-width: 170px;
+}

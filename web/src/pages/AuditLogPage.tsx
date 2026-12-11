@@ -4,7 +4,7 @@ import { IconArrowBackUp, IconShieldCheck, IconShieldX } from "@tabler/icons-rea
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import { ACTION_LABELS, ENTITY_LABELS, FIELD_LABELS, canWrite, type ChainVerification, type ChangeEvent } from "../api";
-import { useApi, useMe } from "../App";
+import { useApi, useMe } from "../lib/context";
 import { ActionBadge, ChangesTable, RestoreDialog } from "../components/History";
 
 const PAGE = 50;

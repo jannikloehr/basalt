@@ -20,6 +20,78 @@ export interface VerbundInput {
   version?: number;
 }
 
+export type Kategorie = "prozesse" | "anwendungen" | "systeme" | "netze" | "infrastruktur" | "organisation";
+
+export interface Objekttyp {
+  key: string;
+  label: string;
+  plural: string;
+  kategorie: Kategorie;
+  prefix: string;
+  icon: string;
+  schutzbedarf: boolean;
+}
+
+export interface Beziehungstyp {
+  key: string;
+  label: string;
+  invers: string;
+  quelle: string[];
+  ziel: string[];
+  vererbung: boolean;
+  kommunikation: boolean;
+}
+
+export interface Registry {
+  objekttypen: Objekttyp[];
+  beziehungstypen: Beziehungstyp[];
+}
+
+export interface Zielobjekt {
+  id: string;
+  verbundId: string;
+  typ: string;
+  kuerzel: string;
+  name: string;
+  beschreibung: string;
+  anzahl: number;
+  verantwortlich: string;
+  attribute: Record<string, unknown>;
+  externalId: string | null;
+  version: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ZielobjektInput {
+  typ?: string;
+  kuerzel: string;
+  name: string;
+  beschreibung: string;
+  anzahl: number;
+  verantwortlich: string;
+  attribute?: Record<string, unknown>;
+  version?: number;
+}
+
+export interface Beziehung {
+  id: string;
+  verbundId: string;
+  quelleId: string;
+  zielId: string;
+  typ: string;
+  beschreibung: string;
+  attribute: Record<string, unknown>;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface Uebersicht {
+  typen: { typ: string; objekte: number; gesamt: number }[];
+  beziehungen: number;
+}
+
 export interface Me {
   username: string;
   name: string;
@@ -108,6 +180,20 @@ export function createApi(getToken: () => string | undefined) {
       return request<ChangeEvent[]>("GET", `/audit${qs.size ? `?${qs}` : ""}`);
     },
     verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),
+    registry: () => request<Registry>("GET", "/objekttypen"),
+    uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    listZielobjekte: (vid: string) => request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),
+    createZielobjekt: (vid: string, z: ZielobjektInput) => request<Zielobjekt>("POST", `/verbuende/${vid}/zielobjekte`, z),
+    updateZielobjekt: (id: string, z: ZielobjektInput) => request<Zielobjekt>("PUT", `/zielobjekte/${id}`, z),
+    deleteZielobjekt: (id: string) => request<void>("DELETE", `/zielobjekte/${id}`),
+    zielobjektHistory: (id: string) => request<ChangeEvent[]>("GET", `/zielobjekte/${id}/history`),
+    restoreZielobjekt: (id: string, eventId: number, reason: string) =>
+      request<Zielobjekt>("POST", `/zielobjekte/${id}/restore`, { eventId, reason }),
+    listBeziehungen: (vid: string) => request<Beziehung[]>("GET", `/verbuende/${vid}/beziehungen`),
+    createBeziehung: (vid: string, b: { quelleId: string; zielId: string; typ: string; beschreibung?: string }) =>
+      request<Beziehung>("POST", `/verbuende/${vid}/beziehungen`, b),
+    deleteBeziehung: (id: string) => request<void>("DELETE", `/beziehungen/${id}`),
+    restoreBeziehung: (id: string, reason = "") => request<Beziehung>("POST", `/beziehungen/${id}/restore`, { reason }),
   };
 }
 
@@ -137,8 +223,19 @@ export const FIELD_LABELS: Record<string, string> = {
   created_by: "Angelegt von",
   created_at: "Angelegt am",
   id: "ID",
+  kuerzel: "Kürzel",
+  anzahl: "Anzahl",
+  verantwortlich: "Verantwortlich",
+  attribute: "Attribute",
+  typ: "Typ",
+  quelle_id: "Quelle",
+  ziel_id: "Ziel",
+  verbund_id: "Informationsverbund",
+  external_id: "Externe ID",
 };
 
 export const ENTITY_LABELS: Record<string, string> = {
   informationsverbund: "Informationsverbund",
+  zielobjekt: "Zielobjekt",
+  beziehung: "Beziehung",
 };

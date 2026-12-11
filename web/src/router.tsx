@@ -1,0 +1,47 @@
+import { createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
+import { Shell } from "./components/Shell";
+import { VerbundListPage } from "./pages/VerbundListPage";
+import { AuditLogPage } from "./pages/AuditLogPage";
+import { VerbundLayout } from "./pages/verbund/VerbundLayout";
+import { VerbundOverview } from "./pages/verbund/VerbundOverview";
+import { StrukturPage } from "./pages/verbund/StrukturPage";
+import { GraphPage } from "./pages/verbund/GraphPage";
+import { StammdatenPage } from "./pages/verbund/StammdatenPage";
+
+const rootRoute = createRootRoute({ component: Shell });
+
+const listRoute = createRoute({ getParentRoute: () => rootRoute, path: "/", component: VerbundListPage });
+const auditRoute = createRoute({ getParentRoute: () => rootRoute, path: "/audit", component: AuditLogPage });
+
+export const verbundRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/verbuende/$id",
+  component: VerbundLayout,
+});
+const overviewRoute = createRoute({ getParentRoute: () => verbundRoute, path: "/", component: VerbundOverview });
+const strukturRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "struktur",
+  component: StrukturPage,
+  validateSearch: (s: Record<string, unknown>): { kategorie?: string; objekt?: string } => ({
+    kategorie: typeof s.kategorie === "string" ? s.kategorie : undefined,
+    objekt: typeof s.objekt === "string" ? s.objekt : undefined,
+  }),
+});
+const graphRoute = createRoute({ getParentRoute: () => verbundRoute, path: "graph", component: GraphPage });
+const stammdatenRoute = createRoute({ getParentRoute: () => verbundRoute, path: "stammdaten", component: StammdatenPage });
+
+export const router = createRouter({
+  routeTree: rootRoute.addChildren([
+    listRoute,
+    auditRoute,
+    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, stammdatenRoute]),
+  ]),
+  defaultPreload: "intent",
+});
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}

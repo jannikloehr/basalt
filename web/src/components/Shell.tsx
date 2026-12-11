@@ -1,0 +1,234 @@
+import {
+  ActionIcon,
+  AppShell,
+  Avatar,
+  Badge,
+  Burger,
+  Divider,
+  Group,
+  Menu,
+  NavLink,
+  ScrollArea,
+  Stack,
+  Text,
+  Tooltip,
+  UnstyledButton,
+  useMantineColorScheme,
+} from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
+import {
+  IconBuildingFactory2,
+  IconChartDots3,
+  IconDeviceDesktop,
+  IconHistory,
+  IconLayoutDashboard,
+  IconListDetails,
+  IconLogout,
+  IconMoon,
+  IconSettings,
+  IconShieldLock,
+  IconSun,
+} from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { useAuth } from "react-oidc-context";
+import { canAudit } from "../api";
+import { useApi, useMe } from "../lib/context";
+
+const ROLE_LABELS: Record<string, string> = {
+  "grc-admin": "Administration",
+  isb: "ISB",
+  editor: "Bearbeitung",
+  auditor: "Auditor",
+  reader: "Lesen",
+};
+
+function ColorSchemeToggle() {
+  const { colorScheme, setColorScheme } = useMantineColorScheme();
+  const items = [
+    { value: "light", label: "Hell", icon: IconSun },
+    { value: "dark", label: "Dunkel", icon: IconMoon },
+    { value: "auto", label: "System", icon: IconDeviceDesktop },
+  ] as const;
+  const Current = items.find((i) => i.value === colorScheme)?.icon ?? IconDeviceDesktop;
+  return (
+    <Menu position="bottom-end" width={160}>
+      <Menu.Target>
+        <Tooltip label="Darstellung">
+          <ActionIcon variant="default" size="lg" aria-label="Darstellung wählen">
+            <Current size={18} />
+          </ActionIcon>
+        </Tooltip>
+      </Menu.Target>
+      <Menu.Dropdown>
+        {items.map((i) => (
+          <Menu.Item
+            key={i.value}
+            leftSection={<i.icon size={16} />}
+            onClick={() => setColorScheme(i.value)}
+            fw={colorScheme === i.value ? 600 : undefined}
+          >
+            {i.label}
+          </Menu.Item>
+        ))}
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
+function UserMenu() {
+  const auth = useAuth();
+  const { data: me } = useMe();
+  if (!me) return null;
+  const display = me.name || me.username;
+  const initials = display
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  return (
+    <Menu position="bottom-end" width={240}>
+      <Menu.Target>
+        <UnstyledButton aria-label="Benutzermenü">
+          <Group gap="xs">
+            <Avatar color="brand" radius="xl" size={34}>
+              {initials}
+            </Avatar>
+            <Stack gap={0} visibleFrom="sm">
+              <Text size="sm" fw={600} lh={1.2}>
+                {display}
+              </Text>
+              <Text size="xs" c="dimmed" lh={1.2}>
+                {me.tenantId}
+              </Text>
+            </Stack>
+          </Group>
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>Mandant</Menu.Label>
+        <Menu.Item disabled>{me.tenantId}</Menu.Item>
+        <Menu.Label>Rollen</Menu.Label>
+        <Group gap={4} px="sm" pb="xs">
+          {me.roles
+            .filter((r) => ROLE_LABELS[r])
+            .map((r) => (
+              <Badge key={r} variant="light" size="sm">
+                {ROLE_LABELS[r]}
+              </Badge>
+            ))}
+        </Group>
+        <Menu.Divider />
+        <Menu.Item color="red" leftSection={<IconLogout size={16} />} onClick={() => auth.signoutRedirect()}>
+          Abmelden
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
+/** Navigation inside an Informationsverbund. */
+function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
+  const api = useApi();
+  const { data: v } = useQuery({ queryKey: ["verbuende", id], queryFn: () => api.getVerbund(id) });
+  const base = `/verbuende/${id}`;
+  const items = [
+    { to: "/verbuende/$id", label: "Übersicht", icon: IconLayoutDashboard, active: pathname === base },
+    { to: "/verbuende/$id/struktur", label: "Strukturanalyse", icon: IconListDetails, active: pathname.startsWith(`${base}/struktur`) },
+    { to: "/verbuende/$id/graph", label: "Abhängigkeiten", icon: IconChartDots3, active: pathname.startsWith(`${base}/graph`) },
+    { to: "/verbuende/$id/stammdaten", label: "Stammdaten & Historie", icon: IconSettings, active: pathname.startsWith(`${base}/stammdaten`) },
+  ] as const;
+  return (
+    <>
+      <Divider my="sm" />
+      <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" mb={4} lineClamp={1}>
+        {v?.name ?? "Informationsverbund"}
+      </Text>
+      {items.map((i) => (
+        <NavLink
+          key={i.to}
+          component={Link}
+          to={i.to}
+          params={{ id } as never}
+          activeOptions={{ exact: true }}
+          label={i.label}
+          leftSection={<i.icon size={18} stroke={1.6} />}
+          active={i.active}
+        />
+      ))}
+    </>
+  );
+}
+
+export function Shell() {
+  const [opened, { toggle, close }] = useDisclosure();
+  const { data: me } = useMe();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const verbundId = pathname.match(/^\/verbuende\/([0-9a-f-]{36})/)?.[1];
+
+  return (
+    <AppShell
+      header={{ height: 60 }}
+      navbar={{ width: 260, breakpoint: "sm", collapsed: { mobile: !opened } }}
+      padding="lg"
+    >
+      <AppShell.Header>
+        <Group h="100%" px="md" justify="space-between">
+          <Group gap="sm">
+            <Burger opened={opened} onClick={toggle} hiddenFrom="sm" size="sm" aria-label="Navigation" />
+            <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
+              <Group gap={10}>
+                <div className="app-brand">
+                  <IconShieldLock size={20} />
+                </div>
+                <div>
+                  <Text fw={700} size="md" lh={1.1}>
+                    grc-tool
+                  </Text>
+                  <Text size="xs" c="dimmed" lh={1.1} visibleFrom="sm">
+                    ISMS · IT-Grundschutz
+                  </Text>
+                </div>
+              </Group>
+            </Link>
+          </Group>
+          <Group gap="sm">
+            <ColorSchemeToggle />
+            <UserMenu />
+          </Group>
+        </Group>
+      </AppShell.Header>
+
+      <AppShell.Navbar p="sm">
+        <AppShell.Section grow component={ScrollArea} onClick={close}>
+          <NavLink
+            component={Link}
+            to="/"
+            label="Informationsverbünde"
+            leftSection={<IconBuildingFactory2 size={18} stroke={1.6} />}
+            active={pathname === "/"}
+          />
+          {verbundId && <VerbundNav id={verbundId} pathname={pathname} />}
+        </AppShell.Section>
+        {canAudit(me) && (
+          <AppShell.Section>
+            <Divider mb="sm" />
+            <NavLink
+              component={Link}
+              to="/audit"
+              label="Änderungsprotokoll"
+              leftSection={<IconHistory size={18} stroke={1.6} />}
+              active={pathname.startsWith("/audit")}
+              onClick={close}
+            />
+          </AppShell.Section>
+        )}
+      </AppShell.Navbar>
+
+      <AppShell.Main className="app-main">
+        <Outlet />
+      </AppShell.Main>
+    </AppShell>
+  );
+}

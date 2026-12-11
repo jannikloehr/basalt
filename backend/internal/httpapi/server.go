@@ -70,7 +70,25 @@ func (s *Server) Routes() http.Handler {
 			r.With(requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteVerbund)
 			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/history", s.verbundHistory)
 			r.With(requireRole(auth.WriteRoles...)).Post("/{id}/restore", s.restoreVerbund)
+			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/uebersicht", s.verbundUebersicht)
+			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/zielobjekte", s.listZielobjekte)
+			r.With(requireRole(auth.WriteRoles...)).Post("/{id}/zielobjekte", s.createZielobjekt)
+			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/beziehungen", s.listBeziehungen)
+			r.With(requireRole(auth.WriteRoles...)).Post("/{id}/beziehungen", s.createBeziehung)
 		})
+		r.Route("/zielobjekte/{id}", func(r chi.Router) {
+			r.With(requireRole(auth.ReadRoles...)).Get("/", s.getZielobjekt)
+			r.With(requireRole(auth.WriteRoles...)).Put("/", s.updateZielobjekt)
+			r.With(requireRole(auth.WriteRoles...)).Delete("/", s.deleteZielobjekt)
+			r.With(requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityZielobjekt))
+			r.With(requireRole(auth.WriteRoles...)).Post("/restore", s.restoreZielobjekt)
+		})
+		r.Route("/beziehungen/{id}", func(r chi.Router) {
+			r.With(requireRole(auth.WriteRoles...)).Delete("/", s.deleteBeziehung)
+			r.With(requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityBeziehung))
+			r.With(requireRole(auth.WriteRoles...)).Post("/restore", s.restoreBeziehung)
+		})
+		r.With(requireRole(auth.ReadRoles...)).Get("/objekttypen", s.objekttypen)
 		r.Route("/audit", func(r chi.Router) {
 			r.Use(requireRole(auth.AuditRoles...))
 			r.Get("/", s.listAudit)
@@ -93,6 +111,11 @@ func (s *Server) ready(w http.ResponseWriter, r *http.Request) {
 func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
 	writeJSON(w, http.StatusOK, p)
+}
+
+func principal(r *http.Request) auth.Principal {
+	p, _ := auth.FromContext(r.Context())
+	return p
 }
 
 func requireRole(roles ...string) func(http.Handler) http.Handler {

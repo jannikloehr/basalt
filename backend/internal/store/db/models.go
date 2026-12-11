@@ -12,6 +12,21 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Beziehung struct {
+	ID           uuid.UUID       `json:"id"`
+	TenantID     string          `json:"tenantId"`
+	VerbundID    uuid.UUID       `json:"verbundId"`
+	QuelleID     uuid.UUID       `json:"quelleId"`
+	ZielID       uuid.UUID       `json:"zielId"`
+	Typ          string          `json:"typ"`
+	Beschreibung string          `json:"beschreibung"`
+	Attribute    json.RawMessage `json:"attribute"`
+	Version      int32           `json:"version"`
+	CreatedBy    string          `json:"createdBy"`
+	CreatedAt    time.Time       `json:"createdAt"`
+	UpdatedAt    time.Time       `json:"updatedAt"`
+}
+
 type ChangeEvent struct {
 	ID            int64           `json:"id"`
 	TenantID      string          `json:"tenantId"`
@@ -28,6 +43,7 @@ type ChangeEvent struct {
 	After         json.RawMessage `json:"after"`
 	PrevHash      []byte          `json:"prevHash"`
 	Hash          []byte          `json:"hash"`
+	Txid          int64           `json:"txid"`
 }
 
 type Informationsverbund struct {
@@ -40,4 +56,22 @@ type Informationsverbund struct {
 	CreatedBy      string    `json:"createdBy"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+type Zielobjekt struct {
+	ID             uuid.UUID       `json:"id"`
+	TenantID       string          `json:"tenantId"`
+	VerbundID      uuid.UUID       `json:"verbundId"`
+	Typ            string          `json:"typ"`
+	Kuerzel        string          `json:"kuerzel"`
+	Name           string          `json:"name"`
+	Beschreibung   string          `json:"beschreibung"`
+	Anzahl         int32           `json:"anzahl"`
+	Verantwortlich string          `json:"verantwortlich"`
+	Attribute      json.RawMessage `json:"attribute"`
+	ExternalID     pgtype.Text     `json:"externalId"`
+	Version        int32           `json:"version"`
+	CreatedBy      string          `json:"createdBy"`
+	CreatedAt      time.Time       `json:"createdAt"`
+	UpdatedAt      time.Time       `json:"updatedAt"`
 }
