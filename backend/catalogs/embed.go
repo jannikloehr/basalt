@@ -1,8 +1,9 @@
 // Package catalogs embeds the catalog data shipped with grc-tool.
-// The BSI files are licensed under CC BY-SA 4.0 (see bsi/README.md).
+// The BSI files are licensed under CC BY-SA 4.0 (see bsi/README.md);
+// eu/ contains summaries of EU legal acts (see eu/README.md).
 package catalogs
 
 import "embed"
 
-//go:embed bsi/*.json
+//go:embed bsi/*.json eu/*.json
 var FS embed.FS

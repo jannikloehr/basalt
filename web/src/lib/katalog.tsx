@@ -15,6 +15,7 @@ export const KATALOG_NAMEN: Record<string, string> = {
   GSPP: "Grundschutz++",
   ITGS2023: "IT-Grundschutz-Kompendium 2023",
   ISO27001: "ISO/IEC 27001:2022 Anhang A",
+  NIS2: "NIS2 (Richtlinie (EU) 2022/2555)",
 };
 
 const REL = [

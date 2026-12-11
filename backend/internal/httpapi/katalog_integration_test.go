@@ -35,7 +35,8 @@ func TestKatalogeGrundschutzPlusPlus(t *testing.T) {
 	}
 	code, body := do(t, ts, "bob", "GET", "/api/v1/kataloge", "")
 	list := mustJSON[listResp](t, code, 200, body)
-	if len(list.Kataloge) != 1 || list.Kataloge[0].Kuerzel != "GSPP" || !list.Kataloge[0].System || list.Kataloge[0].AnzahlAnforderungen < 900 {
+	if len(list.Kataloge) != 2 || list.Kataloge[0].Kuerzel != "GSPP" || !list.Kataloge[0].System || list.Kataloge[0].AnzahlAnforderungen < 900 ||
+		list.Kataloge[1].Kuerzel != "NIS2" || list.Kataloge[1].AnzahlAnforderungen != 20 {
 		t.Fatalf("kataloge: %+v", list.Kataloge)
 	}
 	kid := list.Kataloge[0].ID.String()

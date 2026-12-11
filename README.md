@@ -13,6 +13,7 @@ Open-Source-ISMS für **BSI IT-Grundschutz** (Grundschutz++ und Kompendium 2023)
   ```sh
   GRC_MIGRATE_DATABASE_URL=… grc import-kompendium XML_Kompendium_2023.xml
   ```
+- **NIS2** (Richtlinie (EU) 2022/2555): Pflichten aus Art. 20, 21, 23 als mitgelieferter Katalog, wird beim Migrieren importiert.
 - **Kreuzreferenztabellen** (Anforderung ↔ elementare Gefährdung) für die Risikoanalyse nach 200-3; ohne sie werden die Bezüge über die Zuordnung Kompendium → GS++ abgeleitet:
   ```sh
   GRC_MIGRATE_DATABASE_URL=… grc import-krt krt2023_Excel.xlsx

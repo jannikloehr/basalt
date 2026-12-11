@@ -162,6 +162,11 @@ var bundled = []struct {
 		Quelle: "BSI Stand-der-Technik-Bibliothek (github.com/BSI-Bund/Stand-der-Technik-Bibliothek)",
 		Lizenz: "CC BY-SA 4.0, © Bundesamt für Sicherheit in der Informationstechnik",
 	}},
+	{"eu/nis2.catalog.json", Meta{
+		Kuerzel: "NIS2", Typ: "nis2",
+		Quelle: "Richtlinie (EU) 2022/2555 (NIS2), Art. 20, 21, 23 – eigenständig zusammengefasst",
+		Lizenz: "Zusammenfassung eines EU-Rechtsakts (Wiederverwendung nach Beschluss 2011/833/EU)",
+	}},
 }
 
 var bundledMappings = []struct {

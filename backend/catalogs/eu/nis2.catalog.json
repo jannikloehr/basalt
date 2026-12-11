@@ -1,0 +1,518 @@
+{
+ "catalog": {
+  "uuid": "1902a1f4-b549-5583-9355-be29464ae238",
+  "metadata": {
+   "title": "NIS2 – Richtlinie (EU) 2022/2555",
+   "version": "2022/2555",
+   "oscal-version": "1.1.3",
+   "last-modified": "2022-12-27T00:00:00Z",
+   "remarks": "Pflichten wesentlicher und wichtiger Einrichtungen nach Art. 20, 21, 23 und 3/27 der Richtlinie (EU) 2022/2555, eigenständig zusammengefasst. Maßgeblich ist der Wortlaut der Richtlinie bzw. des nationalen Umsetzungsgesetzes."
+  },
+  "groups": [
+   {
+    "id": "NIS2.GOV",
+    "title": "Governance (Art. 20)",
+    "controls": [
+     {
+      "id": "NIS2.20.1",
+      "class": "requirement",
+      "title": "Billigung und Überwachung durch die Leitung",
+      "parts": [
+       {
+        "id": "NIS2.20.1_statement",
+        "name": "statement",
+        "prose": "Die Leitungsorgane billigen die Risikomanagementmaßnahmen nach Art. 21, überwachen ihre Umsetzung und können für Verstöße verantwortlich gemacht werden.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.20.2",
+      "class": "requirement",
+      "title": "Schulung der Leitung und der Beschäftigten",
+      "parts": [
+       {
+        "id": "NIS2.20.2_statement",
+        "name": "statement",
+        "prose": "Die Mitglieder der Leitungsorgane nehmen regelmäßig an Schulungen teil, um Risiken und Risikomanagementpraktiken der Cybersicherheit erkennen und bewerten zu können; den Beschäftigten werden entsprechende Schulungen regelmäßig angeboten.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "NIS2.RM",
+    "title": "Risikomanagementmaßnahmen (Art. 21)",
+    "controls": [
+     {
+      "id": "NIS2.21.1",
+      "class": "requirement",
+      "title": "Angemessene und verhältnismäßige Maßnahmen",
+      "parts": [
+       {
+        "id": "NIS2.21.1_statement",
+        "name": "statement",
+        "prose": "Geeignete und verhältnismäßige technische, operative und organisatorische Maßnahmen beherrschen die Risiken für die Sicherheit der Netz- und Informationssysteme nach einem gefahrenübergreifenden Ansatz und unter Berücksichtigung des Stands der Technik.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.a",
+      "class": "requirement",
+      "title": "Risikoanalyse und Sicherheit der Informationssysteme",
+      "parts": [
+       {
+        "id": "NIS2.21.2.a_statement",
+        "name": "statement",
+        "prose": "Konzepte für die Risikoanalyse und für die Sicherheit der Informationssysteme sind festgelegt und umgesetzt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.b",
+      "class": "requirement",
+      "title": "Bewältigung von Sicherheitsvorfällen",
+      "parts": [
+       {
+        "id": "NIS2.21.2.b_statement",
+        "name": "statement",
+        "prose": "Verfahren zur Erkennung, Analyse, Eindämmung und Bewältigung von Sicherheitsvorfällen sind festgelegt und umgesetzt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.c",
+      "class": "requirement",
+      "title": "Aufrechterhaltung des Betriebs und Krisenmanagement",
+      "parts": [
+       {
+        "id": "NIS2.21.2.c_statement",
+        "name": "statement",
+        "prose": "Die Aufrechterhaltung des Betriebs ist sichergestellt, etwa durch Backup-Management und Wiederherstellung nach einem Notfall, sowie durch ein Krisenmanagement.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.d",
+      "class": "requirement",
+      "title": "Sicherheit der Lieferkette",
+      "parts": [
+       {
+        "id": "NIS2.21.2.d_statement",
+        "name": "statement",
+        "prose": "Die Sicherheit der Lieferkette einschließlich sicherheitsbezogener Aspekte der Beziehungen zu unmittelbaren Anbietern und Diensteanbietern ist geregelt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.e",
+      "class": "requirement",
+      "title": "Sicherheit bei Erwerb, Entwicklung und Wartung",
+      "parts": [
+       {
+        "id": "NIS2.21.2.e_statement",
+        "name": "statement",
+        "prose": "Sicherheitsmaßnahmen bei Erwerb, Entwicklung und Wartung von Netz- und Informationssystemen einschließlich Management und Offenlegung von Schwachstellen sind umgesetzt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.f",
+      "class": "requirement",
+      "title": "Bewertung der Wirksamkeit",
+      "parts": [
+       {
+        "id": "NIS2.21.2.f_statement",
+        "name": "statement",
+        "prose": "Konzepte und Verfahren zur Bewertung der Wirksamkeit der Risikomanagementmaßnahmen sind festgelegt und werden angewendet.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.g",
+      "class": "requirement",
+      "title": "Cyberhygiene und Schulungen",
+      "parts": [
+       {
+        "id": "NIS2.21.2.g_statement",
+        "name": "statement",
+        "prose": "Grundlegende Verfahren der Cyberhygiene und Schulungen zur Cybersicherheit sind etabliert.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.h",
+      "class": "requirement",
+      "title": "Kryptografie und Verschlüsselung",
+      "parts": [
+       {
+        "id": "NIS2.21.2.h_statement",
+        "name": "statement",
+        "prose": "Konzepte und Verfahren für den Einsatz von Kryptografie und gegebenenfalls Verschlüsselung sind festgelegt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.i",
+      "class": "requirement",
+      "title": "Personal, Zugriffskontrolle und Anlagenmanagement",
+      "parts": [
+       {
+        "id": "NIS2.21.2.i_statement",
+        "name": "statement",
+        "prose": "Sicherheit des Personals, Konzepte für die Zugriffskontrolle und das Management von Anlagen (Assets) sind festgelegt und umgesetzt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.2.j",
+      "class": "requirement",
+      "title": "MFA und gesicherte Kommunikation",
+      "parts": [
+       {
+        "id": "NIS2.21.2.j_statement",
+        "name": "statement",
+        "prose": "Lösungen zur Multi-Faktor-Authentifizierung oder kontinuierlichen Authentifizierung, gesicherte Sprach-, Video- und Textkommunikation sowie gegebenenfalls gesicherte Notfallkommunikation werden verwendet.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.21.4",
+      "class": "requirement",
+      "title": "Korrekturmaßnahmen",
+      "parts": [
+       {
+        "id": "NIS2.21.4_statement",
+        "name": "statement",
+        "prose": "Stellt die Einrichtung fest, dass sie die Maßnahmen nach Art. 21 Abs. 2 nicht einhält, ergreift sie unverzüglich alle erforderlichen, angemessenen und verhältnismäßigen Korrekturmaßnahmen.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "NIS2.MELD",
+    "title": "Berichtspflichten (Art. 23)",
+    "controls": [
+     {
+      "id": "NIS2.23.1",
+      "class": "requirement",
+      "title": "Meldung erheblicher Sicherheitsvorfälle",
+      "parts": [
+       {
+        "id": "NIS2.23.1_statement",
+        "name": "statement",
+        "prose": "Erhebliche Sicherheitsvorfälle werden dem zuständigen CSIRT bzw. der zuständigen Behörde unverzüglich gemeldet; gegebenenfalls werden die Empfänger der Dienste unterrichtet.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.23.4.a",
+      "class": "requirement",
+      "title": "Frühwarnung binnen 24 Stunden",
+      "parts": [
+       {
+        "id": "NIS2.23.4.a_statement",
+        "name": "statement",
+        "prose": "Innerhalb von 24 Stunden nach Kenntnis eines erheblichen Sicherheitsvorfalls wird eine Frühwarnung abgegeben (Verdacht auf rechtswidrige oder böswillige Handlung, mögliche grenzüberschreitende Auswirkungen).",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.23.4.b",
+      "class": "requirement",
+      "title": "Meldung binnen 72 Stunden",
+      "parts": [
+       {
+        "id": "NIS2.23.4.b_statement",
+        "name": "statement",
+        "prose": "Innerhalb von 72 Stunden nach Kenntnis wird eine Meldung mit erster Bewertung des Vorfalls (Schweregrad, Auswirkungen, Kompromittierungsindikatoren) abgegeben.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.23.4.c",
+      "class": "requirement",
+      "title": "Zwischenbericht",
+      "parts": [
+       {
+        "id": "NIS2.23.4.c_statement",
+        "name": "statement",
+        "prose": "Auf Ersuchen des CSIRT bzw. der Behörde wird ein Zwischenbericht über relevante Statusaktualisierungen übermittelt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     },
+     {
+      "id": "NIS2.23.4.d",
+      "class": "requirement",
+      "title": "Abschlussbericht binnen eines Monats",
+      "parts": [
+       {
+        "id": "NIS2.23.4.d_statement",
+        "name": "statement",
+        "prose": "Spätestens einen Monat nach der Meldung wird ein Abschlussbericht mit Beschreibung, Ursache, ergriffenen Abhilfemaßnahmen und grenzüberschreitenden Auswirkungen vorgelegt.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "NIS2.REG",
+    "title": "Registrierung (Art. 3 und 27)",
+    "controls": [
+     {
+      "id": "NIS2.3.4",
+      "class": "requirement",
+      "title": "Registrierung bei der zuständigen Behörde",
+      "parts": [
+       {
+        "id": "NIS2.3.4_statement",
+        "name": "statement",
+        "prose": "Die Einrichtung übermittelt die geforderten Angaben (u. a. Name, Sektor, Kontaktdaten, IP-Adressbereiche, Mitgliedstaaten der Diensteerbringung) an die zuständige Behörde und hält sie aktuell.",
+        "props": [
+         {
+          "name": "modal_verb",
+          "value": "MUSS"
+         }
+        ]
+       }
+      ],
+      "props": [
+       {
+        "name": "sec_level",
+        "value": "basis"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
