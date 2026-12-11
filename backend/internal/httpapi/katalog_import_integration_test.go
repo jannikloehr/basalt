@@ -24,7 +24,7 @@ func TestImportA5AIC4(t *testing.T) {
 	if base == "" {
 		t.Skip("GRC_SAMPLES_DIR not set")
 	}
-	files := map[string]string{"a5/hor/A5-Basemodule (engl).json": "zielobjekte", "a5/cloud/A5-Cloud (engl).json": "baustein", "aic4/aic4.csv": ""}
+	files := map[string]string{"a5/hor/A5-Basemodule (engl).json": "zielobjekte", "a5/cloud/A5-Cloud (engl).json": "baustein", "aic4/aic4.csv": "", "tisax/ISA2027_1_DE.xlsx": "zielobjekte"}
 	ts, _ := newDBServer(t)
 	for f, mod := range files {
 		data, err := os.ReadFile(filepath.Join(base, f))
@@ -32,6 +32,9 @@ func TestImportA5AIC4(t *testing.T) {
 			t.Skip("samples not available")
 		}
 		felder := map[string]string{"typ": "a5"}
+		if strings.HasPrefix(f, "tisax/") {
+			felder["typ"] = "tisax"
+		}
 		if mod != "" {
 			felder["modellierung"] = mod
 		} else {

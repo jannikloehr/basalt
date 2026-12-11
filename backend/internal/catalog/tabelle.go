@@ -75,6 +75,9 @@ func ParseXLSX(r io.Reader) (*TabellenErgebnis, error) {
 		return nil, fmt.Errorf("catalog: keine gültige XLSX-Datei: %w", err)
 	}
 	defer f.Close()
+	if res, ok, err := parseISA(f); ok || err != nil {
+		return res, err
+	}
 	sheet := f.GetSheetName(0)
 	for _, s := range f.GetSheetList() {
 		if strings.EqualFold(s, "Anforderungen") {

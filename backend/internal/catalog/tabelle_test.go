@@ -2,6 +2,8 @@ package catalog
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -71,5 +73,38 @@ func TestParseVDAISAHeader(t *testing.T) {
 	r := res.Catalog.Groups[0].Controls[0]
 	if r.Kennung != "1.1.1" || r.Titel == "" || r.Erlaeuterung != "Sollte-Text" {
 		t.Errorf("isa: %+v", r)
+	}
+}
+
+// Real VDA ISA file (licensed, not in the repository).
+func TestParseISAReal(t *testing.T) {
+	dir := os.Getenv("GRC_SAMPLES_DIR")
+	if dir == "" {
+		t.Skip("GRC_SAMPLES_DIR not set")
+	}
+	f, err := os.Open(filepath.Join(dir, "tisax", "ISA2027_1_DE.xlsx"))
+	if err != nil {
+		t.Skip(err)
+	}
+	defer f.Close()
+	res, err := ParseXLSX(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, c := 0, 0
+	var walk func(gs []*Group)
+	walk = func(gs []*Group) {
+		for _, g := range gs {
+			k++
+			c += len(g.Controls)
+			walk(g.Groups)
+		}
+	}
+	walk(res.Catalog.Groups)
+	r := res.Catalog.Groups[0].Groups[0].Controls[0]
+	t.Logf("%d Gruppen (%d Kapitel), %d Kontrollen, %d Anforderungen gesamt; erste: %s %q, %d Unteranforderungen; Warnungen %v",
+		k, len(res.Catalog.Groups), c, res.Catalog.Requirements, r.Kennung, r.Titel, len(r.Children), res.Warnungen)
+	if c < 50 {
+		t.Error("too few controls")
 	}
 }

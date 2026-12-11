@@ -18,7 +18,7 @@ Open-Source-ISMS für **BSI IT-Grundschutz** (Grundschutz++ und Kompendium 2023)
   ```sh
   GRC_MIGRATE_DATABASE_URL=… grc import-krt krt2023_Excel.xlsx
   ```
-- **Eigene Bausteine und Kataloge** (z. B. A5, AIC4, C5, Maßnahmen aus der Risikoanalyse) über *Import → Eigene Bausteine*: Excel/CSV nach Vorlage oder OSCAL-Katalog, je Anforderung mit Gefährdungsbezug. Ein Informationsverbund kann mehrere Kataloge gleichzeitig verwenden.
+- **Eigene Bausteine und Kataloge** (z. B. A5, AIC4, C5, den lizenzierten VDA-ISA-Fragebogen für TISAX, Maßnahmen aus der Risikoanalyse) über *Import → Eigene Bausteine*: Excel/CSV nach Vorlage oder OSCAL-Katalog, je Anforderung mit Gefährdungsbezug. Ein Informationsverbund kann mehrere Kataloge gleichzeitig verwenden.
 
 ## Schnellstart (lokal)
 
