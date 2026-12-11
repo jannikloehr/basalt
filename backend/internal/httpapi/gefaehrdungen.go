@@ -52,6 +52,13 @@ func (s *Server) listGefaehrdungen(w http.ResponseWriter, r *http.Request) {
 		for i := range out {
 			out[i].Text = text[out[i].Kennung]
 		}
+		// Own threat lists (imported with typ "gefaehrdungen").
+		for _, t := range titel {
+			if t.Eigen && !seen[t.Kennung] {
+				out = append(out, Gefaehrdung{Kennung: t.Kennung, Titel: t.Titel, Text: t.Text, Elementar: risiko.IstElementar(t.Kennung), Anforderungen: n[t.Kennung]})
+				seen[t.Kennung] = true
+			}
+		}
 		for _, v := range verw {
 			if !seen[v.Kennung] && !risiko.IstElementar(v.Kennung) {
 				out = append(out, Gefaehrdung{Kennung: v.Kennung, Titel: v.Kennung, Anforderungen: int(v.Anforderungen)})

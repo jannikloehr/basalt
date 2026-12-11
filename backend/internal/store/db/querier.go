@@ -96,6 +96,8 @@ type Querier interface {
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
+	// Threat lists: the elementary threats (system) and own lists of the tenant
+	// (RLS); own titles take precedence, newest import first.
 	ListGefaehrdungsTitel(ctx context.Context) ([]ListGefaehrdungsTitelRow, error)
 	ListGruppenFuerKataloge(ctx context.Context, katalogIds []uuid.UUID) ([]KatalogGruppe, error)
 	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)

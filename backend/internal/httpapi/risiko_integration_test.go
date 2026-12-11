@@ -313,6 +313,32 @@ func TestGefaehrdungen(t *testing.T) {
 			t.Errorf("G 0.28 usage: %d", g.Anforderungen)
 		}
 	}
+	// Own threat list with title and description.
+	liste := "Kennung;Titel;Text\nKI-R1 Prompt-Injection;Prompt-Injection;Manipulierte Eingaben steuern das Modell.\nKI-R2;Modelldiebstahl;Abgreifen der Modellgewichte.\n"
+	if c, k, raw := uploadKatalog(t, ts, "alice", "gef.csv", []byte(liste), false, map[string]string{"typ": "gefaehrdungen", "titel": "KI-Gefährdungen"}); c != 200 {
+		t.Fatalf("gefährdungsliste: %s", raw)
+	} else if cc, _ := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"V"}`); cc == 201 {
+		_, b := do(t, ts, "alice", "GET", "/api/v1/verbuende", "")
+		vid := mustJSON[[]Verbund](t, 200, 200, b)[0].ID.String()
+		if c2, _ := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/kataloge", `{"katalogIds":["`+k.Katalog.ID.String()+`"]}`); c2 != 422 {
+			t.Errorf("threat list assignable as requirement catalog: %d", c2)
+		}
+	}
+	code, body = do(t, ts, "bob", "GET", "/api/v1/gefaehrdungen", "")
+	gs = mustJSON[[]Gefaehrdung](t, code, 200, body)
+	var r1, r2 *Gefaehrdung
+	for i := range gs {
+		switch gs[i].Kennung {
+		case "KI-R1 Prompt-Injection":
+			r1 = &gs[i]
+		case "KI-R2":
+			r2 = &gs[i]
+		}
+	}
+	if len(gs) != 49 || r1 == nil || r1.Titel != "Prompt-Injection" || r1.Anforderungen != 1 || r2 == nil || r2.Text == "" {
+		t.Errorf("eigene liste: %d %+v %+v", len(gs), r1, r2)
+	}
+
 	// Carol does not see Alice's own threat.
 	code, body = do(t, ts, "carol", "GET", "/api/v1/gefaehrdungen", "")
 	if n := len(mustJSON[[]Gefaehrdung](t, code, 200, body)); n != 47 {

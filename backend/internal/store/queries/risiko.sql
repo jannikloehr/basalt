@@ -72,10 +72,12 @@ WHERE a.id = ANY(@ids::uuid[]) AND cardinality(a.gefaehrdungen) = 0
 GROUP BY a.id;
 
 -- name: ListGefaehrdungsTitel :many
-SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text
+-- Threat lists: the elementary threats (system) and own lists of the tenant
+-- (RLS); own titles take precedence, newest import first.
+SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text, (k.tenant_id IS NOT NULL)::bool AS eigen
 FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
-WHERE k.tenant_id IS NULL AND k.typ = 'gefaehrdungen'
-ORDER BY a.kennung, k.importiert_am DESC;
+WHERE k.typ = 'gefaehrdungen' AND k.aktuell
+ORDER BY a.kennung, (k.tenant_id IS NOT NULL) DESC, k.importiert_am DESC;
 
 -- name: GefaehrdungsVerwendung :many
 -- How many requirements (system and own catalogs, current versions) mitigate each threat.

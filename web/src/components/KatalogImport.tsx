@@ -14,7 +14,7 @@ export function KatalogImport() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [datei, setDatei] = useState<File | null>(null);
-  const [felder, setFelder] = useState({ titel: "", kuerzel: "", version: "", typ: "", modellierung: "" });
+  const [felder, setFelder] = useState({ titel: "", kuerzel: "", version: "", typ: window.location.hash === "#gefaehrdungen" ? "gefaehrdungen" : "", modellierung: "" });
   const [vorschau, setVorschau] = useState<KatalogImportErgebnis | null>(null);
   const [ergebnis, setErgebnis] = useState<KatalogImportErgebnis | null>(null);
   const reset = () => {
@@ -61,7 +61,8 @@ export function KatalogImport() {
           <TextInput label="Titel" placeholder="aus Datei/Dateiname" value={felder.titel} onChange={set("titel")} maxLength={200} />
           <TextInput label="Kürzel" placeholder="automatisch" value={felder.kuerzel} onChange={set("kuerzel")} maxLength={40} />
           <TextInput label="Version" placeholder="heutiges Datum" value={felder.version} onChange={set("version")} maxLength={60} />
-          <TextInput label="Typ" placeholder="eigen (z. B. aic4, c5)" value={felder.typ} onChange={set("typ")} maxLength={40} />
+          <TextInput label="Typ" placeholder="eigen (z. B. aic4, c5, gefaehrdungen)" value={felder.typ} onChange={set("typ")} maxLength={40}
+            description={felder.typ === "gefaehrdungen" ? "Gefährdungsliste: Spalten Kennung, Titel, Text" : undefined} />
         </SimpleGrid>
         <Stack gap={4} mb="sm">
           <Text size="sm" fw={500}>

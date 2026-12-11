@@ -29,7 +29,7 @@ var (
 	reKatalogTyp = regexp.MustCompile(`^[a-z0-9][a-z0-9+._-]{0,39}$`)
 	reVersion    = regexp.MustCompile(`^[\p{L}\p{N} ._:+()/-]{1,60}$`)
 	// Types reserved for shipped catalogs and internal use.
-	reservierteTypen = []string{"grundschutz++", "kompendium", "gefaehrdungen", "verinice"}
+	reservierteTypen = []string{"grundschutz++", "kompendium", "verinice"}
 	reBSIGef         = regexp.MustCompile(`^G 0\.\d+$`)
 )
 

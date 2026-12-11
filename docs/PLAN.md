@@ -385,6 +385,8 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 
 ### Offene Punkte (Stand 2026-12-11)
 
+0. ~~Eigene Gefährdungslisten~~ umgesetzt (Katalogimport mit Typ `gefaehrdungen`: Kennung, Titel, Text; erscheinen in Gefährdungsübersicht, Kreuzreferenzen und Risikoanalyse, nicht als Anforderungskatalog zuordenbar); ~~Verbund mit Inhalt löschen~~ und ~~Bereiche/Reports je nach Katalogen~~ umgesetzt
+
 1. ~~A.5 Risikoanalyse als Report; Risikomaßnahmen im Realisierungsplan (A.6); Risikolage in der Management Summary~~ umgesetzt
 2. ~~Methodik-Check (M7d)~~ umgesetzt: 6 Schritte, 22 Prüfungen mit Ampel und Fundstellen, Seite und Report; Sprung zum Zielobjekt umgesetzt; offen: Prüfung „Risikoübernahme ohne Freigabe“ (sobald Freigabe-Workflow existiert)
 3. ~~Matrix-Editor für die Risikomatrix in den Einstellungen~~ umgesetzt

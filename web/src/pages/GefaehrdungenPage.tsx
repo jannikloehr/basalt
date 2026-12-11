@@ -1,15 +1,36 @@
 import { useState } from "react";
-import { Accordion, Alert, Badge, Group, Loader, SegmentedControl, Stack, Text, TextInput, Title } from "@mantine/core";
-import { IconSearch } from "@tabler/icons-react";
+import {
+  Accordion,
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Loader,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
+import { IconSearch, IconUpload } from "@tabler/icons-react";
+import { useNavigate } from "@tanstack/react-router";
+import { canDelete } from "../api";
+import { useMe } from "../lib/context";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "../lib/context";
 
 /** Reference list of threats: elementary threats (G 0.x) and own threats. */
 export function GefaehrdungenPage() {
   const api = useApi();
+  const navigate = useNavigate();
+  const { data: me } = useMe();
   const [art, setArt] = useState("alle");
   const [suche, setSuche] = useState("");
-  const q = useQuery({ queryKey: ["gefaehrdungen"], queryFn: api.gefaehrdungen, staleTime: 60_000 });
+  const q = useQuery({
+    queryKey: ["gefaehrdungen"],
+    queryFn: api.gefaehrdungen,
+    staleTime: 60_000,
+  });
   if (q.isLoading) return <Loader />;
   if (q.error) return <Alert color="red">{q.error.message}</Alert>;
   const s = suche.trim().toLowerCase();
@@ -21,11 +42,31 @@ export function GefaehrdungenPage() {
       <div>
         <Title order={2}>Gefährdungen</Title>
         <Text size="sm" c="dimmed">
-          Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3) – kein Anforderungskatalog. Die 47
-          elementaren Gefährdungen stammen aus dem IT-Grundschutz-Kompendium; eigene Gefährdungen entstehen aus importierten
-          Bausteinen (Spalte „Gefährdungen“) und aus Risikoanalysen.
+          Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3)
+          – kein Anforderungskatalog. Die 47 elementaren Gefährdungen stammen
+          aus dem IT-Grundschutz-Kompendium; eigene Gefährdungen entstehen aus
+          importierten Bausteinen (Spalte „Gefährdungen“), aus eigenen
+          Gefährdungslisten und aus Risikoanalysen.
         </Text>
       </div>
+      {canDelete(me) && (
+        <Group>
+          <Button
+            variant="light"
+            leftSection={<IconUpload size={16} />}
+            onClick={() => {
+              window.location.hash = "gefaehrdungen";
+              navigate({ to: "/import", hash: "gefaehrdungen" });
+            }}
+          >
+            Eigene Gefährdungsliste importieren
+          </Button>
+          <Text size="xs" c="dimmed">
+            Excel/CSV mit den Spalten Kennung, Titel, Text – z. B.
+            KI-spezifische Gefährdungen
+          </Text>
+        </Group>
+      )}
       <Group>
         <SegmentedControl
           value={art}
@@ -36,7 +77,12 @@ export function GefaehrdungenPage() {
             { value: "eigen", label: "Eigene" },
           ]}
         />
-        <TextInput placeholder="Suchen …" leftSection={<IconSearch size={14} />} value={suche} onChange={(e) => setSuche(e.currentTarget.value)} />
+        <TextInput
+          placeholder="Suchen …"
+          leftSection={<IconSearch size={14} />}
+          value={suche}
+          onChange={(e) => setSuche(e.currentTarget.value)}
+        />
       </Group>
       <Accordion variant="separated" chevronPosition="left">
         {liste.map((g) => (
@@ -44,16 +90,26 @@ export function GefaehrdungenPage() {
             <Accordion.Control disabled={!g.text}>
               <Group justify="space-between" wrap="nowrap">
                 <Group gap="sm" wrap="nowrap">
-                  <Badge variant="light" color={g.elementar ? "orange" : "grape"} w={g.elementar ? 70 : undefined}>
+                  <Badge
+                    variant="light"
+                    color={g.elementar ? "orange" : "grape"}
+                    w={g.elementar ? 70 : undefined}
+                  >
                     {g.elementar ? g.kennung : "eigen"}
                   </Badge>
-                  <Text fw={500}>{g.elementar ? g.titel : `${g.kennung}${g.titel !== g.kennung ? ` – ${g.titel}` : ""}`}</Text>
+                  <Text fw={500}>
+                    {g.elementar
+                      ? g.titel
+                      : `${g.kennung}${g.titel !== g.kennung ? ` – ${g.titel}` : ""}`}
+                  </Text>
                 </Group>
                 <Group gap="xs" wrap="nowrap">
                   <Badge variant="outline" color="gray">
                     {g.anforderungen} Anforderungen
                   </Badge>
-                  {g.risiken > 0 && <Badge variant="outline">{g.risiken} Risiken</Badge>}
+                  {g.risiken > 0 && (
+                    <Badge variant="outline">{g.risiken} Risiken</Badge>
+                  )}
                 </Group>
               </Group>
             </Accordion.Control>

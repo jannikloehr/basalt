@@ -300,18 +300,21 @@ func (q *Queries) ListAnforderungGefaehrdungen(ctx context.Context, ids []uuid.U
 }
 
 const listGefaehrdungsTitel = `-- name: ListGefaehrdungsTitel :many
-SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text
+SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text, (k.tenant_id IS NOT NULL)::bool AS eigen
 FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
-WHERE k.tenant_id IS NULL AND k.typ = 'gefaehrdungen'
-ORDER BY a.kennung, k.importiert_am DESC
+WHERE k.typ = 'gefaehrdungen' AND k.aktuell
+ORDER BY a.kennung, (k.tenant_id IS NOT NULL) DESC, k.importiert_am DESC
 `
 
 type ListGefaehrdungsTitelRow struct {
 	Kennung string `json:"kennung"`
 	Titel   string `json:"titel"`
 	Text    string `json:"text"`
+	Eigen   bool   `json:"eigen"`
 }
 
+// Threat lists: the elementary threats (system) and own lists of the tenant
+// (RLS); own titles take precedence, newest import first.
 func (q *Queries) ListGefaehrdungsTitel(ctx context.Context) ([]ListGefaehrdungsTitelRow, error) {
 	rows, err := q.db.Query(ctx, listGefaehrdungsTitel)
 	if err != nil {
@@ -321,7 +324,12 @@ func (q *Queries) ListGefaehrdungsTitel(ctx context.Context) ([]ListGefaehrdungs
 	var items []ListGefaehrdungsTitelRow
 	for rows.Next() {
 		var i ListGefaehrdungsTitelRow
-		if err := rows.Scan(&i.Kennung, &i.Titel, &i.Text); err != nil {
+		if err := rows.Scan(
+			&i.Kennung,
+			&i.Titel,
+			&i.Text,
+			&i.Eigen,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -815,7 +815,7 @@ function NeueGefaehrdung(props: {
           value={art}
           onChange={setArt}
           data={[
-            { value: "elementar", label: "Elementare Gefährdung" },
+            { value: "elementar", label: "Aus Gefährdungsliste" },
             { value: "eigen", label: "Eigenes Szenario" },
           ]}
         />

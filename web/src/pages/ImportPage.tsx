@@ -24,7 +24,7 @@ export function ImportPage() {
           und wird erst nach Bestätigung in einer Transaktion gespeichert und protokolliert.
         </Text>
       </div>
-      <Tabs defaultValue={({ "#katalog": "katalog", "#archiv": "archiv" } as Record<string, string>)[window.location.hash] ?? "vna"} keepMounted={false}>
+      <Tabs defaultValue={({ "#katalog": "katalog", "#gefaehrdungen": "katalog", "#archiv": "archiv" } as Record<string, string>)[window.location.hash] ?? "vna"} keepMounted={false}>
         <Tabs.List mb="md">
           <Tabs.Tab value="vna">verinice (VNA)</Tabs.Tab>
           <Tabs.Tab value="veo">verinice.veo</Tabs.Tab>
