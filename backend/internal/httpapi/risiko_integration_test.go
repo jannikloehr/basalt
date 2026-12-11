@@ -1,0 +1,185 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"strings"
+	"testing"
+
+	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+)
+
+func TestRisikoanalyse(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	ctx := context.Background()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := catalog.ImportBundled(ctx, tdb.OwnerURL, log); err != nil {
+		t.Fatal(err)
+	}
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"KI-Plattform"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	mk := func(typ, name string) string {
+		code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"`+typ+`","name":"`+name+`"}`)
+		return mustJSON[Zielobjekt](t, code, 201, body).ID.String()
+	}
+	gp := mk("geschaeftsprozess", "Beratung")
+	app := mk("anwendung", "Assistent")
+	srv := mk("it_system", "GPU-Server")
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/beziehungen", `{"quelleId":"`+gp+`","zielId":"`+app+`","typ":"nutzt"}`)
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/zielobjekte/"+gp+"/schutzbedarf", `{"grundwert":"vertraulichkeit","methode":"manuell","wert":3,"begruendung":"Kundendaten"}`); c != 200 {
+		t.Fatalf("schutzbedarf: %d %s", c, b)
+	}
+
+	load := func(token string) RisikoanalyseResponse {
+		t.Helper()
+		code, body := do(t, ts, token, "GET", "/api/v1/verbuende/"+vid+"/risikoanalyse", "")
+		return mustJSON[RisikoanalyseResponse](t, code, 200, body)
+	}
+	obj := func(res RisikoanalyseResponse, id string) RisikoObjekt {
+		for _, o := range res.Objekte {
+			if o.ZielobjektID != nil && o.ZielobjektID.String() == id {
+				return o
+			}
+		}
+		t.Fatalf("objekt %s missing", id)
+		return RisikoObjekt{}
+	}
+	res := load("bob")
+	if !res.Matrix.Standard || res.Matrix.Zellen[3][3] != 4 {
+		t.Errorf("default matrix: %+v", res.Matrix)
+	}
+	a := obj(res, app)
+	if !a.Erforderlich || !strings.Contains(strings.Join(a.Gruende, "|"), "hoch (Vertraulichkeit)") {
+		t.Errorf("app needs risk analysis (inherited hoch): %+v", a.Gruende)
+	}
+	if len(a.Gefaehrdungen) < 5 || a.Gefaehrdungen[0].Titel == "" || len(a.Gefaehrdungen[0].Massnahmen) == 0 {
+		t.Fatalf("threat overview from GS++ requirements: %+v", a.Gefaehrdungen[:min(2, len(a.Gefaehrdungen))])
+	}
+	if s := obj(res, srv); s.Erforderlich {
+		t.Errorf("server without high protection: %+v", s.Gruende)
+	}
+
+	// Manual inclusion (besondere Einsatzbedingungen).
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/risikoobjekte/"+srv, `{"erforderlich":true,"begruendung":"Betrieb in Drittstaat"}`); c != 204 {
+		t.Fatalf("risikoobjekt: %d %s", c, b)
+	}
+	if s := obj(load("bob"), srv); !s.Erforderlich || s.Manuell == nil {
+		t.Errorf("manual inclusion: %+v", s)
+	}
+
+	// Assess a GS threat and an own threat.
+	gef := a.Gefaehrdungen[0].Kennung
+	put := func(token, body string) (int, RisikoDTO, string) {
+		code, raw := do(t, ts, token, "PUT", "/api/v1/verbuende/"+vid+"/risiken", body)
+		var d RisikoDTO
+		if code == 200 {
+			d = mustJSON[RisikoDTO](t, code, 200, raw)
+		}
+		return code, d, string(raw)
+	}
+	c, r1, raw := put("alice", `{"zielobjektId":"`+app+`","gefaehrdung":"`+gef+`","grundwerte":["vertraulichkeit"],"haeufigkeit":3,"auswirkung":3,"behandlung":"offen"}`)
+	if c != 200 || r1.Kategorie != 3 || r1.Version != 1 {
+		t.Fatalf("risiko: %d %s", c, raw)
+	}
+	if c, _, _ := put("alice", `{"zielobjektId":"`+app+`","gefaehrdung":"`+gef+`","haeufigkeit":3,"auswirkung":3,"behandlung":"akzeptanz","version":1}`); c != 422 {
+		t.Errorf("acceptance without justification: %d", c)
+	}
+	c, r2, raw := put("alice", `{"zielobjektId":"`+app+`","gefaehrdung":"`+gef+`","haeufigkeit":3,"auswirkung":3,"behandlung":"reduktion","massnahmen":"Prompt-Filter","haeufigkeitRest":1,"auswirkungRest":3,"version":1}`)
+	if c != 200 || r2.KategorieRest != 1 || r2.Version != 2 {
+		t.Fatalf("update: %d %s", c, raw)
+	}
+	if c, _, _ := put("alice", `{"zielobjektId":"`+app+`","gefaehrdung":"`+gef+`","behandlung":"offen","version":1}`); c != 409 {
+		t.Errorf("stale version: %d", c)
+	}
+	if c, _, raw := put("alice", `{"zielobjektId":"`+app+`","gefaehrdung":"KI-R1 Prompt-Injection","titel":"Prompt-Injection","haeufigkeit":4,"auswirkung":3,"behandlung":"offen"}`); c != 200 {
+		t.Fatalf("own threat: %d %s", c, raw)
+	}
+	if c, _, _ := put("bob", `{"zielobjektId":"`+app+`","gefaehrdung":"G 0.1","behandlung":"offen"}`); c != 403 {
+		t.Errorf("reader writes risk: %d", c)
+	}
+	if c, _, _ := put("alice", `{"zielobjektId":"`+app+`","gefaehrdung":"G 0.1","haeufigkeit":5}`); c != 422 {
+		t.Errorf("invalid level: %d", c)
+	}
+	// Other tenant.
+	if c, _ := do(t, ts, "carol", "PUT", "/api/v1/verbuende/"+vid+"/risiken", `{"gefaehrdung":"G 0.1"}`); c != 404 {
+		t.Errorf("cross-tenant risk: %d", c)
+	}
+
+	res = load("bob")
+	a = obj(res, app)
+	if a.Bewertet != 2 || a.OffeneRisiken != 1 || a.HoechsteKlasse != 4 {
+		t.Errorf("summary: bewertet=%d offen=%d hoechste=%d", a.Bewertet, a.OffeneRisiken, a.HoechsteKlasse)
+	}
+	if a.Gefaehrdungen[len(a.Gefaehrdungen)-1].Kennung != "KI-R1 Prompt-Injection" {
+		t.Errorf("own threat sorted last: %s", a.Gefaehrdungen[len(a.Gefaehrdungen)-1].Kennung)
+	}
+
+	// Matrix: own configuration; acceptance limit 2 closes the open risk.
+	m := res.Matrix
+	m.AkzeptanzBis = 3
+	m.Zellen[3][2] = 3
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/risikomatrix", jsonStr(t, m)); c != 200 {
+		t.Fatalf("matrix: %d %s", c, b)
+	}
+	bad := m
+	bad.Zellen[3][3] = 1
+	if c, _ := do(t, ts, "alice", "PUT", "/api/v1/risikomatrix", jsonStr(t, bad)); c != 422 {
+		t.Errorf("non-monotonic matrix: %d", c)
+	}
+	if c, _ := do(t, ts, "alice", "PUT", "/api/v1/risikomatrix", jsonStr(t, m)); c != 409 {
+		t.Errorf("stale matrix version: %d", c)
+	}
+	if o := obj(load("bob"), app); o.OffeneRisiken != 0 {
+		t.Errorf("acceptance limit not applied: %d", o.OffeneRisiken)
+	}
+	code, body = do(t, ts, "carol", "GET", "/api/v1/risikomatrix", "")
+	if mx := mustJSON[RisikoMatrixDTO](t, code, 200, body); !mx.Standard {
+		t.Error("matrix leaked to other tenant")
+	}
+
+	// Kompendium requirements: threats derived via the ITGS2023 → GS++ mapping.
+	if err := catalog.ImportKompendium(ctx, tdb.OwnerURL, strings.NewReader(miniKompendium), log); err != nil {
+		t.Fatal(err)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	var itgs string
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		if k.Kuerzel == "ITGS2023" {
+			itgs = k.ID.String()
+		}
+	}
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Kompendium-Verbund"}`)
+	v2 := mustJSON[Verbund](t, code, 201, body).ID.String()
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+v2+"/kataloge", `{"katalogIds":["`+itgs+`"]}`); c != 204 {
+		t.Fatalf("kataloge: %d %s", c, b)
+	}
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+v2+"/zielobjekte", `{"typ":"anwendung","name":"Office","attribute":{"kategorien":["APP.1.1 Office-Produkte"]}}`)
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+v2+"/risikoanalyse", "")
+	derived := false
+	for _, o := range mustJSON[RisikoanalyseResponse](t, code, 200, body).Objekte {
+		for _, g := range o.Gefaehrdungen {
+			for _, m := range g.Massnahmen {
+				derived = derived || m.Abgeleitet
+			}
+		}
+	}
+	if !derived {
+		t.Error("no threats derived for Kompendium requirements")
+	}
+
+	// Delete with reason.
+	if c, _ := do(t, ts, "alice", "DELETE", "/api/v1/risiken/"+r1.ID.String(), ""); c != 204 {
+		t.Errorf("delete: %d", c)
+	}
+}
+
+func jsonStr(t *testing.T, v any) string {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}

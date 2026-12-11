@@ -30,6 +30,8 @@ type Querier interface {
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
 	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
+	DeleteRisiko(ctx context.Context, arg DeleteRisikoParams) (int64, error)
+	DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjektParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
 	EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error
@@ -41,9 +43,15 @@ type Querier interface {
 	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
+	GetRisiko(ctx context.Context, arg GetRisikoParams) (Risiko, error)
+	GetRisikoEinstellung(ctx context.Context, tenantID string) (RisikoEinstellung, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
+	InsertRisiko(ctx context.Context, arg InsertRisikoParams) (Risiko, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
+	// Threats per requirement: stated in the catalog or, for Kompendium
+	// requirements without own data, derived from mapped Grundschutz++ requirements.
+	ListAnforderungGefaehrdungen(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungGefaehrdungenRow, error)
 	// Lean list for the catalog browser; full text via GetAnforderung.
 	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
@@ -51,6 +59,7 @@ type Querier interface {
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
+	ListGefaehrdungsTitel(ctx context.Context) ([]ListGefaehrdungsTitelRow, error)
 	ListGruppenFuerKataloge(ctx context.Context, katalogIds []uuid.UUID) ([]KatalogGruppe, error)
 	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)
 	ListKataloge(ctx context.Context) ([]Katalog, error)
@@ -60,6 +69,8 @@ type Querier interface {
 	ListMappingsFuer(ctx context.Context, arg ListMappingsFuerParams) ([]KatalogMapping, error)
 	// Requirements of the given catalogs with the data the modelling rules need.
 	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)
+	ListRisiken(ctx context.Context, arg ListRisikenParams) ([]Risiko, error)
+	ListRisikoObjekte(ctx context.Context, arg ListRisikoObjekteParams) ([]RisikoObjekt, error)
 	ListSchutzbedarf(ctx context.Context, arg ListSchutzbedarfParams) ([]Schutzbedarf, error)
 	// All rows deleted in the same transaction as a given event (cascade undo).
 	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
@@ -82,12 +93,15 @@ type Querier interface {
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error
+	UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Risiko, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
 	UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams) (Umsetzung, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
 	UpsertBranding(ctx context.Context, arg UpsertBrandingParams) (MandantBranding, error)
+	UpsertRisikoEinstellung(ctx context.Context, arg UpsertRisikoEinstellungParams) (RisikoEinstellung, error)
+	UpsertRisikoObjekt(ctx context.Context, arg UpsertRisikoObjektParams) (RisikoObjekt, error)
 	// Optimistic locking: a new row needs version 0, an existing one its current version.
 	UpsertSchutzbedarf(ctx context.Context, arg UpsertSchutzbedarfParams) (Schutzbedarf, error)
 	// Recomputes every hash and checks the link to its predecessor.

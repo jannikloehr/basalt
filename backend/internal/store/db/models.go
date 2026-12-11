@@ -146,6 +146,56 @@ type ModellierungAusnahme struct {
 	UpdatedAt     time.Time   `json:"updatedAt"`
 }
 
+type Risiko struct {
+	ID              uuid.UUID   `json:"id"`
+	TenantID        string      `json:"tenantId"`
+	VerbundID       uuid.UUID   `json:"verbundId"`
+	ZielobjektID    pgtype.UUID `json:"zielobjektId"`
+	Gefaehrdung     string      `json:"gefaehrdung"`
+	Titel           string      `json:"titel"`
+	Beschreibung    string      `json:"beschreibung"`
+	Grundwerte      []string    `json:"grundwerte"`
+	Haeufigkeit     pgtype.Int2 `json:"haeufigkeit"`
+	Auswirkung      pgtype.Int2 `json:"auswirkung"`
+	Behandlung      string      `json:"behandlung"`
+	Massnahmen      string      `json:"massnahmen"`
+	AnforderungIds  []uuid.UUID `json:"anforderungIds"`
+	HaeufigkeitRest pgtype.Int2 `json:"haeufigkeitRest"`
+	AuswirkungRest  pgtype.Int2 `json:"auswirkungRest"`
+	Begruendung     string      `json:"begruendung"`
+	Verantwortlich  string      `json:"verantwortlich"`
+	Termin          pgtype.Date `json:"termin"`
+	Version         int32       `json:"version"`
+	CreatedBy       string      `json:"createdBy"`
+	CreatedAt       time.Time   `json:"createdAt"`
+	UpdatedAt       time.Time   `json:"updatedAt"`
+}
+
+type RisikoEinstellung struct {
+	TenantID      string    `json:"tenantId"`
+	ID            uuid.UUID `json:"id"`
+	Haeufigkeiten []string  `json:"haeufigkeiten"`
+	Auswirkungen  []string  `json:"auswirkungen"`
+	Kategorien    []string  `json:"kategorien"`
+	Matrix        []int16   `json:"matrix"`
+	AkzeptanzBis  int16     `json:"akzeptanzBis"`
+	Version       int32     `json:"version"`
+	CreatedBy     string    `json:"createdBy"`
+	UpdatedAt     time.Time `json:"updatedAt"`
+}
+
+type RisikoObjekt struct {
+	ID           uuid.UUID `json:"id"`
+	TenantID     string    `json:"tenantId"`
+	VerbundID    uuid.UUID `json:"verbundId"`
+	ZielobjektID uuid.UUID `json:"zielobjektId"`
+	Erforderlich bool      `json:"erforderlich"`
+	Begruendung  string    `json:"begruendung"`
+	Version      int32     `json:"version"`
+	CreatedBy    string    `json:"createdBy"`
+	UpdatedAt    time.Time `json:"updatedAt"`
+}
+
 type Schutzbedarf struct {
 	ID           uuid.UUID   `json:"id"`
 	TenantID     string      `json:"tenantId"`

@@ -1,0 +1,78 @@
+-- name: GetRisikoEinstellung :one
+SELECT * FROM risiko_einstellung WHERE tenant_id = @tenant_id;
+
+-- name: UpsertRisikoEinstellung :one
+INSERT INTO risiko_einstellung (tenant_id, haeufigkeiten, auswirkungen, kategorien, matrix, akzeptanz_bis, created_by)
+VALUES (@tenant_id, @haeufigkeiten, @auswirkungen, @kategorien, @matrix, @akzeptanz_bis, @created_by)
+ON CONFLICT (tenant_id) DO UPDATE
+SET haeufigkeiten = EXCLUDED.haeufigkeiten, auswirkungen = EXCLUDED.auswirkungen, kategorien = EXCLUDED.kategorien,
+    matrix = EXCLUDED.matrix, akzeptanz_bis = EXCLUDED.akzeptanz_bis, created_by = EXCLUDED.created_by,
+    version = risiko_einstellung.version + 1, updated_at = now()
+WHERE risiko_einstellung.version = @version
+RETURNING *;
+
+-- name: ListRisiken :many
+SELECT * FROM risiko WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id ORDER BY gefaehrdung;
+
+-- name: GetRisiko :one
+SELECT * FROM risiko WHERE tenant_id = @tenant_id AND id = @id;
+
+-- name: InsertRisiko :one
+INSERT INTO risiko (tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte,
+                    haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest,
+                    auswirkung_rest, begruendung, verantwortlich, termin, created_by)
+VALUES (@tenant_id, @verbund_id, sqlc.narg(zielobjekt_id), @gefaehrdung, @titel, @beschreibung, @grundwerte,
+        sqlc.narg(haeufigkeit), sqlc.narg(auswirkung), @behandlung, @massnahmen, @anforderung_ids,
+        sqlc.narg(haeufigkeit_rest), sqlc.narg(auswirkung_rest), @begruendung, @verantwortlich, sqlc.narg(termin), @created_by)
+RETURNING *;
+
+-- name: UpdateRisiko :one
+UPDATE risiko
+SET titel = @titel, beschreibung = @beschreibung, grundwerte = @grundwerte,
+    haeufigkeit = sqlc.narg(haeufigkeit), auswirkung = sqlc.narg(auswirkung), behandlung = @behandlung,
+    massnahmen = @massnahmen, anforderung_ids = @anforderung_ids, haeufigkeit_rest = sqlc.narg(haeufigkeit_rest),
+    auswirkung_rest = sqlc.narg(auswirkung_rest), begruendung = @begruendung, verantwortlich = @verantwortlich,
+    termin = sqlc.narg(termin), version = version + 1, updated_at = now()
+WHERE tenant_id = @tenant_id AND id = @id AND version = @version
+RETURNING *;
+
+-- name: DeleteRisiko :execrows
+DELETE FROM risiko WHERE tenant_id = @tenant_id AND id = @id;
+
+-- name: ListRisikoObjekte :many
+SELECT * FROM risiko_objekt WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+
+-- name: UpsertRisikoObjekt :one
+INSERT INTO risiko_objekt (tenant_id, verbund_id, zielobjekt_id, erforderlich, begruendung, created_by)
+VALUES (@tenant_id, @verbund_id, @zielobjekt_id, @erforderlich, @begruendung, @created_by)
+ON CONFLICT (tenant_id, zielobjekt_id) DO UPDATE
+SET erforderlich = EXCLUDED.erforderlich, begruendung = EXCLUDED.begruendung, created_by = EXCLUDED.created_by,
+    version = risiko_objekt.version + 1, updated_at = now()
+RETURNING *;
+
+-- name: DeleteRisikoObjekt :execrows
+DELETE FROM risiko_objekt WHERE tenant_id = @tenant_id AND zielobjekt_id = @zielobjekt_id;
+
+-- name: ListAnforderungGefaehrdungen :many
+-- Threats per requirement: stated in the catalog or, for Kompendium
+-- requirements without own data, derived from mapped Grundschutz++ requirements.
+SELECT a.id, a.gefaehrdungen AS gefaehrdungen, false AS abgeleitet
+FROM anforderung a
+WHERE a.id = ANY(@ids::uuid[]) AND cardinality(a.gefaehrdungen) > 0
+UNION ALL
+SELECT a.id, array_agg(DISTINCT g.g)::text[] AS gefaehrdungen, true AS abgeleitet
+FROM anforderung a
+JOIN katalog k ON k.id = a.katalog_id
+JOIN katalog_mapping m ON m.quelle_katalog = k.kuerzel
+     AND (m.quelle_kennung = a.kennung OR m.quelle_kennung LIKE a.kennung || '-UA.%')
+JOIN katalog zk ON zk.kuerzel = m.ziel_katalog AND zk.tenant_id IS NULL AND zk.aktuell
+JOIN anforderung za ON za.katalog_id = zk.id AND za.kennung = m.ziel_kennung
+JOIN LATERAL unnest(za.gefaehrdungen) AS g(g) ON true
+WHERE a.id = ANY(@ids::uuid[]) AND cardinality(a.gefaehrdungen) = 0
+GROUP BY a.id;
+
+-- name: ListGefaehrdungsTitel :many
+SELECT DISTINCT ON (a.kennung) a.kennung, a.titel, a.text
+FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
+WHERE k.tenant_id IS NULL AND k.typ = 'gefaehrdungen'
+ORDER BY a.kennung, k.importiert_am DESC;

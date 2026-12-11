@@ -301,6 +301,70 @@ export interface KatalogImportErgebnis {
   warnungen: string[];
 }
 
+export interface RisikoMatrix {
+  haeufigkeiten: string[];
+  auswirkungen: string[];
+  kategorien: string[];
+  zellen: number[][];
+  akzeptanzBis: number;
+  version: number;
+  standard: boolean;
+}
+
+export type Behandlung = "offen" | "vermeidung" | "reduktion" | "transfer" | "akzeptanz";
+
+export interface Risiko {
+  id: string;
+  zielobjektId: string | null;
+  gefaehrdung: string;
+  titel: string;
+  beschreibung: string;
+  grundwerte: string[];
+  haeufigkeit: number | null;
+  auswirkung: number | null;
+  kategorie: number;
+  behandlung: Behandlung;
+  massnahmen: string;
+  anforderungIds: string[];
+  haeufigkeitRest: number | null;
+  auswirkungRest: number | null;
+  kategorieRest: number;
+  begruendung: string;
+  verantwortlich: string;
+  termin: string | null;
+  version: number;
+  updatedAt: string;
+}
+
+export type RisikoInput = Omit<Risiko, "id" | "kategorie" | "kategorieRest" | "updatedAt">;
+
+export interface RisikoGefaehrdung {
+  kennung: string;
+  titel: string;
+  massnahmen: { anforderungId: string; status: UmsetzungsStatus; abgeleitet: boolean }[];
+  risiko: Risiko | null;
+}
+
+export interface RisikoObjekt {
+  zielobjektId: string | null;
+  erforderlich: boolean;
+  gruende: string[];
+  manuell: boolean | null;
+  manuellGrund: string;
+  gefaehrdungen: RisikoGefaehrdung[];
+  bewertet: number;
+  offeneRisiken: number;
+  hoechsteKategorie: number;
+}
+
+export interface Risikoanalyse {
+  matrix: RisikoMatrix;
+  objekte: RisikoObjekt[];
+  anforderungen: Record<string, CheckAnforderung>;
+  gefaehrdungen: Record<string, string>;
+  statistik: Record<string, number>;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -489,6 +553,14 @@ export function createApi(getToken: () => string | undefined) {
     },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    risikoanalyse: (vid: string) => request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),
+    putRisiko: (vid: string, r: RisikoInput) => request<Risiko>("PUT", `/verbuende/${vid}/risiken`, r),
+    deleteRisiko: (id: string, reason: string) => request<void>("DELETE", `/risiken/${id}`, undefined, reasonHeader(reason)),
+    putRisikoObjekt: (vid: string, zid: string, erforderlich: boolean, begruendung: string) =>
+      request<void>("PUT", `/verbuende/${vid}/risikoobjekte/${zid}`, { erforderlich, begruendung }),
+    deleteRisikoObjekt: (vid: string, zid: string) => request<void>("DELETE", `/verbuende/${vid}/risikoobjekte/${zid}`),
+    risikomatrix: () => request<RisikoMatrix>("GET", "/risikomatrix"),
+    putRisikomatrix: (m: RisikoMatrix) => request<RisikoMatrix>("PUT", "/risikomatrix", m),
     listZielobjekte: (vid: string) => request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),
     createZielobjekt: (vid: string, z: ZielobjektInput) => request<Zielobjekt>("POST", `/verbuende/${vid}/zielobjekte`, z),
     updateZielobjekt: (id: string, z: ZielobjektInput) => request<Zielobjekt>("PUT", `/zielobjekte/${id}`, z),
