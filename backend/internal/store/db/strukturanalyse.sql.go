@@ -669,6 +669,46 @@ func (q *Queries) RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielob
 	return i, err
 }
 
+const updateBeziehung = `-- name: UpdateBeziehung :one
+UPDATE beziehung SET beschreibung = $1, attribute = $2, version = version + 1, updated_at = now()
+WHERE tenant_id = $3 AND id = $4 AND version = $5
+RETURNING id, tenant_id, verbund_id, quelle_id, ziel_id, typ, beschreibung, attribute, version, created_by, created_at, updated_at
+`
+
+type UpdateBeziehungParams struct {
+	Beschreibung string          `json:"beschreibung"`
+	Attribute    json.RawMessage `json:"attribute"`
+	TenantID     string          `json:"tenantId"`
+	ID           uuid.UUID       `json:"id"`
+	Version      int32           `json:"version"`
+}
+
+func (q *Queries) UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error) {
+	row := q.db.QueryRow(ctx, updateBeziehung,
+		arg.Beschreibung,
+		arg.Attribute,
+		arg.TenantID,
+		arg.ID,
+		arg.Version,
+	)
+	var i Beziehung
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.QuelleID,
+		&i.ZielID,
+		&i.Typ,
+		&i.Beschreibung,
+		&i.Attribute,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateZielobjekt = `-- name: UpdateZielobjekt :one
 UPDATE zielobjekt
 SET kuerzel = $1, name = $2, beschreibung = $3, anzahl = $4,

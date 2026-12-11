@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -65,6 +66,7 @@ type Beziehung struct {
 	Typ          string          `json:"typ"`
 	Beschreibung string          `json:"beschreibung"`
 	Attribute    json.RawMessage `json:"attribute"`
+	Version      int32           `json:"version"`
 	CreatedBy    string          `json:"createdBy"`
 	CreatedAt    time.Time       `json:"createdAt"`
 }
@@ -72,7 +74,7 @@ type Beziehung struct {
 func toBeziehung(b db.Beziehung) Beziehung {
 	return Beziehung{
 		ID: b.ID, VerbundID: b.VerbundID, QuelleID: b.QuelleID, ZielID: b.ZielID, Typ: b.Typ,
-		Beschreibung: b.Beschreibung, Attribute: b.Attribute, CreatedBy: b.CreatedBy, CreatedAt: b.CreatedAt,
+		Beschreibung: b.Beschreibung, Attribute: b.Attribute, Version: b.Version, CreatedBy: b.CreatedBy, CreatedAt: b.CreatedAt,
 	}
 }
 
@@ -141,6 +143,12 @@ func (in *zielobjektInput) normalize() error {
 		return errors.New("attribute too large")
 	case json.Unmarshal(in.Attribute, &obj) != nil || obj == nil:
 		return errors.New("attribute must be a JSON object")
+	}
+	if raw, ok := obj["zone"]; ok {
+		z, isStr := raw.(string)
+		if !isStr || !slices.Contains(zonen, z) {
+			return errors.New("attribute.zone must be one of " + strings.Join(zonen, ", "))
+		}
 	}
 	if raw, ok := obj["kategorien"]; ok {
 		list, ok := raw.([]any)

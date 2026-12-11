@@ -101,3 +101,8 @@ INSERT INTO zielobjekt (tenant_id, verbund_id, typ, kuerzel, name, beschreibung,
 VALUES (@tenant_id, @verbund_id, @typ, @kuerzel, @name, @beschreibung, @anzahl,
         @verantwortlich, @attribute, @external_id, @created_by)
 RETURNING *;
+
+-- name: UpdateBeziehung :one
+UPDATE beziehung SET beschreibung = @beschreibung, attribute = @attribute, version = version + 1, updated_at = now()
+WHERE tenant_id = @tenant_id AND id = @id AND version = @version
+RETURNING *;

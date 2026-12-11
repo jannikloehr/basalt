@@ -30,6 +30,7 @@ var ReportTypen = []struct {
 	{"check", "A.4", "IT-Grundschutz-Check", "Umsetzungsstand aller zugeordneten Anforderungen"},
 	{"risikoanalyse", "A.5", "Risikoanalyse", "Bewertung und Behandlung der Risiken nach BSI-Standard 200-3"},
 	{"realisierungsplan", "A.6", "Realisierungsplan", "Offene Anforderungen und Maßnahmen aus der Risikoanalyse mit Verantwortlichen und Terminen"},
+	{"netzplan", "", "Bereinigter Netzplan", "Netze, Systeme und Kommunikationsverbindungen mit Vollständigkeitsprüfung"},
 	{"kreuzreferenz", "", "Kreuzreferenztabellen", "Anforderungen × Gefährdungen je Zielobjekt mit Umsetzungsstand"},
 	{"methodik", "", "Methodik-Check", "Vollständigkeit und Schlüssigkeit der Vorgehensweise nach BSI 200-2/200-3"},
 }
@@ -99,6 +100,15 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	for _, o := range d.Objekte {
 		b.objekte[o.ID] = o
 	}
+	if typ == "netzplan" {
+		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+			var err error
+			b.np, _, err = ladeNetzplan(r, q, vid)
+			return err
+		}); !s.handleLadeFehler(w, r, err) {
+			return
+		}
+	}
 	switch typ {
 	case "risikoanalyse", "kreuzreferenz", "realisierungsplan", "management", "methodik":
 		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
@@ -132,6 +142,9 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		b.risikoanalyse(doc)
 	case "methodik":
 		b.methodikReport(doc)
+	case "netzplan":
+		doc.Querformat = true
+		b.netzplanReport(doc)
 	case "kreuzreferenz":
 		doc.Querformat = true
 		b.kreuzreferenz(doc, r.URL.Query().Get("umfang") == "erforderlich")
@@ -180,6 +193,7 @@ type reportBuilder struct {
 	d       *VerbundDaten
 	objekte map[uuid.UUID]db.Zielobjekt
 	ra      *RisikoanalyseResponse // loaded for risk related reports
+	np      *NetzplanResponse      // loaded for A.1
 }
 
 // zielSort orders the Verbund first, then objects by type and Kürzel.
@@ -393,6 +407,95 @@ func (b *reportBuilder) strukturanalyse(doc *report.Dokument) {
 		{Titel: "Zielobjekte", Absaetze: []string{"Gleichartige Objekte sind als Gruppe mit Anzahl erfasst (bereinigte Strukturanalyse)."}, Tabellen: []report.Tabelle{tab}},
 		{Titel: "Abhängigkeiten", Absaetze: abs, Grafiken: []report.Grafik{grafik}, Tabellen: []report.Tabelle{ab, rel}, Seitenumbruch: true},
 	}
+	doc.Abschnitte[len(doc.Abschnitte)-1].Absaetze = append(doc.Abschnitte[len(doc.Abschnitte)-1].Absaetze,
+		"Der bereinigte Netzplan ist als eigener Report „Bereinigter Netzplan“ bzw. als draw.io-Datei verfügbar.")
+}
+
+// netzplanReport is the standalone report of the bereinigte Netzplan.
+func (b *reportBuilder) netzplanReport(doc *report.Dokument) {
+	p := b.np
+	kz := []report.Kennzahl{{Titel: "Netze / Segmente", Wert: fmt.Sprint(len(p.Netze))}, {Titel: "Systeme und Gruppen", Wert: fmt.Sprint(len(p.Knoten))}}
+	n := 0
+	for _, v := range p.Verbindungen {
+		if v.Typ == "kommuniziert_mit" {
+			n++
+		}
+	}
+	kz = append(kz, report.Kennzahl{Titel: "Kommunikationsverbindungen", Wert: fmt.Sprint(n)})
+	offen := len(p.Pruefung["externUnverschluesselt"])
+	kz = append(kz, report.Kennzahl{Titel: "Extern unverschlüsselt", Wert: fmt.Sprint(offen), Ton: tonWenn(offen > 0, report.TonRot)})
+	doc.Abschnitte = []report.Abschnitt{{Titel: "Übersicht", Kennzahlen: kz, Absaetze: []string{
+		"Der bereinigte Netzplan nach BSI-Standard 200-2 wird aus der Strukturanalyse erzeugt: Netze und Segmente bilden Bereiche, gleichartige Komponenten sind zu Gruppen mit Anzahl zusammengefasst.",
+	}}}
+	if a, ok := b.netzplanAbschnitt(); ok {
+		a.Seitenumbruch = false
+		doc.Abschnitte = append(doc.Abschnitte, a)
+	}
+	sys := report.Tabelle{Titel: "Systeme und Gruppen", Spalten: []string{"Netz", "Kürzel", "System", "Typ", "Anzahl", "Raum", "weitere Netze"},
+		Breiten: []int{5, 2, 5, 3, 1, 4, 5}, BlattName: "Systeme"}
+	netzName := map[uuid.UUID]string{}
+	for _, x := range p.Netze {
+		netzName[x.ID] = strings.TrimSpace(x.Kuerzel + " " + x.Name)
+	}
+	for _, k := range p.Knoten {
+		netz, weitere := "– (ohne Netz)", []string{}
+		for i, id := range k.Netze {
+			if i == 0 {
+				netz = netzName[id]
+			} else {
+				weitere = append(weitere, netzName[id])
+			}
+		}
+		sys.Zeilen = append(sys.Zeilen, []report.Zelle{{Text: netz}, {Text: k.Kuerzel}, {Text: k.Name, Fett: true}, {Text: b.typLabel(k.Typ)},
+			{Text: fmt.Sprint(k.Anzahl)}, {Text: cmp.Or(k.Raum, "–")}, {Text: strings.Join(weitere, ", ")}})
+	}
+	slices.SortStableFunc(sys.Zeilen, func(x, y []report.Zelle) int { return cmp.Compare(x[0].Text, y[0].Text) })
+	doc.Abschnitte = append(doc.Abschnitte, report.Abschnitt{Titel: "Systeme je Netz", Tabellen: []report.Tabelle{sys}, Seitenumbruch: true})
+}
+
+// netzplanAbschnitt renders the bereinigte Netzplan with its completeness check.
+func (b *reportBuilder) netzplanAbschnitt() (report.Abschnitt, bool) {
+	p := b.np
+	if p == nil || len(p.Netze)+len(p.Knoten) == 0 {
+		return report.Abschnitt{}, false
+	}
+	a := report.Abschnitt{Titel: "Bereinigter Netzplan", Seitenumbruch: true,
+		Absaetze: []string{"Netze bzw. Segmente als Bereiche, gleichartige Komponenten als Gruppe mit Anzahl; rot: externe, unverschlüsselte Verbindung, gestrichelt: Anbindung an weitere Netze."}}
+	g := report.Grafik{Titel: "Bereinigter Netzplan", Hinweis: "Der Netzplan ist im PDF-Report enthalten und als draw.io- bzw. SVG-Datei exportierbar (Netzplan → Export)."}
+	if len(p.Knoten)+len(p.Netze) <= 150 {
+		g.SVG = p.svg()
+	}
+	a.Grafiken = []report.Grafik{g}
+	t := report.Tabelle{Titel: "Kommunikationsverbindungen", Spalten: []string{"Von", "Nach", "Protokoll", "verschlüsselt", "extern", "Beschreibung"},
+		Breiten: []int{5, 5, 3, 2, 2, 5}, BlattName: "Verbindungen"}
+	for _, v := range p.Verbindungen {
+		if v.Typ != "kommuniziert_mit" {
+			continue
+		}
+		vs := report.Zelle{Text: "unbekannt", Ton: report.TonGrau}
+		if v.Verschluesselt != nil {
+			vs = report.Zelle{Text: map[bool]string{true: "ja", false: "nein"}[*v.Verschluesselt]}
+			if !*v.Verschluesselt && v.Extern {
+				vs.Ton = report.TonRot
+			}
+		}
+		t.Zeilen = append(t.Zeilen, []report.Zelle{{Text: b.zielName(&v.Quelle)}, {Text: b.zielName(&v.Ziel)}, {Text: cmp.Or(v.Protokoll, "–")}, vs,
+			{Text: map[bool]string{true: "ja", false: ""}[v.Extern]}, {Text: v.Beschreibung}})
+	}
+	pr := report.Tabelle{Titel: "Vollständigkeit des Netzplans", Spalten: []string{"Prüfung", "Fundstellen"}, Breiten: []int{5, 12}, BlattName: "Netzplan-Prüfung"}
+	for _, k := range []struct{ key, titel string }{{"ohneNetz", "Systeme ohne Netzanbindung"}, {"ohneRaum", "Systeme ohne Raum"}, {"netzOhneSysteme", "Netze ohne Systeme oder Verbindungen"},
+		{"externUnverschluesselt", "Externe Verbindungen ohne Verschlüsselung"}, {"ohneProtokoll", "Verbindungen ohne Protokollangabe"}} {
+		if f := p.Pruefung[k.key]; len(f) > 0 {
+			pr.Zeilen = append(pr.Zeilen, []report.Zelle{{Text: k.titel, Ton: report.TonGelb}, {Text: strings.Join(f, "\n")}})
+		}
+	}
+	if len(t.Zeilen) > 0 {
+		a.Tabellen = append(a.Tabellen, t)
+	}
+	if len(pr.Zeilen) > 0 {
+		a.Tabellen = append(a.Tabellen, pr)
+	}
+	return a, true
 }
 
 var ebenen = []struct {

@@ -1,0 +1,350 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Background,
+  Controls,
+  Handle,
+  MiniMap,
+  NodeResizer,
+  Position,
+  ReactFlow,
+  useNodesState,
+  type Edge,
+  type Node,
+  type NodeProps,
+} from "@xyflow/react";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Group,
+  List,
+  Loader,
+  Modal,
+  SegmentedControl,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  Title,
+  useComputedColorScheme,
+} from "@mantine/core";
+import { IconDeviceFloppy, IconDownload, IconLock, IconRefresh } from "@tabler/icons-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifications } from "@mantine/notifications";
+import { canWrite, type NetzKnoten, type NetzSegment, type NetzVerbindung, type NetzPosition } from "../../api";
+import { useApi, useMe } from "../../lib/context";
+import { TypIcon, useRegistry } from "../../lib/registry";
+import { stufe } from "../../lib/schutzbedarf";
+import { useVerbundId } from "./VerbundLayout";
+
+const ZONE: Record<string, { label: string; color: string }> = {
+  extern: { label: "extern / Internet", color: "red" },
+  dmz: { label: "DMZ", color: "orange" },
+  management: { label: "Management", color: "grape" },
+  server: { label: "Server", color: "indigo" },
+  intern: { label: "intern", color: "cyan" },
+  client: { label: "Clients", color: "teal" },
+  ot: { label: "OT / ICS", color: "yellow" },
+};
+
+const PRUEFUNG: Record<string, string> = {
+  ohneNetz: "Systeme ohne Netzanbindung",
+  ohneRaum: "Systeme ohne Raum",
+  netzOhneSysteme: "Netze ohne Systeme oder Verbindungen",
+  externUnverschluesselt: "Externe Verbindungen ohne Verschlüsselung",
+  ohneProtokoll: "Verbindungen ohne Protokollangabe",
+};
+
+type NetzNode = Node<{ n: NetzSegment; sb: boolean; edit: boolean; geaendert: () => void }, "netz">;
+type SysNode = Node<{ k: NetzKnoten; sb: boolean }, "sys">;
+
+function NetzBereich({ data, selected }: NodeProps<NetzNode>) {
+  const z = ZONE[data.n.zone] ?? ZONE.intern;
+  const color = data.sb ? (stufe(data.n.schutzbedarf)?.color ?? "gray") : z.color;
+  return (
+    <>
+      <NodeResizer isVisible={selected && data.edit} minWidth={220} minHeight={110} onResizeEnd={data.geaendert} />
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          borderRadius: 10,
+          border: `2px solid var(--mantine-color-${color}-6)`,
+          background: `var(--mantine-color-${color}-light)`,
+        }}
+      >
+        <div style={{ background: `var(--mantine-color-${color}-6)`, color: "white", padding: "4px 10px", borderRadius: "8px 8px 0 0" }}>
+          <Text size="sm" fw={700} truncate>
+            {data.n.kuerzel} {data.n.name}
+          </Text>
+          <Text size="xs" opacity={0.85}>
+            Zone: {z.label}
+          </Text>
+        </div>
+        <Handle type="target" position={Position.Top} style={{ opacity: 0 }} />
+        <Handle type="source" position={Position.Bottom} style={{ opacity: 0 }} />
+      </div>
+    </>
+  );
+}
+
+function SystemKnoten({ data }: NodeProps<SysNode>) {
+  const reg = useRegistry();
+  const color = data.sb ? (stufe(data.k.schutzbedarf)?.color ?? "gray") : "gray";
+  return (
+    <div className="graph-node" style={{ width: 190, boxSizing: "border-box", borderLeft: `4px solid var(--mantine-color-${color}-6)` }}>
+      <Handle type="target" position={Position.Left} style={{ opacity: 0 }} />
+      <Group gap={8} wrap="nowrap">
+        <TypIcon typ={reg.typ(data.k.typ)} size={16} />
+        <div style={{ minWidth: 0 }}>
+          <Text size="xs" c="dimmed" ff="monospace" lh={1.1}>
+            {data.k.kuerzel}
+            {data.k.anzahl > 1 ? ` · ${data.k.anzahl}×` : ""}
+          </Text>
+          <Text size="sm" fw={600} truncate maw={140} lh={1.3}>
+            {data.k.name}
+          </Text>
+        </div>
+      </Group>
+      <Handle type="source" position={Position.Right} style={{ opacity: 0 }} />
+    </div>
+  );
+}
+
+const nodeTypes = { netz: NetzBereich, sys: SystemKnoten };
+
+export function NetzplanPage() {
+  const vid = useVerbundId();
+  const api = useApi();
+  const qc = useQueryClient();
+  const scheme = useComputedColorScheme("light");
+  const { data: me } = useMe();
+  const edit = canWrite(me);
+  const [overlay, setOverlay] = useState("zone");
+  const [nurExtern, setNurExtern] = useState(false);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [dirty, setDirty] = useState(false);
+  const [kante, setKante] = useState<NetzVerbindung | null>(null);
+  const q = useQuery({ queryKey: ["verbuende", vid, "netzplan"], queryFn: () => api.netzplan(vid) });
+  const p = q.data;
+
+  useEffect(() => {
+    if (!p) return;
+    const sb = overlay === "schutzbedarf";
+    const pos = (id: string): NetzPosition => p.positionen[id] ?? { x: 0, y: 0 };
+    const netze: Node[] = p.netze.map((n) => {
+      const ps = pos(n.id);
+      return { id: n.id, type: "netz", position: { x: ps.x, y: ps.y }, data: { n, sb, edit, geaendert: () => setDirty(true) }, style: { width: ps.w ?? 400, height: ps.h ?? 200 }, zIndex: 0 };
+    });
+    const sys: Node[] = p.knoten.map((k) => {
+      const ps = pos(k.id);
+      return {
+        id: k.id,
+        type: "sys",
+        position: { x: ps.x, y: ps.y },
+        data: { k, sb },
+        ...(k.netze.length > 0 && { parentId: k.netze[0], extent: "parent" as const }),
+        zIndex: 1,
+      };
+    });
+    setNodes([...netze, ...sys]);
+    setDirty(false);
+  }, [p, overlay, edit, setNodes]);
+
+  const edges: Edge[] = useMemo(
+    () =>
+      (p?.verbindungen ?? [])
+        .filter((v) => !nurExtern || v.extern)
+        .map((v) => {
+          const offen = v.extern && !v.verschluesselt;
+          return {
+            id: v.id,
+            source: v.quelle,
+            target: v.ziel,
+            label: v.typ === "kommuniziert_mit" ? `${v.protokoll || "?"}${v.verschluesselt ? " 🔒" : ""}` : undefined,
+            style: {
+              strokeDasharray: v.typ === "angebunden_an" ? "5 4" : undefined,
+              stroke: offen ? "var(--mantine-color-red-6)" : undefined,
+              strokeWidth: v.extern ? 2.4 : 1.4,
+            },
+            labelBgStyle: { fill: "var(--mantine-color-body)" },
+            data: { v },
+            zIndex: 2,
+          };
+        }),
+    [p, nurExtern],
+  );
+
+
+  const save = useMutation({
+    mutationFn: () => {
+      const positionen: Record<string, NetzPosition> = {};
+      for (const n of nodes) {
+        const ps: NetzPosition = { x: Math.round(n.position.x), y: Math.round(n.position.y) };
+        if (n.type === "netz") {
+          ps.w = Math.round((n.measured?.width ?? (n.style?.width as number)) || 400);
+          ps.h = Math.round((n.measured?.height ?? (n.style?.height as number)) || 200);
+        }
+        positionen[n.id] = ps;
+      }
+      return api.putNetzplanLayout(vid, positionen, p!.layoutVersion);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["verbuende", vid, "netzplan"] });
+      notifications.show({ color: "green", message: "Layout gespeichert" });
+    },
+    onError: (e) => notifications.show({ color: "red", message: e.message }),
+  });
+  const reset = useMutation({
+    mutationFn: () => api.deleteNetzplanLayout(vid),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["verbuende", vid, "netzplan"] }),
+  });
+
+  if (q.isLoading) return <Loader />;
+  if (q.error) return <Alert color="red">{q.error.message}</Alert>;
+  if (!p) return null;
+  const befunde = Object.entries(p.pruefung).filter(([, v]) => v.length > 0);
+
+  return (
+    <Stack>
+      <Group justify="space-between" align="flex-start">
+        <div>
+          <Title order={3}>Bereinigter Netzplan</Title>
+          <Text size="sm" c="dimmed" maw={720}>
+            Aus der Strukturanalyse erzeugt: Netze sind Bereiche, Systeme liegen im angebundenen Netz (weitere Anbindungen
+            gestrichelt), gleichartige Komponenten erscheinen als Gruppe mit Anzahl. Zone eines Netzes und Merkmale der
+            Verbindungen pflegst du in der Strukturanalyse bzw. per Klick auf eine Verbindung.
+          </Text>
+        </div>
+        <Group gap="xs">
+          <Button size="xs" variant="light" leftSection={<IconDownload size={14} />} onClick={() => api.downloadNetzplan(vid, "drawio")}>
+            draw.io
+          </Button>
+          <Button size="xs" variant="light" leftSection={<IconDownload size={14} />} onClick={() => api.downloadNetzplan(vid, "svg")}>
+            SVG
+          </Button>
+        </Group>
+      </Group>
+      <Group justify="space-between">
+        <Group>
+          <SegmentedControl
+            size="xs"
+            value={overlay}
+            onChange={setOverlay}
+            data={[
+              { value: "zone", label: "Zonen" },
+              { value: "schutzbedarf", label: "Schutzbedarf" },
+            ]}
+          />
+          <Checkbox size="xs" label="nur externe Verbindungen" checked={nurExtern} onChange={(e) => setNurExtern(e.currentTarget.checked)} />
+        </Group>
+        {edit && (
+          <Group gap="xs">
+            {p.gespeichert && (
+              <Button size="xs" variant="subtle" leftSection={<IconRefresh size={14} />} loading={reset.isPending} onClick={() => reset.mutate()}>
+                Automatisch anordnen
+              </Button>
+            )}
+            <Button size="xs" leftSection={<IconDeviceFloppy size={14} />} disabled={!dirty} loading={save.isPending} onClick={() => save.mutate()}>
+              Layout speichern
+            </Button>
+          </Group>
+        )}
+      </Group>
+      {p.netze.length + p.knoten.length === 0 ? (
+        <Alert color="gray">
+          Noch keine Netze oder IT-Systeme erfasst. Lege sie in der Strukturanalyse an und verbinde Systeme mit „ist angebunden an“.
+        </Alert>
+      ) : (
+        <Card p={0} h="70vh">
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            onNodesChange={onNodesChange}
+            onNodeDragStop={() => setDirty(true)}
+            nodesDraggable={edit}
+            nodesConnectable={false}
+            forceColorMode={scheme}
+            fitView
+            minZoom={0.15}
+            onEdgeClick={(_, e) => {
+              const v = (e.data as { v: NetzVerbindung }).v;
+              if (v.typ === "kommuniziert_mit") setKante(v);
+            }}
+          >
+            <Background gap={20} />
+            <Controls showInteractive={false} />
+            <MiniMap pannable zoomable />
+          </ReactFlow>
+        </Card>
+      )}
+      {befunde.length > 0 && (
+        <Card>
+          <Title order={5} mb="xs">
+            Vollständigkeit
+          </Title>
+          <Stack gap="xs">
+            {befunde.map(([k, v]) => (
+              <div key={k}>
+                <Group gap="xs">
+                  <Badge color={k === "externUnverschluesselt" ? "red" : "yellow"}>{v.length}</Badge>
+                  <Text size="sm" fw={600}>
+                    {PRUEFUNG[k] ?? k}
+                  </Text>
+                </Group>
+                <List size="xs" ml="xl" mt={2}>
+                  {v.slice(0, 10).map((x) => (
+                    <List.Item key={x}>{x}</List.Item>
+                  ))}
+                  {v.length > 10 && <List.Item>… {v.length - 10} weitere</List.Item>}
+                </List>
+              </div>
+            ))}
+          </Stack>
+        </Card>
+      )}
+      {kante && <VerbindungModal v={kante} edit={edit} onClose={() => setKante(null)} />}
+    </Stack>
+  );
+}
+
+function VerbindungModal({ v, edit, onClose }: { v: NetzVerbindung; edit: boolean; onClose: () => void }) {
+  const api = useApi();
+  const vid = useVerbundId();
+  const qc = useQueryClient();
+  const [f, setF] = useState({ protokoll: v.protokoll, verschluesselt: v.verschluesselt ?? false, extern: v.extern, beschreibung: v.beschreibung });
+  const save = useMutation({
+    mutationFn: async () => {
+      const alle = await api.listBeziehungen(vid);
+      const b = alle.find((x) => x.id === v.id);
+      const attr = { ...(b?.attribute as Record<string, unknown>), protokoll: f.protokoll.trim(), verschluesselt: f.verschluesselt, extern: f.extern };
+      return api.putBeziehung(v.id, f.beschreibung, attr, b?.version ?? v.version);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["verbuende", vid] });
+      onClose();
+    },
+    onError: (e) => notifications.show({ color: "red", message: e.message }),
+  });
+  return (
+    <Modal opened onClose={onClose} title="Kommunikationsverbindung">
+      <Stack>
+        <TextInput label="Protokoll / Port" placeholder="z. B. HTTPS/443, TLS/5432, SSH" maxLength={100} value={f.protokoll}
+          onChange={(e) => setF({ ...f, protokoll: e.currentTarget.value })} readOnly={!edit} />
+        <Checkbox label="verschlüsselt" icon={IconLock as never} checked={f.verschluesselt} onChange={(e) => setF({ ...f, verschluesselt: e.currentTarget.checked })} disabled={!edit} />
+        <Checkbox label="Außenverbindung (verlässt die Institution)" checked={f.extern} onChange={(e) => setF({ ...f, extern: e.currentTarget.checked })} disabled={!edit} />
+        <Textarea label="Beschreibung" autosize minRows={2} maxLength={4000} value={f.beschreibung} onChange={(e) => setF({ ...f, beschreibung: e.currentTarget.value })} readOnly={!edit} />
+        {edit && (
+          <Group justify="flex-end">
+            <Button loading={save.isPending} onClick={() => save.mutate()}>
+              Speichern
+            </Button>
+          </Group>
+        )}
+      </Stack>
+    </Modal>
+  );
+}

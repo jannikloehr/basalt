@@ -1,0 +1,112 @@
+package httpapi
+
+import (
+	"encoding/xml"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+func TestNetzplan(t *testing.T) {
+	ts, _ := newDBServer(t)
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Netz"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	mk := func(typ, name, attr string) string {
+		code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"`+typ+`","name":"`+name+`","anzahl":1,"attribute":`+attr+`}`)
+		return mustJSON[Zielobjekt](t, code, 201, body).ID.String()
+	}
+	if c, _ := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"netz","name":"x","attribute":{"zone":"mars"}}`); c != 422 {
+		t.Errorf("invalid zone: %d", c)
+	}
+	dmz := mk("netz", "DMZ", `{"zone":"dmz"}`)
+	lan := mk("netz", "Server-LAN", `{"zone":"server"}`)
+	inet := mk("netz", "Internet", `{"zone":"extern"}`)
+	web := mk("it_system", "Webserver <b>", `{}`)
+	db := mk("it_system", "Datenbank", `{}`)
+	client := mk("it_system", "Clients", `{}`)
+	rel := func(q, z, typ, attr string) Beziehung {
+		code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/beziehungen", `{"quelleId":"`+q+`","zielId":"`+z+`","typ":"`+typ+`","attribute":`+attr+`}`)
+		return mustJSON[Beziehung](t, code, 201, body)
+	}
+	rel(web, dmz, "angebunden_an", `{}`)
+	rel(web, lan, "angebunden_an", `{}`)
+	rel(db, lan, "angebunden_an", `{}`)
+	k1 := rel(web, db, "kommuniziert_mit", `{"protokoll":"TLS/5432","verschluesselt":true}`)
+	k2 := rel(inet, web, "kommuniziert_mit", `{"protokoll":"HTTP","extern":true}`)
+
+	load := func() NetzplanResponse {
+		code, body := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan", "")
+		return mustJSON[NetzplanResponse](t, code, 200, body)
+	}
+	p := load()
+	if len(p.Netze) != 3 || len(p.Knoten) != 3 || len(p.Verbindungen) != 3 {
+		t.Fatalf("plan: netze=%d knoten=%d verbindungen=%d", len(p.Netze), len(p.Knoten), len(p.Verbindungen))
+	}
+	if len(p.Positionen) != 6 || p.Gespeichert {
+		t.Errorf("auto layout: %d", len(p.Positionen))
+	}
+	if strings.Join(p.Pruefung["ohneNetz"], "") == "" || !strings.Contains(strings.Join(p.Pruefung["ohneNetz"], ""), "Clients") ||
+		len(p.Pruefung["externUnverschluesselt"]) != 1 || len(p.Pruefung["ohneRaum"]) != 3 {
+		t.Errorf("pruefung: %+v", p.Pruefung)
+	}
+	_ = client
+
+	// Edit the external link: encrypted now.
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/beziehungen/"+k2.ID.String(), `{"beschreibung":"Kundenportal","attribute":{"protokoll":"HTTPS","extern":true,"verschluesselt":true},"version":1}`); c != 200 {
+		t.Fatalf("putBeziehung: %d %s", c, b)
+	}
+	if c, _ := do(t, ts, "alice", "PUT", "/api/v1/beziehungen/"+k2.ID.String(), `{"attribute":{},"version":1}`); c != 409 {
+		t.Errorf("stale relation version: %d", c)
+	}
+	if c, _ := do(t, ts, "carol", "PUT", "/api/v1/beziehungen/"+k1.ID.String(), `{"attribute":{},"version":1}`); c != 404 {
+		t.Errorf("cross-tenant relation update: %d", c)
+	}
+	if p = load(); len(p.Pruefung["externUnverschluesselt"]) != 0 {
+		t.Errorf("still unencrypted: %+v", p.Pruefung)
+	}
+
+	// Save layout, conflict, reload.
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/netzplan/layout", `{"positionen":{"`+db+`":{"x":321,"y":45}},"version":0}`); c != 200 {
+		t.Fatalf("layout: %d %s", c, b)
+	}
+	if c, _ := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/netzplan/layout", `{"positionen":{},"version":0}`); c != 409 {
+		t.Errorf("layout conflict: %d", c)
+	}
+	if c, _ := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/netzplan/layout", `{"positionen":{"x":{"x":1,"y":1}},"version":1}`); c != 422 {
+		t.Errorf("invalid key: %d", c)
+	}
+	if p = load(); !p.Gespeichert || p.Positionen[db].X != 321 || p.LayoutVersion != 1 {
+		t.Errorf("saved layout: %+v %v", p.Positionen[db], p.Gespeichert)
+	}
+
+	// Exports.
+	code, drawio := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan.drawio", "")
+	var mx struct {
+		Cells []struct {
+			ID     string `xml:"id,attr"`
+			Parent string `xml:"parent,attr"`
+			Edge   string `xml:"edge,attr"`
+		} `xml:"diagram>mxGraphModel>root>mxCell"`
+	}
+	if code != 200 || xml.Unmarshal(drawio, &mx) != nil || len(mx.Cells) != 2+6+3 {
+		t.Fatalf("drawio: %d %d cells %.300s", code, len(mx.Cells), drawio)
+	}
+	nested := 0
+	for _, c := range mx.Cells {
+		if c.Parent == "n"+lan || c.Parent == "n"+dmz {
+			nested++
+		}
+	}
+	if nested != 2 || strings.Contains(string(drawio), "<b>") {
+		t.Errorf("drawio nesting/escaping: nested=%d", nested)
+	}
+	for _, f := range []string{"xlsx", "docx", "csv"} {
+		if c, b := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/netzplan?format="+f, ""); c != 200 || len(b) < 50 {
+			t.Errorf("netzplan report %s: %d", f, c)
+		}
+	}
+	code, svg := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan.svg", "")
+	if code != 200 || !strings.Contains(string(svg), "&lt;b&gt;") || strings.Count(string(svg), "<line") != 3 {
+		t.Errorf("svg: %d %s", code, strconv.Itoa(strings.Count(string(svg), "<line")))
+	}
+}

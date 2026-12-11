@@ -83,6 +83,25 @@ export function ZielobjektForm({ initial, fixedTyp, submitLabel, pending, error,
             onChange={(e) => setV({ ...v, verantwortlich: e.currentTarget.value })}
           />
         </SimpleGrid>
+        {v.typ === "netz" && (
+          <Select
+            label="Zone"
+            description="Einordnung im bereinigten Netzplan"
+            readOnly={readOnly}
+            allowDeselect={false}
+            value={((v.attribute as Record<string, unknown> | undefined)?.zone as string) ?? "intern"}
+            data={[
+              { value: "extern", label: "extern / Internet" },
+              { value: "dmz", label: "DMZ" },
+              { value: "management", label: "Management" },
+              { value: "server", label: "Server" },
+              { value: "intern", label: "intern" },
+              { value: "client", label: "Clients" },
+              { value: "ot", label: "OT / ICS" },
+            ]}
+            onChange={(z) => setV({ ...v, attribute: { ...((v.attribute as Record<string, unknown>) ?? {}), zone: z ?? "intern" } })}
+          />
+        )}
         <Textarea
           label="Beschreibung"
           autosize

@@ -146,6 +146,16 @@ type ModellierungAusnahme struct {
 	UpdatedAt     time.Time   `json:"updatedAt"`
 }
 
+type NetzplanLayout struct {
+	ID         uuid.UUID       `json:"id"`
+	TenantID   string          `json:"tenantId"`
+	VerbundID  uuid.UUID       `json:"verbundId"`
+	Positionen json.RawMessage `json:"positionen"`
+	Version    int32           `json:"version"`
+	CreatedBy  string          `json:"createdBy"`
+	UpdatedAt  time.Time       `json:"updatedAt"`
+}
+
 type Risiko struct {
 	ID              uuid.UUID   `json:"id"`
 	TenantID        string      `json:"tenantId"`

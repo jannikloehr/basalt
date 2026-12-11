@@ -83,6 +83,7 @@ export interface Beziehung {
   typ: string;
   beschreibung: string;
   attribute: Record<string, unknown>;
+  version: number;
   createdBy: string;
   createdAt: string;
 }
@@ -393,6 +394,55 @@ export interface ArchivImportErgebnis {
   uebersprungen: number;
 }
 
+export interface NetzKnoten {
+  id: string;
+  typ: string;
+  kuerzel: string;
+  name: string;
+  anzahl: number;
+  netze: string[];
+  raum?: string;
+  schutzbedarf: number | null;
+}
+
+export interface NetzSegment {
+  id: string;
+  kuerzel: string;
+  name: string;
+  zone: string;
+  anzahl: number;
+  schutzbedarf: number | null;
+}
+
+export interface NetzVerbindung {
+  id: string;
+  quelle: string;
+  ziel: string;
+  typ: "kommuniziert_mit" | "angebunden_an";
+  protokoll: string;
+  verschluesselt: boolean | null;
+  extern: boolean;
+  beschreibung: string;
+  version: number;
+}
+
+export interface NetzPosition {
+  x: number;
+  y: number;
+  w?: number;
+  h?: number;
+}
+
+export interface Netzplan {
+  netze: NetzSegment[];
+  knoten: NetzKnoten[];
+  verbindungen: NetzVerbindung[];
+  positionen: Record<string, NetzPosition>;
+  gespeichert: boolean;
+  layoutVersion: number;
+  pruefung: Record<string, string[]>;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -621,6 +671,23 @@ export function createApi(getToken: () => string | undefined) {
     },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
+    netzplan: (vid: string) => request<Netzplan>("GET", `/verbuende/${vid}/netzplan`),
+    putNetzplanLayout: (vid: string, positionen: Record<string, NetzPosition>, version: number) =>
+      request<{ version: number }>("PUT", `/verbuende/${vid}/netzplan/layout`, { positionen, version }),
+    deleteNetzplanLayout: (vid: string) => request<void>("DELETE", `/verbuende/${vid}/netzplan/layout`),
+    putBeziehung: (id: string, beschreibung: string, attribute: Record<string, unknown>, version: number) =>
+      request<Beziehung>("PUT", `/beziehungen/${id}`, { beschreibung, attribute, version }),
+    downloadNetzplan: async (vid: string, format: "drawio" | "svg") => {
+      const res = await fetch(`/api/v1/verbuende/${vid}/netzplan.${format}`, { headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      if (!res.ok) throw new ApiError(res.status, res.statusText);
+      const m = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "");
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = m ? decodeURIComponent(m[1]) : `Netzplan.${format}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
     methodik: (vid: string) => request<Methodik>("GET", `/verbuende/${vid}/methodik`),
     risikoanalyse: (vid: string) => request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),
     putRisiko: (vid: string, r: RisikoInput) => request<Risiko>("PUT", `/verbuende/${vid}/risiken`, r),

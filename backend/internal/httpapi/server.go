@@ -121,6 +121,10 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/risikoanalyse", s.getRisikoanalyse)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/methodik", s.getMethodik)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/export", s.getExport)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan", s.getNetzplan)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan.{format}", s.getNetzplanExport)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/netzplan/layout", s.putNetzplanLayout)
+			r.With(s.requireRole(auth.WriteRoles...)).Delete("/{id}/netzplan/layout", s.deleteNetzplanLayout)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/abhaengigkeiten.svg", s.getAbhaengigkeitenSVG)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/risiken", s.putRisiko)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/risikoobjekte/{zid}", s.putRisikoObjekt)
@@ -146,6 +150,7 @@ func (s *Server) Routes() http.Handler {
 		})
 		r.Route("/beziehungen/{id}", func(r chi.Router) {
 			r.With(s.requireRole(auth.WriteRoles...)).Delete("/", s.deleteBeziehung)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/", s.putBeziehung)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityBeziehung))
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/restore", s.restoreBeziehung)
 		})
