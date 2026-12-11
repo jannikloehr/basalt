@@ -6,6 +6,10 @@ Open-Source-ISMS für **BSI IT-Grundschutz** (Grundschutz++ und Kompendium 2023)
 
 > Status: M0–M5 umgesetzt – Strukturanalyse mit Abhängigkeitsgraph, Schutzbedarfsfeststellung mit Vererbung, Kataloge (Grundschutz++ mitgeliefert, Kompendium importierbar), Modellierung und IT-Grundschutz-Check, Reports (A.1–A.4, A.6, Management Summary als PDF/DOCX/XLSX/CSV mit Corporate Design), Import aus verinice (VNA) mit Vorschau, Änderungsprotokoll mit Wiederherstellen. Plan: [docs/PLAN.md](docs/PLAN.md).
 
+## Dokumentation
+
+Benutzerhandbuch, Betrieb, Sicherheit, Löschkonzept, MCP und Barrierefreiheit: siehe [docs/README.md](docs/README.md). English: [docs/en/user-guide.md](docs/en/user-guide.md).
+
 ## Kataloge
 
 - **Grundschutz++** (BSI Stand-der-Technik-Bibliothek, CC BY-SA 4.0) und die BSI-Zuordnungen Kompendium 2023 → GS++ sowie ISO 27001 → GS++ werden mitgeliefert und beim Migrieren importiert.

@@ -385,6 +385,7 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 
 ### Offene Punkte (Stand 2026-12-11)
 
+0. ~~Dokumentation~~ umgesetzt (docs/README.md: Benutzerhandbuch in 12 Kapiteln, englische Kurzfassung mit Glossar, Barrierefreiheit); ~~UI/UX- und Barrierefreiheitsprüfung~~ umgesetzt (WCAG-AA-Kontrast, Überschriften, Tastatur)
 0. ~~MCP-Schnittstelle~~ umgesetzt (lesend, /api/v1/mcp, docs/mcp.md); ~~Darstellung & Barrierefreiheit~~ (Schriftgröße, Schriftart, Kontrast, Abstände, Bewegung) und ~~Sprachumschaltung DE/EN~~ (Grundlage, Shell) umgesetzt; alle Seiten übersetzt (Prüfung in der CI: web/scripts/i18n_pruefen.py); ~~Verbund nach Regelwerken anlegen~~ umgesetzt; offen: Reports und Methodik-Texte serverseitig auf Englisch, englische Titel der elementaren Gefährdungen
 0. ~~OSCAL-SSP-Import~~ umgesetzt (Komponenten → Zielobjekte mit Schutzbedarf, Umsetzung je Komponente, Abgleich gegen alle Kataloge inkl. Grundschutz++/NIS2/DORA; Round-Trip mit dem eigenen Export getestet); ~~Gefährdungen aus Katalogen~~ umgesetzt (OSCAL-Klasse „threat“ bzw. Blatt „Gefährdungen“ → Gefährdungsliste, die zum Katalog gehört und mit ihm gelöscht wird; Quelle in der Gefährdungsübersicht)
 0. ~~Eigene Gefährdungslisten~~ umgesetzt (Katalogimport mit Typ `gefaehrdungen`: Kennung, Titel, Text; erscheinen in Gefährdungsübersicht, Kreuzreferenzen und Risikoanalyse, nicht als Anforderungskatalog zuordenbar); ~~Verbund mit Inhalt löschen~~ und ~~Bereiche/Reports je nach Katalogen~~ umgesetzt

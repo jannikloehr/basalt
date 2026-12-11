@@ -1,0 +1,41 @@
+# 1 Einstieg
+
+## Anmeldung
+
+Basalt meldet dich über den Identity Provider deiner Organisation an (Keycloak, OpenID Connect). Rollen bestimmen, was du siehst und ändern darfst:
+
+| Rolle | Darf |
+|---|---|
+| Lesen (`reader`) | alles ansehen, Reports erzeugen |
+| Auditor (`auditor`) | wie Lesen, zusätzlich Änderungsprotokoll |
+| Bearbeitung (`editor`) | Inhalte pflegen |
+| ISB (`isb`) | alles im Mandanten inkl. Import, Kataloge, Löschen |
+| Administration (`grc-admin`) | wie ISB, zusätzlich Mandanteneinstellungen |
+
+Für Änderungen mit den Rollen ISB und Administration verlangt Basalt in der Regel eine Anmeldung mit zweitem Faktor.
+
+## Aufbau der Oberfläche
+
+- **Kopfzeile:** Bildmarke (zurück zur Startseite), Farbmodus, Benutzermenü.
+- **Navigation links:** oben die mandantenweiten Bereiche (Informationsverbünde, Kataloge, Gefährdungen, NIS2-Betroffenheit), darunter – sobald ein Verbund geöffnet ist – dessen Arbeitsschritte. Bereiche, die einen bestimmten Katalog voraussetzen (ISO 27001, TISAX), erscheinen nur, wenn dieser Katalog dem Verbund zugeordnet ist. Unten: Import, Einstellungen, Änderungsprotokoll.
+- **Inhalt:** Seitentitel, darunter die Arbeitsfläche. Detailansichten öffnen sich als Seitenleiste.
+
+## Sprache
+
+Benutzermenü → **Sprache / Language**: Deutsch oder English. Die Wahl gilt sofort und bleibt im Browser gespeichert. Inhalte aus Katalogen (z. B. BSI-Anforderungstexte) bleiben in ihrer Originalsprache.
+
+## Darstellung & Barrierefreiheit
+
+Benutzermenü → **Darstellung & Barrierefreiheit**. Alle Einstellungen gelten persönlich in diesem Browser und wirken sofort:
+
+| Einstellung | Wirkung |
+|---|---|
+| Farbmodus | hell, dunkel oder wie das Betriebssystem |
+| Schriftgröße | 100 bis 175 % – die ganze Oberfläche wächst mit |
+| Schriftart | Atkinson Hyperlegible (Standard, gut unterscheidbare Zeichen wie I/l/1 und O/0), Lexend (flüssiges Lesen), OpenDyslexic (bei Legasthenie), Systemschrift |
+| Kontrast erhöhen | kräftigere Texte und Rahmen, unterstrichene Links, deutlicher gelber Fokusrahmen |
+| Mehr Zeilen- und Zeichenabstand | Abstände nach WCAG 1.4.12 |
+| Links immer unterstreichen | Links auch ohne Farbe erkennbar |
+| Bewegungen reduzieren | keine Animationen und Übergänge |
+
+**Tastatur:** Mit der Tabulatortaste erscheint zuerst „Zum Inhalt springen“. Alle Bedienelemente und Tabellenzeilen sind per Tab erreichbar und mit Enter bzw. Leertaste bedienbar; Dialoge schließen mit Escape.
