@@ -58,3 +58,18 @@ Neu hinzugekommene Angriffsfläche und ihre Absicherung:
 - **MCP** (`/api/v1/mcp`): gleiche OIDC-Prüfung und Lese-Rollen wie die API, je Anfrage ein an den Aufrufer gebundener Server mit RLS, nur lesende Werkzeuge, Ergebnisse gekappt, Logereignis je Aufruf, abschaltbar.
 - **Mandanten-Offboarding:** nur per CLI mit Eigentümerrolle, Hash-Kette vor dem Löschen geprüft, Export mit Rechten 0600 in einem neuen Verzeichnis (0700), Probelauf als Standard.
 - **Verbund löschen:** nur ISB/Administration, in einer Transaktion, jede Zeile im Änderungsprotokoll.
+
+### Fuzzing der Parser (11.12.2026)
+
+Für alle Eingänge, die Dateien von Nutzerinnen und Nutzern verarbeiten, gibt es Go-Fuzz-Tests (`go test -fuzz=… ./internal/…`). Ihre Startwerte laufen bei jedem `go test` mit.
+
+| Ziel | Durchläufe (je 25 s) | Ergebnis |
+|---|---|---|
+| OSCAL-Katalog | 1,6 Mio. | ohne Befund |
+| CSV-Katalog | 1,5 Mio. | ohne Befund |
+| XLSX-Katalog | – | ohne Befund; jede gefundene Eingabe in < 20 ms verarbeitet, die Stillstände im Fuzzer waren Verkleinerungsläufe großer Eingaben |
+| verinice VNA (ZIP/XML) | 7,5 Mio. | ohne Befund |
+| verinice.veo (JSON/ZIP) | 6,7 Mio. | ohne Befund |
+| OSCAL SSP | 6,8 Mio. | ohne Befund |
+| Dateiname der Nachweise | 1,4 Mio. | Invarianten halten: kein Pfad, keine Steuerzeichen, höchstens 200 Zeichen |
+| Typprüfung der Nachweise | 0,4 Mio. | kein HTML/SVG/Skript zugelassen |
