@@ -27,6 +27,7 @@ import {
   IconLogout,
   IconMoon,
   IconSettings,
+  IconChecklist,
   IconShieldHalfFilled,
   IconShieldLock,
   IconSun,
@@ -140,6 +141,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     { to: "/verbuende/$id/struktur", label: "Strukturanalyse", icon: IconListDetails, active: pathname.startsWith(`${base}/struktur`) },
     { to: "/verbuende/$id/graph", label: "Abhängigkeiten", icon: IconChartDots3, active: pathname.startsWith(`${base}/graph`) },
     { to: "/verbuende/$id/schutzbedarf", label: "Schutzbedarf", icon: IconShieldHalfFilled, active: pathname.startsWith(`${base}/schutzbedarf`) },
+    { to: "/verbuende/$id/check", label: "Modellierung & Check", icon: IconChecklist, active: pathname.startsWith(`${base}/check`) },
     { to: "/verbuende/$id/stammdaten", label: "Stammdaten & Historie", icon: IconSettings, active: pathname.startsWith(`${base}/stammdaten`) },
   ] as const;
   return (

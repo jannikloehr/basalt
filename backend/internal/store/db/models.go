@@ -118,6 +118,20 @@ type KatalogMapping struct {
 	Herkunft      string      `json:"herkunft"`
 }
 
+type ModellierungAusnahme struct {
+	ID            uuid.UUID   `json:"id"`
+	TenantID      string      `json:"tenantId"`
+	VerbundID     uuid.UUID   `json:"verbundId"`
+	ZielobjektID  pgtype.UUID `json:"zielobjektId"`
+	AnforderungID uuid.UUID   `json:"anforderungId"`
+	Art           string      `json:"art"`
+	Begruendung   string      `json:"begruendung"`
+	Version       int32       `json:"version"`
+	CreatedBy     string      `json:"createdBy"`
+	CreatedAt     time.Time   `json:"createdAt"`
+	UpdatedAt     time.Time   `json:"updatedAt"`
+}
+
 type Schutzbedarf struct {
 	ID           uuid.UUID   `json:"id"`
 	TenantID     string      `json:"tenantId"`
@@ -131,6 +145,33 @@ type Schutzbedarf struct {
 	CreatedBy    string      `json:"createdBy"`
 	CreatedAt    time.Time   `json:"createdAt"`
 	UpdatedAt    time.Time   `json:"updatedAt"`
+}
+
+type Umsetzung struct {
+	ID             uuid.UUID   `json:"id"`
+	TenantID       string      `json:"tenantId"`
+	VerbundID      uuid.UUID   `json:"verbundId"`
+	ZielobjektID   pgtype.UUID `json:"zielobjektId"`
+	AnforderungID  uuid.UUID   `json:"anforderungId"`
+	Status         string      `json:"status"`
+	Beschreibung   string      `json:"beschreibung"`
+	Verantwortlich string      `json:"verantwortlich"`
+	Termin         pgtype.Date `json:"termin"`
+	Begruendung    string      `json:"begruendung"`
+	GeprueftAm     pgtype.Date `json:"geprueftAm"`
+	Version        int32       `json:"version"`
+	CreatedBy      string      `json:"createdBy"`
+	CreatedAt      time.Time   `json:"createdAt"`
+	UpdatedAt      time.Time   `json:"updatedAt"`
+}
+
+type VerbundKatalog struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+	KatalogID uuid.UUID `json:"katalogId"`
+	CreatedBy string    `json:"createdBy"`
+	CreatedAt time.Time `json:"createdAt"`
+	ID        uuid.UUID `json:"id"`
 }
 
 type Zielobjekt struct {

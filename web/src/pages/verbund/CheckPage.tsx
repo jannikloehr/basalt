@@ -1,0 +1,724 @@
+import { useMemo, useState } from "react";
+import {
+
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Grid,
+  Group,
+  Loader,
+  Menu,
+  Modal,
+  MultiSelect,
+  NavLink,
+  Progress,
+  RingProgress,
+  ScrollArea,
+  Select,
+  SegmentedControl,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  Textarea,
+  Title,
+  Tooltip,
+} from "@mantine/core";
+import { IconBooks, IconBuildingFactory2, IconChevronDown, IconPlus, IconSearch } from "@tabler/icons-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { notifications } from "@mantine/notifications";
+import {
+  canWrite,
+  type CheckEintrag,
+  type CheckZiel,
+  type Modellierung,
+  type UmsetzungsStatus,
+  type Zielobjekt,
+} from "../../api";
+import { useApi, useMe } from "../../lib/context";
+import { TypIcon, useRegistry } from "../../lib/registry";
+import { AnforderungBadges } from "../../lib/katalog";
+import { GRUND_LABEL, STATUS, StatusBadge, statusInfo, statusSections, umsetzungsgrad } from "../../lib/check";
+import { UmsetzungDrawer } from "../../components/UmsetzungDrawer";
+import { useVerbundId } from "./VerbundLayout";
+
+const zielKey = (id: string | null) => id ?? "verbund";
+
+export function CheckPage() {
+  const vid = useVerbundId();
+  const api = useApi();
+  const reg = useRegistry();
+  const qc = useQueryClient();
+  const { data: me } = useMe();
+  const writable = canWrite(me);
+  const [ziel, setZiel] = useState<string>("verbund");
+  const [statusFilter, setStatusFilter] = useState("alle");
+  const [bereich, setBereich] = useState<string | null>(null);
+  const [modalverb, setModalverb] = useState<string | null>(null);
+  const [suche, setSuche] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [offen, setOffen] = useState<CheckEintrag | null>(null);
+  const [bulkEntbehrlich, setBulkEntbehrlich] = useState(false);
+  const [hinzufuegen, setHinzufuegen] = useState(false);
+  const [katalogeOffen, setKatalogeOffen] = useState(false);
+
+  const mq = useQuery({ queryKey: ["verbuende", vid, "modellierung"], queryFn: () => api.modellierung(vid) });
+  const objekte = useQuery({ queryKey: ["verbuende", vid, "zielobjekte"], queryFn: () => api.listZielobjekte(vid) });
+  const byId = useMemo(() => new Map((objekte.data ?? []).map((z) => [z.id, z])), [objekte.data]);
+  const m = mq.data;
+
+  const typOrder = (typ: string) => reg.objekttypen.findIndex((t) => t.key === typ);
+  const ziele = useMemo(() => {
+    if (!m) return [];
+    return [...m.ziele].sort((a, b) => {
+      if (!a.zielobjektId) return -1;
+      if (!b.zielobjektId) return 1;
+      const za = byId.get(a.zielobjektId), zb = byId.get(b.zielobjektId);
+      return typOrder(za?.typ ?? "") - typOrder(zb?.typ ?? "") || (za?.kuerzel ?? "").localeCompare(zb?.kuerzel ?? "", "de", { numeric: true });
+    });
+  }, [m, byId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const aktuell = ziele.find((z) => zielKey(z.zielobjektId) === ziel);
+  const objekt = aktuell?.zielobjektId ? byId.get(aktuell.zielobjektId) : undefined;
+
+  const bereiche = useMemo(() => {
+    if (!m || !aktuell) return [];
+    const set = new Map<string, string>();
+    for (const e of aktuell.eintraege) {
+      const a = m.anforderungen[e.anforderungId];
+      if (a?.bereich) set.set(a.bereich, `${a.bereich} ${a.bereichTitel}`);
+    }
+    return [...set].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [m, aktuell]);
+
+  const rows = useMemo(() => {
+    if (!m || !aktuell) return [];
+    const q = suche.trim().toLowerCase();
+    return aktuell.eintraege
+      .filter((e) => statusFilter === "alle" || e.status === statusFilter)
+      .filter((e) => {
+        const a = m.anforderungen[e.anforderungId];
+        if (!a) return false;
+        if (bereich && a.bereich !== bereich) return false;
+        if (modalverb && a.modalverb !== modalverb) return false;
+        return !q || `${a.kennung} ${a.titel}`.toLowerCase().includes(q);
+      })
+      .sort((a, b) =>
+        (m.anforderungen[a.anforderungId]?.kennung ?? "").localeCompare(m.anforderungen[b.anforderungId]?.kennung ?? "", "de", { numeric: true }),
+      );
+  }, [m, aktuell, statusFilter, bereich, modalverb, suche]);
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["verbuende", vid, "modellierung"] });
+    qc.invalidateQueries({ queryKey: ["audit"] });
+  };
+
+  const setStatus = useMutation({
+    mutationFn: ({ e, status }: { e: CheckEintrag; status: UmsetzungsStatus }) => {
+      const u = m!.umsetzung[`${ziel}:${e.anforderungId}`];
+      return api.putUmsetzung(vid, {
+        zielobjektId: aktuell!.zielobjektId,
+        anforderungId: e.anforderungId,
+        status,
+        beschreibung: u?.beschreibung ?? "",
+        verantwortlich: u?.verantwortlich ?? "",
+        termin: u?.termin ?? null,
+        begruendung: u?.begruendung ?? "",
+        geprueftAm: u?.geprueftAm ?? null,
+        version: u?.version ?? 0,
+      });
+    },
+    onSuccess: refresh,
+    onError: (err) => notifications.show({ color: "red", message: err.message }),
+  });
+
+  const bulk = useMutation({
+    mutationFn: ({ status, begruendung }: { status: UmsetzungsStatus; begruendung?: string }) =>
+      api.bulkUmsetzung(
+        vid,
+        status,
+        [...selected].map((anforderungId) => ({ zielobjektId: aktuell!.zielobjektId, anforderungId })),
+        begruendung,
+      ),
+    onSuccess: (r) => {
+      setSelected(new Set());
+      setBulkEntbehrlich(false);
+      refresh();
+      notifications.show({ color: "green", message: `${r.aktualisiert} Anforderungen aktualisiert` });
+    },
+    onError: (err) => notifications.show({ color: "red", message: err.message }),
+  });
+
+  if (mq.isLoading || objekte.isLoading) return <Loader />;
+  if (mq.error) return <Alert color="red">{mq.error.message}</Alert>;
+  if (!m) return null;
+
+  const grad = umsetzungsgrad(m.statistik);
+  const zielName = (z: CheckZiel) => {
+    if (!z.zielobjektId) return "Informationsverbund (übergreifend)";
+    const o = byId.get(z.zielobjektId);
+    return o ? `${o.kuerzel} ${o.name}` : "?";
+  };
+  const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.anforderungId));
+
+  return (
+    <Stack>
+      <Group justify="space-between" align="flex-start">
+        <div>
+          <Title order={3}>Modellierung &amp; IT-Grundschutz-Check</Title>
+          <Text size="sm" c="dimmed" maw={760}>
+            Anforderungen werden über Zielobjekt-Kategorien und Schutzbedarf automatisch zugeordnet. Erfasse den
+            Umsetzungsstand je Zielobjekt; Ausnahmen werden begründet.
+          </Text>
+          <Group gap={6} mt={6}>
+            {m.kataloge.map((k) => (
+              <Badge key={k.id} variant="light" leftSection={<IconBooks size={12} />}>
+                {k.titel}
+              </Badge>
+            ))}
+            {writable && (
+              <Button size="compact-xs" variant="subtle" onClick={() => setKatalogeOffen(true)}>
+                Kataloge wählen
+              </Button>
+            )}
+          </Group>
+        </div>
+        <Card p="sm" miw={330}>
+          <Group wrap="nowrap">
+            <RingProgress
+              size={76}
+              thickness={8}
+              roundCaps
+              sections={statusSections(m.statistik).map((s) => ({ value: s.value, color: s.color }))}
+              label={
+                <Text ta="center" fw={700} size="sm">
+                  {grad}%
+                </Text>
+              }
+            />
+            <Stack gap={2}>
+              <Text size="xs" c="dimmed">
+                Umsetzungsgrad ({m.statistik.gesamt} Zuordnungen)
+              </Text>
+              {STATUS.map((s) => (
+                <Text key={s.value} size="xs">
+                  <Badge size="xs" color={s.color} variant="dot">
+                    {s.label}
+                  </Badge>{" "}
+                  {m.statistik[s.value]}
+                </Text>
+              ))}
+            </Stack>
+          </Group>
+        </Card>
+      </Group>
+
+      {m.ohneObjekt.length > 0 && (
+        <Alert variant="light" color="blue" title="Kategorien ohne passendes Zielobjekt">
+          <Text size="sm">
+            Für {m.ohneObjekt.join(", ")} gibt es noch kein Zielobjekt. Die zugehörigen Anforderungen sind dem
+            Informationsverbund zugeordnet, damit nichts verloren geht. Ergänze passende Objekte oder Kategorien.
+          </Text>
+        </Alert>
+      )}
+
+      <Grid gap="lg">
+        <Grid.Col span={{ base: 12, md: 4, xl: 3 }}>
+          <Card p="xs">
+            <ScrollArea.Autosize mah="calc(100vh - 280px)">
+              {ziele.map((z) => {
+                const o = z.zielobjektId ? byId.get(z.zielobjektId) : undefined;
+                const g = umsetzungsgrad(z.statistik);
+                return (
+                  <NavLink
+                    key={zielKey(z.zielobjektId)}
+                    active={ziel === zielKey(z.zielobjektId)}
+                    onClick={() => {
+                      setZiel(zielKey(z.zielobjektId));
+                      setSelected(new Set());
+                      setBereich(null);
+                    }}
+                    leftSection={o ? <TypIcon typ={reg.typ(o.typ)} size={16} /> : <IconBuildingFactory2 size={16} />}
+                    label={
+                      <Text size="sm" lineClamp={2} fw={z.zielobjektId ? 400 : 600}>
+                        {zielName(z)}
+                      </Text>
+                    }
+                    description={
+                      <Group gap={6} wrap="nowrap" mt={2}>
+                        <Progress.Root size="sm" w={110}>
+                          {statusSections(z.statistik).map((s) => (
+                            <Progress.Section key={s.label} value={s.value} color={s.color} />
+                          ))}
+                        </Progress.Root>
+                        <Text size="xs" c="dimmed">
+                          {z.statistik.gesamt} · {g}%
+                        </Text>
+                      </Group>
+                    }
+                  />
+                );
+              })}
+            </ScrollArea.Autosize>
+          </Card>
+        </Grid.Col>
+
+        <Grid.Col span={{ base: 12, md: 8, xl: 9 }}>
+          {aktuell && (
+            <Stack>
+              <Group justify="space-between">
+                <Title order={4}>{zielName(aktuell)}</Title>
+                {writable && (
+                  <Button size="xs" variant="light" leftSection={<IconPlus size={14} />} onClick={() => setHinzufuegen(true)}>
+                    Anforderung hinzufügen
+                  </Button>
+                )}
+              </Group>
+              {objekt && (
+                <KategorienEditor
+                  key={objekt.id + objekt.version}
+                  objekt={objekt}
+                  kategorien={aktuell.kategorien}
+                  zusatz={m.zusatzKategorien[objekt.typ] ?? []}
+                  standard={m.defaultKategorien[objekt.typ] ?? []}
+                  writable={writable}
+                  onSaved={() => {
+                    qc.invalidateQueries({ queryKey: ["verbuende", vid] });
+                  }}
+                />
+              )}
+              <Group gap="sm" wrap="wrap">
+                <SegmentedControl
+                  size="xs"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  data={[{ value: "alle", label: `Alle (${aktuell.statistik.gesamt})` }, ...STATUS.map((s) => ({ value: s.value, label: `${s.label} (${aktuell.statistik[s.value]})` }))]}
+                />
+              </Group>
+              <Group gap="sm" grow>
+                <TextInput size="xs" placeholder="Suchen…" leftSection={<IconSearch size={14} />} value={suche} onChange={(e) => setSuche(e.currentTarget.value)} />
+                <Select size="xs" placeholder="Bereich" clearable searchable data={bereiche} value={bereich} onChange={setBereich} />
+                <Select size="xs" placeholder="Modalverb" clearable data={["MUSS", "SOLLTE", "KANN"]} value={modalverb} onChange={setModalverb} maw={140} />
+              </Group>
+
+              {writable && selected.size > 0 && (
+                <Card p="xs" bg="var(--mantine-primary-color-light)">
+                  <Group justify="space-between">
+                    <Text size="sm" fw={600}>
+                      {selected.size} ausgewählt
+                    </Text>
+                    <Group gap={6}>
+                      {STATUS.filter((s) => s.value !== "entbehrlich").map((s) => (
+                        <Button key={s.value} size="compact-xs" color={s.color} variant="light" loading={bulk.isPending}
+                          onClick={() => bulk.mutate({ status: s.value })}>
+                          {s.label}
+                        </Button>
+                      ))}
+                      <Button size="compact-xs" color="blue" variant="light" onClick={() => setBulkEntbehrlich(true)}>
+                        entbehrlich…
+                      </Button>
+                      <Button size="compact-xs" variant="subtle" onClick={() => setSelected(new Set())}>
+                        Auswahl aufheben
+                      </Button>
+                    </Group>
+                  </Group>
+                </Card>
+              )}
+
+              <Card p={0}>
+                <Table.ScrollContainer minWidth={640}>
+                  <Table>
+                    <Table.Thead>
+                      <Table.Tr>
+                        {writable && (
+                          <Table.Th w={36}>
+                            <Checkbox
+                              aria-label="Alle auswählen"
+                              checked={allSelected}
+                              indeterminate={!allSelected && rows.some((r) => selected.has(r.anforderungId))}
+                              onChange={() =>
+                                setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.anforderungId)))
+                              }
+                            />
+                          </Table.Th>
+                        )}
+                        <Table.Th w={100}>Kennung</Table.Th>
+                        <Table.Th>Anforderung</Table.Th>
+                        <Table.Th w={130}>Eigenschaften</Table.Th>
+                        <Table.Th w={140}>Status</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {rows.slice(0, 400).map((e) => {
+                        const a = m.anforderungen[e.anforderungId];
+                        return (
+                          <Table.Tr key={e.anforderungId} className="clickable-row" onClick={() => setOffen(e)}>
+                            {writable && (
+                              <Table.Td onClick={(ev) => ev.stopPropagation()}>
+                                <Checkbox
+                                  aria-label={`${a.kennung} auswählen`}
+                                  checked={selected.has(e.anforderungId)}
+                                  onChange={() => {
+                                    const n = new Set(selected);
+                                    if (n.has(e.anforderungId)) n.delete(e.anforderungId);
+                                    else n.add(e.anforderungId);
+                                    setSelected(n);
+                                  }}
+                                />
+                              </Table.Td>
+                            )}
+                            <Table.Td>
+                              <Text ff="monospace" size="sm">
+                                {a.kennung}
+                              </Text>
+                            </Table.Td>
+                            <Table.Td>
+                              <Text size="sm">{a.titel}</Text>
+                              <Text size="xs" c="dimmed">
+                                {a.bereichTitel}
+                                {e.grund !== "kategorie" && ` · ${GRUND_LABEL[e.grund]}`}
+                                {e.kategorie && e.grund === "kategorie" && ` · ${e.kategorie}`}
+                              </Text>
+                            </Table.Td>
+                            <Table.Td>
+                              <AnforderungBadges
+                                a={{ ...a, id: e.anforderungId, gruppeId: null, parentId: null, aufwand: null, relevanz: {}, zielobjektKategorien: [], tags: [] }}
+                                withRelevanz={false}
+                              />
+                            </Table.Td>
+                            <Table.Td onClick={(ev) => ev.stopPropagation()}>
+                              {writable ? (
+                                <Menu position="bottom-end">
+                                  <Menu.Target>
+                                    <Badge
+                                      component="button"
+                                      color={statusInfo(e.status).color}
+                                      variant={e.status === "offen" ? "outline" : "light"}
+                                      w={130}
+                                      rightSection={<IconChevronDown size={10} />}
+                                      style={{ cursor: "pointer" }}
+                                    >
+                                      {statusInfo(e.status).label}
+                                    </Badge>
+                                  </Menu.Target>
+                                  <Menu.Dropdown>
+                                    {STATUS.map((s) => (
+                                      <Menu.Item
+                                        key={s.value}
+                                        onClick={() =>
+                                          s.value === "entbehrlich" ? setOffen(e) : setStatus.mutate({ e, status: s.value })
+                                        }
+                                      >
+                                        <Badge color={s.color} variant="dot">
+                                          {s.label}
+                                        </Badge>
+                                      </Menu.Item>
+                                    ))}
+                                  </Menu.Dropdown>
+                                </Menu>
+                              ) : (
+                                <StatusBadge status={e.status} />
+                              )}
+                            </Table.Td>
+                          </Table.Tr>
+                        );
+                      })}
+                    </Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+                {rows.length > 400 && (
+                  <Text size="xs" c="dimmed" p="sm">
+                    {rows.length - 400} weitere – Filter verwenden.
+                  </Text>
+                )}
+                {rows.length === 0 && (
+                  <Text c="dimmed" p="lg" size="sm">
+                    Keine Anforderungen für diese Auswahl.
+                  </Text>
+                )}
+              </Card>
+
+              {aktuell.ausgeschlossen.length > 0 && (
+                <Card>
+                  <Text fw={600} size="sm" mb="xs">
+                    Nicht anwendbar ({aktuell.ausgeschlossen.length})
+                  </Text>
+                  <Stack gap={6}>
+                    {aktuell.ausgeschlossen.map((x) => (
+                      <AusschlussZeile key={x.ausnahmeId} vid={vid} x={x} m={m} writable={writable} />
+                    ))}
+                  </Stack>
+                </Card>
+              )}
+            </Stack>
+          )}
+        </Grid.Col>
+      </Grid>
+
+      <UmsetzungDrawer
+        vid={vid}
+        ziel={aktuell}
+        eintrag={offen}
+        modellierung={m}
+        writable={writable}
+        onClose={() => setOffen(null)}
+        onChanged={refresh}
+      />
+      <BulkEntbehrlich
+        opened={bulkEntbehrlich}
+        anzahl={selected.size}
+        pending={bulk.isPending}
+        onClose={() => setBulkEntbehrlich(false)}
+        onConfirm={(begruendung) => bulk.mutate({ status: "entbehrlich", begruendung })}
+      />
+      {aktuell && (
+        <HinzufuegenDialog
+          opened={hinzufuegen}
+          onClose={() => setHinzufuegen(false)}
+          vid={vid}
+          ziel={aktuell}
+          m={m}
+          onDone={refresh}
+        />
+      )}
+      <KatalogeDialog opened={katalogeOffen} onClose={() => setKatalogeOffen(false)} vid={vid} aktuell={m.kataloge.map((k) => k.id)} onDone={refresh} />
+    </Stack>
+  );
+}
+
+function KategorienEditor({
+  objekt,
+  kategorien,
+  zusatz,
+  standard,
+  writable,
+  onSaved,
+}: {
+  objekt: Zielobjekt;
+  kategorien: string[];
+  zusatz: string[];
+  standard: string[];
+  writable: boolean;
+  onSaved: () => void;
+}) {
+  const api = useApi();
+  const [extra, setExtra] = useState<string[]>(kategorien.filter((k) => !standard.includes(k)));
+  const save = useMutation({
+    mutationFn: () =>
+      api.updateZielobjekt(objekt.id, {
+        kuerzel: objekt.kuerzel,
+        name: objekt.name,
+        beschreibung: objekt.beschreibung,
+        anzahl: objekt.anzahl,
+        verantwortlich: objekt.verantwortlich,
+        attribute: { ...objekt.attribute, kategorien: extra },
+        version: objekt.version,
+      }),
+    onSuccess: () => {
+      onSaved();
+      notifications.show({ color: "green", message: "Kategorien gespeichert – Modellierung aktualisiert" });
+    },
+    onError: (err) => notifications.show({ color: "red", message: err.message }),
+  });
+  const changed = JSON.stringify([...extra].sort()) !== JSON.stringify(kategorien.filter((k) => !standard.includes(k)).sort());
+  return (
+    <Group align="flex-end" gap="xs">
+      <Text size="xs" c="dimmed">
+        Kategorien:
+      </Text>
+      {standard.map((k) => (
+        <Tooltip key={k} label="Standard für diesen Objekttyp">
+          <Badge variant="light" color="gray">
+            {k}
+          </Badge>
+        </Tooltip>
+      ))}
+      {zusatz.length > 0 && (
+        <MultiSelect
+          size="xs"
+          placeholder={extra.length ? "" : "spezifische Kategorien ergänzen …"}
+          data={zusatz}
+          value={extra}
+          onChange={setExtra}
+          disabled={!writable}
+          clearable
+          miw={260}
+        />
+      )}
+      {changed && (
+        <Button size="compact-xs" loading={save.isPending} onClick={() => save.mutate()}>
+          Übernehmen
+        </Button>
+      )}
+    </Group>
+  );
+}
+
+function AusschlussZeile({
+  vid,
+  x,
+  m,
+  writable,
+}: {
+  vid: string;
+  x: { ausnahmeId: string; anforderungId: string; begruendung: string };
+  m: Modellierung;
+  writable: boolean;
+}) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const del = useMutation({
+    mutationFn: () => api.deleteAusnahme(x.ausnahmeId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["verbuende", vid, "modellierung"] }),
+  });
+  const a = m.anforderungen[x.anforderungId];
+  return (
+    <Group justify="space-between" wrap="nowrap">
+      <div>
+        <Text size="sm">
+          <Text span ff="monospace">
+            {a?.kennung}
+          </Text>{" "}
+          {a?.titel}
+        </Text>
+        <Text size="xs" c="dimmed">
+          Begründung: {x.begruendung}
+        </Text>
+      </div>
+      {writable && (
+        <Button size="compact-xs" variant="subtle" loading={del.isPending} onClick={() => del.mutate()}>
+          wieder aufnehmen
+        </Button>
+      )}
+    </Group>
+  );
+}
+
+function BulkEntbehrlich({
+  opened,
+  anzahl,
+  pending,
+  onClose,
+  onConfirm,
+}: {
+  opened: boolean;
+  anzahl: number;
+  pending: boolean;
+  onClose: () => void;
+  onConfirm: (b: string) => void;
+}) {
+  const [b, setB] = useState("");
+  return (
+    <Modal opened={opened} onClose={onClose} title={`${anzahl} Anforderungen als entbehrlich markieren`}>
+      <Stack>
+        <Textarea label="Begründung" required autosize minRows={3} value={b} onChange={(e) => setB(e.currentTarget.value)} data-autofocus />
+        <Group justify="flex-end">
+          <Button variant="default" onClick={onClose}>
+            Abbrechen
+          </Button>
+          <Button disabled={!b.trim()} loading={pending} onClick={() => onConfirm(b)}>
+            Übernehmen
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
+function HinzufuegenDialog({
+  opened,
+  onClose,
+  vid,
+  ziel,
+  m,
+  onDone,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  vid: string;
+  ziel: CheckZiel;
+  m: Modellierung;
+  onDone: () => void;
+}) {
+  const api = useApi();
+  const [anf, setAnf] = useState<string | null>(null);
+  const [b, setB] = useState("");
+  const vorhanden = new Set(ziel.eintraege.map((e) => e.anforderungId));
+  const data = Object.entries(m.anforderungen)
+    .filter(([id]) => !vorhanden.has(id))
+    .map(([id, a]) => ({ value: id, label: `${a.kennung} ${a.titel}` }))
+    .sort((x, y) => x.label.localeCompare(y.label, "de", { numeric: true }));
+  const add = useMutation({
+    mutationFn: () => api.createAusnahme(vid, { zielobjektId: ziel.zielobjektId, anforderungId: anf!, art: "hinzugefuegt", begruendung: b }),
+    onSuccess: () => {
+      onDone();
+      setAnf(null);
+      setB("");
+      onClose();
+    },
+  });
+  return (
+    <Modal opened={opened} onClose={onClose} title="Anforderung manuell zuordnen" size="lg">
+      <Stack>
+        <Select label="Anforderung" searchable data={data} value={anf} onChange={setAnf} limit={50} nothingFoundMessage="Nichts gefunden" />
+        <Textarea label="Begründung" required autosize minRows={2} value={b} onChange={(e) => setB(e.currentTarget.value)} />
+        {add.error && <Alert color="red">{add.error.message}</Alert>}
+        <Group justify="flex-end">
+          <Button disabled={!anf || !b.trim()} loading={add.isPending} onClick={() => add.mutate()}>
+            Zuordnen
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
+function KatalogeDialog({
+  opened,
+  onClose,
+  vid,
+  aktuell,
+  onDone,
+}: {
+  opened: boolean;
+  onClose: () => void;
+  vid: string;
+  aktuell: string[];
+  onDone: () => void;
+}) {
+  const api = useApi();
+  const { data } = useQuery({ queryKey: ["kataloge"], queryFn: api.kataloge, enabled: opened });
+  const [sel, setSel] = useState<string[]>(aktuell);
+  const save = useMutation({
+    mutationFn: () => api.putVerbundKataloge(vid, sel),
+    onSuccess: () => {
+      onDone();
+      onClose();
+    },
+  });
+  return (
+    <Modal opened={opened} onClose={onClose} title="Kataloge des Informationsverbunds">
+      <Stack>
+        <Text size="sm" c="dimmed">
+          Mehrere Kataloge können kombiniert werden (z. B. Grundschutz++ mit C5 oder AIC4). Eigene Kataloge werden über
+          den Katalog-Import ergänzt.
+        </Text>
+        <MultiSelect
+          data={(data?.kataloge ?? []).filter((k) => k.aktuell).map((k) => ({ value: k.id, label: `${k.titel} (${k.kuerzel})` }))}
+          value={sel}
+          onChange={setSel}
+        />
+        {save.error && <Alert color="red">{save.error.message}</Alert>}
+        <Group justify="flex-end">
+          <Button disabled={sel.length === 0} loading={save.isPending} onClick={() => save.mutate()}>
+            Speichern
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
+

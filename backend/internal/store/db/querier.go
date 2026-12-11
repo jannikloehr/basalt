@@ -11,12 +11,19 @@ import (
 )
 
 type Querier interface {
+	AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogParams) error
+	AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error)
+	AnforderungInKatalogen(ctx context.Context, arg AnforderungInKatalogenParams) (bool, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
+	// Bulk change of status (last write wins; every row is audited).
+	BulkStatusUmsetzung(ctx context.Context, arg BulkStatusUmsetzungParams) (Umsetzung, error)
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
+	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
 	CreateBeziehung(ctx context.Context, arg CreateBeziehungParams) (Beziehung, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
+	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
@@ -26,20 +33,27 @@ type Querier interface {
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
+	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
 	// Lean list for the catalog browser; full text via GetAnforderung.
 	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
+	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
+	ListGruppenFuerKataloge(ctx context.Context, katalogIds []uuid.UUID) ([]KatalogGruppe, error)
 	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)
 	ListKataloge(ctx context.Context) ([]Katalog, error)
 	// Mappings where this requirement is source or target.
 	ListMappingsFuer(ctx context.Context, arg ListMappingsFuerParams) ([]KatalogMapping, error)
+	// Requirements of the given catalogs with the data the modelling rules need.
+	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)
 	ListSchutzbedarf(ctx context.Context, arg ListSchutzbedarfParams) ([]Schutzbedarf, error)
 	// All rows deleted in the same transaction as a given event (cascade undo).
 	ListTxDeletions(ctx context.Context, arg ListTxDeletionsParams) ([]ChangeEvent, error)
+	ListUmsetzung(ctx context.Context, arg ListUmsetzungParams) ([]Umsetzung, error)
 	ListVerbuende(ctx context.Context, tenantID string) ([]Informationsverbund, error)
+	ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalogeParams) ([]Katalog, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
@@ -47,6 +61,7 @@ type Querier interface {
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
+	RemoveVerbundKatalog(ctx context.Context, arg RemoveVerbundKatalogParams) (int64, error)
 	RestoreBeziehung(ctx context.Context, arg RestoreBeziehungParams) (Beziehung, error)
 	// Re-creates a deleted Informationsverbund with its original id.
 	RestoreVerbundInsert(ctx context.Context, arg RestoreVerbundInsertParams) (Informationsverbund, error)
@@ -55,6 +70,7 @@ type Querier interface {
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
+	UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams) (Umsetzung, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)

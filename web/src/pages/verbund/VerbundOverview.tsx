@@ -23,6 +23,8 @@ export function VerbundOverview() {
   const reg = useRegistry();
   const { data: ov } = useQuery({ queryKey: ["verbuende", id, "uebersicht"], queryFn: () => api.uebersicht(id) });
   const { data: sb } = useQuery({ queryKey: ["verbuende", id, "schutzbedarf"], queryFn: () => api.schutzbedarf(id) });
+  const { data: mod } = useQuery({ queryKey: ["verbuende", id, "modellierung"], queryFn: () => api.modellierung(id) });
+  const checkBegonnen = !!mod && mod.statistik.gesamt > mod.statistik.offen;
   const sbBegonnen = (sb ?? []).some((s) => s.gesamt !== null);
   const sbFertig =
     (sb ?? []).length > 0 &&
@@ -45,7 +47,7 @@ export function VerbundOverview() {
         <Title order={4} mb="md">
           Vorgehen nach BSI-Standard 200-2
         </Title>
-        <Stepper active={sbFertig ? 2 : sbBegonnen ? 1 : total > 0 ? 0 : -1} size="sm" allowNextStepsSelect={false}>
+        <Stepper active={checkBegonnen ? 3 : sbFertig ? 2 : sbBegonnen ? 1 : total > 0 ? 0 : -1} size="sm" allowNextStepsSelect={false}>
           {SCHRITTE.map((s, i) => (
             <Stepper.Step
               key={s.label}
@@ -56,7 +58,9 @@ export function VerbundOverview() {
                   ? () => navigate({ to: "/verbuende/$id/struktur", params: { id } })
                   : i === 1
                     ? () => navigate({ to: "/verbuende/$id/schutzbedarf", params: { id } })
-                    : undefined
+                    : i === 2 || i === 3
+                      ? () => navigate({ to: "/verbuende/$id/check", params: { id } })
+                      : undefined
               }
             />
           ))}

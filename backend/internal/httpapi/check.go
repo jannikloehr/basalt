@@ -1,0 +1,672 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/grc-tool/grc-tool/backend/internal/modellierung"
+	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+)
+
+var umsetzungsStatus = []string{"offen", "ja", "teilweise", "nein", "entbehrlich"}
+
+const defaultKatalog = "GSPP"
+
+// verbundKataloge returns the catalogs a Verbund is modelled against
+// (default: current Grundschutz++).
+func verbundKataloge(r *http.Request, q db.Querier, tenant string, vid uuid.UUID) ([]db.Katalog, error) {
+	ks, err := q.ListVerbundKataloge(r.Context(), db.ListVerbundKatalogeParams{TenantID: tenant, VerbundID: vid})
+	if err != nil || len(ks) > 0 {
+		return ks, err
+	}
+	k, err := q.AktuellerSystemKatalog(r.Context(), defaultKatalog)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return []db.Katalog{k}, nil
+}
+
+func katalogIDs(ks []db.Katalog) []uuid.UUID {
+	out := make([]uuid.UUID, len(ks))
+	for i, k := range ks {
+		out[i] = k.ID
+	}
+	return out
+}
+
+// --- Response model --------------------------------------------------------
+
+type CheckEintrag struct {
+	AnforderungID uuid.UUID  `json:"anforderungId"`
+	Grund         string     `json:"grund"`
+	Kategorie     string     `json:"kategorie,omitempty"`
+	AusnahmeID    *uuid.UUID `json:"ausnahmeId,omitempty"` // for manually added requirements
+	Status        string     `json:"status"`
+}
+
+type CheckAusnahme struct {
+	AusnahmeID    uuid.UUID `json:"ausnahmeId"`
+	AnforderungID uuid.UUID `json:"anforderungId"`
+	Begruendung   string    `json:"begruendung"`
+}
+
+type CheckStatistik struct {
+	Gesamt      int `json:"gesamt"`
+	Offen       int `json:"offen"`
+	Ja          int `json:"ja"`
+	Teilweise   int `json:"teilweise"`
+	Nein        int `json:"nein"`
+	Entbehrlich int `json:"entbehrlich"`
+}
+
+func (s *CheckStatistik) add(status string) {
+	s.Gesamt++
+	switch status {
+	case "ja":
+		s.Ja++
+	case "teilweise":
+		s.Teilweise++
+	case "nein":
+		s.Nein++
+	case "entbehrlich":
+		s.Entbehrlich++
+	default:
+		s.Offen++
+	}
+}
+
+type CheckZiel struct {
+	ZielobjektID   *uuid.UUID      `json:"zielobjektId"` // null = Informationsverbund
+	Kategorien     []string        `json:"kategorien"`
+	Eintraege      []CheckEintrag  `json:"eintraege"`
+	Ausgeschlossen []CheckAusnahme `json:"ausgeschlossen"`
+	Statistik      CheckStatistik  `json:"statistik"`
+}
+
+type CheckAnforderung struct {
+	KatalogID         uuid.UUID `json:"katalogId"`
+	Kennung           string    `json:"kennung"`
+	Titel             string    `json:"titel"`
+	Modalverb         string    `json:"modalverb"`
+	Sicherheitsniveau string    `json:"sicherheitsniveau"`
+	Bereich           string    `json:"bereich"`
+	BereichTitel      string    `json:"bereichTitel"`
+}
+
+type UmsetzungDTO struct {
+	Status         string    `json:"status"`
+	Beschreibung   string    `json:"beschreibung"`
+	Verantwortlich string    `json:"verantwortlich"`
+	Termin         *string   `json:"termin"`
+	Begruendung    string    `json:"begruendung"`
+	GeprueftAm     *string   `json:"geprueftAm"`
+	Version        int32     `json:"version"`
+	UpdatedAt      time.Time `json:"updatedAt"`
+}
+
+type ModellierungResponse struct {
+	Kataloge          []Katalog                      `json:"kataloge"`
+	Ziele             []CheckZiel                    `json:"ziele"`
+	Anforderungen     map[uuid.UUID]CheckAnforderung `json:"anforderungen"`
+	Umsetzung         map[string]UmsetzungDTO        `json:"umsetzung"` // key "<zielobjektId|verbund>:<anforderungId>"
+	OhneObjekt        []string                       `json:"ohneObjekt"`
+	Statistik         CheckStatistik                 `json:"statistik"`
+	ZusatzKategorien  map[string][]string            `json:"zusatzKategorien"`
+	DefaultKategorien map[string][]string            `json:"defaultKategorien"`
+}
+
+func zielKey(z pgtype.UUID) string {
+	if !z.Valid {
+		return "verbund"
+	}
+	return uuid.UUID(z.Bytes).String()
+}
+
+func dateStr(d pgtype.Date) *string {
+	if !d.Valid {
+		return nil
+	}
+	s := d.Time.Format(time.DateOnly)
+	return &s
+}
+
+// objektKategorien reads the user-selected extra categories from attribute.kategorien.
+func objektKategorien(attr json.RawMessage) []string {
+	var a struct {
+		Kategorien []string `json:"kategorien"`
+	}
+	_ = json.Unmarshal(attr, &a)
+	return a.Kategorien
+}
+
+func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	sc := scope(r)
+	var (
+		verbund   db.Informationsverbund
+		kataloge  []db.Katalog
+		anf       []db.ListModellierungsAnforderungenRow
+		gruppen   []db.KatalogGruppe
+		objekte   []db.Zielobjekt
+		edges     []db.Beziehung
+		sbRows    []db.Schutzbedarf
+		ausnahmen []db.ModellierungAusnahme
+		umsetzung []db.Umsetzung
+	)
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		var err error
+		ctx := r.Context()
+		if verbund, err = q.GetVerbund(ctx, db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+			return err
+		}
+		if kataloge, err = verbundKataloge(r, q, sc.TenantID, vid); err != nil {
+			return err
+		}
+		ids := katalogIDs(kataloge)
+		if anf, err = q.ListModellierungsAnforderungen(ctx, ids); err != nil {
+			return err
+		}
+		if gruppen, err = q.ListGruppenFuerKataloge(ctx, ids); err != nil {
+			return err
+		}
+		if objekte, err = q.ListZielobjekte(ctx, db.ListZielobjekteParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
+			return err
+		}
+		if edges, err = q.ListBeziehungen(ctx, db.ListBeziehungenParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
+			return err
+		}
+		if sbRows, err = q.ListSchutzbedarf(ctx, db.ListSchutzbedarfParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
+			return err
+		}
+		if ausnahmen, err = q.ListAusnahmen(ctx, db.ListAusnahmenParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
+			return err
+		}
+		umsetzung, err = q.ListUmsetzung(ctx, db.ListUmsetzungParams{TenantID: sc.TenantID, VerbundID: vid})
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+		return
+	}
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+
+	// Effective protection requirements feed the "erhöht" rule.
+	sb, err := berechneSchutzbedarf(objekte, edges, sbRows)
+	if err != nil {
+		writeProblem(w, http.StatusConflict, "the dependencies contain a cycle; remove it in the Strukturanalyse")
+		return
+	}
+	schutz := map[uuid.UUID]map[string]int{}
+	for _, o := range sb {
+		m := map[string]int{}
+		for gw, v := range o.Werte {
+			if v.Effektiv != nil {
+				m[gw] = *v.Effektiv
+			}
+		}
+		schutz[o.ZielobjektID] = m
+	}
+
+	// Top-level area of each requirement (e.g. "ARCH Architektur").
+	gByID := map[uuid.UUID]db.KatalogGruppe{}
+	for _, g := range gruppen {
+		gByID[g.ID] = g
+	}
+	top := func(id pgtype.UUID) (string, string) {
+		if !id.Valid {
+			return "", ""
+		}
+		g, ok := gByID[id.Bytes]
+		for ok && g.ParentID.Valid {
+			g, ok = gByID[g.ParentID.Bytes]
+		}
+		return g.Kennung, g.Titel
+	}
+
+	resp := ModellierungResponse{
+		Kataloge: []Katalog{}, Ziele: []CheckZiel{}, Anforderungen: map[uuid.UUID]CheckAnforderung{},
+		Umsetzung: map[string]UmsetzungDTO{}, OhneObjekt: []string{},
+		ZusatzKategorien: modellierung.ZusatzKategorien, DefaultKategorien: modellierung.DefaultKategorien,
+	}
+	for _, k := range kataloge {
+		resp.Kataloge = append(resp.Kataloge, toKatalog(k))
+	}
+	in := make([]modellierung.Anforderung, 0, len(anf))
+	for _, a := range anf {
+		var rel map[string]int
+		_ = json.Unmarshal(a.Relevanz, &rel)
+		in = append(in, modellierung.Anforderung{
+			ID: a.ID.String(), Kategorien: a.ZielobjektKategorien, Niveau: a.Sicherheitsniveau,
+			Modalverb: a.Modalverb, Relevanz: rel,
+		})
+		bk, bt := top(a.GruppeID)
+		resp.Anforderungen[a.ID] = CheckAnforderung{
+			KatalogID: a.KatalogID, Kennung: a.Kennung, Titel: a.Titel, Modalverb: a.Modalverb,
+			Sicherheitsniveau: a.Sicherheitsniveau, Bereich: bk, BereichTitel: bt,
+		}
+	}
+	objIn := make([]modellierung.Objekt, 0, len(objekte))
+	for _, o := range objekte {
+		objIn = append(objIn, modellierung.Objekt{
+			ID: o.ID.String(), Typ: o.Typ, Kategorien: objektKategorien(o.Attribute), Schutz: schutz[o.ID],
+		})
+	}
+	ausIn := make([]modellierung.Ausnahme, 0, len(ausnahmen))
+	ausByKey := map[string]db.ModellierungAusnahme{}
+	for _, a := range ausnahmen {
+		ziel := modellierung.VerbundZiel
+		if a.ZielobjektID.Valid {
+			ziel = uuid.UUID(a.ZielobjektID.Bytes).String()
+		}
+		ausIn = append(ausIn, modellierung.Ausnahme{ZielID: ziel, AnforderungID: a.AnforderungID.String(), Ausgeschlossen: a.Art == "ausgeschlossen"})
+		ausByKey[ziel+":"+a.AnforderungID.String()] = a
+	}
+	m := modellierung.Berechne(in, objIn, ausIn, verbund.Vorgehensweise)
+	resp.OhneObjekt = append(resp.OhneObjekt, m.OhneObjekt...)
+
+	stat := map[string]string{}
+	for _, u := range umsetzung {
+		key := zielKey(u.ZielobjektID) + ":" + u.AnforderungID.String()
+		stat[key] = u.Status
+		resp.Umsetzung[key] = UmsetzungDTO{
+			Status: u.Status, Beschreibung: u.Beschreibung, Verantwortlich: u.Verantwortlich, Termin: dateStr(u.Termin),
+			Begruendung: u.Begruendung, GeprueftAm: dateStr(u.GeprueftAm), Version: u.Version, UpdatedAt: u.UpdatedAt,
+		}
+	}
+
+	build := func(ziel string, zid *uuid.UUID, kats []string) {
+		cz := CheckZiel{ZielobjektID: zid, Kategorien: kats, Eintraege: []CheckEintrag{}, Ausgeschlossen: []CheckAusnahme{}}
+		key := ziel
+		if ziel == modellierung.VerbundZiel {
+			key = "verbund"
+		}
+		for _, z := range m.Ziele[ziel] {
+			aid := uuid.MustParse(z.AnforderungID)
+			st := stat[key+":"+z.AnforderungID]
+			if st == "" {
+				st = "offen"
+			}
+			e := CheckEintrag{AnforderungID: aid, Grund: string(z.Grund), Kategorie: z.Kategorie, Status: st}
+			if z.Grund == modellierung.GrundManuell {
+				if a, ok := ausByKey[ziel+":"+z.AnforderungID]; ok {
+					e.AusnahmeID = &a.ID
+				}
+			}
+			cz.Eintraege = append(cz.Eintraege, e)
+			cz.Statistik.add(st)
+			resp.Statistik.add(st)
+		}
+		for _, aid := range m.Ausgeschlossen[ziel] {
+			a := ausByKey[ziel+":"+aid]
+			cz.Ausgeschlossen = append(cz.Ausgeschlossen, CheckAusnahme{AusnahmeID: a.ID, AnforderungID: a.AnforderungID, Begruendung: a.Begruendung})
+		}
+		resp.Ziele = append(resp.Ziele, cz)
+	}
+	build(modellierung.VerbundZiel, nil, []string{})
+	for _, o := range objekte {
+		id := o.ID
+		build(o.ID.String(), &id, modellierung.Kategorien(objIn[slices.IndexFunc(objIn, func(x modellierung.Objekt) bool { return x.ID == o.ID.String() })]))
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+// --- Umsetzung (IT-Grundschutz-Check) --------------------------------------
+
+type umsetzungInput struct {
+	ZielobjektID   *uuid.UUID `json:"zielobjektId"`
+	AnforderungID  uuid.UUID  `json:"anforderungId"`
+	Status         string     `json:"status"`
+	Beschreibung   string     `json:"beschreibung"`
+	Verantwortlich string     `json:"verantwortlich"`
+	Termin         *string    `json:"termin"`
+	Begruendung    string     `json:"begruendung"`
+	GeprueftAm     *string    `json:"geprueftAm"`
+	Version        int32      `json:"version"`
+}
+
+func parseDate(s *string) (pgtype.Date, error) {
+	if s == nil || strings.TrimSpace(*s) == "" {
+		return pgtype.Date{}, nil
+	}
+	t, err := time.Parse(time.DateOnly, *s)
+	if err != nil {
+		return pgtype.Date{}, errors.New("dates must be YYYY-MM-DD")
+	}
+	return pgtype.Date{Time: t, Valid: true}, nil
+}
+
+func optUUID(id *uuid.UUID) pgtype.UUID {
+	if id == nil {
+		return pgtype.UUID{}
+	}
+	return pgtype.UUID{Bytes: *id, Valid: true}
+}
+
+var errAnforderungFremd = errors.New("the requirement does not belong to a catalog of this informationsverbund")
+
+func (s *Server) putUmsetzung(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in umsetzungInput
+	if err := decodeJSON(r, &in); err != nil {
+		writeProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	in.Begruendung = strings.TrimSpace(in.Begruendung)
+	termin, err1 := parseDate(in.Termin)
+	geprueft, err2 := parseDate(in.GeprueftAm)
+	switch {
+	case !slices.Contains(umsetzungsStatus, in.Status):
+		writeProblem(w, http.StatusUnprocessableEntity, "status must be offen, ja, teilweise, nein or entbehrlich")
+		return
+	case in.Status == "entbehrlich" && in.Begruendung == "":
+		writeProblem(w, http.StatusUnprocessableEntity, "entbehrlich requires a begruendung")
+		return
+	case err1 != nil || err2 != nil:
+		writeProblem(w, http.StatusUnprocessableEntity, "dates must be YYYY-MM-DD")
+		return
+	case utf8.RuneCountInString(in.Beschreibung) > 10000 || utf8.RuneCountInString(in.Begruendung) > 4000 ||
+		utf8.RuneCountInString(in.Verantwortlich) > 200:
+		writeProblem(w, http.StatusUnprocessableEntity, "text too long")
+		return
+	}
+	sc := scope(r)
+	p := principal(r)
+	var saved db.Umsetzung
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+			return err
+		}
+		ks, err := verbundKataloge(r, q, sc.TenantID, vid)
+		if err != nil {
+			return err
+		}
+		okAnf, err := q.AnforderungInKatalogen(r.Context(), db.AnforderungInKatalogenParams{ID: in.AnforderungID, KatalogIds: katalogIDs(ks)})
+		if err != nil {
+			return err
+		}
+		if !okAnf {
+			return errAnforderungFremd
+		}
+		if in.Version == 0 {
+			saved, err = q.InsertUmsetzung(r.Context(), db.InsertUmsetzungParams{
+				TenantID: sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(in.ZielobjektID), AnforderungID: in.AnforderungID,
+				Status: in.Status, Beschreibung: in.Beschreibung, Verantwortlich: in.Verantwortlich, Termin: termin,
+				Begruendung: in.Begruendung, GeprueftAm: geprueft, CreatedBy: p.Username,
+			})
+		} else {
+			saved, err = q.UpdateUmsetzung(r.Context(), db.UpdateUmsetzungParams{
+				Status: in.Status, Beschreibung: in.Beschreibung, Verantwortlich: in.Verantwortlich, Termin: termin,
+				Begruendung: in.Begruendung, GeprueftAm: geprueft, TenantID: sc.TenantID, VerbundID: vid,
+				ZielobjektID: optUUID(in.ZielobjektID), AnforderungID: in.AnforderungID, Version: in.Version,
+			})
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errVersionConflict
+		}
+		return err
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+	case errors.Is(err, errAnforderungFremd):
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+	case errors.Is(err, errVersionConflict):
+		writeProblem(w, http.StatusConflict, "umsetzung was modified by someone else; reload and retry")
+	case pgCode(err) == pgForeignKeyViolation:
+		writeProblem(w, http.StatusNotFound, "zielobjekt not found")
+	case err != nil:
+		s.internalError(w, r, err)
+	default:
+		writeJSON(w, http.StatusOK, UmsetzungDTO{
+			Status: saved.Status, Beschreibung: saved.Beschreibung, Verantwortlich: saved.Verantwortlich,
+			Termin: dateStr(saved.Termin), Begruendung: saved.Begruendung, GeprueftAm: dateStr(saved.GeprueftAm),
+			Version: saved.Version, UpdatedAt: saved.UpdatedAt,
+		})
+	}
+}
+
+const maxBulk = 2000
+
+func (s *Server) bulkUmsetzung(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Status      string `json:"status"`
+		Begruendung string `json:"begruendung"`
+		Eintraege   []struct {
+			ZielobjektID  *uuid.UUID `json:"zielobjektId"`
+			AnforderungID uuid.UUID  `json:"anforderungId"`
+		} `json:"eintraege"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		writeProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	in.Begruendung = strings.TrimSpace(in.Begruendung)
+	switch {
+	case !slices.Contains(umsetzungsStatus, in.Status):
+		writeProblem(w, http.StatusUnprocessableEntity, "invalid status")
+		return
+	case in.Status == "entbehrlich" && in.Begruendung == "":
+		writeProblem(w, http.StatusUnprocessableEntity, "entbehrlich requires a begruendung")
+		return
+	case len(in.Eintraege) == 0 || len(in.Eintraege) > maxBulk:
+		writeProblem(w, http.StatusUnprocessableEntity, "between 1 and 2000 entries")
+		return
+	case utf8.RuneCountInString(in.Begruendung) > 4000:
+		writeProblem(w, http.StatusUnprocessableEntity, "begruendung too long")
+		return
+	}
+	sc := scope(r)
+	p := principal(r)
+	n := 0
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+			return err
+		}
+		ks, err := verbundKataloge(r, q, sc.TenantID, vid)
+		if err != nil {
+			return err
+		}
+		ids := katalogIDs(ks)
+		for _, e := range in.Eintraege {
+			okAnf, err := q.AnforderungInKatalogen(r.Context(), db.AnforderungInKatalogenParams{ID: e.AnforderungID, KatalogIds: ids})
+			if err != nil {
+				return err
+			}
+			if !okAnf {
+				return errAnforderungFremd
+			}
+			if _, err := q.BulkStatusUmsetzung(r.Context(), db.BulkStatusUmsetzungParams{
+				TenantID: sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(e.ZielobjektID), AnforderungID: e.AnforderungID,
+				Status: in.Status, Begruendung: in.Begruendung, CreatedBy: p.Username,
+			}); err != nil {
+				return err
+			}
+			n++
+		}
+		return nil
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+	case errors.Is(err, errAnforderungFremd):
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+	case pgCode(err) == pgForeignKeyViolation:
+		writeProblem(w, http.StatusNotFound, "zielobjekt not found")
+	case err != nil:
+		s.internalError(w, r, err)
+	default:
+		writeJSON(w, http.StatusOK, map[string]int{"aktualisiert": n})
+	}
+}
+
+// --- Ausnahmen der Modellierung -------------------------------------------
+
+func (s *Server) createAusnahme(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		ZielobjektID  *uuid.UUID `json:"zielobjektId"`
+		AnforderungID uuid.UUID  `json:"anforderungId"`
+		Art           string     `json:"art"`
+		Begruendung   string     `json:"begruendung"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		writeProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	in.Begruendung = strings.TrimSpace(in.Begruendung)
+	if in.Art != "ausgeschlossen" && in.Art != "hinzugefuegt" {
+		writeProblem(w, http.StatusUnprocessableEntity, "art must be ausgeschlossen or hinzugefuegt")
+		return
+	}
+	if in.Begruendung == "" || utf8.RuneCountInString(in.Begruendung) > 4000 {
+		writeProblem(w, http.StatusUnprocessableEntity, "begruendung is required (max. 4000 characters)")
+		return
+	}
+	sc := scope(r)
+	p := principal(r)
+	var a db.ModellierungAusnahme
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+			return err
+		}
+		ks, err := verbundKataloge(r, q, sc.TenantID, vid)
+		if err != nil {
+			return err
+		}
+		okAnf, err := q.AnforderungInKatalogen(r.Context(), db.AnforderungInKatalogenParams{ID: in.AnforderungID, KatalogIds: katalogIDs(ks)})
+		if err != nil {
+			return err
+		}
+		if !okAnf {
+			return errAnforderungFremd
+		}
+		a, err = q.CreateAusnahme(r.Context(), db.CreateAusnahmeParams{
+			TenantID: sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(in.ZielobjektID), AnforderungID: in.AnforderungID,
+			Art: in.Art, Begruendung: in.Begruendung, CreatedBy: p.Username,
+		})
+		return err
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+	case errors.Is(err, errAnforderungFremd):
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+	case pgCode(err) == pgUniqueViolation:
+		writeProblem(w, http.StatusConflict, "an exception for this requirement already exists")
+	case pgCode(err) == pgForeignKeyViolation:
+		writeProblem(w, http.StatusNotFound, "zielobjekt not found")
+	case err != nil:
+		s.internalError(w, r, err)
+	default:
+		writeJSON(w, http.StatusCreated, map[string]any{"id": a.ID, "art": a.Art})
+	}
+}
+
+func (s *Server) deleteAusnahme(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	sc := scope(r)
+	var n int64
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
+		n, err = q.DeleteAusnahme(r.Context(), db.DeleteAusnahmeParams{TenantID: sc.TenantID, ID: id})
+		return err
+	})
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	if n == 0 {
+		writeProblem(w, http.StatusNotFound, "ausnahme not found")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// --- Kataloge eines Verbunds -------------------------------------------------
+
+func (s *Server) putVerbundKataloge(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		KatalogIDs []uuid.UUID `json:"katalogIds"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		writeProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if len(in.KatalogIDs) == 0 || len(in.KatalogIDs) > 20 {
+		writeProblem(w, http.StatusUnprocessableEntity, "between 1 and 20 catalogs")
+		return
+	}
+	sc := scope(r)
+	p := principal(r)
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+			return err
+		}
+		for _, kid := range in.KatalogIDs {
+			// GetKatalog is RLS-filtered: only system or own catalogs are visible.
+			if _, err := q.GetKatalog(r.Context(), kid); err != nil {
+				return err
+			}
+		}
+		current, err := q.ListVerbundKataloge(r.Context(), db.ListVerbundKatalogeParams{TenantID: sc.TenantID, VerbundID: vid})
+		if err != nil {
+			return err
+		}
+		for _, k := range current {
+			if !slices.Contains(in.KatalogIDs, k.ID) {
+				if _, err := q.RemoveVerbundKatalog(r.Context(), db.RemoveVerbundKatalogParams{TenantID: sc.TenantID, VerbundID: vid, KatalogID: k.ID}); err != nil {
+					return err
+				}
+			}
+		}
+		for _, kid := range in.KatalogIDs {
+			if err := q.AddVerbundKatalog(r.Context(), db.AddVerbundKatalogParams{TenantID: sc.TenantID, VerbundID: vid, KatalogID: kid, CreatedBy: p.Username}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeProblem(w, http.StatusNotFound, "informationsverbund or katalog not found")
+		return
+	}
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

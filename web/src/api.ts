@@ -184,6 +184,70 @@ export interface AnforderungFilter {
   zielobjekt?: string;
 }
 
+export type UmsetzungsStatus = "offen" | "ja" | "teilweise" | "nein" | "entbehrlich";
+
+export interface CheckEintrag {
+  anforderungId: string;
+  grund: "kategorie" | "verbund" | "fallback" | "manuell";
+  kategorie?: string;
+  ausnahmeId?: string;
+  status: UmsetzungsStatus;
+}
+
+export interface CheckStatistik {
+  gesamt: number;
+  offen: number;
+  ja: number;
+  teilweise: number;
+  nein: number;
+  entbehrlich: number;
+}
+
+export interface CheckZiel {
+  zielobjektId: string | null;
+  kategorien: string[];
+  eintraege: CheckEintrag[];
+  ausgeschlossen: { ausnahmeId: string; anforderungId: string; begruendung: string }[];
+  statistik: CheckStatistik;
+}
+
+export interface CheckAnforderung {
+  katalogId: string;
+  kennung: string;
+  titel: string;
+  modalverb: string;
+  sicherheitsniveau: string;
+  bereich: string;
+  bereichTitel: string;
+}
+
+export interface Umsetzung {
+  status: UmsetzungsStatus;
+  beschreibung: string;
+  verantwortlich: string;
+  termin: string | null;
+  begruendung: string;
+  geprueftAm: string | null;
+  version: number;
+  updatedAt?: string;
+}
+
+export interface Modellierung {
+  kataloge: Katalog[];
+  ziele: CheckZiel[];
+  anforderungen: Record<string, CheckAnforderung>;
+  umsetzung: Record<string, Umsetzung>;
+  ohneObjekt: string[];
+  statistik: CheckStatistik;
+  zusatzKategorien: Record<string, string[]>;
+  defaultKategorien: Record<string, string[]>;
+}
+
+export interface UmsetzungInput extends Omit<Umsetzung, "updatedAt"> {
+  zielobjektId: string | null;
+  anforderungId: string;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -294,6 +358,20 @@ export function createApi(getToken: () => string | undefined) {
       return request<AnforderungKurz[]>("GET", `/kataloge/${id}/anforderungen${qs.size ? `?${qs}` : ""}`);
     },
     anforderung: (id: string) => request<Anforderung>("GET", `/anforderungen/${id}`),
+    modellierung: (vid: string) => request<Modellierung>("GET", `/verbuende/${vid}/modellierung`),
+    putUmsetzung: (vid: string, u: UmsetzungInput) => request<Umsetzung>("PUT", `/verbuende/${vid}/umsetzung`, u),
+    bulkUmsetzung: (
+      vid: string,
+      status: UmsetzungsStatus,
+      eintraege: { zielobjektId: string | null; anforderungId: string }[],
+      begruendung = "",
+    ) => request<{ aktualisiert: number }>("POST", `/verbuende/${vid}/umsetzung/bulk`, { status, begruendung, eintraege }),
+    createAusnahme: (
+      vid: string,
+      a: { zielobjektId: string | null; anforderungId: string; art: "ausgeschlossen" | "hinzugefuegt"; begruendung: string },
+    ) => request<{ id: string }>("POST", `/verbuende/${vid}/ausnahmen`, a),
+    deleteAusnahme: (id: string) => request<void>("DELETE", `/ausnahmen/${id}`),
+    putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
     listZielobjekte: (vid: string) => request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),
     createZielobjekt: (vid: string, z: ZielobjektInput) => request<Zielobjekt>("POST", `/verbuende/${vid}/zielobjekte`, z),

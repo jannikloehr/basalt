@@ -10,6 +10,7 @@ import { StrukturPage } from "./pages/verbund/StrukturPage";
 import { GraphPage } from "./pages/verbund/GraphPage";
 import { StammdatenPage } from "./pages/verbund/StammdatenPage";
 import { SchutzbedarfPage } from "./pages/verbund/SchutzbedarfPage";
+import { CheckPage } from "./pages/verbund/CheckPage";
 
 const rootRoute = createRootRoute({ component: Shell });
 
@@ -35,6 +36,7 @@ const strukturRoute = createRoute({
 });
 const graphRoute = createRoute({ getParentRoute: () => verbundRoute, path: "graph", component: GraphPage });
 const schutzbedarfRoute = createRoute({ getParentRoute: () => verbundRoute, path: "schutzbedarf", component: SchutzbedarfPage });
+const checkRoute = createRoute({ getParentRoute: () => verbundRoute, path: "check", component: CheckPage });
 const stammdatenRoute = createRoute({ getParentRoute: () => verbundRoute, path: "stammdaten", component: StammdatenPage });
 
 export const router = createRouter({
@@ -43,7 +45,7 @@ export const router = createRouter({
     auditRoute,
     katalogeRoute,
     katalogRoute,
-    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, schutzbedarfRoute, stammdatenRoute]),
+    verbundRoute.addChildren([overviewRoute, strukturRoute, graphRoute, schutzbedarfRoute, checkRoute, stammdatenRoute]),
   ]),
   defaultPreload: "intent",
 });

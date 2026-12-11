@@ -142,6 +142,17 @@ func (in *zielobjektInput) normalize() error {
 	case json.Unmarshal(in.Attribute, &obj) != nil || obj == nil:
 		return errors.New("attribute must be a JSON object")
 	}
+	if raw, ok := obj["kategorien"]; ok {
+		list, ok := raw.([]any)
+		if !ok || len(list) > 30 {
+			return errors.New("attribute.kategorien must be a list of at most 30 strings")
+		}
+		for _, v := range list {
+			if s, ok := v.(string); !ok || s == "" || utf8.RuneCountInString(s) > 100 {
+				return errors.New("attribute.kategorien must contain non-empty strings (max. 100 characters)")
+			}
+		}
+	}
 	return nil
 }
 

@@ -113,7 +113,13 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/beziehungen", s.listBeziehungen)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/beziehungen", s.createBeziehung)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/schutzbedarf", s.getSchutzbedarf)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/modellierung", s.getModellierung)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/kataloge", s.putVerbundKataloge)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/umsetzung", s.putUmsetzung)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/bulk", s.bulkUmsetzung)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/ausnahmen", s.createAusnahme)
 		})
+		r.With(s.requireRole(auth.WriteRoles...)).Delete("/ausnahmen/{id}", s.deleteAusnahme)
 		r.Route("/zielobjekte/{id}", func(r chi.Router) {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/", s.getZielobjekt)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/", s.updateZielobjekt)
