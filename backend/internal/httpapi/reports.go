@@ -45,7 +45,9 @@ var reportFormate = map[string]string{
 	"csv":  "text/csv; charset=utf-8",
 }
 
-func (s *Server) listReports(w http.ResponseWriter, _ *http.Request) {
+// listReports handles GET /reports and GET /verbuende/{id}/reports (only the
+// reports available for the catalogs of the Verbund).
+func (s *Server) listReports(w http.ResponseWriter, r *http.Request) {
 	type typ struct {
 		Key          string   `json:"key"`
 		Kennung      string   `json:"kennung"`
@@ -57,8 +59,26 @@ func (s *Server) listReports(w http.ResponseWriter, _ *http.Request) {
 	if s.PDF != nil && s.PDF.URL != "" {
 		formate = append([]string{"pdf"}, formate...)
 	}
+	var mod *Module
+	if id := chi.URLParam(r, "id"); id != "" {
+		vid, ok := pathID(w, r)
+		if !ok {
+			return
+		}
+		err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
+			m, err := ladeModule(r, q, vid)
+			mod = &m
+			return err
+		})
+		if !s.handleLadeFehler(w, r, err) {
+			return
+		}
+	}
 	out := []typ{}
 	for _, t := range ReportTypen {
+		if mod != nil && !reportVerfuegbar(t.Key, *mod) {
+			continue
+		}
 		out = append(out, typ{t.Key, t.Kennung, t.Titel, t.Beschreibung, formate})
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -82,6 +102,18 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sc := scope(r)
+	var mod Module
+	if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		var err error
+		mod, err = ladeModule(r, q, vid)
+		return err
+	}); !s.handleLadeFehler(w, r, err) {
+		return
+	}
+	if !reportVerfuegbar(typ, mod) {
+		writeProblem(w, http.StatusConflict, "Dieser Report setzt einen passenden Katalog im Informationsverbund voraus")
+		return
+	}
 	branding := report.Branding{Primaerfarbe: "#3044AF", Einstufung: "Intern"}
 	_ = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 		b, err := q.GetBranding(r.Context(), sc.TenantID)

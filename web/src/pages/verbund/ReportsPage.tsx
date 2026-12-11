@@ -26,7 +26,8 @@ const EINSTUFUNGEN = ["Öffentlich", "Intern", "Vertraulich", "Streng vertraulic
 export function ReportsPage() {
   const vid = useVerbundId();
   const api = useApi();
-  const { data: typen } = useQuery({ queryKey: ["reports"], queryFn: api.reports, staleTime: Infinity });
+  // Only reports whose catalogs are assigned to this Verbund.
+  const { data: typen } = useQuery({ queryKey: ["verbuende", vid, "reports"], queryFn: () => api.reportsFuer(vid) });
   const { data: branding } = useQuery({ queryKey: ["branding"], queryFn: api.branding });
   const [einstufung, setEinstufung] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState<string | null>(null);

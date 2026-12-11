@@ -71,9 +71,9 @@ func TestStrukturanalyse(t *testing.T) {
 		t.Fatalf("want 4 relations, got %d", len(edges))
 	}
 
-	// Verbund with objects cannot be deleted.
-	if code, _ := do(t, ts, "alice", "DELETE", "/api/v1/verbuende/"+vid, ""); code != 409 {
-		t.Errorf("delete non-empty verbund: %d", code)
+	code, body = do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/inhalt", "")
+	if code != 200 || !strings.Contains(string(body), `"zielobjekte":`) {
+		t.Errorf("inhalt: %d %s", code, body)
 	}
 
 	// Delete the server: its two relations cascade. Undo restores all three rows.
@@ -143,4 +143,38 @@ func TestStrukturanalyse(t *testing.T) {
 		t.Errorf("cross-tenant reference not blocked by DB: %v", err)
 	}
 	_, _ = conn.Exec(ctx, "ROLLBACK")
+}
+
+func TestVerbundMitInhaltLoeschen(t *testing.T) {
+	ts, _ := newDBServer(t)
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Weg"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	mk := func(typ string) string {
+		code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"`+typ+`","name":"x"}`)
+		return mustJSON[Zielobjekt](t, code, 201, body).ID.String()
+	}
+	gp, app := mk("geschaeftsprozess"), mk("anwendung")
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/beziehungen", `{"quelleId":"`+gp+`","zielId":"`+app+`","typ":"nutzt"}`)
+	do(t, ts, "alice", "PUT", "/api/v1/zielobjekte/"+gp+"/schutzbedarf", `{"grundwert":"vertraulichkeit","methode":"manuell","wert":3,"begruendung":"x"}`)
+	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/risiken", `{"zielobjektId":"`+app+`","gefaehrdung":"G 0.1","behandlung":"offen"}`)
+	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/bia/"+gp, `{"schaden":{},"rto":4,"version":0}`)
+	if c, _ := do(t, ts, "carol", "DELETE", "/api/v1/verbuende/"+vid, ""); c != 404 {
+		t.Errorf("cross-tenant delete: %d", c)
+	}
+	if c, _ := do(t, ts, "bob", "DELETE", "/api/v1/verbuende/"+vid, ""); c != 403 {
+		t.Errorf("reader delete: %d", c)
+	}
+	if c, b := do(t, ts, "alice", "DELETE", "/api/v1/verbuende/"+vid, ""); c != 204 {
+		t.Fatalf("delete with contents: %d %s", c, b)
+	}
+	if c, _ := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid, ""); c != 404 {
+		t.Errorf("still there: %d", c)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/audit?entityType=zielobjekt", "")
+	if ev := mustJSON[[]ChangeEvent](t, code, 200, body); len(ev) < 4 {
+		t.Errorf("deletions not audited: %d events", len(ev))
+	}
+	if v := func() string { _, b := do(t, ts, "alice", "GET", "/api/v1/audit/verify", ""); return string(b) }(); !strings.Contains(v, `"valid":true`) {
+		t.Errorf("chain: %s", v)
+	}
 }

@@ -250,3 +250,38 @@ func TestMFAPflicht(t *testing.T) {
 		t.Errorf("editor needs no MFA: %d", c)
 	}
 }
+
+// Contents of a Verbund (deleted before the Verbund itself).
+func (f *fakeDB) DeleteVerbundTisax(context.Context, db.DeleteVerbundTisaxParams) error { return nil }
+func (f *fakeDB) DeleteVerbundSoa(context.Context, db.DeleteVerbundSoaParams) error     { return nil }
+func (f *fakeDB) DeleteVerbundBia(context.Context, db.DeleteVerbundBiaParams) error     { return nil }
+func (f *fakeDB) DeleteVerbundBcmRessourcen(context.Context, db.DeleteVerbundBcmRessourcenParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundRisiken(context.Context, db.DeleteVerbundRisikenParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundRisikoObjekte(context.Context, db.DeleteVerbundRisikoObjekteParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundUmsetzung(context.Context, db.DeleteVerbundUmsetzungParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundAusnahmen(context.Context, db.DeleteVerbundAusnahmenParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundKataloge(context.Context, db.DeleteVerbundKatalogeParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundNetzplan(context.Context, db.DeleteVerbundNetzplanParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundBeziehungen(context.Context, db.DeleteVerbundBeziehungenParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundSchutzbedarf(context.Context, db.DeleteVerbundSchutzbedarfParams) error {
+	return nil
+}
+func (f *fakeDB) DeleteVerbundZielobjekte(context.Context, db.DeleteVerbundZielobjekteParams) error {
+	return nil
+}

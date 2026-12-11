@@ -678,6 +678,9 @@ export function createApi(getToken: () => string | undefined) {
     ) => request<{ id: string }>("POST", `/verbuende/${vid}/ausnahmen`, a),
     deleteAusnahme: (id: string) => request<void>("DELETE", `/ausnahmen/${id}`),
     reports: () => request<ReportTyp[]>("GET", "/reports"),
+    reportsFuer: (vid: string) => request<ReportTyp[]>("GET", `/verbuende/${vid}/reports`),
+    module: (vid: string) =>
+      request<{ grundschutz: boolean; iso27001: boolean; tisax: boolean; nis2: boolean; dora: boolean; typen: string[] }>("GET", `/verbuende/${vid}/module`),
     branding: () => request<Branding>("GET", "/branding"),
     putBranding: (b: Branding) => request<Branding>("PUT", "/branding", b),
     /** Downloads a report with the bearer token and saves it via a blob link. */
@@ -814,6 +817,8 @@ export function createApi(getToken: () => string | undefined) {
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
     methodik: (vid: string) => request<Methodik>("GET", `/verbuende/${vid}/methodik`),
+    verbundInhalt: (vid: string) =>
+      request<{ zielobjekte: number; beziehungen: number; umsetzungen: number; risiken: number }>("GET", `/verbuende/${vid}/inhalt`),
     risikoanalyse: (vid: string) => request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),
     putRisiko: (vid: string, r: RisikoInput) => request<Risiko>("PUT", `/verbuende/${vid}/risiken`, r),
     deleteRisiko: (id: string, reason: string) => request<void>("DELETE", `/risiken/${id}`, undefined, reasonHeader(reason)),

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Card, Grid, Group, Loader, Stack, Text, Title } from "@mantine/core";
+import { Alert, Button, Card, Grid, Group, List, Loader, Modal, Stack, Text, TextInput, Title } from "@mantine/core";
 import { IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -17,6 +17,10 @@ export function StammdatenPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [restoring, setRestoring] = useState<ChangeEvent | null>(null);
+  const [loeschen, setLoeschen] = useState(false);
+  const [bestaetigung, setBestaetigung] = useState("");
+  const [grund, setGrund] = useState("");
+  const inhalt = useQuery({ queryKey: ["verbuende", id, "inhalt"], queryFn: () => api.verbundInhalt(id), enabled: loeschen });
 
   const { data: v } = useQuery({ queryKey: ["verbuende", id], queryFn: () => api.getVerbund(id) });
   const history = useQuery({ queryKey: ["verbuende", id, "history"], queryFn: () => api.verbundHistory(id) });
@@ -50,7 +54,7 @@ export function StammdatenPage() {
   });
 
   const remove = useMutation({
-    mutationFn: () => api.deleteVerbund(id),
+    mutationFn: () => api.deleteVerbund(id, grund.trim()),
     onSuccess: () => {
       qc.removeQueries({ queryKey: ["verbuende", id] });
       afterChange();
@@ -87,8 +91,9 @@ export function StammdatenPage() {
             <Stack gap="xs">
               <Title order={5}>Löschen</Title>
               <Text size="sm" c="dimmed">
-                Nur möglich, wenn der Verbund keine Zielobjekte mehr enthält. Das Löschen wird protokolliert und kann
-                im Änderungsprotokoll rückgängig gemacht werden.
+                Löscht den Informationsverbund mit allen Zielobjekten, Abhängigkeiten, Schutzbedarfen, Umsetzungsständen,
+                Risiken und Bewertungen. Jede Löschung wird im Änderungsprotokoll festgehalten; eigene Kataloge bleiben
+                erhalten.
               </Text>
               <Group>
                 <Button
@@ -97,7 +102,8 @@ export function StammdatenPage() {
                   leftSection={<IconTrash size={16} />}
                   loading={remove.isPending}
                   onClick={() => {
-                    if (window.confirm(`„${v.name}“ wirklich löschen?`)) remove.mutate();
+                    setBestaetigung("");
+                    setLoeschen(true);
                   }}
                 >
                   Informationsverbund löschen
@@ -117,6 +123,32 @@ export function StammdatenPage() {
           {history.data && <HistoryTimeline events={history.data} canRestore={canWrite(me)} onRestore={setRestoring} />}
         </Card>
       </Grid.Col>
+      <Modal opened={loeschen} onClose={() => setLoeschen(false)} title={`„${v.name}“ löschen`}>
+        <Stack>
+          {inhalt.data && (
+            <Alert color="red" variant="light">
+              Dabei werden gelöscht:
+              <List size="sm" mt={4}>
+                <List.Item>{inhalt.data.zielobjekte} Zielobjekte</List.Item>
+                <List.Item>{inhalt.data.beziehungen} Beziehungen</List.Item>
+                <List.Item>{inhalt.data.umsetzungen} erfasste Umsetzungsstände</List.Item>
+                <List.Item>{inhalt.data.risiken} Risiken</List.Item>
+              </List>
+            </Alert>
+          )}
+          <TextInput label="Grund (wird protokolliert)" value={grund} onChange={(e) => setGrund(e.currentTarget.value)} maxLength={500} />
+          <TextInput
+            label={`Zur Bestätigung den Namen eingeben: ${v.name}`}
+            value={bestaetigung}
+            onChange={(e) => setBestaetigung(e.currentTarget.value)}
+          />
+          <Group justify="flex-end">
+            <Button color="red" disabled={bestaetigung !== v.name} loading={remove.isPending} onClick={() => remove.mutate()}>
+              Endgültig löschen
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
       <RestoreDialog
         event={restoring}
         pending={restore.isPending}

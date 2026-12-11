@@ -73,7 +73,20 @@ func TestReportsUndBranding(t *testing.T) {
 		return res, b
 	}
 	formats := []string{"docx", "xlsx", "csv"}
-	for _, typ := range ReportTypen {
+	// Only the reports available for the catalogs of the Verbund are offered;
+	// the others are refused.
+	type angebot struct{ Key string }
+	_, lb := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports", "")
+	verfuegbar := mustJSON[[]angebot](t, 200, 200, lb)
+	for _, x := range verfuegbar {
+		if x.Key == "soa" || x.Key == "tisax" {
+			t.Errorf("report %s offered without catalog", x.Key)
+		}
+	}
+	if res, _ := get("bob", "soa", "csv"); res.StatusCode != 409 {
+		t.Errorf("soa without ISO catalog: %d", res.StatusCode)
+	}
+	for _, typ := range verfuegbar {
 		for _, f := range formats {
 			res, b := get("bob", typ.Key, f)
 			if res.StatusCode != 200 || len(b) < 50 {

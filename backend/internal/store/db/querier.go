@@ -35,6 +35,21 @@ type Querier interface {
 	DeleteRisiko(ctx context.Context, arg DeleteRisikoParams) (int64, error)
 	DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjektParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
+	DeleteVerbundAusnahmen(ctx context.Context, arg DeleteVerbundAusnahmenParams) error
+	DeleteVerbundBcmRessourcen(ctx context.Context, arg DeleteVerbundBcmRessourcenParams) error
+	DeleteVerbundBeziehungen(ctx context.Context, arg DeleteVerbundBeziehungenParams) error
+	DeleteVerbundBia(ctx context.Context, arg DeleteVerbundBiaParams) error
+	DeleteVerbundKataloge(ctx context.Context, arg DeleteVerbundKatalogeParams) error
+	DeleteVerbundNetzplan(ctx context.Context, arg DeleteVerbundNetzplanParams) error
+	DeleteVerbundRisiken(ctx context.Context, arg DeleteVerbundRisikenParams) error
+	DeleteVerbundRisikoObjekte(ctx context.Context, arg DeleteVerbundRisikoObjekteParams) error
+	DeleteVerbundSchutzbedarf(ctx context.Context, arg DeleteVerbundSchutzbedarfParams) error
+	DeleteVerbundSoa(ctx context.Context, arg DeleteVerbundSoaParams) error
+	// Contents of a Informationsverbund, deleted before the Verbund itself.
+	// Every row deletion is recorded by the audit triggers.
+	DeleteVerbundTisax(ctx context.Context, arg DeleteVerbundTisaxParams) error
+	DeleteVerbundUmsetzung(ctx context.Context, arg DeleteVerbundUmsetzungParams) error
+	DeleteVerbundZielobjekte(ctx context.Context, arg DeleteVerbundZielobjekteParams) error
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
 	// Own threats assessed in risk analyses of the tenant.
 	EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error)
@@ -138,6 +153,7 @@ type Querier interface {
 	UpsertRisikoObjekt(ctx context.Context, arg UpsertRisikoObjektParams) (RisikoObjekt, error)
 	// Optimistic locking: a new row needs version 0, an existing one its current version.
 	UpsertSchutzbedarf(ctx context.Context, arg UpsertSchutzbedarfParams) (Schutzbedarf, error)
+	VerbundInhalt(ctx context.Context, arg VerbundInhaltParams) (VerbundInhaltRow, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)
 	// True if adding quelle → ziel to the inheritance graph closes a cycle,

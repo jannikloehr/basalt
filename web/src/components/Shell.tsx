@@ -147,6 +147,8 @@ function UserMenu() {
 function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
   const api = useApi();
   const { data: v } = useQuery({ queryKey: ["verbuende", id], queryFn: () => api.getVerbund(id) });
+  // Pages depend on the catalogs assigned to the Verbund.
+  const { data: mod } = useQuery({ queryKey: ["verbuende", id, "module"], queryFn: () => api.module(id) });
   const base = `/verbuende/${id}`;
   const items = [
     { to: "/verbuende/$id", label: "Übersicht", icon: IconLayoutDashboard, active: pathname === base },
@@ -156,20 +158,24 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     { to: "/verbuende/$id/schutzbedarf", label: "Schutzbedarf", icon: IconShieldHalfFilled, active: pathname.startsWith(`${base}/schutzbedarf`) },
     { to: "/verbuende/$id/check", label: "Modellierung & Check", icon: IconChecklist, active: pathname.startsWith(`${base}/check`) },
     { to: "/verbuende/$id/risiko", label: "Risikoanalyse", icon: IconAlertTriangle, active: pathname.startsWith(`${base}/risiko`) },
-    { to: "/verbuende/$id/iso27001", label: "ISO 27001 (SoA)", icon: IconCertificate, active: pathname.startsWith(`${base}/iso27001`) },
+    { to: "/verbuende/$id/iso27001", label: "ISO 27001 (SoA)", icon: IconCertificate, active: pathname.startsWith(`${base}/iso27001`), modul: "iso27001" },
     { to: "/verbuende/$id/bcm", label: "BCM (200-4)", icon: IconHeartbeat, active: pathname.startsWith(`${base}/bcm`) },
-    { to: "/verbuende/$id/tisax", label: "TISAX (ISA)", icon: IconCar, active: pathname.startsWith(`${base}/tisax`) },
+    { to: "/verbuende/$id/tisax", label: "TISAX (ISA)", icon: IconCar, active: pathname.startsWith(`${base}/tisax`), modul: "tisax" },
     { to: "/verbuende/$id/methodik", label: "Methodik-Check", icon: IconListCheck, active: pathname.startsWith(`${base}/methodik`) },
     { to: "/verbuende/$id/reports", label: "Reports", icon: IconFileAnalytics, active: pathname.startsWith(`${base}/reports`) },
     { to: "/verbuende/$id/stammdaten", label: "Stammdaten & Historie", icon: IconSettings, active: pathname.startsWith(`${base}/stammdaten`) },
-  ] as const;
+  ];
+  const sichtbar = items.filter((i) => {
+    const m = (i as { modul?: "iso27001" | "tisax" }).modul;
+    return !m || (mod ? mod[m] : false) || i.active;
+  });
   return (
     <>
       <Divider my="sm" />
       <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="sm" mb={4} lineClamp={1}>
         {v?.name ?? "Informationsverbund"}
       </Text>
-      {items.map((i) => (
+      {sichtbar.map((i) => (
         <NavLink
           key={i.to}
           component={Link}

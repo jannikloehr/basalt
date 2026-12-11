@@ -112,6 +112,8 @@ export function CheckPage() {
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["verbuende", vid, "modellierung"] });
+    qc.invalidateQueries({ queryKey: ["verbuende", vid, "module"] });
+    qc.invalidateQueries({ queryKey: ["verbuende", vid, "reports"] });
     qc.invalidateQueries({ queryKey: ["audit"] });
   };
 

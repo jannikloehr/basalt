@@ -90,14 +90,32 @@ func TestSoa(t *testing.T) {
 	if e := find(res, "5.1"); e.StatusEffektiv != "geplant" || len(e.Gruende) != 2 {
 		t.Errorf("5.1: %+v", e)
 	}
+	if code, _ := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/soa?format=csv", ""); code != 409 {
+		t.Errorf("soa report without ISO catalog: %d", code)
+	}
+	// Titles from an imported ISO catalog; assigning it enables the report.
+	iso := "Kennung;Titel\nA.5.1;Richtlinie (Testtitel)\n"
+	ci, isoKat, raw := uploadKatalog(t, ts, "alice", "iso.csv", []byte(iso), false, map[string]string{"titel": "ISO 27001 Anhang A", "typ": "iso27001"})
+	if ci != 200 {
+		t.Fatalf("iso catalog: %s", raw)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	var gspp string
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		if k.Kuerzel == "GSPP" {
+			gspp = k.ID.String()
+		}
+	}
+	if cc, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/kataloge", `{"katalogIds":["`+gspp+`","`+isoKat.Katalog.ID.String()+`"]}`); cc != 204 {
+		t.Fatalf("kataloge: %d %s", cc, b)
+	}
+	code, body = do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/module", "")
+	if m := mustJSON[Module](t, code, 200, body); !m.ISO27001 || !m.Grundschutz || m.TISAX {
+		t.Errorf("module: %+v", m)
+	}
 	code, csv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/soa?format=csv", "")
 	if code != 200 || !strings.Contains(string(csv), "A.7.4") || !strings.Contains(string(csv), "Keine eigenen Räumlichkeiten") {
 		t.Errorf("report: %d %.300s", code, csv)
-	}
-	// Titles from an imported ISO catalog.
-	iso := "Kennung;Titel\nA.5.1;Richtlinie (Testtitel)\n"
-	if c, _, raw := uploadKatalog(t, ts, "alice", "iso.csv", []byte(iso), false, map[string]string{"titel": "ISO 27001 Anhang A", "typ": "iso27001"}); c != 200 {
-		t.Fatalf("iso catalog: %s", raw)
 	}
 	if e := find(load(), "5.1"); e.Titel != "Richtlinie (Testtitel)" {
 		t.Errorf("title: %q", e.Titel)

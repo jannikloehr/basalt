@@ -182,6 +182,8 @@ func (s *Server) updateVerbund(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// deleteVerbund deletes a Verbund with all its contents in one transaction.
+// Each deleted row is recorded in the audit trail (with the given reason).
 func (s *Server) deleteVerbund(w http.ResponseWriter, r *http.Request) {
 	p, _ := auth.FromContext(r.Context())
 	sc := scope(r)
@@ -192,22 +194,86 @@ func (s *Server) deleteVerbund(w http.ResponseWriter, r *http.Request) {
 	sc.Reason = changeReason(r)
 	var n int64
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
-		n, err = q.DeleteVerbund(r.Context(), db.DeleteVerbundParams{TenantID: p.TenantID, ID: id})
+		ctx := r.Context()
+		if _, err := q.GetVerbund(ctx, db.GetVerbundParams{TenantID: p.TenantID, ID: id}); err != nil {
+			return err
+		}
+		t, v := p.TenantID, id
+		for _, del := range []func() error{
+			func() error { return q.DeleteVerbundTisax(ctx, db.DeleteVerbundTisaxParams{TenantID: t, VerbundID: v}) },
+			func() error { return q.DeleteVerbundSoa(ctx, db.DeleteVerbundSoaParams{TenantID: t, VerbundID: v}) },
+			func() error { return q.DeleteVerbundBia(ctx, db.DeleteVerbundBiaParams{TenantID: t, VerbundID: v}) },
+			func() error {
+				return q.DeleteVerbundBcmRessourcen(ctx, db.DeleteVerbundBcmRessourcenParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundRisiken(ctx, db.DeleteVerbundRisikenParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundRisikoObjekte(ctx, db.DeleteVerbundRisikoObjekteParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundUmsetzung(ctx, db.DeleteVerbundUmsetzungParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundAusnahmen(ctx, db.DeleteVerbundAusnahmenParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundKataloge(ctx, db.DeleteVerbundKatalogeParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundNetzplan(ctx, db.DeleteVerbundNetzplanParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundBeziehungen(ctx, db.DeleteVerbundBeziehungenParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundSchutzbedarf(ctx, db.DeleteVerbundSchutzbedarfParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
+				return q.DeleteVerbundZielobjekte(ctx, db.DeleteVerbundZielobjekteParams{TenantID: t, VerbundID: v})
+			},
+		} {
+			if err := del(); err != nil {
+				return err
+			}
+		}
+		n, err = q.DeleteVerbund(ctx, db.DeleteVerbundParams{TenantID: p.TenantID, ID: id})
 		return err
 	})
-	if pgCode(err) == pgForeignKeyViolation {
-		writeProblem(w, http.StatusConflict, "informationsverbund still contains zielobjekte; delete them first")
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+		return
+	case err != nil:
+		s.internalError(w, r, err)
+		return
+	case n == 0:
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
 		return
 	}
+	s.log.Info("security", "event", "verbund_geloescht", "sub", sc.ActorSub, "tenant", sc.TenantID, "verbund", id)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// getVerbundInhalt reports what a deletion would remove (for the confirmation).
+func (s *Server) getVerbundInhalt(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	sc := scope(r)
+	var x db.VerbundInhaltRow
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		var err error
+		x, err = q.VerbundInhalt(r.Context(), db.VerbundInhaltParams{TenantID: sc.TenantID, VerbundID: id})
+		return err
+	})
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	if n == 0 {
-		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusOK, x)
 }
 
 func pathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
