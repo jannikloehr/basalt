@@ -17,5 +17,10 @@
   "beschränkt": "restricted",
   "lesen": "read",
   "{{p}} entfernen": "Remove {{p}}",
-  "Zugriff auf Informationsverbund": "Access to information domain"
+  "Zugriff auf Informationsverbund": "Access to information domain",
+  "Schließen": "Close",
+  "Risikokategorie für {{h}} × {{a}}": "Risk category for {{h}} × {{a}}",
+  "Häufigkeit": "Frequency",
+  "Auswirkung": "Impact",
+  "Risikokategorie": "Risk category"
 }

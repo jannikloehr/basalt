@@ -72,6 +72,7 @@ export function RisikomatrixEditor({ schreibbar }: { schreibbar: boolean }) {
   ) => (
     <TextInput
       size="xs"
+      aria-label={`${t({ haeufigkeiten: "Häufigkeit", auswirkungen: "Auswirkung", kategorien: "Risikokategorie" }[key])} ${i + 1}`}
       value={m[key][i]}
       readOnly={!schreibbar}
       maxLength={60}
@@ -123,6 +124,10 @@ export function RisikomatrixEditor({ schreibbar }: { schreibbar: boolean }) {
                       <Select
                         size="xs"
                         variant="unstyled"
+                        aria-label={t("Risikokategorie für {{h}} × {{a}}", {
+                          h: m.haeufigkeiten[h],
+                          a: m.auswirkungen[a],
+                        })}
                         readOnly={!schreibbar}
                         allowDeselect={false}
                         value={String(k)}

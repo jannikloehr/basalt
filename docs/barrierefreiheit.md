@@ -23,3 +23,15 @@ Stand 11.12.2026: automatisierte Prüfung aller Hauptseiten in hellem und dunkle
 ## Feedback
 
 Barrieren bitte über die Kontaktadresse im Impressum des Betreibers melden.
+
+## Prüfung neuer Seiten (Audits, Kommentare, Zugriff, Cockpit, Netzplan)
+
+Geprüft im Browser: Kontrast, zugängliche Namen, Überschriftenfolge, abgeschnittener Text.
+- Behoben:
+  - Kopfzeilen der Netze im Netzplan (vorher 2,8:1)
+  - Vorher/Nachher-Werte der Historie (vorher 4,4:1)
+  - Überschriftensprung im Netzplan
+  - Eingabefelder der Risikomatrix ohne Namen
+  - Schließen-Knopf von Dialogen und Seitenleisten ohne Namen
+- Bewusst nicht beanstandet: deaktivierte Schaltflächen (nach WCAG ausgenommen) und der Bibliothekshinweis „React Flow“.
+

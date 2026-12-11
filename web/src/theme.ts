@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { Badge, createTheme, type MantineColorsTuple } from "@mantine/core";
 
 // Basalt design tokens.
@@ -32,6 +33,14 @@ const basalt: MantineColorsTuple = [
   "#13181d",
 ];
 
+// Accessible name of the close button of modals and drawers; a getter so
+// the current language is used when the props are merged at render time.
+const schliessen = {
+  get "aria-label"() {
+    return i18n.t("Schließen");
+  },
+};
+
 export const theme = createTheme({
   primaryColor: "brand",
   colors: { brand: feldspat, dark: basalt },
@@ -39,10 +48,11 @@ export const theme = createTheme({
   black: "#1f262d",
   // The family follows the personal setting (lib/darstellung.ts).
   fontFamily: "var(--basalt-font)",
-  fontFamilyMonospace: "'Atkinson Hyperlegible Mono Variable', 'Atkinson Hyperlegible Mono', ui-monospace, monospace",
+  fontFamilyMonospace:
+    "'Atkinson Hyperlegible Mono Variable', 'Atkinson Hyperlegible Mono', ui-monospace, monospace",
   headings: {
     // The family follows the personal setting (lib/darstellung.ts).
-  fontFamily: "var(--basalt-font)",
+    fontFamily: "var(--basalt-font)",
     fontWeight: "700",
     sizes: {
       h1: { fontSize: "1.875rem", lineHeight: "1.2" },
@@ -61,21 +71,43 @@ export const theme = createTheme({
   luminanceThreshold: 0.2,
   cursorType: "pointer",
   components: {
-    Card: { defaultProps: { withBorder: true, radius: "md", padding: "lg", shadow: "none" } },
+    Card: {
+      defaultProps: {
+        withBorder: true,
+        radius: "md",
+        padding: "lg",
+        shadow: "none",
+      },
+    },
     Paper: { defaultProps: { radius: "md" } },
     Button: { defaultProps: { radius: "sm" } },
     Badge: Badge.extend({
       defaultProps: { radius: "sm", tt: "none" },
       styles: { root: { fontWeight: 600, letterSpacing: 0 } },
       // Smallest badge text stays readable (11px instead of 9px).
-      vars: (_theme, props) => (props.size === "xs" ? { root: { "--badge-fz": "11px", "--badge-height": "18px" } } : { root: {} }),
+      vars: (_theme, props) =>
+        props.size === "xs"
+          ? { root: { "--badge-fz": "11px", "--badge-height": "18px" } }
+          : { root: {} },
     }),
     Table: { defaultProps: { verticalSpacing: "sm", highlightOnHover: true } },
     // Long dialogs scroll inside with a visible scrollbar instead of ending at
     // the window edge (macOS hides overlay scrollbars).
     // Dialogs scroll natively; the scrollbar is always visible (styles.css).
-    Modal: { defaultProps: { radius: "md", overlayProps: { backgroundOpacity: 0.45 }, yOffset: "3dvh" } },
-    Drawer: { defaultProps: { overlayProps: { backgroundOpacity: 0.35 } } },
+    Modal: {
+      defaultProps: {
+        radius: "md",
+        overlayProps: { backgroundOpacity: 0.45 },
+        yOffset: "3dvh",
+        closeButtonProps: schliessen,
+      },
+    },
+    Drawer: {
+      defaultProps: {
+        overlayProps: { backgroundOpacity: 0.35 },
+        closeButtonProps: schliessen,
+      },
+    },
     ScrollArea: { defaultProps: { type: "auto", scrollbarSize: 10 } },
     // Spin buttons are not focusable and unnamed; arrow keys still work.
     NumberInput: { defaultProps: { hideControls: true } },

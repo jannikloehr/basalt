@@ -52,10 +52,10 @@ export function ChangesTable({ changes }: { changes: FieldChange[] }) {
         {changes.map((c) => (
           <Table.Tr key={c.field}>
             <Table.Td>{FIELD_LABELS[c.field] ?? c.field}</Table.Td>
-            <Table.Td c="red.9" style={{ whiteSpace: "pre-wrap" }}>
+            <Table.Td className="diff-alt" style={{ whiteSpace: "pre-wrap" }}>
               {formatValue(c.before)}
             </Table.Td>
-            <Table.Td c="green.9" style={{ whiteSpace: "pre-wrap" }}>
+            <Table.Td className="diff-neu" style={{ whiteSpace: "pre-wrap" }}>
               {formatValue(c.after)}
             </Table.Td>
           </Table.Tr>

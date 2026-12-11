@@ -101,8 +101,11 @@ function NetzBereich({ data, selected }: NodeProps<NetzNode>) {
       >
         <div
           style={{
-            background: `var(--mantine-color-${color}-6)`,
-            color: "white",
+            // Readable in every zone colour: normal text on the light tint,
+            // the zone colour as a strong bottom line.
+            background: "var(--mantine-color-body)",
+            color: "var(--mantine-color-text)",
+            borderBottom: `3px solid var(--mantine-color-${color}-6)`,
             padding: "4px 10px",
             borderRadius: "8px 8px 0 0",
           }}
@@ -110,7 +113,7 @@ function NetzBereich({ data, selected }: NodeProps<NetzNode>) {
           <Text size="sm" fw={700} truncate>
             {data.n.kuerzel} {data.n.name}
           </Text>
-          <Text size="xs" opacity={0.85}>
+          <Text size="xs" c="dimmed">
             Zone: {t(z.label)}
           </Text>
         </div>
@@ -462,7 +465,7 @@ export function NetzplanPage() {
       )}
       {befunde.length > 0 && (
         <Card>
-          <Title order={4} size="h5" mb="xs">
+          <Title order={3} size="h5" mb="xs">
             {t("Vollständigkeit")}
           </Title>
           <Stack gap="xs">

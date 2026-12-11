@@ -436,3 +436,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+
+/* Before/after values in the change history: at least 7:1 on white and on
+   the dark surface (the red/green palette shades fall below 4.5:1 there). */
+.diff-alt { color: #8a1c1c; }
+.diff-neu { color: #1b5e20; }
+[data-mantine-color-scheme="dark"] .diff-alt { color: #ffb3b3; }
+[data-mantine-color-scheme="dark"] .diff-neu { color: #a5e6a8; }
