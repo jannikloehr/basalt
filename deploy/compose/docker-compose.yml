@@ -44,6 +44,7 @@ services:
       GRC_OIDC_AUDIENCE: grc-api
       # Local development only: plaintext inside the compose network.
       GRC_DB_ALLOW_INSECURE: "true"
+      GRC_GOTENBERG_URL: http://gotenberg:3000
       GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
     ports: ["8080:8080"]
     depends_on:
@@ -61,6 +62,8 @@ services:
 
   gotenberg:
     image: gotenberg/gotenberg:8
+    # Same restrictions as in the Helm chart: only HTML→PDF from uploaded files.
+    command: ["gotenberg", "--libreoffice-disable-routes", "--webhook-disable", "--chromium-allow-list=^file:///tmp/.*"]
     ports: ["3000:3000"]
 
 volumes:

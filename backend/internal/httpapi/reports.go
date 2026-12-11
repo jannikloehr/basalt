@@ -1,0 +1,623 @@
+package httpapi
+
+import (
+	"bytes"
+	"cmp"
+	"fmt"
+	"net/http"
+	"net/url"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
+	"github.com/google/uuid"
+
+	"github.com/grc-tool/grc-tool/backend/internal/registry"
+	"github.com/grc-tool/grc-tool/backend/internal/report"
+	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+)
+
+// ReportTypen lists the available reports (BSI reference documents A.x).
+var ReportTypen = []struct {
+	Key, Kennung, Titel, Beschreibung string
+}{
+	{"management", "", "Management Summary", "Umsetzungsgrad, Risiken und Entscheidungsbedarf für die Leitung"},
+	{"strukturanalyse", "A.1", "Strukturanalyse", "Zielobjekte, Gruppierungen und Abhängigkeiten"},
+	{"schutzbedarf", "A.2", "Schutzbedarfsfeststellung", "Schutzbedarf je Grundwert mit Begründung und Vererbung"},
+	{"modellierung", "A.3", "Modellierung", "Zuordnung der Anforderungen bzw. Bausteine, Ausschlüsse"},
+	{"check", "A.4", "IT-Grundschutz-Check", "Umsetzungsstand aller zugeordneten Anforderungen"},
+	{"realisierungsplan", "A.6", "Realisierungsplan", "Offene Anforderungen mit Verantwortlichen und Terminen"},
+}
+
+var reportFormate = map[string]string{
+	"pdf":  "application/pdf",
+	"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	"csv":  "text/csv; charset=utf-8",
+}
+
+func (s *Server) listReports(w http.ResponseWriter, _ *http.Request) {
+	type typ struct {
+		Key          string   `json:"key"`
+		Kennung      string   `json:"kennung"`
+		Titel        string   `json:"titel"`
+		Beschreibung string   `json:"beschreibung"`
+		Formate      []string `json:"formate"`
+	}
+	formate := []string{"docx", "xlsx", "csv"}
+	if s.PDF != nil && s.PDF.URL != "" {
+		formate = append([]string{"pdf"}, formate...)
+	}
+	out := []typ{}
+	for _, t := range ReportTypen {
+		out = append(out, typ{t.Key, t.Kennung, t.Titel, t.Beschreibung, formate})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	typ := chi.URLParam(r, "typ")
+	format := r.URL.Query().Get("format")
+	ctype, okFormat := reportFormate[format]
+	idx := slices.IndexFunc(ReportTypen, func(t struct{ Key, Kennung, Titel, Beschreibung string }) bool { return t.Key == typ })
+	if idx < 0 || !okFormat {
+		writeProblem(w, http.StatusNotFound, "unknown report or format")
+		return
+	}
+	d, err := s.ladeVerbundDaten(r, vid)
+	if !s.handleLadeFehler(w, r, err) {
+		return
+	}
+	sc := scope(r)
+	branding := report.Branding{Primaerfarbe: "#3044AF", Einstufung: "Intern"}
+	_ = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		b, err := q.GetBranding(r.Context(), sc.TenantID)
+		if err == nil {
+			branding = report.Branding{Organisation: b.Organisation, Primaerfarbe: b.Primaerfarbe, Fusszeile: b.Fusszeile,
+				Einstufung: b.Einstufung, Logo: b.Logo, LogoMime: b.LogoMime.String}
+		}
+		return nil
+	})
+	if e := strings.TrimSpace(r.URL.Query().Get("einstufung")); e != "" && len([]rune(e)) <= 60 {
+		branding.Einstufung = e
+	}
+	meta := ReportTypen[idx]
+	doc := &report.Dokument{
+		Kennung: meta.Kennung, Titel: meta.Titel, Verbund: d.Verbund.Name, Erstellt: time.Now(),
+		ErstelltVon: sc.ActorName, Branding: branding,
+	}
+	b := reportBuilder{d: d, objekte: map[uuid.UUID]db.Zielobjekt{}}
+	for _, o := range d.Objekte {
+		b.objekte[o.ID] = o
+	}
+	switch typ {
+	case "management":
+		b.management(doc)
+	case "strukturanalyse":
+		b.strukturanalyse(doc)
+	case "schutzbedarf":
+		doc.Querformat = true
+		b.schutzbedarf(doc)
+	case "modellierung":
+		b.modellierung(doc)
+	case "check":
+		doc.Querformat = true
+		b.check(doc)
+	case "realisierungsplan":
+		doc.Querformat = true
+		b.realisierungsplan(doc)
+	}
+
+	var buf bytes.Buffer
+	switch format {
+	case "pdf":
+		err = s.PDF.PDF(r.Context(), &buf, doc)
+	case "docx":
+		err = report.DOCX(&buf, doc)
+	case "xlsx":
+		err = report.XLSX(&buf, doc)
+	case "csv":
+		err = report.CSV(&buf, doc)
+	}
+	if err == report.ErrNoPDF {
+		writeProblem(w, http.StatusNotImplemented, err.Error())
+		return
+	}
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	s.log.Info("security", "event", "report_export", "sub", sc.ActorSub, "tenant", sc.TenantID,
+		"verbund", vid, "report", typ, "format", format, "bytes", buf.Len(), "request_id", middleware.GetReqID(r.Context()))
+	name := doc.Dateiname(format)
+	w.Header().Set("Content-Type", ctype)
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", asciiName(name), url.PathEscape(name)))
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(buf.Bytes())
+}
+
+func asciiName(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 32 || r > 126 || r == '"' || r == '\\' {
+			return '_'
+		}
+		return r
+	}, s)
+}
+
+// --- Builders ---------------------------------------------------------------
+
+type reportBuilder struct {
+	d       *VerbundDaten
+	objekte map[uuid.UUID]db.Zielobjekt
+}
+
+var stufen = map[int]struct {
+	label string
+	ton   report.Ton
+}{1: {"unkritisch", report.TonGrau}, 2: {"normal", report.TonGruen}, 3: {"hoch", report.TonOrange}, 4: {"sehr hoch", report.TonRot}}
+
+var statusLabel = map[string]struct {
+	label string
+	ton   report.Ton
+}{
+	"ja": {"umgesetzt", report.TonGruen}, "teilweise": {"teilweise", report.TonGelb}, "nein": {"nicht umgesetzt", report.TonRot},
+	"entbehrlich": {"entbehrlich", report.TonBlau}, "offen": {"offen", report.TonGrau},
+}
+
+var methodeLabel = map[string]string{"maximum": "vererbt", "manuell": "manuell", "kumulation": "Kumulation", "verteilung": "Verteilung"}
+
+func stufeZelle(v *int) report.Zelle {
+	if v == nil {
+		return report.Zelle{Text: "offen", Ton: report.TonGrau}
+	}
+	s := stufen[*v]
+	return report.Zelle{Text: s.label, Ton: s.ton}
+}
+
+func (b *reportBuilder) typLabel(typ string) string {
+	if t, ok := registry.ObjekttypByKey(typ); ok {
+		return t.Label
+	}
+	return typ
+}
+
+func (b *reportBuilder) zielName(id *uuid.UUID) string {
+	if id == nil {
+		return "Informationsverbund (übergreifend)"
+	}
+	if o, ok := b.objekte[*id]; ok {
+		return o.Kuerzel + " " + o.Name
+	}
+	return id.String()
+}
+
+// sortedObjekte returns objects in BSI order (registry order, then Kürzel).
+func (b *reportBuilder) sortedObjekte() []db.Zielobjekt {
+	order := func(typ string) int {
+		return slices.IndexFunc(registry.Objekttypen(), func(t registry.Objekttyp) bool { return t.Key == typ })
+	}
+	out := slices.Clone(b.d.Objekte)
+	slices.SortFunc(out, func(a, c db.Zielobjekt) int {
+		return cmp.Or(cmp.Compare(order(a.Typ), order(c.Typ)), cmp.Compare(a.Kuerzel, c.Kuerzel))
+	})
+	return out
+}
+
+func pct(n, total int) string {
+	if total == 0 {
+		return "–"
+	}
+	return fmt.Sprintf("%d %%", (n*100+total/2)/total)
+}
+
+func grad(s CheckStatistik) int {
+	if s.Gesamt == 0 {
+		return 0
+	}
+	return int((float64(s.Ja+s.Entbehrlich) + float64(s.Teilweise)*0.5) / float64(s.Gesamt) * 100)
+}
+
+func gradTon(g int) report.Ton {
+	switch {
+	case g >= 80:
+		return report.TonGruen
+	case g >= 50:
+		return report.TonGelb
+	}
+	return report.TonRot
+}
+
+func statusBalken(titel string, s CheckStatistik) report.Balken {
+	part := func(n int, t report.Ton) report.Anteil {
+		if s.Gesamt == 0 {
+			return report.Anteil{Ton: t}
+		}
+		return report.Anteil{Wert: float64(n) * 100 / float64(s.Gesamt), Ton: t}
+	}
+	return report.Balken{Titel: titel, Text: fmt.Sprintf("%d %%", grad(s)), Anteile: []report.Anteil{
+		part(s.Ja, report.TonGruen), part(s.Entbehrlich, report.TonBlau), part(s.Teilweise, report.TonGelb), part(s.Nein, report.TonRot),
+	}}
+}
+
+func (b *reportBuilder) verbundAbsatz() []string {
+	v := b.d.Verbund
+	out := []string{fmt.Sprintf("Vorgehensweise: %s-Absicherung nach BSI-Standard 200-2.", map[string]string{"basis": "Basis", "standard": "Standard", "kern": "Kern"}[v.Vorgehensweise])}
+	if strings.TrimSpace(v.Beschreibung) != "" {
+		out = append(out, "Geltungsbereich: "+v.Beschreibung)
+	}
+	var kat []string
+	for _, k := range b.d.Modellierung.Kataloge {
+		kat = append(kat, k.Titel)
+	}
+	if len(kat) > 0 {
+		out = append(out, "Grundlage: "+strings.Join(kat, ", ")+".")
+	}
+	return out
+}
+
+func (b *reportBuilder) strukturanalyse(doc *report.Dokument) {
+	objs := b.sortedObjekte()
+	var kz []report.Kennzahl
+	for _, t := range registry.Objekttypen() {
+		n, units := 0, 0
+		for _, o := range objs {
+			if o.Typ == t.Key {
+				n++
+				units += int(o.Anzahl)
+			}
+		}
+		if n > 0 {
+			h := ""
+			if units > n {
+				h = fmt.Sprintf("%d Einheiten in Gruppen", units)
+			}
+			kz = append(kz, report.Kennzahl{Titel: t.Plural, Wert: fmt.Sprint(n), Hinweis: h})
+		}
+	}
+	tab := report.Tabelle{Titel: "Zielobjekte", Spalten: []string{"Kürzel", "Name", "Typ", "Anzahl", "Verantwortlich", "Beschreibung"},
+		Breiten: []int{2, 4, 3, 1, 3, 7}}
+	for _, o := range objs {
+		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: o.Kuerzel}, {Text: o.Name, Fett: true}, {Text: b.typLabel(o.Typ)},
+			{Text: fmt.Sprint(o.Anzahl)}, {Text: o.Verantwortlich}, {Text: o.Beschreibung}})
+	}
+	rel := report.Tabelle{Titel: "Abhängigkeiten", Spalten: []string{"Quelle", "Beziehung", "Ziel", "Vererbung"}, Breiten: []int{5, 3, 5, 2}}
+	for _, e := range b.d.Beziehungen {
+		bt, _ := registry.BeziehungstypByKey(e.Typ)
+		v := ""
+		if bt.Vererbung {
+			v = "ja"
+		}
+		rel.Zeilen = append(rel.Zeilen, []report.Zelle{{Text: b.zielName(&e.QuelleID)}, {Text: bt.Label}, {Text: b.zielName(&e.ZielID)}, {Text: v}})
+	}
+	slices.SortFunc(rel.Zeilen, func(a, c []report.Zelle) int { return cmp.Compare(a[0].Text+a[2].Text, c[0].Text+c[2].Text) })
+	doc.Abschnitte = []report.Abschnitt{
+		{Titel: "Informationsverbund", Absaetze: b.verbundAbsatz(), Kennzahlen: kz},
+		{Titel: "Zielobjekte", Absaetze: []string{"Gleichartige Objekte sind als Gruppe mit Anzahl erfasst (bereinigte Strukturanalyse)."}, Tabellen: []report.Tabelle{tab}},
+		{Titel: "Abhängigkeiten", Absaetze: []string{"Vererbungsrelevante Abhängigkeiten bestimmen den Schutzbedarf nach dem Maximumprinzip."}, Tabellen: []report.Tabelle{rel}},
+	}
+}
+
+func (b *reportBuilder) schutzbedarf(doc *report.Dokument) {
+	gws := []string{"vertraulichkeit", "integritaet", "verfuegbarkeit"}
+	tab := report.Tabelle{Titel: "Schutzbedarf der Zielobjekte", Spalten: []string{"Kürzel", "Zielobjekt", "Vertraulichkeit", "Integrität", "Verfügbarkeit", "Methode / Herkunft", "Begründung"},
+		Breiten: []int{2, 4, 2, 2, 2, 4, 6}, BlattName: "Schutzbedarf"}
+	counts := map[int]int{}
+	byObj := map[uuid.UUID]SchutzbedarfObjekt{}
+	for _, s := range b.d.Schutzbedarf {
+		byObj[s.ZielobjektID] = s
+	}
+	for _, o := range b.sortedObjekte() {
+		s, ok := byObj[o.ID]
+		if !ok {
+			continue
+		}
+		if s.Gesamt != nil {
+			counts[*s.Gesamt]++
+		}
+		row := []report.Zelle{{Text: o.Kuerzel}, {Text: o.Name, Fett: true}}
+		var herkunft, begr []string
+		for _, gw := range gws {
+			w := s.Werte[gw]
+			row = append(row, stufeZelle(w.Effektiv))
+			label := map[string]string{"vertraulichkeit": "V", "integritaet": "I", "verfuegbarkeit": "A"}[gw]
+			h := label + ": " + methodeLabel[string(w.Methode)]
+			if len(w.Quellen) > 0 && w.Methode == "maximum" {
+				var qs []string
+				for _, q := range w.Quellen {
+					if qo, ok := b.objekte[q]; ok {
+						qs = append(qs, qo.Kuerzel)
+					}
+				}
+				h += " von " + strings.Join(qs, ", ")
+			}
+			herkunft = append(herkunft, h)
+			if w.Begruendung != "" {
+				begr = append(begr, label+": "+w.Begruendung)
+			}
+		}
+		row = append(row, report.Zelle{Text: strings.Join(herkunft, "\n")}, report.Zelle{Text: strings.Join(begr, "\n")})
+		tab.Zeilen = append(tab.Zeilen, row)
+	}
+	var kz []report.Kennzahl
+	for lvl := 4; lvl >= 1; lvl-- {
+		if counts[lvl] > 0 {
+			kz = append(kz, report.Kennzahl{Titel: "Schutzbedarf " + stufen[lvl].label, Wert: fmt.Sprint(counts[lvl]), Hinweis: "Zielobjekte (höchster Grundwert)", Ton: stufen[lvl].ton})
+		}
+	}
+	doc.Abschnitte = []report.Abschnitt{
+		{Titel: "Schutzbedarfskategorien", Absaetze: []string{
+			"normal: Die Schadensauswirkungen sind begrenzt und überschaubar.",
+			"hoch: Die Schadensauswirkungen können beträchtlich sein.",
+			"sehr hoch: Die Schadensauswirkungen können ein existenziell bedrohliches, katastrophales Ausmaß erreichen.",
+			"Geschäftsprozesse und Informationen werden direkt bewertet; Anwendungen, IT-Systeme, Netze und Räume erben den Schutzbedarf nach dem Maximumprinzip. Abweichungen (Kumulations- und Verteilungseffekt) sind begründet.",
+		}, Kennzahlen: kz},
+		{Titel: "Schutzbedarf der Zielobjekte", Tabellen: []report.Tabelle{tab}, Seitenumbruch: true},
+	}
+}
+
+func (b *reportBuilder) modellierung(doc *report.Dokument) {
+	m := b.d.Modellierung
+	tab := report.Tabelle{Titel: "Zuordnung", Spalten: []string{"Zielobjekt", "Kategorien / Bausteine", "Anforderungen", "davon MUSS", "manuell", "ausgeschlossen"},
+		Breiten: []int{5, 7, 2, 2, 2, 2}, BlattName: "Modellierung"}
+	excl := report.Tabelle{Titel: "Nicht anwendbare Anforderungen", Spalten: []string{"Zielobjekt", "Anforderung", "Begründung"}, Breiten: []int{4, 5, 7}, BlattName: "Ausschlüsse"}
+	for _, z := range m.Ziele {
+		muss, manuell := 0, 0
+		for _, e := range z.Eintraege {
+			if m.Anforderungen[e.AnforderungID].Modalverb == "MUSS" {
+				muss++
+			}
+			if e.Grund == "manuell" {
+				manuell++
+			}
+		}
+		kat := strings.Join(z.Kategorien, ", ")
+		if z.ZielobjektID == nil {
+			kat = "übergreifende Anforderungen"
+		}
+		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: b.zielName(z.ZielobjektID), Fett: true}, {Text: kat},
+			{Text: fmt.Sprint(len(z.Eintraege))}, {Text: fmt.Sprint(muss)}, {Text: fmt.Sprint(manuell)}, {Text: fmt.Sprint(len(z.Ausgeschlossen))}})
+		for _, x := range z.Ausgeschlossen {
+			a := m.Anforderungen[x.AnforderungID]
+			excl.Zeilen = append(excl.Zeilen, []report.Zelle{{Text: b.zielName(z.ZielobjektID)}, {Text: a.Kennung + " " + a.Titel}, {Text: x.Begruendung}})
+		}
+	}
+	abs := []report.Abschnitt{{Titel: "Grundlagen", Absaetze: append(b.verbundAbsatz(),
+		"Anforderungen werden regelbasiert über Zielobjekt-Kategorien bzw. Bausteine zugeordnet; Anforderungen für erhöhten Schutzbedarf nur bei Schutzbedarf „hoch“ oder „sehr hoch“."),
+		Tabellen: []report.Tabelle{tab}}}
+	if len(m.NichtModelliert) > 0 {
+		abs = append(abs, report.Abschnitt{Titel: "Nicht modellierte Bausteine", Absaetze: []string{strings.Join(m.NichtModelliert, ", ")}})
+	}
+	if len(m.OhneObjekt) > 0 {
+		abs = append(abs, report.Abschnitt{Titel: "Kategorien ohne Zielobjekt", Absaetze: []string{
+			"Für diese Kategorien existiert kein Zielobjekt; die Anforderungen wurden dem Informationsverbund zugeordnet: " + strings.Join(m.OhneObjekt, ", ") + "."}})
+	}
+	if len(excl.Zeilen) > 0 {
+		abs = append(abs, report.Abschnitt{Titel: "Nicht anwendbare Anforderungen", Tabellen: []report.Tabelle{excl}})
+	}
+	doc.Abschnitte = abs
+}
+
+type checkZeile struct {
+	ziel *uuid.UUID
+	e    CheckEintrag
+	a    CheckAnforderung
+	u    UmsetzungDTO
+	hatU bool
+}
+
+func (b *reportBuilder) zeilen(filter func(checkZeile) bool) []checkZeile {
+	m := b.d.Modellierung
+	var out []checkZeile
+	for _, z := range m.Ziele {
+		key := "verbund"
+		if z.ZielobjektID != nil {
+			key = z.ZielobjektID.String()
+		}
+		for _, e := range z.Eintraege {
+			u, ok := m.Umsetzung[key+":"+e.AnforderungID.String()]
+			c := checkZeile{ziel: z.ZielobjektID, e: e, a: m.Anforderungen[e.AnforderungID], u: u, hatU: ok}
+			if filter == nil || filter(c) {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+func (b *reportBuilder) check(doc *report.Dokument) {
+	m := b.d.Modellierung
+	tab := report.Tabelle{Titel: "IT-Grundschutz-Check", Spalten: []string{"Zielobjekt", "Kennung", "Anforderung", "Modalverb", "Status", "Umsetzung", "Verantwortlich", "Termin"},
+		Breiten: []int{5, 3, 7, 2, 3, 9, 4, 3}, BlattName: "Check"}
+	for _, c := range b.zeilen(nil) {
+		st := statusLabel[c.e.Status]
+		termin := ""
+		if c.u.Termin != nil {
+			termin = *c.u.Termin
+		}
+		umsetzung := c.u.Beschreibung
+		if c.u.Begruendung != "" {
+			umsetzung = strings.TrimSpace(umsetzung + "\nBegründung: " + c.u.Begruendung)
+		}
+		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: b.zielName(c.ziel)}, {Text: c.a.Kennung}, {Text: c.a.Titel},
+			{Text: c.a.Modalverb}, {Text: st.label, Ton: st.ton}, {Text: umsetzung}, {Text: c.u.Verantwortlich}, {Text: termin}})
+	}
+	s := m.Statistik
+	doc.Abschnitte = []report.Abschnitt{
+		{Titel: "Zusammenfassung", Absaetze: b.verbundAbsatz(), Kennzahlen: []report.Kennzahl{
+			{Titel: "Umsetzungsgrad", Wert: fmt.Sprintf("%d %%", grad(s)), Ton: gradTon(grad(s)), Hinweis: "umgesetzt + entbehrlich, teilweise zur Hälfte"},
+			{Titel: "Zugeordnete Anforderungen", Wert: fmt.Sprint(s.Gesamt)},
+			{Titel: "Nicht umgesetzt", Wert: fmt.Sprint(s.Nein), Ton: tonWenn(s.Nein > 0, report.TonRot)},
+			{Titel: "Noch nicht bewertet", Wert: fmt.Sprint(s.Offen), Ton: report.TonGrau},
+		}, Balken: []report.Balken{statusBalken("Gesamt", s)}},
+		{Titel: "Umsetzungsstand je Anforderung", Tabellen: []report.Tabelle{tab}, Seitenumbruch: true},
+	}
+}
+
+func (b *reportBuilder) realisierungsplan(doc *report.Dokument) {
+	heute := time.Now().Format(time.DateOnly)
+	rows := b.zeilen(func(c checkZeile) bool { return c.e.Status == "nein" || c.e.Status == "teilweise" })
+	slices.SortFunc(rows, func(x, y checkZeile) int {
+		tx, ty := "9999", "9999"
+		if x.u.Termin != nil {
+			tx = *x.u.Termin
+		}
+		if y.u.Termin != nil {
+			ty = *y.u.Termin
+		}
+		// MUSS first within the same date, then Kennung.
+		return cmp.Or(cmp.Compare(tx, ty), cmp.Compare(prioModal(x.a.Modalverb), prioModal(y.a.Modalverb)), cmp.Compare(x.a.Kennung, y.a.Kennung))
+	})
+	tab := report.Tabelle{Titel: "Maßnahmen", Spalten: []string{"Termin", "Zielobjekt", "Kennung", "Anforderung", "Modalverb", "Status", "Geplante Umsetzung", "Verantwortlich"},
+		Breiten: []int{3, 5, 3, 7, 2, 3, 9, 4}, BlattName: "Realisierungsplan"}
+	ueber, ohneVerantw, ohneTermin := 0, 0, 0
+	for _, c := range rows {
+		st := statusLabel[c.e.Status]
+		termin := report.Zelle{Text: "ohne Termin", Ton: report.TonGrau}
+		if c.u.Termin != nil {
+			termin = report.Zelle{Text: *c.u.Termin}
+			if *c.u.Termin < heute {
+				termin.Ton = report.TonRot
+				ueber++
+			}
+		} else {
+			ohneTermin++
+		}
+		if c.u.Verantwortlich == "" {
+			ohneVerantw++
+		}
+		tab.Zeilen = append(tab.Zeilen, []report.Zelle{termin, {Text: b.zielName(c.ziel)}, {Text: c.a.Kennung}, {Text: c.a.Titel},
+			{Text: c.a.Modalverb}, {Text: st.label, Ton: st.ton}, {Text: c.u.Beschreibung}, {Text: c.u.Verantwortlich}})
+	}
+	doc.Abschnitte = []report.Abschnitt{
+		{Titel: "Übersicht", Absaetze: []string{"Der Realisierungsplan enthält alle nicht oder nur teilweise umgesetzten Anforderungen, sortiert nach Termin und Verbindlichkeit (MUSS vor SOLLTE)."},
+			Kennzahlen: []report.Kennzahl{
+				{Titel: "Offene Maßnahmen", Wert: fmt.Sprint(len(rows))},
+				{Titel: "Überfällig", Wert: fmt.Sprint(ueber), Ton: tonWenn(ueber > 0, report.TonRot)},
+				{Titel: "Ohne Termin", Wert: fmt.Sprint(ohneTermin), Ton: tonWenn(ohneTermin > 0, report.TonGelb)},
+				{Titel: "Ohne Verantwortliche", Wert: fmt.Sprint(ohneVerantw), Ton: tonWenn(ohneVerantw > 0, report.TonGelb)},
+			}},
+		{Titel: "Maßnahmen", Tabellen: []report.Tabelle{tab}},
+	}
+}
+
+func tonWenn(c bool, t report.Ton) report.Ton {
+	if c {
+		return t
+	}
+	return report.TonGruen
+}
+
+func prioModal(m string) int {
+	switch m {
+	case "MUSS":
+		return 0
+	case "SOLLTE":
+		return 1
+	}
+	return 2
+}
+
+func (b *reportBuilder) management(doc *report.Dokument) {
+	m := b.d.Modellierung
+	s := m.Statistik
+	g := grad(s)
+	heute := time.Now().Format(time.DateOnly)
+	luecken := b.zeilen(func(c checkZeile) bool { return c.e.Status == "nein" && c.a.Modalverb == "MUSS" })
+	ueber := b.zeilen(func(c checkZeile) bool {
+		return (c.e.Status == "nein" || c.e.Status == "teilweise") && c.u.Termin != nil && *c.u.Termin < heute
+	})
+	sehrHoch := 0
+	for _, o := range b.d.Schutzbedarf {
+		if o.Gesamt != nil && *o.Gesamt == 4 {
+			sehrHoch++
+		}
+	}
+
+	// Implementation per area (top level group), largest first.
+	type bereich struct {
+		titel string
+		stat  CheckStatistik
+	}
+	byB := map[string]*bereich{}
+	for _, c := range b.zeilen(nil) {
+		key := c.a.Bereich + " " + c.a.BereichTitel
+		if strings.TrimSpace(key) == "" {
+			key = "Sonstige"
+		}
+		if byB[key] == nil {
+			byB[key] = &bereich{titel: key}
+		}
+		byB[key].stat.add(c.e.Status)
+	}
+	var bs []*bereich
+	for _, x := range byB {
+		bs = append(bs, x)
+	}
+	slices.SortFunc(bs, func(x, y *bereich) int {
+		return cmp.Or(cmp.Compare(grad(x.stat), grad(y.stat)), cmp.Compare(x.titel, y.titel))
+	})
+	var balken []report.Balken
+	for _, x := range bs[:min(len(bs), 15)] {
+		balken = append(balken, statusBalken(fmt.Sprintf("%s (%d)", x.titel, x.stat.Gesamt), x.stat))
+	}
+	bereichTab := report.Tabelle{Titel: "Kennzahlen nach Bereichen", BlattName: "Bereiche",
+		Spalten: []string{"Bereich", "Anforderungen", "umgesetzt", "teilweise", "nicht umgesetzt", "entbehrlich", "offen", "Umsetzungsgrad"},
+		Breiten: []int{6, 2, 2, 2, 2, 2, 2, 2}}
+	for _, x := range bs {
+		g := grad(x.stat)
+		bereichTab.Zeilen = append(bereichTab.Zeilen, []report.Zelle{{Text: x.titel}, {Text: fmt.Sprint(x.stat.Gesamt)}, {Text: fmt.Sprint(x.stat.Ja)},
+			{Text: fmt.Sprint(x.stat.Teilweise)}, {Text: fmt.Sprint(x.stat.Nein)}, {Text: fmt.Sprint(x.stat.Entbehrlich)}, {Text: fmt.Sprint(x.stat.Offen)},
+			{Text: fmt.Sprintf("%d %%", g), Ton: gradTon(g)}})
+	}
+
+	fazit := fmt.Sprintf("Der Informationsverbund „%s“ umfasst %d Zielobjekte mit %d zugeordneten Anforderungen. Der Umsetzungsgrad liegt bei %d %%.",
+		b.d.Verbund.Name, len(b.d.Objekte), s.Gesamt, g)
+	if len(luecken) > 0 {
+		fazit += plural(len(luecken), " 1 verbindliche Anforderung (MUSS) ist nicht umgesetzt und sollte priorisiert werden.",
+			" %d verbindliche Anforderungen (MUSS) sind nicht umgesetzt und sollten priorisiert werden.")
+	}
+	if len(ueber) > 0 {
+		fazit += plural(len(ueber), " 1 Maßnahme hat ihren Termin überschritten.", " %d Maßnahmen haben ihren Termin überschritten.")
+	}
+	if s.Offen > 0 {
+		fazit += plural(s.Offen, " 1 Anforderung ist noch nicht bewertet.", " %d Anforderungen sind noch nicht bewertet.")
+	}
+
+	gap := report.Tabelle{Titel: "Wesentliche Lücken (MUSS, nicht umgesetzt)", Spalten: []string{"Kennung", "Anforderung", "Zielobjekt", "Verantwortlich", "Termin"},
+		Breiten: []int{2, 6, 4, 3, 2}, BlattName: "Lücken"}
+	for _, c := range luecken[:min(len(luecken), 25)] {
+		t := ""
+		if c.u.Termin != nil {
+			t = *c.u.Termin
+		}
+		gap.Zeilen = append(gap.Zeilen, []report.Zelle{{Text: c.a.Kennung}, {Text: c.a.Titel}, {Text: b.zielName(c.ziel)}, {Text: c.u.Verantwortlich}, {Text: t}})
+	}
+	abs := []report.Abschnitt{
+		{Titel: "Lagebild", Absaetze: []string{fazit}, Kennzahlen: []report.Kennzahl{
+			{Titel: "Umsetzungsgrad", Wert: fmt.Sprintf("%d %%", g), Ton: gradTon(g)},
+			{Titel: "MUSS nicht umgesetzt", Wert: fmt.Sprint(len(luecken)), Ton: tonWenn(len(luecken) > 0, report.TonRot)},
+			{Titel: "Überfällige Maßnahmen", Wert: fmt.Sprint(len(ueber)), Ton: tonWenn(len(ueber) > 0, report.TonOrange)},
+			{Titel: "Objekte „sehr hoch“", Wert: fmt.Sprint(sehrHoch), Hinweis: "Schutzbedarf"},
+		}, Balken: []report.Balken{statusBalken("Gesamt", s)}},
+		{Titel: "Umsetzung nach Bereichen", Absaetze: []string{"Bereiche mit dem niedrigsten Umsetzungsgrad zuerst (grün umgesetzt, blau entbehrlich, gelb teilweise, rot nicht umgesetzt)."},
+			Balken: balken, Tabellen: []report.Tabelle{bereichTab}},
+	}
+	if len(gap.Zeilen) > 0 {
+		abs = append(abs, report.Abschnitt{Titel: "Entscheidungsbedarf", Absaetze: []string{"Die folgenden verbindlichen Anforderungen sind nicht umgesetzt. Die Leitung entscheidet über Ressourcen oder die bewusste Übernahme des Risikos."}, Tabellen: []report.Tabelle{gap}})
+	}
+	doc.Abschnitte = abs
+}
+
+func plural(n int, eins, mehrere string) string {
+	if n == 1 {
+		return eins
+	}
+	return fmt.Sprintf(mehrere, n)
+}

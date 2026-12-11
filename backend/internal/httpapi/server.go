@@ -17,6 +17,7 @@ import (
 	"github.com/go-chi/httprate"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
@@ -52,6 +53,8 @@ type Server struct {
 	log      *slog.Logger
 	// Options may be set before calling Routes.
 	Options Options
+	// PDF renders PDF reports (nil = PDF not available).
+	PDF *report.Gotenberg
 }
 
 // Options configure transport-level protections.
@@ -118,7 +121,11 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/umsetzung", s.putUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/bulk", s.bulkUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/ausnahmen", s.createAusnahme)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/reports/{typ}", s.getReport)
 		})
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/reports", s.listReports)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/branding", s.getBranding)
+		r.With(s.requireRole(auth.DeleteRoles...)).Put("/branding", s.putBranding)
 		r.With(s.requireRole(auth.WriteRoles...)).Delete("/ausnahmen/{id}", s.deleteAusnahme)
 		r.Route("/zielobjekte/{id}", func(r chi.Router) {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/", s.getZielobjekt)

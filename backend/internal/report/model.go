@@ -1,0 +1,146 @@
+// Package report renders format-neutral report documents as PDF (via
+// Gotenberg/Chromium), DOCX (own minimal OOXML writer), XLSX (excelize) and
+// CSV. Builders in the HTTP layer turn computed Verbund data into a Dokument.
+package report
+
+import (
+	"fmt"
+	"time"
+)
+
+// Ton is a semantic cell/bar color.
+type Ton string
+
+const (
+	TonKein   Ton = ""
+	TonGruen  Ton = "gruen"
+	TonGelb   Ton = "gelb"
+	TonOrange Ton = "orange"
+	TonRot    Ton = "rot"
+	TonBlau   Ton = "blau"
+	TonGrau   Ton = "grau"
+)
+
+// Hex returns light (background) and strong (text/bar) colors.
+func (t Ton) Hex() (hell, kraeftig string) {
+	switch t {
+	case TonGruen:
+		return "E6F4EA", "2F9E44"
+	case TonGelb:
+		return "FFF8DB", "B08800"
+	case TonOrange:
+		return "FFF0E0", "E8590C"
+	case TonRot:
+		return "FFE3E3", "C92A2A"
+	case TonBlau:
+		return "E7F0FF", "1C7ED6"
+	case TonGrau:
+		return "F1F3F5", "868E96"
+	}
+	return "", ""
+}
+
+type Zelle struct {
+	Text string
+	Ton  Ton
+	Fett bool
+}
+
+type Tabelle struct {
+	Titel   string
+	Spalten []string
+	// Breiten in relative units (sum is normalized); empty = equal widths.
+	Breiten []int
+	Zeilen  [][]Zelle
+	// BlattName for XLSX (max. 31 characters); defaults to Titel.
+	BlattName string
+}
+
+type Kennzahl struct {
+	Titel   string
+	Wert    string
+	Hinweis string
+	Ton     Ton
+}
+
+type Balken struct {
+	Titel   string
+	Anteile []Anteil // stacked
+	Text    string   // e.g. "58 %"
+}
+
+type Anteil struct {
+	Wert float64 // 0..100
+	Ton  Ton
+}
+
+type Abschnitt struct {
+	Titel         string
+	Absaetze      []string
+	Kennzahlen    []Kennzahl
+	Balken        []Balken
+	Tabellen      []Tabelle
+	Seitenumbruch bool // start on a new page
+}
+
+// Branding is the tenant's corporate design.
+type Branding struct {
+	Organisation string
+	Primaerfarbe string // #RRGGBB
+	Fusszeile    string
+	Einstufung   string // e.g. "Intern", "VS-NfD"
+	Logo         []byte
+	LogoMime     string // image/png or image/jpeg
+}
+
+type Dokument struct {
+	Kennung     string // e.g. "A.1"
+	Titel       string
+	Verbund     string
+	Erstellt    time.Time
+	ErstelltVon string
+	Branding    Branding
+	Abschnitte  []Abschnitt
+	// CSVTabelle selects the table exported as CSV (index into all tables).
+	CSVTabelle int
+	// Querformat renders PDF/DOCX in landscape (wide tables).
+	Querformat bool
+}
+
+// Tabellen returns all tables in document order.
+func (d *Dokument) Tabellen() []Tabelle {
+	var out []Tabelle
+	for _, a := range d.Abschnitte {
+		out = append(out, a.Tabellen...)
+	}
+	return out
+}
+
+// Dateiname suggests a download file name.
+func (d *Dokument) Dateiname(ext string) string {
+	name := d.Titel
+	if d.Kennung != "" {
+		name = d.Kennung + " " + name
+	}
+	return sanitize(fmt.Sprintf("%s - %s - %s.%s", name, d.Verbund, d.Erstellt.Format("2006-01-02"), ext))
+}
+
+func sanitize(s string) string {
+	out := make([]rune, 0, len(s))
+	for _, r := range s {
+		switch {
+		case r == '/' || r == '\\' || r == ':' || r == '*' || r == '?' || r == '"' || r == '<' || r == '>' || r == '|' || r < 32:
+			out = append(out, '_')
+		default:
+			out = append(out, r)
+		}
+	}
+	return string(out)
+}
+
+func (b Branding) farbe() string {
+	if len(b.Primaerfarbe) == 7 && b.Primaerfarbe[0] == '#' {
+		return b.Primaerfarbe[1:]
+	}
+	return "3044AF"
+}

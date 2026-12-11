@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 	"github.com/grc-tool/grc-tool/backend/internal/store/storetest"
 )
@@ -37,6 +38,22 @@ func newDBServer(t *testing.T) (*httptest.Server, storetest.DB) {
 	ts := httptest.NewServer(New(st, st, v, slog.New(slog.NewTextHandler(io.Discard, nil))).Routes())
 	t.Cleanup(ts.Close)
 	return ts, tdb
+}
+
+// newDBServerWithPDF starts a second server on the same database with PDF rendering.
+func newDBServerWithPDF(t *testing.T, tdb storetest.DB, gotenberg string) *httptest.Server {
+	t.Helper()
+	st, err := store.New(context.Background(), tdb.AppURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(st.Close)
+	v := fakeVerifier{"alice": {Subject: "sub-alice", Username: "alice", Name: "Alice ISB", TenantID: "acme", Roles: []string{auth.RoleISB}}}
+	srv := New(st, st, v, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	srv.PDF = &report.Gotenberg{URL: gotenberg}
+	ts := httptest.NewServer(srv.Routes())
+	t.Cleanup(ts.Close)
+	return ts
 }
 
 func mustJSON[T any](t *testing.T, code, want int, body []byte) T {

@@ -29,6 +29,7 @@ type Querier interface {
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
 	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
+	GetBranding(ctx context.Context, tenantID string) (MandantBranding, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
@@ -76,6 +77,7 @@ type Querier interface {
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
+	UpsertBranding(ctx context.Context, arg UpsertBrandingParams) (MandantBranding, error)
 	// Optimistic locking: a new row needs version 0, an existing one its current version.
 	UpsertSchutzbedarf(ctx context.Context, arg UpsertSchutzbedarfParams) (Schutzbedarf, error)
 	// Recomputes every hash and checks the link to its predecessor.

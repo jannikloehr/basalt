@@ -118,6 +118,20 @@ type KatalogMapping struct {
 	Herkunft      string      `json:"herkunft"`
 }
 
+type MandantBranding struct {
+	TenantID     string      `json:"tenantId"`
+	ID           uuid.UUID   `json:"id"`
+	Organisation string      `json:"organisation"`
+	Primaerfarbe string      `json:"primaerfarbe"`
+	Fusszeile    string      `json:"fusszeile"`
+	Einstufung   string      `json:"einstufung"`
+	Logo         []byte      `json:"logo"`
+	LogoMime     pgtype.Text `json:"logoMime"`
+	Version      int32       `json:"version"`
+	CreatedBy    string      `json:"createdBy"`
+	UpdatedAt    time.Time   `json:"updatedAt"`
+}
+
 type ModellierungAusnahme struct {
 	ID            uuid.UUID   `json:"id"`
 	TenantID      string      `json:"tenantId"`

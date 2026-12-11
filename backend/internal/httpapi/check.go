@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/grc-tool/grc-tool/backend/internal/modellierung"
+	"github.com/grc-tool/grc-tool/backend/internal/propagation"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
 
@@ -152,11 +153,46 @@ func objektKategorien(attr json.RawMessage) []string {
 	return a.Kategorien
 }
 
+// VerbundDaten is the complete computed state of an Informationsverbund:
+// structure, protection requirements and modelling/check. The UI and all
+// reports use the same computation, so their numbers always agree.
+type VerbundDaten struct {
+	Verbund      db.Informationsverbund
+	Objekte      []db.Zielobjekt
+	Beziehungen  []db.Beziehung
+	Schutzbedarf []SchutzbedarfObjekt
+	Modellierung ModellierungResponse
+}
+
 func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 	vid, ok := pathID(w, r)
 	if !ok {
 		return
 	}
+	d, err := s.ladeVerbundDaten(r, vid)
+	if !s.handleLadeFehler(w, r, err) {
+		return
+	}
+	writeJSON(w, http.StatusOK, d.Modellierung)
+}
+
+// handleLadeFehler writes the error response for ladeVerbundDaten; it
+// returns true if processing can continue.
+func (s *Server) handleLadeFehler(w http.ResponseWriter, r *http.Request, err error) bool {
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+	case errors.Is(err, propagation.ErrCycle):
+		writeProblem(w, http.StatusConflict, "the dependencies contain a cycle; remove it in the Strukturanalyse")
+	default:
+		s.internalError(w, r, err)
+	}
+	return false
+}
+
+func (s *Server) ladeVerbundDaten(r *http.Request, vid uuid.UUID) (*VerbundDaten, error) {
 	sc := scope(r)
 	var (
 		verbund   db.Informationsverbund
@@ -200,20 +236,14 @@ func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 		umsetzung, err = q.ListUmsetzung(ctx, db.ListUmsetzungParams{TenantID: sc.TenantID, VerbundID: vid})
 		return err
 	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
-		return
-	}
 	if err != nil {
-		s.internalError(w, r, err)
-		return
+		return nil, err
 	}
 
 	// Effective protection requirements feed the "erhöht" rule.
 	sb, err := berechneSchutzbedarf(objekte, edges, sbRows)
 	if err != nil {
-		writeProblem(w, http.StatusConflict, "the dependencies contain a cycle; remove it in the Strukturanalyse")
-		return
+		return nil, err
 	}
 	schutz := map[uuid.UUID]map[string]int{}
 	for _, o := range sb {
@@ -345,7 +375,7 @@ func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 		id := o.ID
 		build(o.ID.String(), &id, modellierung.Kategorien(objIn[slices.IndexFunc(objIn, func(x modellierung.Objekt) bool { return x.ID == o.ID.String() })]))
 	}
-	writeJSON(w, http.StatusOK, resp)
+	return &VerbundDaten{Verbund: verbund, Objekte: objekte, Beziehungen: edges, Schutzbedarf: sb, Modellierung: resp}, nil
 }
 
 // kompendiumTypen maps a Kompendium Baustein (by layer) to object types.

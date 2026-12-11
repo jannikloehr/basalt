@@ -249,6 +249,22 @@ export interface UmsetzungInput extends Omit<Umsetzung, "updatedAt"> {
   anforderungId: string;
 }
 
+export interface ReportTyp {
+  key: string;
+  kennung: string;
+  titel: string;
+  beschreibung: string;
+  formate: string[];
+}
+
+export interface Branding {
+  organisation: string;
+  primaerfarbe: string;
+  fusszeile: string;
+  einstufung: string;
+  logo: string | null;
+}
+
 export interface Uebersicht {
   typen: { typ: string; objekte: number; gesamt: number }[];
   beziehungen: number;
@@ -372,6 +388,30 @@ export function createApi(getToken: () => string | undefined) {
       a: { zielobjektId: string | null; anforderungId: string; art: "ausgeschlossen" | "hinzugefuegt"; begruendung: string },
     ) => request<{ id: string }>("POST", `/verbuende/${vid}/ausnahmen`, a),
     deleteAusnahme: (id: string) => request<void>("DELETE", `/ausnahmen/${id}`),
+    reports: () => request<ReportTyp[]>("GET", "/reports"),
+    branding: () => request<Branding>("GET", "/branding"),
+    putBranding: (b: Branding) => request<Branding>("PUT", "/branding", b),
+    /** Downloads a report with the bearer token and saves it via a blob link. */
+    downloadReport: async (vid: string, typ: string, format: string, einstufung: string) => {
+      const qs = new URLSearchParams({ format, ...(einstufung && { einstufung }) });
+      const res = await fetch(`/api/v1/verbuende/${vid}/reports/${typ}?${qs}`, {
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      });
+      if (!res.ok) {
+        const problem = await res.json().catch(() => null);
+        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      }
+      const cd = res.headers.get("Content-Disposition") ?? "";
+      const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
+      const name = m ? decodeURIComponent(m[1]) : `${typ}.${format}`;
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      return name;
+    },
     putVerbundKataloge: (vid: string, katalogIds: string[]) => request<void>("PUT", `/verbuende/${vid}/kataloge`, { katalogIds }),
     uebersicht: (vid: string) => request<Uebersicht>("GET", `/verbuende/${vid}/uebersicht`),
     listZielobjekte: (vid: string) => request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),

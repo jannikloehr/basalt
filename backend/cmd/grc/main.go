@@ -22,6 +22,7 @@ import (
 	"github.com/grc-tool/grc-tool/backend/internal/config"
 	"github.com/grc-tool/grc-tool/backend/internal/httpapi"
 	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
+	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 )
 
@@ -180,6 +181,9 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	})
 	api := httpapi.New(st, st, verifier, log)
 	api.Options = httpapi.Options{TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit}
+	if u := os.Getenv("GRC_GOTENBERG_URL"); u != "" {
+		api.PDF = &report.Gotenberg{URL: u}
+	}
 
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,

@@ -1,0 +1,64 @@
+{{define "report.html"}}<!doctype html>
+<html lang="de-DE">
+<head>
+<meta charset="utf-8">
+<title>{{.Kennung}} {{.Titel}} – {{.Verbund}}</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; color: #212529; line-height: 1.45; margin: 0; }
+  .titel { border-bottom: 3px solid {{.Farbe}}; padding-bottom: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .titel h1 { font-size: 22pt; margin: 0; color: {{.Farbe}}; letter-spacing: -0.3px; }
+  .titel .meta { color: #6c757d; font-size: 9pt; margin-top: 4px; }
+  .titel img { max-height: 52px; max-width: 180px; }
+  h2 { font-size: 13.5pt; color: {{.Farbe}}; margin: 22px 0 8px; break-after: avoid; }
+  h3 { font-size: 10.5pt; margin: 14px 0 6px; break-after: avoid; }
+  p { margin: 0 0 8px; }
+  .umbruch { break-before: page; }
+  .kacheln { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .kachel { border: 1px solid #dee2e6; border-radius: 8px; padding: 8px 12px; min-width: 150px; flex: 1; }
+  .kachel .t { color: #6c757d; font-size: 8pt; text-transform: uppercase; letter-spacing: .3px; }
+  .kachel .w { font-size: 17pt; font-weight: 700; }
+  .kachel .h { font-size: 8pt; color: #6c757d; }
+  .balken { display: grid; grid-template-columns: 38% 1fr 60px; gap: 4px 10px; align-items: center; margin: 6px 0 12px; }
+  .balken .spur { height: 10px; background: #f1f3f5; border-radius: 5px; overflow: hidden; display: flex; }
+  .balken .spur span { display: block; height: 100%; }
+  .balken .wert { text-align: right; font-weight: 600; font-size: 8.5pt; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; table-layout: fixed; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { background: {{.Farbe}}; color: #fff; text-align: left; font-size: 7.5pt; font-weight: 600; padding: 5px 6px; hyphens: auto; overflow-wrap: break-word; }
+  td { hyphens: manual; }
+  td { border-bottom: 1px solid #e9ecef; padding: 4px 6px; font-size: 8pt; vertical-align: top; overflow-wrap: break-word; }
+  tbody tr:nth-child(even) td { background-color: #fafbfc; }
+</style>
+</head>
+<body>
+  <div class="titel">
+    <div>
+      <h1>{{if .Kennung}}{{.Kennung}} {{end}}{{.Titel}}</h1>
+      <div class="meta">{{if .Branding.Organisation}}{{.Branding.Organisation}} · {{end}}Informationsverbund {{.Verbund}}<br>
+      Erstellt am {{date .Erstellt}} von {{.ErstelltVon}}</div>
+    </div>
+    {{if .LogoURI}}<img src="{{.LogoURI}}" alt="Logo">{{end}}
+  </div>
+  {{range $i, $a := .Abschnitte}}
+  <section{{if and $a.Seitenumbruch $i}} class="umbruch"{{end}}>
+    {{if $a.Titel}}<h2>{{$a.Titel}}</h2>{{end}}
+    {{range $a.Absaetze}}<p>{{range $j, $l := lines .}}{{if $j}}<br>{{end}}{{$l}}{{end}}</p>{{end}}
+    {{if $a.Kennzahlen}}<div class="kacheln">{{range $a.Kennzahlen}}
+      <div class="kachel"><div class="t">{{.Titel}}</div><div class="w" style="{{fg .Ton}}">{{.Wert}}</div>{{if .Hinweis}}<div class="h">{{.Hinweis}}</div>{{end}}</div>{{end}}
+    </div>{{end}}
+    {{if $a.Balken}}<div class="balken">{{range $a.Balken}}
+      <div>{{.Titel}}</div><div class="spur">{{range .Anteile}}<span style="{{bar .}}"></span>{{end}}</div><div class="wert">{{.Text}}</div>{{end}}
+    </div>{{end}}
+    {{range $t := $a.Tabellen}}
+      {{if and $t.Titel (ne $t.Titel $a.Titel)}}<h3>{{$t.Titel}}</h3>{{end}}
+      <table>
+        <thead><tr>{{range $k, $s := $t.Spalten}}<th style="{{width $t $k}}">{{$s}}</th>{{end}}</tr></thead>
+        <tbody>{{range $z := $t.Zeilen}}<tr>{{range $k, $_ := $t.Spalten}}{{$c := cell $z $k}}<td style="{{bg $c.Ton}}"><span style="{{fg $c.Ton}}">{{range $j, $l := lines $c.Text}}{{if $j}}<br>{{end}}{{$l}}{{end}}</span></td>{{end}}</tr>{{end}}</tbody>
+      </table>
+    {{end}}
+  </section>
+  {{end}}
+</body>
+</html>{{end}}

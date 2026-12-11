@@ -1,0 +1,105 @@
+import { useState } from "react";
+import { Badge, Button, Card, Group, Select, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
+import {
+  IconFileSpreadsheet,
+  IconFileText,
+  IconFileTypeCsv,
+  IconFileTypeDocx,
+  IconFileTypePdf,
+  IconReportAnalytics,
+} from "@tabler/icons-react";
+import { useQuery } from "@tanstack/react-query";
+import { notifications } from "@mantine/notifications";
+import { useApi } from "../../lib/context";
+import { useVerbundId } from "./VerbundLayout";
+
+const FORMAT = {
+  pdf: { label: "PDF", icon: IconFileTypePdf, color: "red" },
+  docx: { label: "Word", icon: IconFileTypeDocx, color: "blue" },
+  xlsx: { label: "Excel", icon: IconFileSpreadsheet, color: "green" },
+  csv: { label: "CSV", icon: IconFileTypeCsv, color: "gray" },
+} as const;
+
+const EINSTUFUNGEN = ["Öffentlich", "Intern", "Vertraulich", "Streng vertraulich", "VS-NfD"];
+
+export function ReportsPage() {
+  const vid = useVerbundId();
+  const api = useApi();
+  const { data: typen } = useQuery({ queryKey: ["reports"], queryFn: api.reports, staleTime: Infinity });
+  const { data: branding } = useQuery({ queryKey: ["branding"], queryFn: api.branding });
+  const [einstufung, setEinstufung] = useState<string | null>(null);
+  const [laeuft, setLaeuft] = useState<string | null>(null);
+
+  const download = async (typ: string, format: string) => {
+    setLaeuft(`${typ}.${format}`);
+    try {
+      const name = await api.downloadReport(vid, typ, format, einstufung ?? "");
+      notifications.show({ color: "green", message: `${name} erstellt` });
+    } catch (e) {
+      notifications.show({ color: "red", message: (e as Error).message });
+    } finally {
+      setLaeuft(null);
+    }
+  };
+
+  return (
+    <Stack>
+      <Group justify="space-between" align="flex-end">
+        <div>
+          <Title order={3}>Reports</Title>
+          <Text size="sm" c="dimmed" maw={760}>
+            Referenzdokumente nach BSI-Zertifizierungsschema und Management Summary – immer mit dem aktuellen Stand
+            und im Corporate Design deiner Organisation (Einstellungen → Branding).
+          </Text>
+        </div>
+        <Select
+          label="Einstufung"
+          placeholder={branding?.einstufung ? `Standard: ${branding.einstufung}` : "Standard"}
+          data={EINSTUFUNGEN}
+          value={einstufung}
+          onChange={setEinstufung}
+          clearable
+          w={220}
+        />
+      </Group>
+      <SimpleGrid cols={{ base: 1, md: 2, xl: 3 }}>
+        {(typen ?? []).map((t) => (
+          <Card key={t.key}>
+            <Group align="flex-start" wrap="nowrap" mb="md">
+              <ThemeIcon size={42} radius="md" variant="light">
+                {t.kennung ? <IconFileText size={22} /> : <IconReportAnalytics size={22} />}
+              </ThemeIcon>
+              <div>
+                <Group gap={6}>
+                  {t.kennung && <Badge variant="outline">{t.kennung}</Badge>}
+                  <Text fw={700}>{t.titel}</Text>
+                </Group>
+                <Text size="sm" c="dimmed">
+                  {t.beschreibung}
+                </Text>
+              </div>
+            </Group>
+            <Group gap={6}>
+              {t.formate.map((f) => {
+                const info = FORMAT[f as keyof typeof FORMAT];
+                return (
+                  <Button
+                    key={f}
+                    size="xs"
+                    variant="light"
+                    color={info?.color}
+                    leftSection={info && <info.icon size={16} />}
+                    loading={laeuft === `${t.key}.${f}`}
+                    onClick={() => download(t.key, f)}
+                  >
+                    {info?.label ?? f}
+                  </Button>
+                );
+              })}
+            </Group>
+          </Card>
+        ))}
+      </SimpleGrid>
+    </Stack>
+  );
+}

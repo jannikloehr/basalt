@@ -28,6 +28,8 @@ import {
   IconMoon,
   IconSettings,
   IconChecklist,
+  IconFileAnalytics,
+  IconAdjustments,
   IconShieldHalfFilled,
   IconShieldLock,
   IconSun,
@@ -142,6 +144,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     { to: "/verbuende/$id/graph", label: "Abhängigkeiten", icon: IconChartDots3, active: pathname.startsWith(`${base}/graph`) },
     { to: "/verbuende/$id/schutzbedarf", label: "Schutzbedarf", icon: IconShieldHalfFilled, active: pathname.startsWith(`${base}/schutzbedarf`) },
     { to: "/verbuende/$id/check", label: "Modellierung & Check", icon: IconChecklist, active: pathname.startsWith(`${base}/check`) },
+    { to: "/verbuende/$id/reports", label: "Reports", icon: IconFileAnalytics, active: pathname.startsWith(`${base}/reports`) },
     { to: "/verbuende/$id/stammdaten", label: "Stammdaten & Historie", icon: IconSettings, active: pathname.startsWith(`${base}/stammdaten`) },
   ] as const;
   return (
@@ -223,9 +226,19 @@ export function Shell() {
           />
           {verbundId && <VerbundNav id={verbundId} pathname={pathname} />}
         </AppShell.Section>
+        <AppShell.Section>
+          <Divider mb="sm" />
+          <NavLink
+            component={Link}
+            to="/einstellungen"
+            label="Einstellungen"
+            leftSection={<IconAdjustments size={18} stroke={1.6} />}
+            active={pathname.startsWith("/einstellungen")}
+            onClick={close}
+          />
+        </AppShell.Section>
         {canAudit(me) && (
           <AppShell.Section>
-            <Divider mb="sm" />
             <NavLink
               component={Link}
               to="/audit"
