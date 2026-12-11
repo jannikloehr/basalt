@@ -1,0 +1,25 @@
+# Löschkonzept (Entwurf)
+
+Stand: 2026-12-11. Grundlage sind DSGVO Art. 5 und 17 sowie das Löschkonzept nach DIN 66398. Der Entwurf muss vor dem Produktivbetrieb mit Datenschutz und Betriebsrat abgestimmt werden.
+
+## Personenbezogene Daten im System
+
+| Datenkategorie | Ort | Zweck | Löschregel |
+|---|---|---|---|
+| Benutzerkonten (Name, E-Mail, Rollen) | Keycloak | Anmeldung, Berechtigung | Löschung im IdP bei Austritt; Mandanten-Offboarding |
+| Benutzerkennung (`sub`, pseudonym) | Audit-Trail `change_event.actor_sub`, `created_by` | Nachvollziehbarkeit (ISMS-Nachweispflicht) | Aufbewahrung gemäß Frist (s. u.), danach Archivierung bzw. Löschung |
+| Anzeigename im Audit-Trail | `change_event.actor_name` | Lesbarkeit | **anonymisierbar** auf Antrag, ohne die Hash-Kette zu brechen (`[anonymisiert]`) |
+| Personen/Rollen als Zielobjekte | `zielobjekt` (Typ `person`) und deren Historie | Strukturanalyse, Verantwortlichkeiten | Löschung des Objekts; Historie: siehe offene Punkte |
+| Technische Logs (IP, Pfad, Request-ID) | stdout → Log-System | Betrieb, Sicherheit | Frist im Log-System, empfohlen 90 Tage |
+
+## Mechanismen
+
+1. **Anonymisierung im Audit-Trail:** `UPDATE change_event SET actor_name = '[anonymisiert]' WHERE actor_sub = …`. Die Laufzeitrolle darf nur genau diese Änderung durchführen (Trigger). Die Hash-Kette bleibt gültig, weil sie nur `actor_sub` enthält.
+2. **Benutzerkennung (`sub`)** ist ein zufälliger Keycloak-Identifier. Ohne Keycloak-Konto ist er nicht mehr einer Person zuordenbar (Pseudonymisierung).
+3. **Wiederherstellbarkeit:** Gelöschte Fachobjekte lassen sich aus dem Audit-Trail wiederherstellen. Das ist gewollt (Schutz vor Fehlbedienung), heißt aber auch: Fachlich gelöschte Daten bleiben bis zum Ablauf der Aufbewahrungsfrist im Audit-Trail.
+
+## Offene Punkte
+
+- **Aufbewahrungsfrist** des Audit-Trails festlegen (Vorschlag: 10 Jahre für ISMS-Nachweise oder Dauer der Zertifizierung plus 3 Jahre) und eine Archivierung mit **Checkpoint-Verfahren** umsetzen: Der Ketten-Kopf wird signiert archiviert, ältere Einträge werden danach gelöscht und die Prüfung beginnt am Checkpoint.
+- **Mandanten-Offboarding:** vollständige Löschung aller Daten eines Mandanten inklusive Audit-Trail, mit Löschprotokoll.
+- **Personenobjekte in Snapshots:** Personenbezogene Freitexte in `before`/`after` lassen sich nur über das Checkpoint-Verfahren entfernen. Bis dahin sollte die Oberfläche bei Personenobjekten auf Rollen statt Namen hinweisen.

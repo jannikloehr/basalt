@@ -2,9 +2,14 @@ name: ci
 on:
   push: { branches: [main] }
   pull_request:
+  schedule:
+    - cron: "17 4 * * *" # nightly re-scan for newly published vulnerabilities
 
+# Least privilege for the token; jobs widen only what they need.
 permissions: { contents: read }
 
+# Third-party actions are pinned to full commit SHAs (tag in comment);
+# Renovate keeps them current.
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -17,42 +22,88 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
     env:
-      # Integration tests create throwaway databases with a non-superuser role.
+      # Integration tests create throwaway databases with the production role layout.
       GRC_TEST_ADMIN_URL: postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with: { go-version-file: backend/go.mod }
       - name: sqlc code is up to date
-        run: |
-          go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
+        run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
       - run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
       - run: go vet ./...
       - run: go test -race ./...
+      - name: govulncheck (known vulnerabilities in reachable code)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   web:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: web } }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
       - run: npm run build
 
   helm:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: azure/setup-helm@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
       - run: helm lint deploy/helm/grc-tool --set oidc.issuer=https://sso.example.com/realms/grc
+      - name: Validate rendered manifests against Kubernetes schemas
+        run: |
+          helm template t deploy/helm/grc-tool --set oidc.issuer=https://sso.example.com/realms/grc > rendered.yaml
+          docker run --rm -v "$PWD:/w:ro" ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary /w/rendered.yaml
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: gitleaks (secrets in the whole history)
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --no-banner --redact
+
+  codeql:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, security-events: write }
+    strategy: { matrix: { language: [go, javascript-typescript] } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+        with: { languages: "${{ matrix.language }}", queries: security-extended }
+      - uses: github/codeql-action/autobuild@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+      - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with: { fail-on-severity: high, deny-licenses: "GPL-1.0-only, SSPL-1.0" }
 
   images:
     runs-on: ubuntu-latest
     needs: [backend, web]
     strategy: { matrix: { component: [backend, web] } }
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with: { context: "${{ matrix.component }}", push: false }
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with: { context: "${{ matrix.component }}", push: false, load: true, tags: "grc-${{ matrix.component }}:ci" }
+      - name: Trivy image scan (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: "grc-${{ matrix.component }}:ci"
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

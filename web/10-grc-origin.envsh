@@ -1,0 +1,6 @@
+#!/bin/sh
+# Sourced by the nginx entrypoint before envsubst: derive the Keycloak origin
+# (scheme://host[:port]) from the authority URL for the Content-Security-Policy.
+: "${GRC_OIDC_AUTHORITY:?GRC_OIDC_AUTHORITY is required}"
+GRC_OIDC_ORIGIN=$(printf '%s' "$GRC_OIDC_AUTHORITY" | sed -E 's#^(https?://[^/]+).*#\1#')
+export GRC_OIDC_ORIGIN

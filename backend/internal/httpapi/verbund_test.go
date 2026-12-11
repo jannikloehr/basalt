@@ -205,3 +205,13 @@ func TestAuthAndValidation(t *testing.T) {
 		})
 	}
 }
+
+func newReq(url, token, body string) (*http.Request, error) {
+	req, err := http.NewRequest("POST", url, strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	return req, nil
+}

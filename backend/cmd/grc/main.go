@@ -1,7 +1,8 @@
 // Command grc is the grc-tool server binary.
 //
-//	grc serve    run the HTTP API (applies migrations first)
-//	grc migrate  apply database migrations and exit
+//	grc serve        run the HTTP API
+//	grc migrate      apply database migrations as schema owner and exit
+//	grc vna-inspect  print a structural summary of a verinice archive
 package main
 
 import (
@@ -22,8 +23,14 @@ import (
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 )
 
+// version is set at build time: -ldflags "-X main.version=1.2.3".
+var version = "dev"
+
 func main() {
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	host, _ := os.Hostname()
+	// Base fields on every log line (attributable security logs, OWASP ASVS V7).
+	log := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With(
+		"service", "grc-api", "version", version, "instance", envOr("POD_NAME", host))
 	cmd := "serve"
 	if len(os.Args) > 1 {
 		cmd = os.Args[1]
@@ -48,6 +55,13 @@ func main() {
 	}
 }
 
+func envOr(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return def
+}
+
 // vnaInspect prints a structural summary of a verinice archive (no content values).
 func vnaInspect(args []string) error {
 	if len(args) != 1 {
@@ -68,11 +82,20 @@ func vnaInspect(args []string) error {
 }
 
 func migrate(ctx context.Context, log *slog.Logger) error {
-	cfg, err := config.Load()
+	cfg, err := config.LoadDB()
 	if err != nil {
 		return err
 	}
-	if err := store.Migrate(ctx, cfg.DatabaseURL); err != nil {
+	url := cfg.MigrateDatabaseURL
+	if url == "" {
+		url = cfg.DatabaseURL
+	}
+	if !cfg.DBAllowInsecure {
+		if err := store.CheckTLS(url); err != nil {
+			return err
+		}
+	}
+	if err := store.Migrate(ctx, url); err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}
 	log.Info("migrations applied")
@@ -84,20 +107,58 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	if err := store.Migrate(ctx, cfg.DatabaseURL); err != nil {
-		return fmt.Errorf("migrate: %w", err)
+	if cfg.DBAllowInsecure {
+		log.Warn("security", "event", "relaxed_config", "setting", "GRC_DB_ALLOW_INSECURE", "detail", "database TLS not enforced")
+	} else {
+		for _, u := range []string{cfg.DatabaseURL, cfg.MigrateDatabaseURL} {
+			if u == "" {
+				continue
+			}
+			if err := store.CheckTLS(u); err != nil {
+				return err
+			}
+		}
 	}
-	st, err := store.New(ctx, cfg.DatabaseURL)
+	if cfg.OIDCAllowInsecureJWKS {
+		log.Warn("security", "event", "relaxed_config", "setting", "GRC_OIDC_ALLOW_INSECURE_JWKS")
+	}
+	if cfg.MigrateDatabaseURL != "" {
+		// Convenience for development; in Kubernetes an init container runs "grc migrate".
+		if err := store.Migrate(ctx, cfg.MigrateDatabaseURL); err != nil {
+			return fmt.Errorf("migrate: %w", err)
+		}
+	}
+
+	st, err := store.New(ctx, cfg.DatabaseURL, store.PoolOptions{
+		MaxConns: cfg.DBMaxConns, StatementTimeout: cfg.DBStatementTimeout,
+	})
 	if err != nil {
 		return err
 	}
 	defer st.Close()
+	if err := st.CheckRuntimeRole(ctx); err != nil {
+		if !cfg.DBAllowPrivilegedRole {
+			return err
+		}
+		log.Warn("security", "event", "relaxed_config", "setting", "GRC_DB_ALLOW_PRIVILEGED_ROLE", "detail", err.Error())
+	}
 
-	verifier := auth.NewOIDCVerifier(ctx, cfg.OIDCIssuer, cfg.OIDCJWKSURL, cfg.OIDCAudience, cfg.TenantGroupPrefix)
+	verifier := auth.NewOIDCVerifier(cfg.OIDCIssuer, cfg.OIDCJWKSURL, cfg.OIDCAudience, auth.Policy{
+		TenantPrefix: cfg.TenantGroupPrefix,
+		AllowedAZP:   cfg.OIDCAllowedAZP,
+		MaxAge:       12 * time.Hour, // upper bound even if Keycloak lifespans are misconfigured
+	})
+	api := httpapi.New(st, st, verifier, log)
+	api.Options = httpapi.Options{TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit}
+
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
-		Handler:           httpapi.New(st, st, verifier, log).Routes(),
-		ReadHeaderTimeout: 10 * time.Second,
+		Handler:           api.Routes(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+		MaxHeaderBytes:    32 << 10,
 	}
 
 	errCh := make(chan error, 1)

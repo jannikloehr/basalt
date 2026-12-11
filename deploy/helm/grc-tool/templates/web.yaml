@@ -14,17 +14,20 @@ spec:
       labels: {{- include "grc.labels" . | nindent 8 }}
         app.kubernetes.io/component: web
     spec:
-      {{- include "grc.podSecurity" . | nindent 6 }}
+      serviceAccountName: {{ include "grc.fullname" . }}-web
+      {{- include "grc.podSecurity" (dict "uid" 101) | nindent 6 }}
       containers:
         - name: web
-          image: "{{ .Values.image.registry }}/web:{{ include "grc.tag" . }}"
+          image: {{ include "grc.image" (dict "root" . "name" "web") | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports: [{ name: http, containerPort: 8080 }]
           env:
             - { name: GRC_OIDC_AUTHORITY, value: {{ .Values.oidc.issuer | quote }} }
             - { name: GRC_OIDC_CLIENT_ID, value: {{ .Values.oidc.webClientId | quote }} }
             - { name: GRC_API_UPSTREAM, value: "http://{{ include "grc.fullname" . }}-api:8080" }
-          readinessProbe: { httpGet: { path: /, port: http } }
+            - { name: GRC_IDLE_TIMEOUT_MINUTES, value: {{ .Values.web.idleTimeoutMinutes | quote }} }
+          readinessProbe: { httpGet: { path: /, port: http }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /, port: http }, periodSeconds: 10 }
           resources: {{- toYaml .Values.web.resources | nindent 12 }}
           {{- include "grc.containerSecurity" . | nindent 10 }}
           # nginx needs writable dirs for its rendered config and cache; runtime config.js lives in /tmp
@@ -45,3 +48,12 @@ metadata:
 spec:
   selector: {{- include "grc.selector" $c | nindent 4 }}
   ports: [{ name: http, port: 8080, targetPort: http }]
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "grc.fullname" . }}-web
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "grc.selector" $c | nindent 6 }}

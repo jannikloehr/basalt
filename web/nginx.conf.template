@@ -1,10 +1,29 @@
+# Security headers follow OWASP ASVS V14 / secure headers project. ${GRC_OIDC_ORIGIN} is derived from
+# GRC_OIDC_AUTHORITY at container start (see 10-grc-origin.envsh).
+server_tokens off;
+charset utf-8;
+client_max_body_size 2m;
+client_body_timeout 15s;
+client_header_timeout 15s;
+send_timeout 30s;
+
+map $request_method $grc_static_method_ok {
+    default 0;
+    GET     1;
+    HEAD    1;
+}
+
 server {
     listen 8080;
     root /usr/share/nginx/html;
 
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${GRC_OIDC_ORIGIN}; frame-src ${GRC_OIDC_ORIGIN}; form-action 'self' ${GRC_OIDC_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; object-src 'none'" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
+    add_header Cross-Origin-Opener-Policy same-origin always;
 
     # API is proxied in compose; in Kubernetes the ingress routes /api to the api service.
     location /api/ {
@@ -12,9 +31,29 @@ server {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
     }
 
-    location = /config.js { alias /tmp/grc/config.js; add_header Cache-Control "no-store"; }
-    location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
-    location / { try_files $uri /index.html; }
+    location / {
+        if ($grc_static_method_ok = 0) { return 405; }
+        try_files $uri /index.html;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+        # add_header in a location replaces inherited ones: repeat security headers.
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${GRC_OIDC_ORIGIN}; frame-src ${GRC_OIDC_ORIGIN}; form-action 'self' ${GRC_OIDC_ORIGIN}; frame-ancestors 'none'; base-uri 'none'; object-src 'none'" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy strict-origin-when-cross-origin always;
+    }
+    location = /config.js {
+        alias /tmp/grc/config.js;
+        add_header Cache-Control "no-store" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
 }

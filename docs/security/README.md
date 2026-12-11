@@ -1,0 +1,34 @@
+# Sicherheit und Härtung
+
+Das Projekt folgt dem Prinzip „Security by Design“. Maßgeblich sind öffentliche Standards: **OWASP ASVS** (Level 2), **BSI IT-Grundschutz** (u. a. APP.3.1 Webanwendungen, APP.4.3 Datenbanken, APP.4.4 Kubernetes, SYS.1.6 Container, CON.8 Software-Entwicklung), **BSI TR-02102** (Kryptographie), **CIS Benchmarks** und **SLSA** für die Lieferkette. Ergänzend hat der Maintainer die Anforderungen gegen einen internen, nicht öffentlichen Anforderungskatalog abgeglichen. Dieser Abgleich ist nicht Teil des Repositorys.
+
+Die Verantwortung teilt sich zwischen Projekt (Code, Images, Helm-Chart, Keycloak-Vorlage, CI) und Betreiber (Infrastruktur, Identity Provider, Betrieb); siehe [../betrieb.md](../betrieb.md).
+
+## Umsetzungsstand der P1-Punkte
+
+| Thema | Umsetzung | Status |
+|---|---|---|
+| **DB-Rollentrennung** | Migrationsrolle besitzt das Schema; die Laufzeitrolle (`grc_runtime`) hat nur DML und auf das Audit-Log nur INSERT/SELECT. Die API startet nicht mit Superuser-, BYPASSRLS-, CREATEROLE- oder Eigentümerrolle. Getestet: Die Laufzeitrolle kann RLS, Policies und Trigger nicht ändern. | ✅ |
+| **DB-TLS** | Die API und `grc migrate` lehnen Verbindungen ohne TLS (bzw. mit Klartext-Fallback) ab. Ausnahmen gibt es nur für localhost/Unix-Socket oder per `GRC_DB_ALLOW_INSECURE` (wird im Log gewarnt). Das Helm-Chart mountet die CA. | ✅ |
+| **Audit-Trail / Löschung** | Die Hash-Kette deckt nur die pseudonyme `actor_sub` ab. Namen sind anonymisierbar, ohne die Kette zu brechen (getestet). | ✅ Löschkonzept: [../loeschkonzept.md](../loeschkonzept.md) |
+| **HTTP-Härtung** | Read-, Write-, Idle- und Header-Timeouts sowie MaxHeaderBytes; Handler-Timeout; Überlastschutz (503); Rate-Limit pro IP (429); `X-Forwarded-For` nur von konfigurierten Proxys; `statement_timeout` und Pool-Limit in PostgreSQL | ✅ |
+| **Security-Header** | API: `no-store`, `nosniff`, CSP `default-src 'none'`, HSTS, CORP. Web: strikte CSP mit Keycloak-Origin, HSTS, `X-Frame-Options`, Permissions-Policy; `server_tokens off`; nur GET/HEAD für statische Inhalte | ✅ (CSP im Browser ohne Verletzungen geprüft) |
+| **Fehlermeldungen** | Keine Parser- oder Interna in Antworten; interne Fehler werden nur mit Request-ID geloggt | ✅ |
+| **JWT-Prüfung** | Erlaubte Algorithmen RS256/PS256/ES256; nur Access-Tokens (`typ=Bearer`); `azp`-Allowlist; maximales Token-Alter; JWKS wird regelmäßig neu aufgebaut; JWKS-URL nur per HTTPS | ✅ |
+| **Sitzung** | Automatische Abmeldung nach Inaktivität (Standard 30 min, konfigurierbar); Tokens nur in `sessionStorage` | ✅ |
+| **Keycloak-Realm** | Passwortrichtlinie (≥ 12 Zeichen, Komplexität, Historie 12, Argon2), Brute-Force-Schutz, Session 30 min idle / 10 h max, Access-Token 5 min, Refresh-Token-Rotation, PS256 mit RSA-3072, TOTP mit HmacSHA256, Events und Admin-Events, exakte Redirect-URIs, Implicit-, Password- und Device-Flow aus, `fullScopeAllowed=false`. Testbenutzer liegen getrennt in `deploy/compose/keycloak/`. | ✅ MFA-Pflicht für ISB/Admin: Betreiber, siehe betrieb.md |
+| **Security-Logging** | JSON-Logs mit `service`, `version` und `instance`; Ereignisse `authn_failed`, `authz_denied`, `rate_limited`, `relaxed_config`; fachliche Änderungen im Audit-Trail | ✅ |
+| **Helm** | Default-Deny-NetworkPolicies plus Kommunikationsmatrix; Gotenberg ohne Egress (SSRF-Schutz) und mit Chromium-Allow-List; eigene ServiceAccounts ohne Token; securityContext mit nonroot, read-only Root-FS, ohne Capabilities, seccomp; PDB `maxUnavailable`; Liveness- und Readiness-Probes; Image-Digests; Migration als Init-Container. Mit kubeconform gegen die Schemata validiert. | ✅ (Deployment in einem echten Cluster steht noch aus) |
+| **Images** | distroless (API); nginx-unprivileged mit `apk upgrade` (Web). Trivy: 0 behebbare HIGH/CRITICAL (vorher 71 im Web-Image) | ✅ |
+| **CI / Supply Chain** | Actions auf Commit-SHA gepinnt; govulncheck, `npm audit`, gitleaks (gesamte Historie), CodeQL, Dependency-Review, Trivy-Image-Scan, kubeconform; nächtlicher Re-Scan; Release mit SBOM (SPDX), Build-Provenance und cosign-Signatur (keyless) für Images und Chart; Renovate | ✅ (nur lokal ausgeführt, Pipeline-Lauf steht aus) |
+| **Governance** | [SECURITY.md](../../SECURITY.md) mit Meldeweg | ✅ Branch-Schutz und CODEOWNERS folgen, sobald ein Remote existiert |
+
+## Offene Punkte (P2)
+
+- Pflicht-MFA für `grc-admin` und `isb` als ausgelieferter Keycloak-Authentication-Flow (bisher nur Doku)
+- Externe Verankerung des Hash-Ketten-Kopfes (RFC-3161-Zeitstempel oder SIEM)
+- Aufbewahrungsfristen und Archivierung des Audit-Logs (Checkpoint-Verfahren); Mandanten-Offboarding
+- Policy-Test der gerenderten Manifeste gegen Pod Security Standard `restricted` (kubescape/kube-linter) in der CI
+- Base-Images per Digest pinnen (Renovate stellt das beim ersten Lauf um)
+- Konfigurierbarer Link zur Datenschutzerklärung in der App und auf der Login-Seite
+- Forgejo: GitHub-spezifische Schritte (CodeQL, Dependency-Review, Attestations) haben dort keine 1:1-Entsprechung; Alternativen sind Semgrep/osv-scanner und cosign-Attestations

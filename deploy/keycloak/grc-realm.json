@@ -7,17 +7,39 @@
   "bruteForceProtected": true,
   "roles": {
     "realm": [
-      { "name": "grc-admin", "description": "Mandanten- und Katalogverwaltung" },
-      { "name": "isb", "description": "Informationssicherheitsbeauftragte/r – Vollzugriff im Mandanten" },
-      { "name": "editor", "description": "Bearbeitung zugewiesener Informationsverbünde" },
-      { "name": "auditor", "description": "Lesen und Prüfvermerke" },
-      { "name": "reader", "description": "Nur lesen" }
+      {
+        "name": "grc-admin",
+        "description": "Mandanten- und Katalogverwaltung"
+      },
+      {
+        "name": "isb",
+        "description": "Informationssicherheitsbeauftragte/r – Vollzugriff im Mandanten"
+      },
+      {
+        "name": "editor",
+        "description": "Bearbeitung zugewiesener Informationsverbünde"
+      },
+      {
+        "name": "auditor",
+        "description": "Lesen und Prüfvermerke"
+      },
+      {
+        "name": "reader",
+        "description": "Nur lesen"
+      }
     ]
   },
   "groups": [
     {
       "name": "tenants",
-      "subGroups": [ { "name": "acme" }, { "name": "globex" } ]
+      "subGroups": [
+        {
+          "name": "acme"
+        },
+        {
+          "name": "globex"
+        }
+      ]
     }
   ],
   "clients": [
@@ -27,11 +49,21 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:5173/*", "http://localhost:8081/*"],
-      "webOrigins": ["http://localhost:5173", "http://localhost:8081"],
+      "redirectUris": [
+        "http://localhost:5173/",
+        "http://localhost:8081/"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:8081"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8081/*"
+        "post.logout.redirect.uris": "http://localhost:5173/##http://localhost:8081/",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false",
+        "access.token.signed.response.alg": "PS256",
+        "id.token.signed.response.alg": "PS256"
       },
       "protocolMappers": [
         {
@@ -56,27 +88,94 @@
             "userinfo.token.claim": "true"
           }
         }
+      ],
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email"
       ]
     }
   ],
-  "users": [
+  "passwordPolicy": "length(12) and upperCase(1) and lowerCase(1) and digits(1) and notUsername() and notEmail() and passwordHistory(12) and forceExpiredPasswordChange(365) and hashAlgorithm(argon2)",
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "defaultSignatureAlgorithm": "PS256",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA256",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "webAuthnPolicyUserVerificationRequirement": "required",
+  "eventsEnabled": true,
+  "eventsExpiration": 7776000,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR",
+    "LOGOUT",
+    "LOGOUT_ERROR",
+    "CODE_TO_TOKEN_ERROR",
+    "REFRESH_TOKEN_ERROR",
+    "UPDATE_PASSWORD",
+    "UPDATE_TOTP",
+    "REMOVE_TOTP",
+    "UPDATE_CREDENTIAL",
+    "REMOVE_CREDENTIAL",
+    "USER_DISABLED_BY_PERMANENT_LOCKOUT",
+    "USER_DISABLED_BY_TEMPORARY_LOCKOUT"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "components": {
+    "org.keycloak.keys.KeyProvider": [
+      {
+        "name": "rsa-3072-ps256",
+        "providerId": "rsa-generated",
+        "config": {
+          "keySize": [
+            "3072"
+          ],
+          "priority": [
+            "200"
+          ],
+          "algorithm": [
+            "PS256"
+          ],
+          "active": [
+            "true"
+          ],
+          "enabled": [
+            "true"
+          ]
+        }
+      }
+    ]
+  },
+  "scopeMappings": [
     {
-      "username": "alice", "enabled": true, "emailVerified": true,
-      "firstName": "Alice", "lastName": "ISB", "email": "alice@acme.example",
-      "credentials": [{ "type": "password", "value": "alice", "temporary": false }],
-      "realmRoles": ["isb"], "groups": ["/tenants/acme"]
-    },
-    {
-      "username": "bob", "enabled": true, "emailVerified": true,
-      "firstName": "Bob", "lastName": "Leser", "email": "bob@acme.example",
-      "credentials": [{ "type": "password", "value": "bob", "temporary": false }],
-      "realmRoles": ["reader"], "groups": ["/tenants/acme"]
-    },
-    {
-      "username": "carol", "enabled": true, "emailVerified": true,
-      "firstName": "Carol", "lastName": "Globex", "email": "carol@globex.example",
-      "credentials": [{ "type": "password", "value": "carol", "temporary": false }],
-      "realmRoles": ["isb"], "groups": ["/tenants/globex"]
+      "client": "grc-web",
+      "roles": [
+        "grc-admin",
+        "isb",
+        "editor",
+        "auditor",
+        "reader"
+      ]
     }
   ]
 }

@@ -4,38 +4,54 @@ host: grc.example.com
 image:
   registry: ghcr.io/grc-tool
   tag: ""            # defaults to .Chart.AppVersion
+  # Pin by digest: set per image, e.g. sha256:abc…; takes precedence over tag.
+  apiDigest: ""
+  webDigest: ""
   pullPolicy: IfNotPresent
 
 oidc:
   # Issuer as seen by browsers, e.g. https://sso.example.com/realms/grc
   issuer: ""
-  # Optional in-cluster JWKS URL (defaults to <issuer>/protocol/openid-connect/certs)
+  # Optional in-cluster JWKS URL (defaults to <issuer>/protocol/openid-connect/certs).
+  # Must be https unless allowInsecureJwks is set.
   jwksUrl: ""
+  allowInsecureJwks: false
   webClientId: grc-web
   audience: grc-api
 
 database:
-  # Secret with key "uri" holding the connection string. The database user must
-  # NOT be a superuser (superusers bypass row-level security). The CloudNativePG
-  # "<cluster>-app" secret satisfies this.
+  # Runtime role (member of grc_runtime, least privilege). Secret key holds the
+  # connection URI incl. sslmode=verify-full&sslrootcert=/etc/grc/db-ca/ca.crt
   existingSecret: grc-db-app
   secretKey: uri
+  # Schema owner, used only by the migration init container.
+  migrateSecret: grc-db-owner
+  migrateSecretKey: uri
+  # Secret with the database CA (key ca.crt), mounted at /etc/grc/db-ca.
+  # For CloudNativePG: "<cluster>-ca".
+  caSecret: ""
+  maxConns: 20
+  statementTimeoutSeconds: 15
 
 api:
   replicas: 2
+  # CIDRs of the ingress controller / load balancer allowed to set X-Forwarded-For.
+  trustedProxies: ""
+  rateLimitPerMinute: 600
   resources:
     requests: { cpu: 100m, memory: 64Mi }
     limits: { memory: 256Mi }
 
 web:
   replicas: 2
+  idleTimeoutMinutes: 30
   resources:
     requests: { cpu: 20m, memory: 16Mi }
     limits: { memory: 64Mi }
 
 gotenberg:
   enabled: true
-  image: gotenberg/gotenberg:8
+  image: gotenberg/gotenberg:8   # pin by digest in production: gotenberg/gotenberg@sha256:…
   resources:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
@@ -45,3 +61,21 @@ ingress:
   className: ""
   annotations: {}
   tlsSecretName: grc-tls
+
+# Default-deny NetworkPolicies with explicit allow rules.
+networkPolicy:
+  enabled: true
+  # Namespace of the ingress controller (allowed to reach web and api).
+  ingressNamespaceSelector:
+    kubernetes.io/metadata.name: ingress-nginx
+  # Where the API may connect to (NetworkPolicy "to" peers).
+  database:
+    - podSelector:
+        matchLabels:
+          cnpg.io/cluster: grc-db
+  databasePort: 5432
+  keycloak:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: keycloak
+  keycloakPorts: [8080, 8443]

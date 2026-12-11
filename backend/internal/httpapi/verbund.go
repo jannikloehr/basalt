@@ -189,7 +189,7 @@ func (s *Server) deleteVerbund(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	sc.Reason = truncate(r.URL.Query().Get("reason"), maxReasonLen)
+	sc.Reason = changeReason(r)
 	var n int64
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		n, err = q.DeleteVerbund(r.Context(), db.DeleteVerbundParams{TenantID: p.TenantID, ID: id})

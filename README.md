@@ -14,7 +14,7 @@ docker compose -f deploy/compose/docker-compose.yml up --build
 
 | Dienst | URL | Zugang |
 |---|---|---|
-| Anwendung | http://localhost:8081 | `alice`/`alice` (ISB, Mandant acme), `bob`/`bob` (Leser, acme), `carol`/`carol` (ISB, globex) |
+| Anwendung | http://localhost:8081 | `alice`/`Alice-Dev-2026!` (ISB, Mandant acme), `bob`/`Bob-Dev-2026!` (Leser, acme), `carol`/`Carol-Dev-2026!` (ISB, globex) |
 | Keycloak | http://localhost:8180 | `admin`/`admin` |
 | API | http://localhost:8080 | Bearer-Token |
 
@@ -26,8 +26,10 @@ docker compose -f deploy/compose/docker-compose.yml up postgres keycloak
 
 # Backend (Go ≥ 1.27)
 cd backend
-export GRC_DATABASE_URL=postgres://grc:grc@localhost:5432/grc?sslmode=disable
+export GRC_DATABASE_URL=postgres://grc_app:grc_app@localhost:5432/grc?sslmode=disable   # Laufzeitrolle
+export GRC_MIGRATE_DATABASE_URL=postgres://grc:grc@localhost:5432/grc?sslmode=disable    # Schema-Eigentümer
 export GRC_OIDC_ISSUER=http://localhost:8180/realms/grc
+export GRC_DB_ALLOW_INSECURE=true GRC_OIDC_ALLOW_INSECURE_JWKS=true                      # nur lokal!
 go run ./cmd/grc serve
 go test ./...            # Unit-Tests
 # Integrationstests gegen echtes Postgres (legen Wegwerf-Datenbanken an):
@@ -64,10 +66,12 @@ cd web && npm install && npm run dev   # http://localhost:5173, /api wird zum Ba
 helm install grc deploy/helm/grc-tool \
   --set host=grc.example.com \
   --set oidc.issuer=https://sso.example.com/realms/grc \
-  --set database.existingSecret=grc-db-app
+  --set database.existingSecret=grc-db-app \
+  --set database.migrateSecret=grc-db-owner \
+  --set database.caSecret=grc-db-ca
 ```
 
-Der Datenbanknutzer darf **kein Superuser** sein, weil Superuser Row-Level-Security umgehen. Das Secret `<cluster>-app` von CloudNativePG erfüllt diese Anforderung.
+Die Datenbank braucht zwei Rollen: einen Schema-Eigentümer für Migrationen und eine Laufzeitrolle mit minimalen Rechten. Die API verweigert den Start mit einer zu mächtigen Rolle oder ohne TLS zur Datenbank. Einrichtung, Kommunikationsmatrix und Keycloak-MFA: [docs/betrieb.md](docs/betrieb.md). Sicherheitskonzept: [docs/security/README.md](docs/security/README.md).
 
 ## Lizenz
 

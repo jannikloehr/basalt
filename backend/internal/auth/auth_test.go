@@ -3,6 +3,7 @@ package auth
 import (
 	"errors"
 	"testing"
+	"time"
 )
 
 func TestPrincipalFromClaims(t *testing.T) {
@@ -44,5 +45,32 @@ func TestHasAnyRole(t *testing.T) {
 	}
 	if p.HasAnyRole(WriteRoles...) {
 		t.Error("reader must not have write access")
+	}
+}
+
+func TestPolicy(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	p := Policy{AllowedAZP: []string{"grc-web"}, MaxAge: time.Hour, Now: func() time.Time { return now }}
+	ok := claims{Typ: "Bearer", AuthorizedParty: "grc-web", IssuedAt: now.Add(-time.Minute).Unix()}
+	if err := p.check(ok); err != nil {
+		t.Fatalf("valid token rejected: %v", err)
+	}
+	tests := []struct {
+		name string
+		mod  func(*claims)
+		want error
+	}{
+		{"id token", func(c *claims) { c.Typ = "ID" }, errNotAccess},
+		{"refresh token", func(c *claims) { c.Typ = "Refresh" }, errNotAccess},
+		{"other client", func(c *claims) { c.AuthorizedParty = "evil-client" }, errAZP},
+		{"too old", func(c *claims) { c.IssuedAt = now.Add(-2 * time.Hour).Unix() }, errTooOld},
+		{"no iat", func(c *claims) { c.IssuedAt = 0 }, errTooOld},
+	}
+	for _, tt := range tests {
+		c := ok
+		tt.mod(&c)
+		if err := p.check(c); !errors.Is(err, tt.want) {
+			t.Errorf("%s: got %v, want %v", tt.name, err, tt.want)
+		}
 	}
 }

@@ -15,10 +15,26 @@ spec:
       labels: {{- include "grc.labels" . | nindent 8 }}
         app.kubernetes.io/component: api
     spec:
-      {{- include "grc.podSecurity" . | nindent 6 }}
+      serviceAccountName: {{ include "grc.fullname" . }}-api
+      {{- include "grc.podSecurity" (dict "uid" 65532) | nindent 6 }}
+      initContainers:
+        # Schema migrations run with the owner role; the API itself never does.
+        - name: migrate
+          image: {{ include "grc.image" (dict "root" . "name" "api") | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["migrate"]
+          env:
+            - name: GRC_MIGRATE_DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.database.migrateSecret }}, key: {{ .Values.database.migrateSecretKey }} }
+          {{- with .Values.database.caSecret }}
+          volumeMounts: [{ name: db-ca, mountPath: /etc/grc/db-ca, readOnly: true }]
+          {{- end }}
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          {{- include "grc.containerSecurity" . | nindent 10 }}
       containers:
         - name: api
-          image: "{{ .Values.image.registry }}/api:{{ include "grc.tag" . }}"
+          image: {{ include "grc.image" (dict "root" . "name" "api") | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: ["serve"]
           ports: [{ name: http, containerPort: 8080 }]
@@ -26,18 +42,34 @@ spec:
             - name: GRC_DATABASE_URL
               valueFrom:
                 secretKeyRef: { name: {{ .Values.database.existingSecret }}, key: {{ .Values.database.secretKey }} }
+            - { name: GRC_DB_MAX_CONNS, value: {{ .Values.database.maxConns | quote }} }
+            - { name: GRC_DB_STATEMENT_TIMEOUT_SECONDS, value: {{ .Values.database.statementTimeoutSeconds | quote }} }
             - { name: GRC_OIDC_ISSUER, value: {{ .Values.oidc.issuer | quote }} }
             {{- with .Values.oidc.jwksUrl }}
             - { name: GRC_OIDC_JWKS_URL, value: {{ . | quote }} }
             {{- end }}
             - { name: GRC_OIDC_AUDIENCE, value: {{ .Values.oidc.audience | quote }} }
+            - { name: GRC_OIDC_ALLOWED_AZP, value: {{ .Values.oidc.webClientId | quote }} }
+            - { name: GRC_OIDC_ALLOW_INSECURE_JWKS, value: {{ .Values.oidc.allowInsecureJwks | quote }} }
+            - { name: GRC_TRUSTED_PROXIES, value: {{ .Values.api.trustedProxies | quote }} }
+            - { name: GRC_RATE_LIMIT_PER_MINUTE, value: {{ .Values.api.rateLimitPerMinute | quote }} }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
             {{- if .Values.gotenberg.enabled }}
             - { name: GRC_GOTENBERG_URL, value: "http://{{ include "grc.fullname" . }}-gotenberg:3000" }
             {{- end }}
+          {{- with .Values.database.caSecret }}
+          volumeMounts: [{ name: db-ca, mountPath: /etc/grc/db-ca, readOnly: true }]
+          {{- end }}
           readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
           resources: {{- toYaml .Values.api.resources | nindent 12 }}
           {{- include "grc.containerSecurity" . | nindent 10 }}
+      {{- with .Values.database.caSecret }}
+      volumes:
+        - name: db-ca
+          secret: { secretName: {{ . }} }
+      {{- end }}
 ---
 apiVersion: v1
 kind: Service
@@ -53,6 +85,7 @@ kind: PodDisruptionBudget
 metadata:
   name: {{ include "grc.fullname" . }}-api
 spec:
-  minAvailable: 1
+  # maxUnavailable never blocks node drains, even with a single replica.
+  maxUnavailable: 1
   selector:
     matchLabels: {{- include "grc.selector" $c | nindent 6 }}

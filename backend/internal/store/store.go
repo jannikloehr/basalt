@@ -6,7 +6,10 @@ package store
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,8 +24,27 @@ type Store struct {
 	pool *pgxpool.Pool
 }
 
-func New(ctx context.Context, url string) (*Store, error) {
-	pool, err := pgxpool.New(ctx, url)
+// PoolOptions bound resource usage per instance.
+type PoolOptions struct {
+	MaxConns         int32
+	StatementTimeout time.Duration // server-side limit for every statement (0 = none)
+}
+
+func New(ctx context.Context, url string, opts ...PoolOptions) (*Store, error) {
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return nil, err
+	}
+	if len(opts) > 0 {
+		if opts[0].MaxConns > 0 {
+			cfg.MaxConns = opts[0].MaxConns
+		}
+		if t := opts[0].StatementTimeout; t > 0 {
+			cfg.ConnConfig.RuntimeParams["statement_timeout"] = fmt.Sprint(t.Milliseconds())
+		}
+	}
+	cfg.ConnConfig.RuntimeParams["application_name"] = "grc-api"
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -86,4 +108,65 @@ func migrateFS(ctx context.Context, url string, fsys embed.FS) error {
 		return err
 	}
 	return goose.UpContext(ctx, sqlDB, ".")
+}
+
+// ErrPrivilegedRole is returned when the application connects with a role
+// that could bypass tenant isolation or rewrite the audit trail.
+var ErrPrivilegedRole = errors.New("store: the runtime database role is too privileged")
+
+// CheckRuntimeRole verifies least privilege: the runtime role
+// must not be superuser, must not bypass RLS, must not create roles and must
+// not own (or be member of the owner of) any application table.
+func (s *Store) CheckRuntimeRole(ctx context.Context) error {
+	var super, bypass, createRole bool
+	var owned int
+	err := s.pool.QueryRow(ctx, `
+		SELECT r.rolsuper, r.rolbypassrls, r.rolcreaterole,
+		       (SELECT count(*) FROM pg_tables t
+		         WHERE t.schemaname = 'public'
+		           AND pg_has_role(current_user, t.tableowner, 'USAGE'))::int
+		FROM pg_roles r WHERE r.rolname = current_user`).Scan(&super, &bypass, &createRole, &owned)
+	if err != nil {
+		return fmt.Errorf("store: check role: %w", err)
+	}
+	var problems []string
+	if super {
+		problems = append(problems, "superuser")
+	}
+	if bypass {
+		problems = append(problems, "BYPASSRLS")
+	}
+	if createRole {
+		problems = append(problems, "CREATEROLE")
+	}
+	if owned > 0 {
+		problems = append(problems, fmt.Sprintf("owns %d tables (use a separate migration role)", owned))
+	}
+	if len(problems) > 0 {
+		return fmt.Errorf("%w: %s", ErrPrivilegedRole, strings.Join(problems, ", "))
+	}
+	return nil
+}
+
+// CheckTLS rejects connection strings that do not enforce TLS to a remote
+// database. Local sockets and localhost are exempt.
+func CheckTLS(url string) error {
+	cfg, err := pgx.ParseConfig(url)
+	if err != nil {
+		return err
+	}
+	host := cfg.Host
+	if strings.HasPrefix(host, "/") || host == "localhost" || host == "127.0.0.1" || host == "::1" {
+		return nil
+	}
+	if cfg.TLSConfig == nil {
+		return errors.New("store: database connection without TLS; use sslmode=verify-full (or set GRC_DB_ALLOW_INSECURE=true for local development)")
+	}
+	// pgx falls back to plaintext for sslmode=prefer/allow.
+	for _, fb := range cfg.Fallbacks {
+		if fb.TLSConfig == nil {
+			return errors.New("store: sslmode allows plaintext fallback; use sslmode=verify-full")
+		}
+	}
+	return nil
 }

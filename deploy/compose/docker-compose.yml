@@ -1,5 +1,5 @@
 # Local development stack: docker compose -f deploy/compose/docker-compose.yml up --build
-# App:      http://localhost:8081   (users: alice/alice, bob/bob, carol/carol)
+# App:      http://localhost:8081   (users: alice/Alice-Dev-2026!, bob/Bob-Dev-2026!, carol/Carol-Dev-2026!)
 # Keycloak: http://localhost:8180   (admin/admin)
 name: grc-tool
 
@@ -29,15 +29,22 @@ services:
       KC_HEALTH_ENABLED: "true"
     volumes:
       - ../keycloak/grc-realm.json:/opt/keycloak/data/import/grc-realm.json:ro
+      # Development users only (weak passwords) – never use in production.
+      - ./keycloak/grc-users-0.json:/opt/keycloak/data/import/grc-users-0.json:ro
     ports: ["8180:8080"]
 
   api:
     build: ../../backend
     environment:
-      GRC_DATABASE_URL: postgres://grc:grc@postgres:5432/grc?sslmode=disable
+      # Runtime role (least privilege) and schema owner (migrations only).
+      GRC_DATABASE_URL: postgres://grc_app:grc_app@postgres:5432/grc?sslmode=disable
+      GRC_MIGRATE_DATABASE_URL: postgres://grc:grc@postgres:5432/grc?sslmode=disable
       GRC_OIDC_ISSUER: http://localhost:8180/realms/grc
       GRC_OIDC_JWKS_URL: http://keycloak:8080/realms/grc/protocol/openid-connect/certs
       GRC_OIDC_AUDIENCE: grc-api
+      # Local development only: plaintext inside the compose network.
+      GRC_DB_ALLOW_INSECURE: "true"
+      GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
     ports: ["8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }

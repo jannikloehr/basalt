@@ -5,3 +5,6 @@ web/node_modules/
 web/dist/
 *.tsbuildinfo
 .playwright-mcp/
+
+# Local, never published (internal security requirement mappings etc.)
+.local/

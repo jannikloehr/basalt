@@ -15,13 +15,29 @@ spec:
       labels: {{- include "grc.labels" . | nindent 8 }}
         app.kubernetes.io/component: gotenberg
     spec:
-      {{- include "grc.podSecurity" . | nindent 6 }}
+      serviceAccountName: {{ include "grc.fullname" . }}-gotenberg
+      {{- include "grc.podSecurity" (dict "uid" 1001) | nindent 6 }}
       containers:
         - name: gotenberg
           image: {{ .Values.gotenberg.image }}
+          args:
+            - gotenberg
+            # Only HTML→PDF via Chromium is used; everything else is switched off.
+            - --libreoffice-disable-routes
+            - --webhook-disable
+            # Chromium may only load files we upload, never network resources (SSRF).
+            - --chromium-allow-list=^file:///tmp/.*
           ports: [{ name: http, containerPort: 3000 }]
           readinessProbe: { httpGet: { path: /health, port: http } }
+          livenessProbe: { httpGet: { path: /health, port: http }, periodSeconds: 20 }
           resources: {{- toYaml .Values.gotenberg.resources | nindent 12 }}
+          {{- include "grc.containerSecurity" . | nindent 10 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: home, mountPath: /home/gotenberg }
+      volumes:
+        - { name: tmp, emptyDir: { sizeLimit: 512Mi } }
+        - { name: home, emptyDir: { sizeLimit: 64Mi } }
 ---
 apiVersion: v1
 kind: Service

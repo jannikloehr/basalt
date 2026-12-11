@@ -319,7 +319,7 @@ func (s *Server) deleteZielobjekt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sc := scope(r)
-	sc.Reason = truncate(r.URL.Query().Get("reason"), maxReasonLen)
+	sc.Reason = changeReason(r)
 	var n int64
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		n, err = q.DeleteZielobjekt(r.Context(), db.DeleteZielobjektParams{TenantID: sc.TenantID, ID: id})

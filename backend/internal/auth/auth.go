@@ -5,11 +5,16 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 // Roles, configured as Keycloak realm roles.
@@ -46,6 +51,9 @@ func (p Principal) HasAnyRole(roles ...string) bool {
 // claims mirrors the parts of a Keycloak access token we rely on.
 type claims struct {
 	Subject           string   `json:"sub"`
+	Typ               string   `json:"typ"` // Keycloak: "Bearer" for access tokens, "ID" for ID tokens
+	AuthorizedParty   string   `json:"azp"`
+	IssuedAt          int64    `json:"iat"`
 	PreferredUsername string   `json:"preferred_username"`
 	Name              string   `json:"name"`
 	Email             string   `json:"email"`
@@ -58,7 +66,37 @@ type claims struct {
 var (
 	ErrNoTenant      = errors.New("user is not a member of exactly one tenant group")
 	errMissingBearer = errors.New("missing bearer token")
+	errNotAccess     = errors.New("token is not an access token")
+	errAZP           = errors.New("token was issued to a client that is not allowed")
+	errTooOld        = errors.New("token is older than the allowed maximum age")
 )
+
+// Policy holds token checks beyond signature, issuer, audience and expiry.
+type Policy struct {
+	TenantPrefix string
+	AllowedAZP   []string
+	MaxAge       time.Duration // reject tokens issued longer ago (0 = off)
+	Now          func() time.Time
+}
+
+func (p Policy) check(c claims) error {
+	if c.Typ != "Bearer" {
+		return errNotAccess
+	}
+	if len(p.AllowedAZP) > 0 && !slices.Contains(p.AllowedAZP, c.AuthorizedParty) {
+		return errAZP
+	}
+	if p.MaxAge > 0 {
+		now := time.Now
+		if p.Now != nil {
+			now = p.Now
+		}
+		if c.IssuedAt == 0 || now().Sub(time.Unix(c.IssuedAt, 0)) > p.MaxAge {
+			return errTooOld
+		}
+	}
+	return nil
+}
 
 // principalFromClaims maps token claims to a Principal. A user must belong to
 // exactly one tenant group (e.g. "/tenants/acme"); multi-tenant users get a
@@ -87,24 +125,53 @@ type Verifier interface {
 	Verify(ctx context.Context, rawToken string) (Principal, error)
 }
 
+// SigningAlgs are the accepted JWS algorithms (BSI TR-02102: RSA ≥ 3072 bit
+// or ECDSA P-256; key sizes are enforced in the Keycloak realm).
+var SigningAlgs = []string{oidc.RS256, oidc.PS256, oidc.ES256}
+
+// OIDCVerifier validates signatures against the JWKS URL and checks issuer,
+// audience and expiry, plus the Policy. go-oidc's IDTokenVerifier works for
+// Keycloak access tokens too, since they are JWTs with the same standard claims.
 type OIDCVerifier struct {
-	verifier     *oidc.IDTokenVerifier
-	tenantPrefix string
+	issuer, jwksURL, audience string
+	policy                    Policy
+
+	mu       sync.RWMutex
+	verifier *oidc.IDTokenVerifier
+	built    time.Time
 }
 
-// NewOIDCVerifier verifies signatures against the JWKS URL and checks issuer,
-// audience and expiry. go-oidc's IDTokenVerifier works for access tokens too,
-// since Keycloak access tokens are JWTs with the same standard claims.
-func NewOIDCVerifier(ctx context.Context, issuer, jwksURL, audience, tenantPrefix string) *OIDCVerifier {
-	keySet := oidc.NewRemoteKeySet(ctx, jwksURL)
-	return &OIDCVerifier{
-		verifier:     oidc.NewVerifier(issuer, keySet, &oidc.Config{ClientID: audience}),
-		tenantPrefix: tenantPrefix,
+// keyRefresh rebuilds the key set periodically: go-oidc fetches new keys on
+// an unknown key id but would keep trusting a key that was removed in Keycloak.
+const keyRefresh = 10 * time.Minute
+
+func NewOIDCVerifier(issuer, jwksURL, audience string, policy Policy) *OIDCVerifier {
+	return &OIDCVerifier{issuer: issuer, jwksURL: jwksURL, audience: audience, policy: policy}
+}
+
+func (v *OIDCVerifier) current() *oidc.IDTokenVerifier {
+	v.mu.RLock()
+	ver, built := v.verifier, v.built
+	v.mu.RUnlock()
+	if ver != nil && time.Since(built) < keyRefresh {
+		return ver
 	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.verifier == nil || time.Since(v.built) >= keyRefresh {
+		// Background context: the key set outlives individual requests.
+		keySet := oidc.NewRemoteKeySet(context.Background(), v.jwksURL)
+		v.verifier = oidc.NewVerifier(v.issuer, keySet, &oidc.Config{
+			ClientID:             v.audience,
+			SupportedSigningAlgs: SigningAlgs,
+		})
+		v.built = time.Now()
+	}
+	return v.verifier
 }
 
 func (v *OIDCVerifier) Verify(ctx context.Context, raw string) (Principal, error) {
-	tok, err := v.verifier.Verify(ctx, raw)
+	tok, err := v.current().Verify(ctx, raw)
 	if err != nil {
 		return Principal{}, err
 	}
@@ -112,7 +179,10 @@ func (v *OIDCVerifier) Verify(ctx context.Context, raw string) (Principal, error
 	if err := tok.Claims(&c); err != nil {
 		return Principal{}, err
 	}
-	return principalFromClaims(c, v.tenantPrefix)
+	if err := v.policy.check(c); err != nil {
+		return Principal{}, err
+	}
+	return principalFromClaims(c, v.policy.TenantPrefix)
 }
 
 type ctxKey struct{}
@@ -135,26 +205,34 @@ func bearerToken(r *http.Request) (string, error) {
 	return tok, nil
 }
 
-// Middleware authenticates every request. onError writes the error response,
+// Middleware authenticates every request. Failures are logged as security
+// events (OWASP ASVS V7) without the token itself. onError writes the response,
 // so this package stays independent of the API's error format.
-func Middleware(v Verifier, onError func(w http.ResponseWriter, status int, detail string)) func(http.Handler) http.Handler {
+func Middleware(v Verifier, log *slog.Logger, onError func(w http.ResponseWriter, status int, detail string)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			raw, err := bearerToken(r)
-			if err != nil {
-				onError(w, http.StatusUnauthorized, err.Error())
-				return
+			if err == nil {
+				var p Principal
+				p, err = v.Verify(r.Context(), raw)
+				if err == nil {
+					next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
+					return
+				}
 			}
-			p, err := v.Verify(r.Context(), raw)
+			status, detail := http.StatusUnauthorized, "invalid or missing token"
 			if errors.Is(err, ErrNoTenant) {
-				onError(w, http.StatusForbidden, err.Error())
-				return
+				status, detail = http.StatusForbidden, err.Error()
 			}
-			if err != nil {
-				onError(w, http.StatusUnauthorized, "invalid token")
-				return
-			}
-			next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
+			log.LogAttrs(r.Context(), slog.LevelWarn, "security",
+				slog.String("event", "authn_failed"),
+				slog.String("reason", fmt.Sprint(err)),
+				slog.String("method", r.Method),
+				slog.String("path", r.URL.Path),
+				slog.String("remote", r.RemoteAddr),
+				slog.String("request_id", middleware.GetReqID(r.Context())),
+			)
+			onError(w, status, detail)
 		})
 	}
 }

@@ -3,4 +3,5 @@
 window.__GRC_CONFIG__ = {
   oidcAuthority: "http://localhost:8180/realms/grc",
   oidcClientId: "grc-web",
+  idleTimeoutMinutes: 30,
 };

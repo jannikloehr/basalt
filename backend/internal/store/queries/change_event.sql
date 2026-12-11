@@ -29,8 +29,8 @@ WHERE tenant_id = @tenant_id AND entity_type = @entity_type AND entity_id = @ent
 WITH chain AS (
     SELECT id, prev_hash, hash,
            lag(hash) OVER (ORDER BY id) AS expected_prev,
-           change_event_hash(prev_hash, tenant_id, entity_type, entity_id, entity_version, action,
-                             actor_sub, actor_name, reason, occurred_at, before, after) AS recomputed
+           change_event_hash_v2(prev_hash, tenant_id, entity_type, entity_id, entity_version, action,
+                                actor_sub, reason, occurred_at, before, after) AS recomputed
     FROM change_event
     WHERE tenant_id = @tenant_id
 )
@@ -38,3 +38,9 @@ SELECT count(*)::bigint AS events,
        coalesce(min(id) FILTER (WHERE hash <> recomputed
                                    OR prev_hash IS DISTINCT FROM expected_prev), 0)::bigint AS first_broken_id
 FROM chain;
+
+-- name: AnonymizeActor :execrows
+-- Erasure request: replace the display name; the chain hashes only actor_sub.
+UPDATE change_event SET actor_name = '[anonymisiert]'
+WHERE tenant_id = @tenant_id AND actor_sub = @actor_sub AND actor_name <> '[anonymisiert]';
+

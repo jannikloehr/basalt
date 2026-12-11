@@ -145,13 +145,17 @@ export class ApiError extends Error {
   }
 }
 
+const reasonHeader = (reason: string): Record<string, string> | undefined =>
+  reason ? { "X-Change-Reason": encodeURIComponent(reason) } : undefined;
+
 export function createApi(getToken: () => string | undefined) {
-  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function request<T>(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<T> {
     const res = await fetch(`/api/v1${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${getToken() ?? ""}`,
         ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...extra,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
@@ -168,8 +172,9 @@ export function createApi(getToken: () => string | undefined) {
     getVerbund: (id: string) => request<Verbund>("GET", `/verbuende/${id}`),
     createVerbund: (v: VerbundInput) => request<Verbund>("POST", "/verbuende", v),
     updateVerbund: (id: string, v: VerbundInput) => request<Verbund>("PUT", `/verbuende/${id}`, v),
+    // The reason travels in a header, not the URL (keeps it out of access logs).
     deleteVerbund: (id: string, reason = "") =>
-      request<void>("DELETE", `/verbuende/${id}${reason ? `?reason=${encodeURIComponent(reason)}` : ""}`),
+      request<void>("DELETE", `/verbuende/${id}`, undefined, reasonHeader(reason)),
     verbundHistory: (id: string) => request<ChangeEvent[]>("GET", `/verbuende/${id}/history`),
     restoreVerbund: (id: string, eventId: number, reason: string) =>
       request<Verbund>("POST", `/verbuende/${id}/restore`, { eventId, reason }),
@@ -185,7 +190,8 @@ export function createApi(getToken: () => string | undefined) {
     listZielobjekte: (vid: string) => request<Zielobjekt[]>("GET", `/verbuende/${vid}/zielobjekte`),
     createZielobjekt: (vid: string, z: ZielobjektInput) => request<Zielobjekt>("POST", `/verbuende/${vid}/zielobjekte`, z),
     updateZielobjekt: (id: string, z: ZielobjektInput) => request<Zielobjekt>("PUT", `/zielobjekte/${id}`, z),
-    deleteZielobjekt: (id: string) => request<void>("DELETE", `/zielobjekte/${id}`),
+    deleteZielobjekt: (id: string, reason = "") =>
+      request<void>("DELETE", `/zielobjekte/${id}`, undefined, reasonHeader(reason)),
     zielobjektHistory: (id: string) => request<ChangeEvent[]>("GET", `/zielobjekte/${id}/history`),
     restoreZielobjekt: (id: string, eventId: number, reason: string) =>
       request<Zielobjekt>("POST", `/zielobjekte/${id}/restore`, { eventId, reason }),

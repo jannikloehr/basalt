@@ -1,0 +1,93 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+# Kommunikationsmatrix (docs/betrieb.md):
+#   ingress-controller → web:8080, api:8080
+#   web → api:8080
+#   api → database, keycloak (JWKS), gotenberg:3000, DNS
+#   gotenberg → (nothing)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "grc.fullname" . }}-default-deny
+  labels: {{- include "grc.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "grc.fullname" . }}-web
+spec:
+  podSelector:
+    matchLabels: {{- include "grc.selector" (dict "root" . "component" "web") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {{- toYaml $np.ingressNamespaceSelector | nindent 14 }}
+      ports:
+        - port: 8080
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {{- include "grc.selector" (dict "root" . "component" "api") | nindent 14 }}
+      ports:
+        - port: 8080
+    - ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "grc.fullname" . }}-api
+spec:
+  podSelector:
+    matchLabels: {{- include "grc.selector" (dict "root" . "component" "api") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {{- toYaml $np.ingressNamespaceSelector | nindent 14 }}
+        - podSelector:
+            matchLabels: {{- include "grc.selector" (dict "root" . "component" "web") | nindent 14 }}
+      ports:
+        - port: 8080
+  egress:
+    - to: {{- toYaml $np.database | nindent 8 }}
+      ports:
+        - port: {{ $np.databasePort }}
+    - to: {{- toYaml $np.keycloak | nindent 8 }}
+      ports:
+        {{- range $np.keycloakPorts }}
+        - port: {{ . }}
+        {{- end }}
+    - to:
+        - podSelector:
+            matchLabels: {{- include "grc.selector" (dict "root" . "component" "gotenberg") | nindent 14 }}
+      ports:
+        - port: 3000
+    - ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "grc.fullname" . }}-gotenberg
+spec:
+  podSelector:
+    matchLabels: {{- include "grc.selector" (dict "root" . "component" "gotenberg") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "grc.selector" (dict "root" . "component" "api") | nindent 14 }}
+      ports:
+        - port: 3000
+  # No egress: HTML rendering must not reach the network (SSRF).
+  egress: []
+{{- end }}

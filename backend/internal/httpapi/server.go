@@ -7,10 +7,14 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"net/netip"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/httprate"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
@@ -46,6 +50,18 @@ type Server struct {
 	db       Pinger
 	verifier auth.Verifier
 	log      *slog.Logger
+	// Options may be set before calling Routes.
+	Options Options
+}
+
+// Options configure transport-level protections.
+type Options struct {
+	// TrustedProxies may set X-Forwarded-For; everyone else's header is ignored.
+	TrustedProxies []netip.Prefix
+	// RateLimit is the number of API requests per minute per client IP (0 = off).
+	RateLimit int
+	// RequestTimeout bounds handler execution (default 30s).
+	RequestTimeout time.Duration
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
@@ -53,44 +69,65 @@ func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server 
 }
 
 func (s *Server) Routes() http.Handler {
+	timeout := s.Options.RequestTimeout
+	if timeout == 0 {
+		timeout = 30 * time.Second
+	}
 	r := chi.NewRouter()
-	r.Use(middleware.RequestID, middleware.RealIP, s.logRequests, middleware.Recoverer)
+	r.Use(
+		middleware.RequestID,
+		trustedRealIP(s.Options.TrustedProxies),
+		securityHeaders,
+		s.logRequests,
+		middleware.Recoverer,
+		// Overload protection: queue at most 400 requests, reject the rest with 503.
+		middleware.ThrottleBacklog(200, 400, 10*time.Second),
+		middleware.Timeout(timeout),
+	)
+	if s.Options.RateLimit > 0 {
+		r.Use(httprate.Limit(s.Options.RateLimit, time.Minute,
+			httprate.WithKeyFuncs(httprate.KeyByIP),
+			httprate.WithLimitHandler(func(w http.ResponseWriter, r *http.Request) {
+				s.log.Warn("security", "event", "rate_limited", "remote", r.RemoteAddr, "path", r.URL.Path)
+				writeProblem(w, http.StatusTooManyRequests, "too many requests")
+			})))
+	}
 
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
 	r.Get("/readyz", s.ready)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(auth.Middleware(s.verifier, writeProblem))
+		r.Use(auth.Middleware(s.verifier, s.log, writeProblem))
 		r.Get("/me", s.me)
 		r.Route("/verbuende", func(r chi.Router) {
-			r.With(requireRole(auth.ReadRoles...)).Get("/", s.listVerbuende)
-			r.With(requireRole(auth.WriteRoles...)).Post("/", s.createVerbund)
-			r.With(requireRole(auth.ReadRoles...)).Get("/{id}", s.getVerbund)
-			r.With(requireRole(auth.WriteRoles...)).Put("/{id}", s.updateVerbund)
-			r.With(requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteVerbund)
-			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/history", s.verbundHistory)
-			r.With(requireRole(auth.WriteRoles...)).Post("/{id}/restore", s.restoreVerbund)
-			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/uebersicht", s.verbundUebersicht)
-			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/zielobjekte", s.listZielobjekte)
-			r.With(requireRole(auth.WriteRoles...)).Post("/{id}/zielobjekte", s.createZielobjekt)
-			r.With(requireRole(auth.ReadRoles...)).Get("/{id}/beziehungen", s.listBeziehungen)
-			r.With(requireRole(auth.WriteRoles...)).Post("/{id}/beziehungen", s.createBeziehung)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/", s.listVerbuende)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/", s.createVerbund)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}", s.getVerbund)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}", s.updateVerbund)
+			r.With(s.requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteVerbund)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/history", s.verbundHistory)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/restore", s.restoreVerbund)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/uebersicht", s.verbundUebersicht)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/zielobjekte", s.listZielobjekte)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/zielobjekte", s.createZielobjekt)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/beziehungen", s.listBeziehungen)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/beziehungen", s.createBeziehung)
 		})
 		r.Route("/zielobjekte/{id}", func(r chi.Router) {
-			r.With(requireRole(auth.ReadRoles...)).Get("/", s.getZielobjekt)
-			r.With(requireRole(auth.WriteRoles...)).Put("/", s.updateZielobjekt)
-			r.With(requireRole(auth.WriteRoles...)).Delete("/", s.deleteZielobjekt)
-			r.With(requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityZielobjekt))
-			r.With(requireRole(auth.WriteRoles...)).Post("/restore", s.restoreZielobjekt)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/", s.getZielobjekt)
+			r.With(s.requireRole(auth.WriteRoles...)).Put("/", s.updateZielobjekt)
+			r.With(s.requireRole(auth.WriteRoles...)).Delete("/", s.deleteZielobjekt)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityZielobjekt))
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/restore", s.restoreZielobjekt)
 		})
 		r.Route("/beziehungen/{id}", func(r chi.Router) {
-			r.With(requireRole(auth.WriteRoles...)).Delete("/", s.deleteBeziehung)
-			r.With(requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityBeziehung))
-			r.With(requireRole(auth.WriteRoles...)).Post("/restore", s.restoreBeziehung)
+			r.With(s.requireRole(auth.WriteRoles...)).Delete("/", s.deleteBeziehung)
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/history", s.entityHistory(entityBeziehung))
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/restore", s.restoreBeziehung)
 		})
-		r.With(requireRole(auth.ReadRoles...)).Get("/objekttypen", s.objekttypen)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/objekttypen", s.objekttypen)
 		r.Route("/audit", func(r chi.Router) {
-			r.Use(requireRole(auth.AuditRoles...))
+			r.Use(s.requireRole(auth.AuditRoles...))
 			r.Get("/", s.listAudit)
 			r.Get("/verify", s.verifyAudit)
 		})
@@ -118,11 +155,14 @@ func principal(r *http.Request) auth.Principal {
 	return p
 }
 
-func requireRole(roles ...string) func(http.Handler) http.Handler {
+// requireRole enforces role-based access and logs denials as security events.
+func (s *Server) requireRole(roles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			p, ok := auth.FromContext(r.Context())
 			if !ok || !p.HasAnyRole(roles...) {
+				s.log.Warn("security", "event", "authz_denied", "sub", p.Subject, "tenant", p.TenantID,
+					"method", r.Method, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
 				writeProblem(w, http.StatusForbidden, "insufficient role")
 				return
 			}
@@ -171,7 +211,82 @@ func decodeJSON(r *http.Request, v any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		return errors.New("invalid JSON body: " + err.Error())
+		var unknown string
+		if strings.HasPrefix(err.Error(), "json: unknown field ") {
+			unknown = ": " + strings.TrimPrefix(err.Error(), "json: ")
+		}
+		// No parser internals in responses; only name unknown fields.
+		return errors.New("invalid JSON body" + unknown)
+	}
+	if dec.More() {
+		return errors.New("invalid JSON body: trailing data")
 	}
 	return nil
+}
+
+// changeReason reads an optional justification for deletions. It travels in
+// a header (percent-encoded UTF-8), not in the URL, so it does not end up in
+// proxy access logs.
+func changeReason(r *http.Request) string {
+	v := r.Header.Get("X-Change-Reason")
+	if dec, err := url.QueryUnescape(v); err == nil {
+		v = dec
+	}
+	return truncate(v, maxReasonLen)
+}
+
+// securityHeaders applies to every API response. In Kubernetes the ingress
+// routes /api directly here, so nginx headers of the web image do not apply.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Cache-Control", "no-store")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Cross-Origin-Resource-Policy", "same-origin")
+		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// trustedRealIP sets RemoteAddr from X-Forwarded-For / X-Real-IP only when the
+// direct peer is a trusted proxy. chi's RealIP trusts every client, which lets
+// attackers spoof their logged IP and evade rate limits.
+func trustedRealIP(trusted []netip.Prefix) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if peer, err := netip.ParseAddrPort(r.RemoteAddr); err == nil && len(trusted) > 0 {
+				isTrusted := false
+				for _, p := range trusted {
+					if p.Contains(peer.Addr().Unmap()) {
+						isTrusted = true
+						break
+					}
+				}
+				if isTrusted {
+					// Rightmost address not belonging to a trusted proxy is the client.
+					hops := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+					for i := len(hops) - 1; i >= 0; i-- {
+						a, err := netip.ParseAddr(strings.TrimSpace(hops[i]))
+						if err != nil {
+							break
+						}
+						inTrusted := false
+						for _, p := range trusted {
+							if p.Contains(a.Unmap()) {
+								inTrusted = true
+								break
+							}
+						}
+						if !inTrusted {
+							r.RemoteAddr = netip.AddrPortFrom(a, 0).String()
+							break
+						}
+					}
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }

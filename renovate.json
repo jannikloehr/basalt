@@ -1,0 +1,12 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommitsDisabled"],
+  "description": "Keeps dependencies, base images and CI actions current and pinned. Works with GitHub and Forgejo.",
+  "pinDigests": true,
+  "vulnerabilityAlerts": { "enabled": true, "labels": ["security"] },
+  "packageRules": [
+    { "matchManagers": ["github-actions"], "pinDigests": true },
+    { "matchManagers": ["dockerfile", "docker-compose", "helm-values"], "pinDigests": true },
+    { "matchUpdateTypes": ["minor", "patch", "digest"], "groupName": "non-major dependencies", "schedule": ["before 6am on monday"] }
+  ]
+}

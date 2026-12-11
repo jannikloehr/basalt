@@ -1,0 +1,68 @@
+{
+  "realm": "grc",
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "ISB",
+      "email": "alice@acme.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Alice-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "isb"
+      ],
+      "groups": [
+        "/tenants/acme"
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Leser",
+      "email": "bob@acme.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Bob-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "reader"
+      ],
+      "groups": [
+        "/tenants/acme"
+      ]
+    },
+    {
+      "username": "carol",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Carol",
+      "lastName": "Globex",
+      "email": "carol@globex.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Carol-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "isb"
+      ],
+      "groups": [
+        "/tenants/globex"
+      ]
+    }
+  ]
+}

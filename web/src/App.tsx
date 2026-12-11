@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import { Button, Center, Loader, Stack, Text } from "@mantine/core";
+import { useIdle } from "@mantine/hooks";
 import { RouterProvider } from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
 import { createApi } from "./api";
@@ -17,6 +18,16 @@ export function App() {
       void auth.signinRedirect();
     }
   }, [auth]);
+
+  // Inactivity logout: silent token renewal would otherwise
+  // keep an unattended session alive indefinitely.
+  const idleMinutes = window.__GRC_CONFIG__.idleTimeoutMinutes ?? 30;
+  const idle = useIdle(idleMinutes * 60_000, { initialState: false });
+  useEffect(() => {
+    if (idle && auth.isAuthenticated) {
+      void auth.signoutRedirect();
+    }
+  }, [idle, auth]);
 
   if (auth.error) {
     return (

@@ -12,6 +12,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const anonymizeActor = `-- name: AnonymizeActor :execrows
+UPDATE change_event SET actor_name = '[anonymisiert]'
+WHERE tenant_id = $1 AND actor_sub = $2 AND actor_name <> '[anonymisiert]'
+`
+
+type AnonymizeActorParams struct {
+	TenantID string `json:"tenantId"`
+	ActorSub string `json:"actorSub"`
+}
+
+// Erasure request: replace the display name; the chain hashes only actor_sub.
+func (q *Queries) AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error) {
+	result, err := q.db.Exec(ctx, anonymizeActor, arg.TenantID, arg.ActorSub)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getChangeEvent = `-- name: GetChangeEvent :one
 SELECT id, tenant_id, entity_type, entity_id, entity_version, action, actor_sub, actor_name, request_id, reason, occurred_at, before, after, prev_hash, hash, txid FROM change_event
 WHERE tenant_id = $1 AND id = $2
@@ -186,8 +205,8 @@ const verifyChangeChain = `-- name: VerifyChangeChain :one
 WITH chain AS (
     SELECT id, prev_hash, hash,
            lag(hash) OVER (ORDER BY id) AS expected_prev,
-           change_event_hash(prev_hash, tenant_id, entity_type, entity_id, entity_version, action,
-                             actor_sub, actor_name, reason, occurred_at, before, after) AS recomputed
+           change_event_hash_v2(prev_hash, tenant_id, entity_type, entity_id, entity_version, action,
+                                actor_sub, reason, occurred_at, before, after) AS recomputed
     FROM change_event
     WHERE tenant_id = $1
 )

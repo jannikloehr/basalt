@@ -9,6 +9,8 @@ import (
 )
 
 type Querier interface {
+	// Erasure request: replace the display name; the chain hashes only actor_sub.
+	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
 	CreateBeziehung(ctx context.Context, arg CreateBeziehungParams) (Beziehung, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)

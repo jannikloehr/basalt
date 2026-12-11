@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -106,8 +108,11 @@ func TestHistoryAndRestore(t *testing.T) {
 	}
 
 	// Delete, then undelete via the last state before deletion.
-	if code, _ := do(t, ts, "alice", "DELETE", "/api/v1/verbuende/"+id+"?reason=Test", ""); code != 204 {
-		t.Fatalf("delete: %d", code)
+	delReq, _ := http.NewRequest("DELETE", ts.URL+"/api/v1/verbuende/"+id, nil)
+	delReq.Header.Set("Authorization", "Bearer alice")
+	delReq.Header.Set("X-Change-Reason", url.QueryEscape("Test"))
+	if res, err := http.DefaultClient.Do(delReq); err != nil || res.StatusCode != 204 {
+		t.Fatalf("delete: %v %v", err, res)
 	}
 	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+id+"/history", "")
 	hist = mustJSON[[]ChangeEvent](t, code, 200, body)
@@ -189,7 +194,7 @@ func TestAuditChainTamperDetection(t *testing.T) {
 		"DELETE FROM change_event",
 	} {
 		_, err := app.Exec(ctx, "BEGIN; SELECT set_config('app.tenant_id','acme',true); "+stmt+"; COMMIT;")
-		if err == nil || !strings.Contains(err.Error(), "append-only") {
+		if err == nil || !(strings.Contains(err.Error(), "append-only") || strings.Contains(err.Error(), "permission denied")) {
 			t.Errorf("%s: not rejected: %v", stmt, err)
 		}
 		_, _ = app.Exec(ctx, "ROLLBACK")
@@ -210,7 +215,7 @@ func TestAuditChainTamperDetection(t *testing.T) {
 	}
 	defer admin.Close(ctx)
 	if _, err := admin.Exec(ctx, `ALTER TABLE change_event DISABLE TRIGGER change_event_no_update;
-		UPDATE change_event SET actor_name = 'Jemand anderes' WHERE id = (SELECT min(id) + 1 FROM change_event);
+		UPDATE change_event SET reason = 'nachträglich eingefügt' WHERE id = (SELECT min(id) + 1 FROM change_event);
 		ALTER TABLE change_event ENABLE TRIGGER change_event_no_update;`); err != nil {
 		t.Fatal(err)
 	}

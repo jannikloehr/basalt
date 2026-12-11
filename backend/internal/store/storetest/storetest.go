@@ -18,12 +18,17 @@ import (
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 )
 
-const appRole = "grc_test_app"
+const (
+	ownerRole = "grc_test_owner" // schema owner, runs migrations
+	appRole   = "grc_test_app"   // runtime login role, member of grc_runtime
+)
 
-// DB is a fresh, migrated database.
+// DB is a fresh, migrated database with the production role layout.
 type DB struct {
-	// AppURL connects as a non-superuser role, so row-level security applies.
+	// AppURL connects as the least-privilege runtime role.
 	AppURL string
+	// OwnerURL connects as the schema owner (migration role).
+	OwnerURL string
 	// AdminURL connects to the same database as superuser (for tampering tests).
 	AdminURL string
 }
@@ -46,12 +51,19 @@ func New(t *testing.T) DB {
 	name := "grc_test_" + hex.EncodeToString(buf)
 
 	if _, err := admin.Exec(ctx, `DO $$ BEGIN
+		IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'grc_runtime') THEN
+			CREATE ROLE grc_runtime NOLOGIN;
+		END IF;
+		IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '`+ownerRole+`') THEN
+			CREATE ROLE `+ownerRole+` LOGIN PASSWORD '`+ownerRole+`' NOSUPERUSER NOBYPASSRLS;
+		END IF;
 		IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '`+appRole+`') THEN
 			CREATE ROLE `+appRole+` LOGIN PASSWORD '`+appRole+`' NOSUPERUSER NOBYPASSRLS;
-		END IF; END $$`); err != nil {
-		t.Fatalf("create role: %v", err)
+		END IF;
+		GRANT grc_runtime TO `+appRole+`; END $$`); err != nil {
+		t.Fatalf("create roles: %v", err)
 	}
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name+" OWNER "+appRole); err != nil {
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name+" OWNER "+ownerRole); err != nil {
 		t.Fatalf("create database: %v", err)
 	}
 	t.Cleanup(func() {
@@ -69,11 +81,13 @@ func New(t *testing.T) DB {
 	}
 	u.Path = "/" + name
 	adminDB := u.String()
+	u.User = url.UserPassword(ownerRole, ownerRole)
+	ownerDB := u.String()
 	u.User = url.UserPassword(appRole, appRole)
 	appDB := u.String()
 
-	if err := store.Migrate(ctx, appDB); err != nil {
+	if err := store.Migrate(ctx, ownerDB); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
-	return DB{AppURL: appDB, AdminURL: adminDB}
+	return DB{AppURL: appDB, OwnerURL: ownerDB, AdminURL: adminDB}
 }
