@@ -1,5 +1,6 @@
 import { tServer } from "../../i18n";
 import { useTranslation } from "react-i18next";
+import { RisikoFreigabe } from "../../components/RisikoFreigabe";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
@@ -800,6 +801,9 @@ function RisikoDrawer(props: {
             readOnly={ro}
           />
         </Group>
+        {r && r.behandlung === "akzeptanz" && (
+          <RisikoFreigabe r={r} onChanged={props.onSaved} />
+        )}
         <Group justify="space-between">
           <MatrixKarte m={m} h={f.haeufigkeit} a={f.auswirkung} />
           {props.writable && (

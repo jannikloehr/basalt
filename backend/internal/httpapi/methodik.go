@@ -236,7 +236,7 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 
 	// --- Risikoanalyse (200-3) ---
 	ra := b.ra
-	var ohneAnalyse, offenUeber, ohneEinstufung, ohneMassnahme, ohneRest []Fundstelle
+	var ohneAnalyse, offenUeber, ohneEinstufung, ohneMassnahme, ohneRest, ohneFreigabe []Fundstelle
 	for _, o := range ra.Objekte {
 		if o.Erforderlich && o.Bewertet == 0 {
 			ohneAnalyse = append(ohneAnalyse, Fundstelle{ZielobjektID: o.ZielobjektID, Text: b.zielName(o.ZielobjektID) + " (" + joinKurz(o.Gruende) + ")"})
@@ -259,6 +259,13 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 			if x.Behandlung != "offen" && x.Behandlung != "akzeptanz" && x.KategorieRest == 0 {
 				ohneRest = append(ohneRest, f)
 			}
+			if x.Behandlung == "akzeptanz" && x.Freigabe != "erteilt" {
+				g := f
+				if x.Freigabe == "abgelehnt" {
+					g.Text += " (abgelehnt)"
+				}
+				ohneFreigabe = append(ohneFreigabe, g)
+			}
 		}
 	}
 	risiko := schritt("risikoanalyse", "Risikoanalyse", "BSI 200-3",
@@ -267,6 +274,7 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 		pruefung("einstufung", "Gefährdungen ohne Einstufung", "Jede betrachtete Gefährdung wird nach Häufigkeit und Auswirkung eingestuft.", AmpelGelb, ohneEinstufung),
 		pruefung("massnahmen", "Reduktion ohne Maßnahmen", "Bei Risikoreduktion sind die zusätzlichen Maßnahmen zu benennen.", AmpelGelb, ohneMassnahme),
 		pruefung("restrisiko", "Restrisiko nicht bewertet", "Nach der Behandlung ist das verbleibende Risiko erneut einzustufen.", AmpelGelb, ohneRest),
+		pruefung("freigabe", "Risikoübernahme ohne Freigabe", "Übernommene Risiken muss die Leitung bzw. eine zweite berechtigte Person freigeben (Vier-Augen-Prinzip).", AmpelRot, ohneFreigabe),
 	)
 
 	// --- Realisierungsplan (200-2 Kap. 9) ---

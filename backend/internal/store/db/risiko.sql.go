@@ -7,6 +7,7 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -79,6 +80,66 @@ func (q *Queries) EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string
 	return items, nil
 }
 
+const freigabeRisiko = `-- name: FreigabeRisiko :one
+UPDATE risiko
+SET freigabe = $1, freigabe_von = $2, freigabe_am = now(), freigabe_kommentar = $3,
+    version = version + 1, updated_at = now()
+WHERE tenant_id = $4 AND id = $5 AND version = $6 AND behandlung = 'akzeptanz'
+RETURNING id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at, updated_by, freigabe, freigabe_von, freigabe_am, freigabe_kommentar
+`
+
+type FreigabeRisikoParams struct {
+	Freigabe          string    `json:"freigabe"`
+	FreigabeVon       string    `json:"freigabeVon"`
+	FreigabeKommentar string    `json:"freigabeKommentar"`
+	TenantID          string    `json:"tenantId"`
+	ID                uuid.UUID `json:"id"`
+	Version           int32     `json:"version"`
+}
+
+// Approval or rejection of an accepted risk (four-eyes check in the handler).
+func (q *Queries) FreigabeRisiko(ctx context.Context, arg FreigabeRisikoParams) (Risiko, error) {
+	row := q.db.QueryRow(ctx, freigabeRisiko,
+		arg.Freigabe,
+		arg.FreigabeVon,
+		arg.FreigabeKommentar,
+		arg.TenantID,
+		arg.ID,
+		arg.Version,
+	)
+	var i Risiko
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.ZielobjektID,
+		&i.Gefaehrdung,
+		&i.Titel,
+		&i.Beschreibung,
+		&i.Grundwerte,
+		&i.Haeufigkeit,
+		&i.Auswirkung,
+		&i.Behandlung,
+		&i.Massnahmen,
+		&i.AnforderungIds,
+		&i.HaeufigkeitRest,
+		&i.AuswirkungRest,
+		&i.Begruendung,
+		&i.Verantwortlich,
+		&i.Termin,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.Freigabe,
+		&i.FreigabeVon,
+		&i.FreigabeAm,
+		&i.FreigabeKommentar,
+	)
+	return i, err
+}
+
 const gefaehrdungsVerwendung = `-- name: GefaehrdungsVerwendung :many
 SELECT g.kennung::text AS kennung, count(*)::int AS anforderungen
 FROM anforderung a JOIN katalog k ON k.id = a.katalog_id
@@ -114,7 +175,7 @@ func (q *Queries) GefaehrdungsVerwendung(ctx context.Context) ([]GefaehrdungsVer
 }
 
 const getRisiko = `-- name: GetRisiko :one
-SELECT id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at FROM risiko WHERE tenant_id = $1 AND id = $2
+SELECT id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at, updated_by, freigabe, freigabe_von, freigabe_am, freigabe_kommentar FROM risiko WHERE tenant_id = $1 AND id = $2
 `
 
 type GetRisikoParams struct {
@@ -148,6 +209,11 @@ func (q *Queries) GetRisiko(ctx context.Context, arg GetRisikoParams) (Risiko, e
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.Freigabe,
+		&i.FreigabeVon,
+		&i.FreigabeAm,
+		&i.FreigabeKommentar,
 	)
 	return i, err
 }
@@ -177,11 +243,11 @@ func (q *Queries) GetRisikoEinstellung(ctx context.Context, tenantID string) (Ri
 const insertRisiko = `-- name: InsertRisiko :one
 INSERT INTO risiko (tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte,
                     haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest,
-                    auswirkung_rest, begruendung, verantwortlich, termin, created_by)
+                    auswirkung_rest, begruendung, verantwortlich, termin, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12,
-        $13, $14, $15, $16, $17, $18)
-RETURNING id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at
+        $13, $14, $15, $16, $17, $18, $18)
+RETURNING id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at, updated_by, freigabe, freigabe_von, freigabe_am, freigabe_kommentar
 `
 
 type InsertRisikoParams struct {
@@ -250,6 +316,11 @@ func (q *Queries) InsertRisiko(ctx context.Context, arg InsertRisikoParams) (Ris
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.Freigabe,
+		&i.FreigabeVon,
+		&i.FreigabeAm,
+		&i.FreigabeKommentar,
 	)
 	return i, err
 }
@@ -345,7 +416,7 @@ func (q *Queries) ListGefaehrdungsTitel(ctx context.Context) ([]ListGefaehrdungs
 }
 
 const listRisiken = `-- name: ListRisiken :many
-SELECT id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at FROM risiko WHERE tenant_id = $1 AND verbund_id = $2 ORDER BY gefaehrdung
+SELECT id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at, updated_by, freigabe, freigabe_von, freigabe_am, freigabe_kommentar FROM risiko WHERE tenant_id = $1 AND verbund_id = $2 ORDER BY gefaehrdung
 `
 
 type ListRisikenParams struct {
@@ -385,6 +456,11 @@ func (q *Queries) ListRisiken(ctx context.Context, arg ListRisikenParams) ([]Ris
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.UpdatedBy,
+			&i.Freigabe,
+			&i.FreigabeVon,
+			&i.FreigabeAm,
+			&i.FreigabeKommentar,
 		); err != nil {
 			return nil, err
 		}
@@ -435,15 +511,64 @@ func (q *Queries) ListRisikoObjekte(ctx context.Context, arg ListRisikoObjektePa
 	return items, nil
 }
 
+const offeneFreigaben = `-- name: OffeneFreigaben :many
+SELECT r.id, r.verbund_id, v.name AS verbund, r.zielobjekt_id, r.gefaehrdung, r.titel, r.updated_by, r.updated_at
+FROM risiko r JOIN informationsverbund v ON v.id = r.verbund_id AND v.tenant_id = r.tenant_id
+WHERE r.tenant_id = $1 AND r.behandlung = 'akzeptanz' AND r.freigabe = ''
+ORDER BY r.updated_at
+LIMIT 50
+`
+
+type OffeneFreigabenRow struct {
+	ID           uuid.UUID   `json:"id"`
+	VerbundID    uuid.UUID   `json:"verbundId"`
+	Verbund      string      `json:"verbund"`
+	ZielobjektID pgtype.UUID `json:"zielobjektId"`
+	Gefaehrdung  string      `json:"gefaehrdung"`
+	Titel        string      `json:"titel"`
+	UpdatedBy    string      `json:"updatedBy"`
+	UpdatedAt    time.Time   `json:"updatedAt"`
+}
+
+// Accepted risks without a decision, for the cockpit.
+func (q *Queries) OffeneFreigaben(ctx context.Context, tenantID string) ([]OffeneFreigabenRow, error) {
+	rows, err := q.db.Query(ctx, offeneFreigaben, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OffeneFreigabenRow
+	for rows.Next() {
+		var i OffeneFreigabenRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.VerbundID,
+			&i.Verbund,
+			&i.ZielobjektID,
+			&i.Gefaehrdung,
+			&i.Titel,
+			&i.UpdatedBy,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateRisiko = `-- name: UpdateRisiko :one
 UPDATE risiko
 SET titel = $1, beschreibung = $2, grundwerte = $3,
     haeufigkeit = $4, auswirkung = $5, behandlung = $6,
     massnahmen = $7, anforderung_ids = $8, haeufigkeit_rest = $9,
     auswirkung_rest = $10, begruendung = $11, verantwortlich = $12,
-    termin = $13, version = version + 1, updated_at = now()
-WHERE tenant_id = $14 AND id = $15 AND version = $16
-RETURNING id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at
+    termin = $13, version = version + 1, updated_at = now(), updated_by = $14
+WHERE tenant_id = $15 AND id = $16 AND version = $17
+RETURNING id, tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte, haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest, auswirkung_rest, begruendung, verantwortlich, termin, version, created_by, created_at, updated_at, updated_by, freigabe, freigabe_von, freigabe_am, freigabe_kommentar
 `
 
 type UpdateRisikoParams struct {
@@ -460,6 +585,7 @@ type UpdateRisikoParams struct {
 	Begruendung     string      `json:"begruendung"`
 	Verantwortlich  string      `json:"verantwortlich"`
 	Termin          pgtype.Date `json:"termin"`
+	UpdatedBy       string      `json:"updatedBy"`
 	TenantID        string      `json:"tenantId"`
 	ID              uuid.UUID   `json:"id"`
 	Version         int32       `json:"version"`
@@ -480,6 +606,7 @@ func (q *Queries) UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Ris
 		arg.Begruendung,
 		arg.Verantwortlich,
 		arg.Termin,
+		arg.UpdatedBy,
 		arg.TenantID,
 		arg.ID,
 		arg.Version,
@@ -508,6 +635,11 @@ func (q *Queries) UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Ris
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UpdatedBy,
+		&i.Freigabe,
+		&i.FreigabeVon,
+		&i.FreigabeAm,
+		&i.FreigabeKommentar,
 	)
 	return i, err
 }

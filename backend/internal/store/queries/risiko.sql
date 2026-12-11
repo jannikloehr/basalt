@@ -20,10 +20,10 @@ SELECT * FROM risiko WHERE tenant_id = @tenant_id AND id = @id;
 -- name: InsertRisiko :one
 INSERT INTO risiko (tenant_id, verbund_id, zielobjekt_id, gefaehrdung, titel, beschreibung, grundwerte,
                     haeufigkeit, auswirkung, behandlung, massnahmen, anforderung_ids, haeufigkeit_rest,
-                    auswirkung_rest, begruendung, verantwortlich, termin, created_by)
+                    auswirkung_rest, begruendung, verantwortlich, termin, created_by, updated_by)
 VALUES (@tenant_id, @verbund_id, sqlc.narg(zielobjekt_id), @gefaehrdung, @titel, @beschreibung, @grundwerte,
         sqlc.narg(haeufigkeit), sqlc.narg(auswirkung), @behandlung, @massnahmen, @anforderung_ids,
-        sqlc.narg(haeufigkeit_rest), sqlc.narg(auswirkung_rest), @begruendung, @verantwortlich, sqlc.narg(termin), @created_by)
+        sqlc.narg(haeufigkeit_rest), sqlc.narg(auswirkung_rest), @begruendung, @verantwortlich, sqlc.narg(termin), @created_by, @created_by)
 RETURNING *;
 
 -- name: UpdateRisiko :one
@@ -32,9 +32,25 @@ SET titel = @titel, beschreibung = @beschreibung, grundwerte = @grundwerte,
     haeufigkeit = sqlc.narg(haeufigkeit), auswirkung = sqlc.narg(auswirkung), behandlung = @behandlung,
     massnahmen = @massnahmen, anforderung_ids = @anforderung_ids, haeufigkeit_rest = sqlc.narg(haeufigkeit_rest),
     auswirkung_rest = sqlc.narg(auswirkung_rest), begruendung = @begruendung, verantwortlich = @verantwortlich,
-    termin = sqlc.narg(termin), version = version + 1, updated_at = now()
+    termin = sqlc.narg(termin), version = version + 1, updated_at = now(), updated_by = @updated_by
 WHERE tenant_id = @tenant_id AND id = @id AND version = @version
 RETURNING *;
+
+-- name: FreigabeRisiko :one
+-- Approval or rejection of an accepted risk (four-eyes check in the handler).
+UPDATE risiko
+SET freigabe = @freigabe, freigabe_von = @freigabe_von, freigabe_am = now(), freigabe_kommentar = @freigabe_kommentar,
+    version = version + 1, updated_at = now()
+WHERE tenant_id = @tenant_id AND id = @id AND version = @version AND behandlung = 'akzeptanz'
+RETURNING *;
+
+-- name: OffeneFreigaben :many
+-- Accepted risks without a decision, for the cockpit.
+SELECT r.id, r.verbund_id, v.name AS verbund, r.zielobjekt_id, r.gefaehrdung, r.titel, r.updated_by, r.updated_at
+FROM risiko r JOIN informationsverbund v ON v.id = r.verbund_id AND v.tenant_id = r.tenant_id
+WHERE r.tenant_id = @tenant_id AND r.behandlung = 'akzeptanz' AND r.freigabe = ''
+ORDER BY r.updated_at
+LIMIT 50;
 
 -- name: DeleteRisiko :execrows
 DELETE FROM risiko WHERE tenant_id = @tenant_id AND id = @id;

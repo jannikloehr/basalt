@@ -32,6 +32,7 @@ func newDBServer(t *testing.T) (*httptest.Server, storetest.DB) {
 	v := fakeVerifier{
 		"alice": {Subject: "sub-alice", Username: "alice", Name: "Alice ISB", TenantID: "acme", Roles: []string{auth.RoleISB}},
 		"eve":   {Subject: "sub-eve", Username: "eve", Name: "Eve Editor", TenantID: "acme", Roles: []string{auth.RoleEditor}},
+		"frank": {Subject: "sub-frank", Username: "frank", Name: "Frank Leitung", TenantID: "acme", Roles: []string{auth.RoleAdmin}},
 		"bob":   {Subject: "sub-bob", Username: "bob", Name: "Bob Leser", TenantID: "acme", Roles: []string{auth.RoleReader}},
 		"carol": {Subject: "sub-carol", Username: "carol", Name: "Carol", TenantID: "globex", Roles: []string{auth.RoleISB}},
 	}

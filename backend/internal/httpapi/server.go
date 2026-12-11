@@ -110,6 +110,7 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/cockpit", s.getCockpit)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/nachweise/{id}/datei", s.downloadNachweis)
 		r.With(s.requireRole(auth.WriteRoles...)).Delete("/nachweise/{id}", s.deleteNachweis)
+		r.With(s.requireRole(auth.DeleteRoles...)).Post("/risiken/{id}/freigabe", s.putRisikoFreigabe)
 		if !s.Options.MCPAus {
 			r.With(s.requireLeseRolle(auth.ReadRoles...)).Handle("/mcp", s.mcpHandler())
 		}

@@ -416,6 +416,54 @@ export function CockpitPage() {
               </Abschnitt>
             </Grid.Col>
 
+            {c.freigaben.length > 0 && (
+              <Grid.Col span={12}>
+                <Abschnitt titel={t("Ausstehende Freigaben")}>
+                  <Stack gap={6}>
+                    {c.freigaben.map((f) => (
+                      <Group
+                        key={f.risikoId}
+                        justify="space-between"
+                        wrap="nowrap"
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <Anchor
+                            component={Link}
+                            to="/verbuende/$id/risiko"
+                            params={{ id: f.verbundId } as never}
+                            size="sm"
+                            fw={600}
+                            lineClamp={1}
+                          >
+                            {t("Risikoübernahme")}:{" "}
+                            <span className="kennung">{f.gefaehrdung}</span>{" "}
+                            {f.titel}
+                          </Anchor>
+                          <Text size="xs" c="dimmed">
+                            {f.verbund} ·{" "}
+                            {t("von {{wer}} seit {{wann}}", {
+                              wer: f.beantragtVon,
+                              wann: new Date(f.seit).toLocaleDateString(
+                                locale(),
+                              ),
+                            })}
+                          </Text>
+                        </div>
+                        <Badge
+                          color={f.darfFreigeben ? "orange" : "gray"}
+                          variant="light"
+                          style={{ flexShrink: 0 }}
+                        >
+                          {f.darfFreigeben
+                            ? t("wartet auf dich")
+                            : t("wartet auf Freigabe")}
+                        </Badge>
+                      </Group>
+                    ))}
+                  </Stack>
+                </Abschnitt>
+              </Grid.Col>
+            )}
             <Grid.Col span={{ base: 12, lg: 7 }}>
               <Abschnitt
                 titel={t("Umsetzung je Regelwerk")}

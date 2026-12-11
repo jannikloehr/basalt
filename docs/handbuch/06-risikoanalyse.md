@@ -13,6 +13,11 @@ Je Zielobjekt erscheinen die Gefährdungen, auf die sich die modellierten Anford
 1. **Einstufen** nach Eintrittshäufigkeit und Schadensauswirkung → Risikokategorie gemäß Risikomatrix.
 2. **Behandeln:** Reduktion (zusätzliche Maßnahmen), Vermeidung, Transfer oder Übernahme (begründet).
 3. **Restrisiko** nach der Behandlung erneut einstufen.
+4. **Freigabe:** Eine Übernahme muss eine zweite berechtigte Person freigeben, also ISB oder Administration, aber nicht die Person, die das Risiko zuletzt geändert hat (Vier-Augen-Prinzip).
+   - Eine Ablehnung braucht einen Kommentar.
+   - Jede inhaltliche Änderung am Risiko setzt die Freigabe zurück.
+   - Offene Freigaben stehen im Cockpit unter „Ausstehende Freigaben“.
+   - Der Methodik-Check meldet Übernahmen ohne Freigabe.
 
 Die **Risikomatrix** (Häufigkeit × Auswirkung, Akzeptanzgrenze) passt du unter *Einstellungen* für den Mandanten an; Vorgabe ist die BSI-Matrix. Maßnahmen aus der Risikoanalyse erscheinen im Realisierungsplan.
 

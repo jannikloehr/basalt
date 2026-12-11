@@ -57,6 +57,8 @@ type Querier interface {
 	EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error)
 	EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error
 	EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error)
+	// Approval or rejection of an accepted risk (four-eyes check in the handler).
+	FreigabeRisiko(ctx context.Context, arg FreigabeRisikoParams) (Risiko, error)
 	// Kennungen of the elementary threats (system catalog from the Kompendium).
 	GefaehrdungsKennungen(ctx context.Context) ([]string, error)
 	// How many requirements (system and own catalogs, current versions) mitigate each threat.
@@ -135,6 +137,8 @@ type Querier interface {
 	NachweisAnzahl(ctx context.Context, arg NachweisAnzahlParams) ([]NachweisAnzahlRow, error)
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
+	// Accepted risks without a decision, for the cockpit.
+	OffeneFreigaben(ctx context.Context, tenantID string) ([]OffeneFreigabenRow, error)
 	RemoveVerbundKatalog(ctx context.Context, arg RemoveVerbundKatalogParams) (int64, error)
 	RestoreBeziehung(ctx context.Context, arg RestoreBeziehungParams) (Beziehung, error)
 	// Re-creates a deleted Informationsverbund with its original id.

@@ -340,9 +340,17 @@ export interface Risiko {
   termin: string | null;
   version: number;
   updatedAt: string;
+  updatedBy: string;
+  freigabe: "" | "erteilt" | "abgelehnt";
+  freigabeVon: string;
+  freigabeAm: string | null;
+  freigabeKommentar: string;
 }
 
-export type RisikoInput = Omit<Risiko, "id" | "kategorie" | "kategorieRest" | "updatedAt">;
+export type RisikoInput = Omit<
+  Risiko,
+  "id" | "kategorie" | "kategorieRest" | "updatedAt" | "updatedBy" | "freigabe" | "freigabeVon" | "freigabeAm" | "freigabeKommentar"
+>;
 
 export interface RisikoGefaehrdung {
   kennung: string;
@@ -597,6 +605,16 @@ export interface CockpitAnteil {
 }
 
 export interface Cockpit {
+  freigaben: {
+    risikoId: string;
+    verbundId: string;
+    verbund: string;
+    gefaehrdung: string;
+    titel: string;
+    beantragtVon: string;
+    seit: string;
+    darfFreigeben: boolean;
+  }[];
   verbuende: { id: string; name: string; vorgehensweise: Vorgehensweise; zielobjekte: number; check: CheckStatistik; risikenOffen: number; ueberfaellig: number }[];
   kataloge: CockpitAnteil[];
   bereiche: CockpitAnteil[];
@@ -693,6 +711,8 @@ export function createApi(getToken: () => string | undefined) {
       return request<ChangeEvent[]>("GET", `/audit${qs.size ? `?${qs}` : ""}`);
     },
     cockpit: () => request<Cockpit>("GET", "/cockpit"),
+    freigabeRisiko: (id: string, entscheidung: "erteilt" | "abgelehnt", kommentar: string, version: number) =>
+      request<Risiko>("POST", `/risiken/${id}/freigabe`, { entscheidung, kommentar, version }),
     verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),
     registry: () => request<Registry>("GET", "/objekttypen"),
     kataloge: () =>

@@ -239,28 +239,33 @@ type Nis2Betroffenheit struct {
 }
 
 type Risiko struct {
-	ID              uuid.UUID   `json:"id"`
-	TenantID        string      `json:"tenantId"`
-	VerbundID       uuid.UUID   `json:"verbundId"`
-	ZielobjektID    pgtype.UUID `json:"zielobjektId"`
-	Gefaehrdung     string      `json:"gefaehrdung"`
-	Titel           string      `json:"titel"`
-	Beschreibung    string      `json:"beschreibung"`
-	Grundwerte      []string    `json:"grundwerte"`
-	Haeufigkeit     pgtype.Int2 `json:"haeufigkeit"`
-	Auswirkung      pgtype.Int2 `json:"auswirkung"`
-	Behandlung      string      `json:"behandlung"`
-	Massnahmen      string      `json:"massnahmen"`
-	AnforderungIds  []uuid.UUID `json:"anforderungIds"`
-	HaeufigkeitRest pgtype.Int2 `json:"haeufigkeitRest"`
-	AuswirkungRest  pgtype.Int2 `json:"auswirkungRest"`
-	Begruendung     string      `json:"begruendung"`
-	Verantwortlich  string      `json:"verantwortlich"`
-	Termin          pgtype.Date `json:"termin"`
-	Version         int32       `json:"version"`
-	CreatedBy       string      `json:"createdBy"`
-	CreatedAt       time.Time   `json:"createdAt"`
-	UpdatedAt       time.Time   `json:"updatedAt"`
+	ID                uuid.UUID          `json:"id"`
+	TenantID          string             `json:"tenantId"`
+	VerbundID         uuid.UUID          `json:"verbundId"`
+	ZielobjektID      pgtype.UUID        `json:"zielobjektId"`
+	Gefaehrdung       string             `json:"gefaehrdung"`
+	Titel             string             `json:"titel"`
+	Beschreibung      string             `json:"beschreibung"`
+	Grundwerte        []string           `json:"grundwerte"`
+	Haeufigkeit       pgtype.Int2        `json:"haeufigkeit"`
+	Auswirkung        pgtype.Int2        `json:"auswirkung"`
+	Behandlung        string             `json:"behandlung"`
+	Massnahmen        string             `json:"massnahmen"`
+	AnforderungIds    []uuid.UUID        `json:"anforderungIds"`
+	HaeufigkeitRest   pgtype.Int2        `json:"haeufigkeitRest"`
+	AuswirkungRest    pgtype.Int2        `json:"auswirkungRest"`
+	Begruendung       string             `json:"begruendung"`
+	Verantwortlich    string             `json:"verantwortlich"`
+	Termin            pgtype.Date        `json:"termin"`
+	Version           int32              `json:"version"`
+	CreatedBy         string             `json:"createdBy"`
+	CreatedAt         time.Time          `json:"createdAt"`
+	UpdatedAt         time.Time          `json:"updatedAt"`
+	UpdatedBy         string             `json:"updatedBy"`
+	Freigabe          string             `json:"freigabe"`
+	FreigabeVon       string             `json:"freigabeVon"`
+	FreigabeAm        pgtype.Timestamptz `json:"freigabeAm"`
+	FreigabeKommentar string             `json:"freigabeKommentar"`
 }
 
 type RisikoEinstellung struct {

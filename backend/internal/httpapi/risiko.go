@@ -119,6 +119,12 @@ type RisikoDTO struct {
 	Termin          *string     `json:"termin"`
 	Version         int32       `json:"version"`
 	UpdatedAt       time.Time   `json:"updatedAt"`
+	UpdatedBy       string      `json:"updatedBy"`
+	// Approval of an accepted risk: "" (pending), "erteilt", "abgelehnt".
+	Freigabe          string     `json:"freigabe"`
+	FreigabeVon       string     `json:"freigabeVon"`
+	FreigabeAm        *time.Time `json:"freigabeAm"`
+	FreigabeKommentar string     `json:"freigabeKommentar"`
 }
 
 func int2(v pgtype.Int2) *int {
@@ -141,6 +147,11 @@ func toRisiko(x db.Risiko, m risiko.Matrix) RisikoDTO {
 		Behandlung: x.Behandlung, Massnahmen: x.Massnahmen, AnforderungIDs: x.AnforderungIds,
 		HaeufigkeitRest: int2(x.HaeufigkeitRest), AuswirkungRest: int2(x.AuswirkungRest), Begruendung: x.Begruendung,
 		Verantwortlich: x.Verantwortlich, Termin: dateStr(x.Termin), Version: x.Version, UpdatedAt: x.UpdatedAt,
+		UpdatedBy: x.UpdatedBy, Freigabe: x.Freigabe, FreigabeVon: x.FreigabeVon, FreigabeKommentar: x.FreigabeKommentar,
+	}
+	if x.FreigabeAm.Valid {
+		t := x.FreigabeAm.Time
+		d.FreigabeAm = &t
 	}
 	if d.AnforderungIDs == nil {
 		d.AnforderungIDs = []uuid.UUID{}
@@ -491,7 +502,7 @@ func (s *Server) putRisiko(w http.ResponseWriter, r *http.Request) {
 			Titel: in.Titel, Beschreibung: in.Beschreibung, Grundwerte: in.Grundwerte, Haeufigkeit: h, Auswirkung: a,
 			Behandlung: in.Behandlung, Massnahmen: in.Massnahmen, AnforderungIds: in.AnforderungIDs,
 			HaeufigkeitRest: hr, AuswirkungRest: ar, Begruendung: in.Begruendung, Verantwortlich: in.Verantwortlich,
-			Termin: termin, TenantID: sc.TenantID, ID: existing, Version: in.Version,
+			Termin: termin, TenantID: sc.TenantID, ID: existing, Version: in.Version, UpdatedBy: principal(r).Username,
 		})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errVersionConflict
@@ -621,3 +632,80 @@ func (s *Server) deleteRisikoObjekt(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+var errVierAugen = errors.New("Die Freigabe muss eine andere Person erteilen als die, die das Risiko zuletzt geändert hat (Vier-Augen-Prinzip)")
+
+// putRisikoFreigabe handles POST /risiken/{id}/freigabe: approval or
+// rejection of an accepted risk by ISB/administration, four-eyes principle.
+func (s *Server) putRisikoFreigabe(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		Entscheidung string `json:"entscheidung"`
+		Kommentar    string `json:"kommentar"`
+		Version      int32  `json:"version"`
+	}
+	if err := decodeJSON(r, &in); err != nil {
+		writeProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	in.Kommentar = strings.TrimSpace(in.Kommentar)
+	switch {
+	case in.Entscheidung != "erteilt" && in.Entscheidung != "abgelehnt":
+		writeProblem(w, http.StatusUnprocessableEntity, "entscheidung must be erteilt or abgelehnt")
+		return
+	case in.Entscheidung == "abgelehnt" && in.Kommentar == "":
+		writeProblem(w, http.StatusUnprocessableEntity, "Eine Ablehnung braucht einen Kommentar")
+		return
+	case utf8.RuneCountInString(in.Kommentar) > 2000:
+		writeProblem(w, http.StatusUnprocessableEntity, "kommentar must be at most 2000 characters")
+		return
+	}
+	sc := scope(r)
+	p := principal(r)
+	sc.Reason = truncate("Risikoübernahme "+in.Entscheidung+": "+in.Kommentar, maxReasonLen)
+	var saved db.Risiko
+	var matrix RisikoMatrixDTO
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		x, err := q.GetRisiko(r.Context(), db.GetRisikoParams{TenantID: sc.TenantID, ID: id})
+		if err != nil {
+			return err
+		}
+		if x.Behandlung != "akzeptanz" {
+			return errKeineUebernahme
+		}
+		zuletzt := x.UpdatedBy
+		if zuletzt == "" {
+			zuletzt = x.CreatedBy
+		}
+		if zuletzt == p.Username {
+			return errVierAugen
+		}
+		if matrix, err = ladeMatrix(r, q, sc.TenantID); err != nil {
+			return err
+		}
+		saved, err = q.FreigabeRisiko(r.Context(), db.FreigabeRisikoParams{Freigabe: in.Entscheidung, FreigabeVon: p.Username,
+			FreigabeKommentar: in.Kommentar, TenantID: sc.TenantID, ID: id, Version: in.Version})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errVersionConflict
+		}
+		return err
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "risiko not found")
+	case errors.Is(err, errVierAugen), errors.Is(err, errKeineUebernahme):
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+	case errors.Is(err, errVersionConflict):
+		writeProblem(w, http.StatusConflict, "risiko was modified by someone else; reload and retry")
+	case err != nil:
+		s.internalError(w, r, err)
+	default:
+		s.log.Info("security", "event", "risiko_freigabe", "sub", sc.ActorSub, "tenant", sc.TenantID, "risiko", id, "entscheidung", in.Entscheidung)
+		writeJSON(w, http.StatusOK, toRisiko(saved, matrix.Matrix))
+	}
+}
+
+var errKeineUebernahme = errors.New("Nur übernommene Risiken (Behandlung „Übernahme“) brauchen eine Freigabe")

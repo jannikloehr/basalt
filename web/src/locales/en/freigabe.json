@@ -1,0 +1,20 @@
+{
+  "Ablehnen": "Reject",
+  "Ausstehende Freigaben": "Pending approvals",
+  "Bei Ablehnung erforderlich": "Required for a rejection",
+  "Die Übernahme muss eine zweite berechtigte Person (ISB oder Administration) freigeben. Jede inhaltliche Änderung am Risiko setzt die Freigabe zurück.": "A second authorised person (ISO or administration) must approve the acceptance. Any change to the content of the risk withdraws the approval.",
+  "Du hast das Risiko zuletzt geändert und kannst es deshalb nicht selbst freigeben.": "You changed this risk last and therefore cannot approve it yourself.",
+  "Freigabe ausstehend": "Approval pending",
+  "Freigabe der Risikoübernahme": "Approval of the risk acceptance",
+  "Kommentar": "Comment",
+  "Risikoübernahme": "Risk acceptance",
+  "Risikoübernahme ohne Freigabe": "Risk acceptance without approval",
+  "Übernommene Risiken muss die Leitung bzw. eine zweite berechtigte Person freigeben (Vier-Augen-Prinzip).": "Accepted risks must be approved by management or a second authorised person (four-eyes principle).",
+  "abgelehnt": "rejected",
+  "freigegeben": "approved",
+  "von {{wer}} seit {{wann}}": "by {{wer}} since {{wann}}",
+  "wartet auf Freigabe": "awaiting approval",
+  "wartet auf dich": "awaiting you",
+  "{{wer}} am {{wann}}": "{{wer}} on {{wann}}",
+  "Übernahme freigeben": "Approve acceptance"
+}

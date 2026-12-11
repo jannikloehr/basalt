@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
 
@@ -47,7 +48,19 @@ type CockpitMassnahme struct {
 	Ueberfaellig   bool      `json:"ueberfaellig"`
 }
 
+type CockpitFreigabe struct {
+	RisikoID      uuid.UUID `json:"risikoId"`
+	VerbundID     uuid.UUID `json:"verbundId"`
+	Verbund       string    `json:"verbund"`
+	Gefaehrdung   string    `json:"gefaehrdung"`
+	Titel         string    `json:"titel"`
+	BeantragtVon  string    `json:"beantragtVon"`
+	Seit          time.Time `json:"seit"`
+	DarfFreigeben bool      `json:"darfFreigeben"` // role and four-eyes principle
+}
+
 type CockpitResponse struct {
+	Freigaben     []CockpitFreigabe  `json:"freigaben"`
 	Verbuende     []CockpitVerbund   `json:"verbuende"`
 	Kataloge      []CockpitAnteil    `json:"kataloge"`
 	Bereiche      []CockpitAnteil    `json:"bereiche"`
@@ -77,10 +90,20 @@ func addStatus(s *CheckStatistik, status string) {
 func (s *Server) getCockpit(w http.ResponseWriter, r *http.Request) {
 	sc := scope(r)
 	heute := time.Now().Format(time.DateOnly)
-	res := CockpitResponse{Verbuende: []CockpitVerbund{}, Kataloge: []CockpitAnteil{}, Bereiche: []CockpitAnteil{}, Faellig: []CockpitMassnahme{}}
+	res := CockpitResponse{Freigaben: []CockpitFreigabe{}, Verbuende: []CockpitVerbund{}, Kataloge: []CockpitAnteil{}, Bereiche: []CockpitAnteil{}, Faellig: []CockpitMassnahme{}}
 	kataloge := map[string]*CockpitAnteil{}
 	bereiche := map[string]*CockpitAnteil{}
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		p := principal(r)
+		fr, err := q.OffeneFreigaben(r.Context(), sc.TenantID)
+		if err != nil {
+			return err
+		}
+		for _, f := range fr {
+			res.Freigaben = append(res.Freigaben, CockpitFreigabe{RisikoID: f.ID, VerbundID: f.VerbundID, Verbund: f.Verbund,
+				Gefaehrdung: f.Gefaehrdung, Titel: f.Titel, BeantragtVon: f.UpdatedBy, Seit: f.UpdatedAt,
+				DarfFreigeben: p.HasAnyRole(auth.DeleteRoles...) && f.UpdatedBy != p.Username})
+		}
 		vs, err := q.ListVerbuende(r.Context(), sc.TenantID)
 		if err != nil {
 			return err
