@@ -217,6 +217,13 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		b.kreuzreferenz(doc, r.URL.Query().Get("umfang") == "erforderlich")
 	}
 
+	s.sendeDokument(w, r, doc, format, ctype, "report", typ, vid)
+}
+
+// sendeDokument renders doc in format and sends it as a download.
+func (s *Server) sendeDokument(w http.ResponseWriter, r *http.Request, doc *report.Dokument, format, ctype, art, typ string, vid uuid.UUID) {
+	sc := scope(r)
+	var err error
 	var buf bytes.Buffer
 	switch format {
 	case "pdf":
@@ -237,7 +244,7 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.log.Info("security", "event", "report_export", "sub", sc.ActorSub, "tenant", sc.TenantID,
-		"verbund", vid, "report", typ, "format", format, "bytes", buf.Len(), "request_id", middleware.GetReqID(r.Context()))
+		"verbund", vid, art, typ, "format", format, "bytes", buf.Len(), "request_id", middleware.GetReqID(r.Context()))
 	name := doc.Dateiname(format)
 	w.Header().Set("Content-Type", ctype)
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", asciiName(name), url.PathEscape(name)))

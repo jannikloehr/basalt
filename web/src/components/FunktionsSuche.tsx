@@ -29,6 +29,7 @@ const VERBUND = [
   ["/risiko", "Risikoanalyse"],
   ["/bcm", "BCM (200-4)"],
   ["/methodik", "Methodik-Check"],
+  ["/audits", "Audits"],
   ["/reports", "Reports"],
   ["/stammdaten", "Stammdaten & Historie"],
 ] as const;

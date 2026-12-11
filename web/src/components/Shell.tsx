@@ -32,6 +32,7 @@ import {
   IconMoon,
   IconSettings,
   IconChecklist,
+  IconClipboardCheck,
   IconAlertTriangle,
   IconListCheck,
   IconTopologyStar3,
@@ -270,6 +271,12 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
       label: t("Methodik-Check"),
       icon: IconListCheck,
       active: pathname.startsWith(`${base}/methodik`),
+    },
+    {
+      to: "/verbuende/$id/audits",
+      label: t("Audits"),
+      icon: IconClipboardCheck,
+      active: pathname.startsWith(`${base}/audits`),
     },
     {
       to: "/verbuende/$id/reports",

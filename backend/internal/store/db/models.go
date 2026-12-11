@@ -55,6 +55,42 @@ type AuditKopf struct {
 	Aktualisiert time.Time `json:"aktualisiert"`
 }
 
+type AuditPruefpunkt struct {
+	ID             uuid.UUID   `json:"id"`
+	TenantID       string      `json:"tenantId"`
+	AuditID        uuid.UUID   `json:"auditId"`
+	VerbundID      uuid.UUID   `json:"verbundId"`
+	ZielobjektID   pgtype.UUID `json:"zielobjektId"`
+	AnforderungID  uuid.UUID   `json:"anforderungId"`
+	Stichprobe     bool        `json:"stichprobe"`
+	Ergebnis       string      `json:"ergebnis"`
+	Feststellung   string      `json:"feststellung"`
+	Massnahme      string      `json:"massnahme"`
+	Verantwortlich string      `json:"verantwortlich"`
+	Termin         pgtype.Date `json:"termin"`
+	Version        int32       `json:"version"`
+	UpdatedBy      string      `json:"updatedBy"`
+	UpdatedAt      time.Time   `json:"updatedAt"`
+}
+
+type AuditVorhaben struct {
+	ID        uuid.UUID   `json:"id"`
+	TenantID  string      `json:"tenantId"`
+	VerbundID uuid.UUID   `json:"verbundId"`
+	Titel     string      `json:"titel"`
+	Art       string      `json:"art"`
+	KatalogID pgtype.UUID `json:"katalogId"`
+	Beginn    pgtype.Date `json:"beginn"`
+	Ende      pgtype.Date `json:"ende"`
+	Auditor   string      `json:"auditor"`
+	Umfang    string      `json:"umfang"`
+	Status    string      `json:"status"`
+	Version   int32       `json:"version"`
+	CreatedBy string      `json:"createdBy"`
+	CreatedAt time.Time   `json:"createdAt"`
+	UpdatedAt time.Time   `json:"updatedAt"`
+}
+
 type BcmRessource struct {
 	ID           uuid.UUID   `json:"id"`
 	TenantID     string      `json:"tenantId"`

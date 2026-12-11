@@ -20,6 +20,7 @@ type Querier interface {
 	// Bulk change of status (last write wins; every row is audited).
 	BulkStatusUmsetzung(ctx context.Context, arg BulkStatusUmsetzungParams) (Umsetzung, error)
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
+	CreateAuditVorhaben(ctx context.Context, arg CreateAuditVorhabenParams) (AuditVorhaben, error)
 	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
 	CreateBeziehung(ctx context.Context, arg CreateBeziehungParams) (Beziehung, error)
 	CreateBranding(ctx context.Context, arg CreateBrandingParams) (Branding, error)
@@ -29,6 +30,8 @@ type Querier interface {
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
+	DeleteAuditPruefpunkt(ctx context.Context, arg DeleteAuditPruefpunktParams) (int64, error)
+	DeleteAuditVorhaben(ctx context.Context, arg DeleteAuditVorhabenParams) (int64, error)
 	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	// The default branding cannot be deleted (choose another default first).
@@ -69,6 +72,8 @@ type Querier interface {
 	GefaehrdungsVerwendung(ctx context.Context) ([]GefaehrdungsVerwendungRow, error)
 	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
 	GetAuditKopf(ctx context.Context, tenantID string) (AuditKopf, error)
+	GetAuditPruefpunkt(ctx context.Context, arg GetAuditPruefpunktParams) (AuditPruefpunkt, error)
+	GetAuditVorhaben(ctx context.Context, arg GetAuditVorhabenParams) (AuditVorhaben, error)
 	GetBenutzer(ctx context.Context, arg GetBenutzerParams) (GetBenutzerRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetBrandingByID(ctx context.Context, arg GetBrandingByIDParams) (Branding, error)
@@ -83,6 +88,7 @@ type Querier interface {
 	GetStandardBranding(ctx context.Context, tenantID string) (Branding, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
+	InsertAuditPruefpunkt(ctx context.Context, arg InsertAuditPruefpunktParams) error
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
 	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
 	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
@@ -101,8 +107,11 @@ type Querier interface {
 	ListAnforderungGefaehrdungen(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungGefaehrdungenRow, error)
 	// Lean list for the catalog browser; full text via GetAnforderung.
 	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
+	ListAnforderungenByIDs(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungenByIDsRow, error)
 	ListAnforderungenVoll(ctx context.Context, katalogIds []uuid.UUID) ([]Anforderung, error)
 	ListAuditKoepfe(ctx context.Context) ([]AuditKopf, error)
+	ListAuditPruefpunkte(ctx context.Context, arg ListAuditPruefpunkteParams) ([]AuditPruefpunkt, error)
+	ListAuditVorhaben(ctx context.Context, arg ListAuditVorhabenParams) ([]ListAuditVorhabenRow, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
 	ListBcmRessourcen(ctx context.Context, arg ListBcmRessourcenParams) ([]BcmRessource, error)
 	ListBenutzer(ctx context.Context, tenantID string) ([]ListBenutzerRow, error)
@@ -164,6 +173,8 @@ type Querier interface {
 	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
 	StandardBrandingAus(ctx context.Context, tenantID string) error
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
+	UpdateAuditPruefpunkt(ctx context.Context, arg UpdateAuditPruefpunktParams) (AuditPruefpunkt, error)
+	UpdateAuditVorhaben(ctx context.Context, arg UpdateAuditVorhabenParams) (AuditVorhaben, error)
 	UpdateBcmRessource(ctx context.Context, arg UpdateBcmRessourceParams) (BcmRessource, error)
 	UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error)
 	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)

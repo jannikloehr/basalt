@@ -1,3 +1,4 @@
+import { AuditDetailPage, AuditsPage } from "./pages/verbund/AuditsPage";
 import { NichtGefunden } from "./components/Fehler";
 import {
   createRootRoute,
@@ -122,6 +123,16 @@ const tisaxRoute = createRoute({
   path: "tisax",
   component: TisaxPage,
 });
+const auditsRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "audits",
+  component: AuditsPage,
+});
+const auditDetailRoute = createRoute({
+  getParentRoute: () => verbundRoute,
+  path: "audits/$auditId",
+  component: AuditDetailPage,
+});
 const methodikRoute = createRoute({
   getParentRoute: () => verbundRoute,
   path: "methodik",
@@ -187,6 +198,8 @@ export const router = createRouter({
       bcmRoute,
       tisaxRoute,
       methodikRoute,
+      auditsRoute,
+      auditDetailRoute,
       reportsRoute,
       stammdatenRoute,
     ]),

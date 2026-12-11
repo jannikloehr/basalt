@@ -746,6 +746,117 @@ export interface ChainVerification {
   firstBrokenId?: number;
 }
 
+export type AuditArt =
+  | "intern"
+  | "zertifizierung"
+  | "ueberwachung"
+  | "rezertifizierung"
+  | "extern"
+  | "lieferant";
+export type AuditStatus =
+  "planung" | "vorbereitung" | "durchfuehrung" | "abgeschlossen";
+export type AuditErgebnis =
+  | "offen"
+  | "konform"
+  | "hinweis"
+  | "nebenabweichung"
+  | "hauptabweichung"
+  | "nicht_anwendbar";
+
+export interface AuditVorhaben {
+  id: string;
+  verbundId: string;
+  titel: string;
+  art: AuditArt;
+  katalogId: string | null;
+  beginn: string | null;
+  ende: string | null;
+  auditor: string;
+  umfang: string;
+  status: AuditStatus;
+  version: number;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  pruefpunkte: number;
+  abweichungen: number;
+}
+
+export interface AuditAuswahl {
+  modus: "alle" | "stichprobe" | "keine";
+  anzahl?: number;
+  nurUmgesetzt?: boolean;
+  zielobjekte?: string[];
+}
+
+export type AuditVorhabenInput = Omit<
+  AuditVorhaben,
+  | "id"
+  | "verbundId"
+  | "createdBy"
+  | "createdAt"
+  | "updatedAt"
+  | "pruefpunkte"
+  | "abweichungen"
+> & { auswahl?: AuditAuswahl };
+
+export interface Pruefpunkt {
+  id: string;
+  zielobjektId: string | null;
+  anforderungId: string;
+  stichprobe: boolean;
+  ergebnis: AuditErgebnis;
+  feststellung: string;
+  massnahme: string;
+  verantwortlich: string;
+  termin: string | null;
+  version: number;
+  updatedBy: string;
+  updatedAt: string;
+  umsetzung: UmsetzungsStatus;
+  nachweise: number;
+  vorbereitung: "bereit" | "nachweis_fehlt" | "luecke";
+}
+
+export interface AuditDetail {
+  audit: AuditVorhaben;
+  pruefpunkte: Pruefpunkt[];
+  anforderungen: Record<string, CheckAnforderung>;
+  objekte: Record<string, { kuerzel: string; name: string }>;
+  bereitschaft: {
+    gesamt: number;
+    bereit: number;
+    nachweisFehlt: number;
+    luecke: number;
+    ergebnisse: Partial<Record<AuditErgebnis, number>>;
+  };
+}
+
+/** Downloads a file with the bearer token and saves it via a blob link. */
+async function ladeDatei(
+  token: string | undefined,
+  pfad: string,
+  ersatzName: string,
+): Promise<string> {
+  const res = await fetch(pfad, {
+    headers: { Authorization: `Bearer ${token ?? ""}` },
+  });
+  if (!res.ok) {
+    const problem = await res.json().catch(() => null);
+    throw new ApiError(res.status, problem?.detail ?? res.statusText);
+  }
+  const cd = res.headers.get("Content-Disposition") ?? "";
+  const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
+  const name = m ? decodeURIComponent(m[1]) : ersatzName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return name;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -919,6 +1030,49 @@ export function createApi(getToken: () => string | undefined) {
       request<void>("POST", `/brandings/${id}/standard`),
     putVerbundBranding: (vid: string, brandingId: string | null) =>
       request<void>("PUT", `/verbuende/${vid}/branding`, { brandingId }),
+    auditVorhaben: (vid: string) =>
+      request<AuditVorhaben[]>("GET", `/verbuende/${vid}/audit-vorhaben`),
+    createAuditVorhaben: (vid: string, a: AuditVorhabenInput) =>
+      request<AuditVorhaben>("POST", `/verbuende/${vid}/audit-vorhaben`, a),
+    auditVorhabenDetail: (id: string) =>
+      request<AuditDetail>("GET", `/audit-vorhaben/${id}`),
+    updateAuditVorhaben: (id: string, a: AuditVorhabenInput) =>
+      request<AuditVorhaben>("PUT", `/audit-vorhaben/${id}`, a),
+    deleteAuditVorhaben: (id: string) =>
+      request<void>("DELETE", `/audit-vorhaben/${id}`),
+    addPruefpunkte: (id: string, auswahl: AuditAuswahl) =>
+      request<AuditDetail>("POST", `/audit-vorhaben/${id}/pruefpunkte`, {
+        auswahl,
+      }),
+    updatePruefpunkt: (
+      p: Pick<
+        Pruefpunkt,
+        | "id"
+        | "ergebnis"
+        | "feststellung"
+        | "massnahme"
+        | "verantwortlich"
+        | "termin"
+        | "version"
+      >,
+    ) =>
+      // Only the editable fields: the server rejects unknown fields.
+      request<Pruefpunkt>("PUT", `/audit-pruefpunkte/${p.id}`, {
+        ergebnis: p.ergebnis,
+        feststellung: p.feststellung,
+        massnahme: p.massnahme,
+        verantwortlich: p.verantwortlich,
+        termin: p.termin,
+        version: p.version,
+      }),
+    deletePruefpunkt: (id: string) =>
+      request<void>("DELETE", `/audit-pruefpunkte/${id}`),
+    downloadCheckliste: (id: string, format: string) =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/audit-vorhaben/${id}/checkliste?format=${format}`,
+        `checkliste.${format}`,
+      ),
     /** Downloads a report with the bearer token and saves it via a blob link. */
     downloadReport: async (
       vid: string,
@@ -1347,6 +1501,8 @@ export const ENTITY_LABELS: Record<string, string> = {
   tisax_bewertung: "TISAX-Bewertung",
   netzplan_layout: "Netzplan-Layout",
   mandant_branding: "Branding",
+  audit_vorhaben: "Audit",
+  audit_pruefpunkt: "Audit-Prüfpunkt",
   branding: "Branding",
   nis2_betroffenheit: "NIS2-Betroffenheit",
   katalog: "Katalog",
