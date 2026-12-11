@@ -35,12 +35,13 @@ func TestKatalogeGrundschutzPlusPlus(t *testing.T) {
 	}
 	code, body := do(t, ts, "bob", "GET", "/api/v1/kataloge", "")
 	list := mustJSON[listResp](t, code, 200, body)
-	if len(list.Kataloge) != 3 || list.Kataloge[0].Kuerzel != "DORA" || list.Kataloge[0].AnzahlAnforderungen != 26 ||
-		list.Kataloge[1].Kuerzel != "GSPP" || !list.Kataloge[1].System || list.Kataloge[1].AnzahlAnforderungen < 900 ||
-		list.Kataloge[2].Kuerzel != "NIS2" || list.Kataloge[2].AnzahlAnforderungen != 20 {
+	if len(list.Kataloge) != 4 || list.Kataloge[0].Kuerzel != "AISVS" || list.Kataloge[0].AnzahlAnforderungen != 213 ||
+		list.Kataloge[1].Kuerzel != "DORA" || list.Kataloge[1].AnzahlAnforderungen != 26 ||
+		list.Kataloge[2].Kuerzel != "GSPP" || !list.Kataloge[2].System || list.Kataloge[2].AnzahlAnforderungen < 900 ||
+		list.Kataloge[3].Kuerzel != "NIS2" || list.Kataloge[3].AnzahlAnforderungen != 20 {
 		t.Fatalf("kataloge: %+v", list.Kataloge)
 	}
-	kid := list.Kataloge[1].ID.String()
+	kid := list.Kataloge[2].ID.String()
 	// Every tenant sees system catalogs.
 	if code, body := do(t, ts, "carol", "GET", "/api/v1/kataloge", ""); code != 200 || !strings.Contains(string(body), kid) {
 		t.Errorf("other tenant cannot see system catalog: %d", code)

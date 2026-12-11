@@ -5,5 +5,5 @@ package catalogs
 
 import "embed"
 
-//go:embed bsi/*.json eu/*.json
+//go:embed bsi/*.json eu/*.json owasp/*.json
 var FS embed.FS

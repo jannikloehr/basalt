@@ -45,6 +45,8 @@ const BESCHREIBUNG: Record<string, string> = {
     "Anwenderkatalog des BSI: Anforderungen an das Informationssicherheitsmanagement und an die technisch-organisatorische Absicherung, gegliedert nach Praktiken. Zielobjekt-Kategorien bestimmen, welche Anforderungen für ein Zielobjekt gelten.",
   kompendium:
     "IT-Grundschutz-Kompendium des BSI: Bausteine mit Basis-, Standard- und Anforderungen bei erhöhtem Schutzbedarf, gegliedert nach Schichten.",
+  aisvs:
+    "OWASP AI Security Verification Standard: überprüfbare Sicherheitsanforderungen an KI-Systeme – Trainingsdaten, Eingabevalidierung, Modelllebenszyklus, Agenten, MCP, Robustheit und Überwachung. Gilt für Zielobjekte mit der Kategorie „KI-System (AISVS)“; Level 3 nur bei hohem Schutzbedarf.",
   nis2: "Pflichten aus Richtlinie (EU) 2022/2555 zu Governance, Risikomanagementmaßnahmen und Meldewesen – eigenständig zusammengefasst.",
   dora: "Anforderungen aus Verordnung (EU) 2022/2554 an IKT-Risikomanagement, Vorfälle, Tests und IKT-Drittparteien – eigenständig zusammengefasst.",
 };
@@ -351,7 +353,10 @@ export function KatalogBrowserPage() {
             </div>
           </ScrollArea>
           <Text size="xs" c="dimmed" p="sm" className="katalog-fuss">
-            {t("Katalogversion")}: {/^\d{4}-\d{2}-\d{2}T/.test(k.data.version) ? k.data.version.slice(0, 10) : k.data.version}
+            {t("Katalogversion")}:{" "}
+            {/^\d{4}-\d{2}-\d{2}T/.test(k.data.version)
+              ? k.data.version.slice(0, 10)
+              : k.data.version}
           </Text>
         </Card>
 

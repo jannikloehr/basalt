@@ -167,6 +167,11 @@ var bundled = []struct {
 		Quelle: "Richtlinie (EU) 2022/2555 (NIS2), Art. 20, 21, 23 – eigenständig zusammengefasst",
 		Lizenz: "Zusammenfassung eines EU-Rechtsakts (Wiederverwendung nach Beschluss 2011/833/EU)",
 	}},
+	{"owasp/aisvs.catalog.json", Meta{
+		Kuerzel: "AISVS", Typ: "aisvs",
+		Quelle: "OWASP AI Security Verification Standard 1.01 (github.com/OWASP/AISVS)",
+		Lizenz: "CC BY-SA 4.0, © OWASP Foundation",
+	}},
 	{"eu/dora.catalog.json", Meta{
 		Kuerzel: "DORA", Typ: "dora",
 		Quelle: "Verordnung (EU) 2022/2554 (DORA), Art. 5–19, 24–30 – eigenständig zusammengefasst",

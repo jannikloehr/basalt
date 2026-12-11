@@ -305,7 +305,9 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 		var rel map[string]int
 		_ = json.Unmarshal(a.Relevanz, &rel)
 		kompendium := katTyp[a.KatalogID] == "kompendium"
-		eigen := katEigen[a.KatalogID] // tenant catalogs (own Bausteine, verinice import)
+		// Tenant catalogs (own Bausteine, verinice import) and AISVS are assigned
+		// deliberately via categories (like Bausteine), never by fallback.
+		eigen := katEigen[a.KatalogID] || katTyp[a.KatalogID] == "aisvs"
 		in = append(in, modellierung.Anforderung{
 			ID: a.ID.String(), Kategorien: a.ZielobjektKategorien, Niveau: a.Sicherheitsniveau,
 			Modalverb: a.Modalverb, Relevanz: rel, OhneFallback: kompendium || eigen,

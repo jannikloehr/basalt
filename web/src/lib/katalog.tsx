@@ -22,6 +22,7 @@ export const KATALOG_NAMEN: Record<string, string> = {
   ISO27001: "ISO/IEC 27001:2022 Anhang A",
   NIS2: "NIS2 (Richtlinie (EU) 2022/2555)",
   DORA: "DORA (Verordnung (EU) 2022/2554)",
+  AISVS: "OWASP AISVS (KI-Sicherheit)",
 };
 
 const REL = [
