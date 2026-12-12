@@ -1,5 +1,37 @@
 // Thin typed client for the grc-tool REST API (see api/openapi.yaml).
 
+const MANDANT_KEY = "basalt.mandant";
+
+/** Active tenant of people in several tenants (consultants), per browser. */
+export function aktiverMandant(): string | null {
+  return localStorage.getItem(MANDANT_KEY);
+}
+
+/** Switches the tenant and reloads, so no data of the previous one stays
+ * in caches or open pages. */
+export function wechsleMandant(id: string) {
+  localStorage.setItem(MANDANT_KEY, id);
+  window.location.assign("/");
+}
+
+export function authHeaders(token: string | undefined): Record<string, string> {
+  const h: Record<string, string> = { Authorization: `Bearer ${token ?? ""}` };
+  const m = aktiverMandant();
+  if (m) h["X-Mandant"] = m;
+  return h;
+}
+
+export const REGELWERKE = [
+  "grundschutz",
+  "iso27001",
+  "tisax",
+  "nis2",
+  "dora",
+  "bcm",
+  "sonstige",
+] as const;
+export type Regelwerk = (typeof REGELWERKE)[number];
+
 export type Vorgehensweise = "basis" | "standard" | "kern" | "keine";
 
 export interface Verbund {
@@ -15,6 +47,8 @@ export interface Verbund {
   zugriffBeschraenkt?: boolean;
   /** Access of the signed-in person (single Verbund only). */
   meinZugriff?: "alle" | "bearbeiten" | "lesen" | "offen";
+  /** Frameworks the person may see (single Verbund only); absent = all. */
+  meineRegelwerke?: Regelwerk[];
 }
 
 export interface VerbundZugriff {
@@ -23,8 +57,41 @@ export interface VerbundZugriff {
     username: string;
     name: string;
     zugriff: "lesen" | "bearbeiten";
+    regelwerke: Regelwerk[];
+  }[];
+  gruppen: {
+    gruppeId: string;
+    name: string;
+    zugriff: "lesen" | "bearbeiten";
+    regelwerke: Regelwerk[];
   }[];
   meinZugriff: string;
+  meineRegelwerke: Regelwerk[] | null;
+}
+
+export interface Gruppe {
+  id: string;
+  name: string;
+  beschreibung: string;
+  idpGruppe: string;
+  mitglieder: number;
+  version: number;
+}
+
+export interface GruppenMitglied {
+  username: string;
+  name: string;
+  quelle: "manuell" | "idp";
+}
+
+export interface MandantInfo {
+  id: string;
+  organisation: string;
+  rollen: string[];
+  verbuende: number;
+  aufgaben: number;
+  ueberfaellig: number;
+  aktiv: boolean;
 }
 
 export interface VerbundInput {
@@ -667,6 +734,7 @@ export interface Me {
   email: string;
   tenantId: string;
   roles: string[];
+  mandanten: { id: string; roles: string[] }[];
 }
 
 export type ChangeAction = "create" | "update" | "delete" | "restore";
@@ -856,7 +924,7 @@ async function ladeDatei(
   ersatzName: string,
 ): Promise<string> {
   const res = await fetch(pfad, {
-    headers: { Authorization: `Bearer ${token ?? ""}` },
+    headers: { ...authHeaders(token) },
   });
   if (!res.ok) {
     const problem = await res.json().catch(() => null);
@@ -953,7 +1021,7 @@ export function createApi(getToken: () => string | undefined) {
     const res = await fetch(`/api/v1${path}`, {
       method,
       headers: {
-        Authorization: `Bearer ${getToken() ?? ""}`,
+        ...authHeaders(getToken()),
         ...(body !== undefined && { "Content-Type": "application/json" }),
         ...extra,
       },
@@ -967,7 +1035,18 @@ export function createApi(getToken: () => string | undefined) {
   }
 
   return {
-    me: () => request<Me>("GET", "/me"),
+    me: async () => {
+      try {
+        return await request<Me>("GET", "/me");
+      } catch (e) {
+        // A stored tenant the person no longer belongs to: drop it.
+        if (e instanceof ApiError && e.status === 403 && aktiverMandant()) {
+          localStorage.removeItem(MANDANT_KEY);
+          return request<Me>("GET", "/me");
+        }
+        throw e;
+      }
+    },
     listVerbuende: () => request<Verbund[]>("GET", "/verbuende"),
     getVerbund: (id: string) => request<Verbund>("GET", `/verbuende/${id}`),
     verbundZugriff: (id: string) =>
@@ -976,7 +1055,8 @@ export function createApi(getToken: () => string | undefined) {
       id: string,
       z: {
         beschraenkt: boolean;
-        personen: { username: string; zugriff: string }[];
+        personen: { username: string; zugriff: string; regelwerke: Regelwerk[] }[];
+        gruppen: { gruppeId: string; zugriff: string; regelwerke: Regelwerk[] }[];
       },
     ) => request<VerbundZugriff>("PUT", `/verbuende/${id}/zugriff`, z),
     createVerbund: (v: VerbundInput) =>
@@ -1100,8 +1180,24 @@ export function createApi(getToken: () => string | undefined) {
         tisax: boolean;
         nis2: boolean;
         dora: boolean;
+        bcm: boolean;
         typen: string[];
+        eingeschraenkt: boolean;
+        regelwerke?: Regelwerk[];
       }>("GET", `/verbuende/${vid}/module`),
+    mandanten: () => request<MandantInfo[]>("GET", "/mandanten"),
+    gruppen: () => request<Gruppe[]>("GET", "/gruppen"),
+    createGruppe: (g: Omit<Gruppe, "id" | "mitglieder" | "version">) =>
+      request<Gruppe>("POST", "/gruppen", g),
+    updateGruppe: (id: string, g: Omit<Gruppe, "id" | "mitglieder">) =>
+      request<Gruppe>("PUT", `/gruppen/${id}`, g),
+    deleteGruppe: (id: string) => request<void>("DELETE", `/gruppen/${id}`),
+    gruppenMitglieder: (id: string) =>
+      request<GruppenMitglied[]>("GET", `/gruppen/${id}/mitglieder`),
+    setGruppenMitglieder: (id: string, usernames: string[]) =>
+      request<GruppenMitglied[]>("PUT", `/gruppen/${id}/mitglieder`, {
+        usernames,
+      }),
     branding: () => request<Branding>("GET", "/branding"),
     putBranding: (b: Branding) => request<Branding>("PUT", "/branding", b),
     brandings: () => request<Branding[]>("GET", "/brandings"),
@@ -1197,7 +1293,7 @@ export function createApi(getToken: () => string | undefined) {
         ...(einstufung && { einstufung }),
       });
       const res = await fetch(`/api/v1/verbuende/${vid}/reports/${typ}?${qs}`, {
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        headers: { ...authHeaders(getToken()) },
       });
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
@@ -1216,7 +1312,7 @@ export function createApi(getToken: () => string | undefined) {
     },
     downloadAbhaengigkeiten: async (vid: string) => {
       const res = await fetch(`/api/v1/verbuende/${vid}/abhaengigkeiten.svg`, {
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        headers: { ...authHeaders(getToken()) },
       });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const cd = res.headers.get("Content-Disposition") ?? "";
@@ -1234,7 +1330,7 @@ export function createApi(getToken: () => string | undefined) {
     ) => {
       const res = await fetch(
         `/api/v1/verbuende/${vid}/export?format=${format}`,
-        { headers: { Authorization: `Bearer ${getToken() ?? ""}` } },
+        { headers: { ...authHeaders(getToken()) } },
       );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
@@ -1258,7 +1354,7 @@ export function createApi(getToken: () => string | undefined) {
       form.append("datei", datei);
       const res = await fetch(`/api/v1/import/basalt?probelauf=${probelauf}`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        headers: { ...authHeaders(getToken()) },
         body: form,
       });
       if (!res.ok) {
@@ -1289,7 +1385,7 @@ export function createApi(getToken: () => string | undefined) {
         form.append("beschreibung", felder.beschreibung.trim());
       const res = await fetch(`/api/v1/verbuende/${vid}/nachweise`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        headers: { ...authHeaders(getToken()) },
         body: form,
       });
       if (!res.ok) {
@@ -1300,7 +1396,7 @@ export function createApi(getToken: () => string | undefined) {
     },
     downloadNachweis: async (n: Nachweis) => {
       const res = await fetch(`/api/v1/nachweise/${n.id}/datei`, {
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        headers: { ...authHeaders(getToken()) },
       });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const url = URL.createObjectURL(await res.blob());
@@ -1319,7 +1415,7 @@ export function createApi(getToken: () => string | undefined) {
       ),
     downloadVorlage: async () => {
       const res = await fetch("/api/v1/kataloge/vorlage", {
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        headers: { ...authHeaders(getToken()) },
       });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const url = URL.createObjectURL(await res.blob());
@@ -1342,7 +1438,7 @@ export function createApi(getToken: () => string | undefined) {
         `/api/v1/kataloge/import?probelauf=${probelauf}`,
         {
           method: "POST",
-          headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+          headers: { ...authHeaders(getToken()) },
           body: form,
         },
       );
@@ -1363,7 +1459,7 @@ export function createApi(getToken: () => string | undefined) {
         `/api/v1/import/${quelle}?probelauf=${probelauf}`,
         {
           method: "POST",
-          headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+          headers: { ...authHeaders(getToken()) },
           body: form,
         },
       );
@@ -1459,7 +1555,7 @@ export function createApi(getToken: () => string | undefined) {
       }),
     downloadNetzplan: async (vid: string, format: "drawio" | "svg") => {
       const res = await fetch(`/api/v1/verbuende/${vid}/netzplan.${format}`, {
-        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+        headers: { ...authHeaders(getToken()) },
       });
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const m = /filename\*=UTF-8''([^;]+)/.exec(
@@ -1563,7 +1659,7 @@ export const BSI_KATALOGTYPEN = ["grundschutz++", "kompendium", "verinice"];
 
 // Role concept (docs/rollen.md); the server enforces the same groups.
 const hatRolle = (me: Me | undefined, rollen: string[]) =>
-  !!me?.roles.some((r) => rollen.includes(r));
+  !!me?.roles?.some((r) => rollen.includes(r));
 /** Document: structure, implementation, evidence, risks. */
 export const canWrite = (me?: Me) =>
   hatRolle(me, ["grc-admin", "isb", "editor", "berater"]);

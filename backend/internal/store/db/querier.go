@@ -29,6 +29,7 @@ type Querier interface {
 	CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneAnforderungParams) (uuid.UUID, error)
 	CreateEigeneGruppe(ctx context.Context, arg CreateEigeneGruppeParams) (uuid.UUID, error)
 	CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKatalogParams) (Katalog, error)
+	CreateGruppe(ctx context.Context, arg CreateGruppeParams) (Gruppe, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
@@ -40,7 +41,10 @@ type Querier interface {
 	DeleteBranding(ctx context.Context, arg DeleteBrandingParams) (int64, error)
 	DeleteBrandingLogo(ctx context.Context, arg DeleteBrandingLogoParams) error
 	DeleteEigenerKatalog(ctx context.Context, arg DeleteEigenerKatalogParams) (int64, error)
+	DeleteGruppe(ctx context.Context, arg DeleteGruppeParams) (int64, error)
+	DeleteIdpMitglied(ctx context.Context, arg DeleteIdpMitgliedParams) error
 	DeleteKommentar(ctx context.Context, arg DeleteKommentarParams) (int64, error)
+	DeleteManuelleMitglieder(ctx context.Context, arg DeleteManuelleMitgliederParams) error
 	DeleteNachweis(ctx context.Context, arg DeleteNachweisParams) (int64, error)
 	DeleteNetzplanLayout(ctx context.Context, arg DeleteNetzplanLayoutParams) (int64, error)
 	DeleteRisiko(ctx context.Context, arg DeleteRisikoParams) (int64, error)
@@ -51,6 +55,7 @@ type Querier interface {
 	DeleteVerbundBerechtigungen(ctx context.Context, arg DeleteVerbundBerechtigungenParams) error
 	DeleteVerbundBeziehungen(ctx context.Context, arg DeleteVerbundBeziehungenParams) error
 	DeleteVerbundBia(ctx context.Context, arg DeleteVerbundBiaParams) error
+	DeleteVerbundGruppenBerechtigungen(ctx context.Context, arg DeleteVerbundGruppenBerechtigungenParams) error
 	DeleteVerbundKataloge(ctx context.Context, arg DeleteVerbundKatalogeParams) error
 	DeleteVerbundNachweise(ctx context.Context, arg DeleteVerbundNachweiseParams) error
 	DeleteVerbundNetzplan(ctx context.Context, arg DeleteVerbundNetzplanParams) error
@@ -86,6 +91,7 @@ type Querier interface {
 	GetBrandingLogo(ctx context.Context, arg GetBrandingLogoParams) (GetBrandingLogoRow, error)
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetEinstellungen(ctx context.Context, arg GetEinstellungenParams) (json.RawMessage, error)
+	GetGruppe(ctx context.Context, arg GetGruppeParams) (Gruppe, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetKommentar(ctx context.Context, arg GetKommentarParams) (Kommentar, error)
 	GetNachweisDatei(ctx context.Context, arg GetNachweisDateiParams) (GetNachweisDateiRow, error)
@@ -96,10 +102,13 @@ type Querier interface {
 	GetStandardBranding(ctx context.Context, tenantID string) (Branding, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
+	// Groups that follow the identity provider, with the person's membership.
+	IdpGruppen(ctx context.Context, arg IdpGruppenParams) ([]IdpGruppenRow, error)
 	InsertAuditPruefpunkt(ctx context.Context, arg InsertAuditPruefpunktParams) error
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
 	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
 	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
+	InsertGruppenMitglied(ctx context.Context, arg InsertGruppenMitgliedParams) error
 	InsertKommentar(ctx context.Context, arg InsertKommentarParams) (Kommentar, error)
 	InsertNachweis(ctx context.Context, arg InsertNachweisParams) (InsertNachweisRow, error)
 	InsertNachweisDatei(ctx context.Context, arg InsertNachweisDateiParams) error
@@ -109,6 +118,7 @@ type Querier interface {
 	InsertTisax(ctx context.Context, arg InsertTisaxParams) (TisaxBewertung, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
 	InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbundBerechtigungParams) error
+	InsertVerbundGruppenBerechtigung(ctx context.Context, arg InsertVerbundGruppenBerechtigungParams) error
 	// Requirement pairs of two versions: both ids set = kept (changed when
 	// title or text differ); only alt = dropped; only neu = new.
 	KatalogDiff(ctx context.Context, arg KatalogDiffParams) ([]KatalogDiffRow, error)
@@ -145,7 +155,9 @@ type Querier interface {
 	// Threat lists: the elementary threats (system) and own lists of the tenant
 	// (RLS); own titles take precedence, newest import first.
 	ListGefaehrdungsTitel(ctx context.Context) ([]ListGefaehrdungsTitelRow, error)
+	ListGruppen(ctx context.Context, tenantID string) ([]ListGruppenRow, error)
 	ListGruppenFuerKataloge(ctx context.Context, katalogIds []uuid.UUID) ([]KatalogGruppe, error)
+	ListGruppenMitglieder(ctx context.Context, arg ListGruppenMitgliederParams) ([]ListGruppenMitgliederRow, error)
 	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)
 	ListKataloge(ctx context.Context) ([]Katalog, error)
 	// Comments on one object (root comments and their replies).
@@ -170,15 +182,18 @@ type Querier interface {
 	ListUmsetzung(ctx context.Context, arg ListUmsetzungParams) ([]Umsetzung, error)
 	ListVerbuende(ctx context.Context, tenantID string) ([]Informationsverbund, error)
 	ListVerbundBerechtigungen(ctx context.Context, arg ListVerbundBerechtigungenParams) ([]ListVerbundBerechtigungenRow, error)
+	ListVerbundGruppenBerechtigungen(ctx context.Context, arg ListVerbundGruppenBerechtigungenParams) ([]ListVerbundGruppenBerechtigungenRow, error)
 	ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalogeParams) ([]Katalog, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
+	// Key figures of a tenant for the consultant's overview (visible rows only).
+	MandantUebersicht(ctx context.Context, arg MandantUebersichtParams) (MandantUebersichtRow, error)
 	MappingStatistik(ctx context.Context) ([]MappingStatistikRow, error)
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
-	MeinVerbundZugriff(ctx context.Context, arg MeinVerbundZugriffParams) (string, error)
 	// Open requirements assigned to a person, across all Verbünde of the tenant.
 	MeineAufgaben(ctx context.Context, arg MeineAufgabenParams) ([]MeineAufgabenRow, error)
+	MeineGruppen(ctx context.Context, arg MeineGruppenParams) ([]MeineGruppenRow, error)
 	// Open questions that mention a person (in the root comment or a reply).
 	MeineRueckfragen(ctx context.Context, arg MeineRueckfragenParams) ([]MeineRueckfragenRow, error)
 	NachweisAnzahl(ctx context.Context, arg NachweisAnzahlParams) ([]NachweisAnzahlRow, error)
@@ -212,6 +227,7 @@ type Querier interface {
 	UpdateBeziehung(ctx context.Context, arg UpdateBeziehungParams) (Beziehung, error)
 	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)
 	UpdateBranding(ctx context.Context, arg UpdateBrandingParams) (Branding, error)
+	UpdateGruppe(ctx context.Context, arg UpdateGruppeParams) (Gruppe, error)
 	// Catalogue update: comments follow their requirement to the new version.
 	UpdateKommentarKatalog(ctx context.Context, arg UpdateKommentarKatalogParams) (int64, error)
 	UpdateNachweisKatalog(ctx context.Context, arg UpdateNachweisKatalogParams) (int64, error)
@@ -239,6 +255,8 @@ type Querier interface {
 	// What the Verbund documented per requirement of a catalogue version.
 	VerbundDatenJeAnforderung(ctx context.Context, arg VerbundDatenJeAnforderungParams) ([]VerbundDatenJeAnforderungRow, error)
 	VerbundInhalt(ctx context.Context, arg VerbundInhaltParams) (VerbundInhaltRow, error)
+	// Access entries of one person for a Verbund: direct and through groups.
+	VerbundRechteVon(ctx context.Context, arg VerbundRechteVonParams) ([]VerbundRechteVonRow, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)
 	// True if adding quelle → ziel to the inheritance graph closes a cycle,

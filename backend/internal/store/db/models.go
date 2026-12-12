@@ -185,6 +185,28 @@ type ChangeEvent struct {
 	Txid          int64           `json:"txid"`
 }
 
+type Gruppe struct {
+	TenantID     string    `json:"tenantId"`
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Beschreibung string    `json:"beschreibung"`
+	IdpGruppe    string    `json:"idpGruppe"`
+	CreatedBy    string    `json:"createdBy"`
+	CreatedAt    time.Time `json:"createdAt"`
+	Version      int32     `json:"version"`
+}
+
+type GruppeMitglied struct {
+	TenantID  string    `json:"tenantId"`
+	GruppeID  uuid.UUID `json:"gruppeId"`
+	Username  string    `json:"username"`
+	Quelle    string    `json:"quelle"`
+	ID        uuid.UUID `json:"id"`
+	CreatedBy string    `json:"createdBy"`
+	CreatedAt time.Time `json:"createdAt"`
+	Version   int32     `json:"version"`
+}
+
 type Informationsverbund struct {
 	ID                 uuid.UUID   `json:"id"`
 	TenantID           string      `json:"tenantId"`
@@ -433,14 +455,27 @@ type Umsetzung struct {
 }
 
 type VerbundBerechtigung struct {
-	TenantID  string    `json:"tenantId"`
-	VerbundID uuid.UUID `json:"verbundId"`
-	Username  string    `json:"username"`
-	Zugriff   string    `json:"zugriff"`
-	ID        uuid.UUID `json:"id"`
-	CreatedBy string    `json:"createdBy"`
-	CreatedAt time.Time `json:"createdAt"`
-	Version   int32     `json:"version"`
+	TenantID   string    `json:"tenantId"`
+	VerbundID  uuid.UUID `json:"verbundId"`
+	Username   string    `json:"username"`
+	Zugriff    string    `json:"zugriff"`
+	ID         uuid.UUID `json:"id"`
+	CreatedBy  string    `json:"createdBy"`
+	CreatedAt  time.Time `json:"createdAt"`
+	Version    int32     `json:"version"`
+	Regelwerke []string  `json:"regelwerke"`
+}
+
+type VerbundGruppeBerechtigung struct {
+	TenantID   string    `json:"tenantId"`
+	VerbundID  uuid.UUID `json:"verbundId"`
+	GruppeID   uuid.UUID `json:"gruppeId"`
+	Zugriff    string    `json:"zugriff"`
+	Regelwerke []string  `json:"regelwerke"`
+	ID         uuid.UUID `json:"id"`
+	CreatedBy  string    `json:"createdBy"`
+	CreatedAt  time.Time `json:"createdAt"`
+	Version    int32     `json:"version"`
 }
 
 type VerbundKatalog struct {

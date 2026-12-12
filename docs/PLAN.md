@@ -399,6 +399,15 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 0. ~~OSCAL-SSP-Import~~ umgesetzt (Komponenten → Zielobjekte mit Schutzbedarf, Umsetzung je Komponente, Abgleich gegen alle Kataloge inkl. Grundschutz++/NIS2/DORA; Round-Trip mit dem eigenen Export getestet); ~~Gefährdungen aus Katalogen~~ umgesetzt (OSCAL-Klasse „threat“ bzw. Blatt „Gefährdungen“ → Gefährdungsliste, die zum Katalog gehört und mit ihm gelöscht wird; Quelle in der Gefährdungsübersicht)
 0. ~~Eigene Gefährdungslisten~~ umgesetzt (Katalogimport mit Typ `gefaehrdungen`: Kennung, Titel, Text; erscheinen in Gefährdungsübersicht, Kreuzreferenzen und Risikoanalyse, nicht als Anforderungskatalog zuordenbar); ~~Verbund mit Inhalt löschen~~ und ~~Bereiche/Reports je nach Katalogen~~ umgesetzt
 
+0. ~~Beratungen mit mehreren Kunden~~ umgesetzt (2026-12-12): eine Person in mehreren Mandanten mit Rolle je Mandant (Keycloak-Untergruppen `/tenants/<m>/<rolle>`), Mandantenwahl (Header `X-Mandant`, Kopfzeile, Übersicht „Mandanten“ mit Rollen, Verbünden, offenen/überfälligen Aufgaben); Gruppen je Mandant (in der App gepflegt oder aus dem IdP, Abgleich bei der Anmeldung); Zugriff je Verbund für Personen und Gruppen mit Regelwerks-Scopes (Grundschutz, ISO 27001, TISAX, NIS2, DORA, BCM, eigene), getrennt nach Lesen und Bearbeiten, durchgesetzt in API und Zeilenrechten; MFA-Pflicht auch über Rollen-Untergruppen; Sicherheitsereignisse für Zugriffs- und Gruppenänderungen.
+   Nächste Schritte für Beratungen (Abgleich mit verinice, HiScout, Akarion GRC Cloud):
+   - **Berater-Bibliothek:** eigene Kataloge, Bausteine, Vorlagen und Brandings einer Beratung mandantenübergreifend bereitstellen (einmal pflegen, in jedem Kundenmandanten nutzen), mit Versionierung
+   - **Musterverbünde/Vorlagen** je Branche (z. B. Automotive-TISAX, KRITIS-Wasser) aus der Bibliothek in einen Kunden übernehmen
+   - **Portfolio-Cockpit:** Reifegrad, offene MUSS-Anforderungen, nächste Audits und Fristen (NIS2-Meldungen, TISAX-Assessment) über alle Kunden; Export als Management-Bericht für die Beratung
+   - **Audit-Kalender** über Mandanten mit Erinnerungen (E-Mail/Teams) und iCal-Export
+   - **Zeitlich befristete Zugänge** (z. B. externer Auditor bis Datum X) mit automatischem Entzug und Rezertifizierung der Zugriffe (Access Review je Quartal, Report „Wer darf was“)
+   - **SCIM-Provisioning** und Keycloak Organizations als Alternative zu `/tenants/…`-Gruppen
+   - **Mandant anlegen per Selbstbedienung** für Beratungen (Onboarding-Assistent: Mandant, Branding, Regelwerke, erste Verbünde)
 1. ~~A.5 Risikoanalyse als Report; Risikomaßnahmen im Realisierungsplan (A.6); Risikolage in der Management Summary~~ umgesetzt
 2. ~~Methodik-Check (M7d)~~ umgesetzt: 6 Schritte, 22 Prüfungen mit Ampel und Fundstellen, Seite und Report; Sprung zum Zielobjekt umgesetzt; ~~Prüfung „Risikoübernahme ohne Freigabe“~~ umgesetzt (Freigabe-Workflow mit Vier-Augen-Prinzip)
 3. ~~Matrix-Editor für die Risikomatrix in den Einstellungen~~ umgesetzt
@@ -425,4 +434,4 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 2. Anonymisierte Beispiel-VNA-Dateien aus echten verinice-Installationen für den Importtest.
 3. Welche weiteren Tools sollen importiert werden? (HiScout, INDITOR, Excel-Altbestände, GSTOOL-Altdaten?)
 4. Projektname und Domain für das Open-Source-Projekt.
-5. Mandantenmodell in Keycloak: ein Realm mit Organizations (empfohlen, Keycloak ≥ 26) oder ein Realm pro Mandant?
+5. ~~Mandantenmodell in Keycloak~~ entschieden: ein Realm, Mandanten als Gruppen `/tenants/<id>`, Rollen je Mandant als Untergruppen; Keycloak Organizations später als Option (siehe offene Punkte).

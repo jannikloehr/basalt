@@ -53,7 +53,8 @@ Das Helm-Chart setzt diese Matrix als NetworkPolicies um (`networkPolicy.*`). Di
 
 ## Logging und Monitoring
 
-- Alle Komponenten loggen JSON auf stdout. Sicherheitsrelevante Ereignisse haben `"msg":"security"` und ein Feld `event`: `authn_failed`, `authz_denied`, `rate_limited`, `relaxed_config`.
+- Alle Komponenten loggen JSON auf stdout. Sicherheitsrelevante Ereignisse haben `"msg":"security"` und ein Feld `event`: `authn_failed`, `authz_denied`, `rate_limited`, `relaxed_config`, `mfa_required`, `rls_denied`, `verbund_zugriff_geaendert`, `gruppe_mitglieder_geaendert`, `audit_anker`. Ein Zugriff außerhalb der freigegebenen Regelwerke erscheint als `authz_denied` mit `reason=regelwerk`; ein Wechsel in einen fremden Mandanten als `authn_failed` mit `reason="not a member of the requested tenant"`.
+- Empfehlung für das SIEM: Alarm bei gehäuften `authn_failed`/`authz_denied` einer Person (Ausprobieren fremder Mandanten oder Verbünde), bei `rls_denied` (Client umgeht die Oberfläche) und bei jeder Änderung von Zugriff und Gruppen außerhalb der Geschäftszeiten.
 - Fachliche Änderungen stehen im Audit-Trail der Anwendung (Änderungsprotokoll). Seine Integrität lässt sich über `GET /api/v1/audit/verify` prüfen; das sollte regelmäßig automatisiert geschehen.
 - Health-Endpunkte sind `/healthz` (Liveness) und `/readyz` (Readiness mit DB-Prüfung).
 
@@ -73,7 +74,7 @@ Der API-Server meldet den Kopf der Hash-Kette je Mandant (letzte Ereignis-ID, Ha
 
 ## Zwei-Faktor-Anmeldung
 
-Das mitgelieferte Realm (`deploy/keycloak/grc-realm.json`) verwendet den Login-Ablauf `browser-mfa`: Benutzer mit der Rolle `mfa-pflicht` – sie ist Teil von `grc-admin` und `isb` – müssen nach dem Passwort ein Einmalpasswort (TOTP) eingeben und richten es bei der ersten Anmeldung ein. Der Token enthält die Anmeldemethoden im Claim `amr`. Mit `GRC_MFA_PFLICHT=true` (Helm: `api.mfaPflicht`, Standard `true`) lehnt die API ändernde Anfragen dieser Rollen ohne zweiten Faktor ab. Wer einen eigenen Identity Provider nutzt, muss den `amr`-Claim (z. B. `otp`, `mfa`, `hwk`) liefern oder die Prüfung bewusst abschalten.
+Das mitgelieferte Realm (`deploy/keycloak/grc-realm.json`) verwendet den Login-Ablauf `browser-mfa`: Benutzer mit der Rolle `mfa-pflicht` – sie ist Teil von `grc-admin`, `isb` und `berater` und hängt an den gleichnamigen Mandanten-Untergruppen (`/tenants/<mandant>/isb` usw.) – müssen nach dem Passwort ein Einmalpasswort (TOTP) eingeben und richten es bei der ersten Anmeldung ein. Der Token enthält die Anmeldemethoden im Claim `amr`. Mit `GRC_MFA_PFLICHT=true` (Helm: `api.mfaPflicht`, Standard `true`) lehnt die API ändernde Anfragen dieser Rollen ohne zweiten Faktor ab. Wer einen eigenen Identity Provider nutzt, muss den `amr`-Claim (z. B. `otp`, `mfa`, `hwk`) liefern oder die Prüfung bewusst abschalten.
 
 ## Wartungsbefehle (Eigentümerrolle)
 

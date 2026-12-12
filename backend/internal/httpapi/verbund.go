@@ -32,6 +32,9 @@ type Verbund struct {
 	// bearbeiten | lesen | offen.
 	ZugriffBeschraenkt bool   `json:"zugriffBeschraenkt"`
 	MeinZugriff        string `json:"meinZugriff,omitempty"`
+	// MeineRegelwerke (single Verbund only): frameworks the caller may see;
+	// absent = all.
+	MeineRegelwerke []string `json:"meineRegelwerke,omitempty"`
 }
 
 func toVerbund(v db.Informationsverbund) Verbund {
@@ -181,12 +184,12 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var v db.Informationsverbund
-	var zugriff string
+	var ich Rechte
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		if v, err = q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: p.TenantID, ID: id}); err != nil {
 			return err
 		}
-		zugriff, err = meinZugriff(r, q, v)
+		ich, err = meineRechte(r, q, v)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -198,7 +201,7 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := toVerbund(v)
-	out.MeinZugriff = zugriff
+	out.MeinZugriff, out.MeineRegelwerke = ich.Zugriff, ich.Regelwerke
 	writeJSON(w, http.StatusOK, out)
 }
 

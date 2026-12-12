@@ -17,33 +17,113 @@ import (
 // administration, auditors). The database enforces it (row level security);
 // these handlers maintain the list.
 
+// Regelwerke (frameworks) an access entry can be limited to. Empty = all.
+var Regelwerke = []string{"grundschutz", "iso27001", "tisax", "nis2", "dora", "bcm", "sonstige"}
+
+// regelwerkVonKatalog maps a catalogue type to its framework.
+func regelwerkVonKatalog(typ string) string {
+	switch typ {
+	case "grundschutz++", "kompendium", "verinice":
+		return "grundschutz"
+	case "iso27001", "tisax", "nis2", "dora":
+		return typ
+	}
+	return "sonstige"
+}
+
 type VerbundPerson struct {
-	Username string `json:"username"`
-	Name     string `json:"name"`
-	Zugriff  string `json:"zugriff"` // lesen | bearbeiten
+	Username   string   `json:"username"`
+	Name       string   `json:"name"`
+	Zugriff    string   `json:"zugriff"`    // lesen | bearbeiten
+	Regelwerke []string `json:"regelwerke"` // empty = all
+}
+
+type VerbundGruppe struct {
+	GruppeID   uuid.UUID `json:"gruppeId"`
+	Name       string    `json:"name"`
+	Zugriff    string    `json:"zugriff"`
+	Regelwerke []string  `json:"regelwerke"`
 }
 
 type VerbundZugriff struct {
 	Beschraenkt bool            `json:"beschraenkt"`
 	Personen    []VerbundPerson `json:"personen"`
+	Gruppen     []VerbundGruppe `json:"gruppen"`
 	// MeinZugriff of the caller: alle | bearbeiten | lesen | offen.
 	MeinZugriff string `json:"meinZugriff"`
+	// MeineRegelwerke of the caller; null = all frameworks.
+	MeineRegelwerke []string `json:"meineRegelwerke"`
 }
 
-// meinZugriff computes the caller's access to a visible Verbund.
-func meinZugriff(r *http.Request, q db.Querier, v db.Informationsverbund) (string, error) {
+// Rechte of one person in a Verbund.
+type Rechte struct {
+	Zugriff    string   // alle | offen | bearbeiten | lesen | "" (none)
+	Regelwerke []string // readable frameworks; nil = all
+	// Schreiben: frameworks the person may edit (nil = all, when Zugriff
+	// allows writing at all). "lesen: all" plus "bearbeiten: NIS2" edits
+	// NIS2 only.
+	Schreiben []string
+}
+
+// Erlaubt reports whether a framework is readable ("" = all frameworks).
+func (x Rechte) Erlaubt(rw string) bool {
+	return x.Regelwerke == nil || (rw != "" && slices.Contains(x.Regelwerke, rw))
+}
+
+// ErlaubtSchreiben reports whether a framework is editable.
+func (x Rechte) ErlaubtSchreiben(rw string) bool {
+	if x.Zugriff == "lesen" || x.Zugriff == "" {
+		return false
+	}
+	return x.Schreiben == nil || (rw != "" && slices.Contains(x.Schreiben, rw))
+}
+
+// rechteVon computes the access of a person (by name and roles) to a
+// Verbund: the union of direct and group entries.
+func rechteVon(r *http.Request, q db.Querier, v db.Informationsverbund, username string, rollen []string) (Rechte, error) {
+	if slices.ContainsFunc(rollen, func(x string) bool { return slices.Contains(auth.AlleVerbuendeRoles, x) }) {
+		return Rechte{Zugriff: "alle"}, nil
+	}
+	if !v.ZugriffBeschraenkt {
+		return Rechte{Zugriff: "offen"}, nil
+	}
+	rows, err := q.VerbundRechteVon(r.Context(), db.VerbundRechteVonParams{TenantID: v.TenantID, VerbundID: v.ID, Username: username})
+	if err != nil {
+		return Rechte{}, err
+	}
+	out := Rechte{Regelwerke: []string{}, Schreiben: []string{}}
+	lesenAlle, schreibenAlle := false, false
+	add := func(set *[]string, rws []string) {
+		for _, rw := range rws {
+			if !slices.Contains(*set, rw) {
+				*set = append(*set, rw)
+			}
+		}
+	}
+	for _, x := range rows {
+		if x.Zugriff == "bearbeiten" || out.Zugriff == "" {
+			out.Zugriff = x.Zugriff
+		}
+		lesenAlle = lesenAlle || len(x.Regelwerke) == 0
+		add(&out.Regelwerke, x.Regelwerke)
+		if x.Zugriff == "bearbeiten" {
+			schreibenAlle = schreibenAlle || len(x.Regelwerke) == 0
+			add(&out.Schreiben, x.Regelwerke)
+		}
+	}
+	if lesenAlle || out.Zugriff == "" {
+		out.Regelwerke = nil
+	}
+	if schreibenAlle {
+		out.Schreiben = nil
+	}
+	return out, nil
+}
+
+// meineRechte computes the caller's access to a visible Verbund.
+func meineRechte(r *http.Request, q db.Querier, v db.Informationsverbund) (Rechte, error) {
 	p := principal(r)
-	switch {
-	case p.HasAnyRole(auth.AlleVerbuendeRoles...):
-		return "alle", nil
-	case !v.ZugriffBeschraenkt:
-		return "offen", nil
-	}
-	z, err := q.MeinVerbundZugriff(r.Context(), db.MeinVerbundZugriffParams{TenantID: v.TenantID, VerbundID: v.ID, Username: p.Username})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil // cannot happen for a visible restricted Verbund
-	}
-	return z, err
+	return rechteVon(r, q, v, p.Username, p.Roles)
 }
 
 func (s *Server) getVerbundZugriff(w http.ResponseWriter, r *http.Request) {
@@ -59,13 +139,23 @@ func (s *Server) getVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		out.Beschraenkt = v.ZugriffBeschraenkt
-		if out.MeinZugriff, err = meinZugriff(r, q, v); err != nil {
+		ich, err := meineRechte(r, q, v)
+		if err != nil {
 			return err
 		}
+		out.MeinZugriff, out.MeineRegelwerke = ich.Zugriff, ich.Regelwerke
 		rows, err := q.ListVerbundBerechtigungen(r.Context(), db.ListVerbundBerechtigungenParams{TenantID: sc.TenantID, VerbundID: vid})
+		if err != nil {
+			return err
+		}
 		out.Personen = []VerbundPerson{}
 		for _, x := range rows {
-			out.Personen = append(out.Personen, VerbundPerson{Username: x.Username, Name: x.Name, Zugriff: x.Zugriff})
+			out.Personen = append(out.Personen, VerbundPerson{Username: x.Username, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke)})
+		}
+		gs, err := q.ListVerbundGruppenBerechtigungen(r.Context(), db.ListVerbundGruppenBerechtigungenParams{TenantID: sc.TenantID, VerbundID: vid})
+		out.Gruppen = []VerbundGruppe{}
+		for _, x := range gs {
+			out.Gruppen = append(out.Gruppen, VerbundGruppe{GruppeID: x.GruppeID, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke)})
 		}
 		return err
 	})
@@ -80,7 +170,30 @@ func (s *Server) getVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-var errUnbekannterBenutzer = errors.New("unknown user")
+func nonNil(x []string) []string {
+	if x == nil {
+		return []string{}
+	}
+	return x
+}
+
+var (
+	errUnbekannterBenutzer = errors.New("unknown user")
+	errUnbekannteGruppe    = errors.New("unknown group")
+)
+
+// pruefeEintrag validates access level and frameworks of one entry.
+func pruefeEintrag(zugriff string, regelwerke []string) string {
+	if zugriff != "lesen" && zugriff != "bearbeiten" {
+		return "zugriff must be lesen or bearbeiten"
+	}
+	for _, rw := range regelwerke {
+		if !slices.Contains(Regelwerke, rw) {
+			return "unknown Regelwerk: " + rw
+		}
+	}
+	return ""
+}
 
 // putVerbundZugriff replaces the access list (ISB/administration).
 func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
@@ -88,34 +201,52 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	type eintrag struct {
+		Zugriff    string   `json:"zugriff"`
+		Regelwerke []string `json:"regelwerke"`
+	}
 	var in struct {
 		Beschraenkt bool `json:"beschraenkt"`
 		Personen    []struct {
 			Username string `json:"username"`
-			Zugriff  string `json:"zugriff"`
+			eintrag
 		} `json:"personen"`
+		Gruppen []struct {
+			GruppeID uuid.UUID `json:"gruppeId"`
+			eintrag
+		} `json:"gruppen"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		writeProblem(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if len(in.Personen) > 500 {
-		writeProblem(w, http.StatusUnprocessableEntity, "at most 500 people per Verbund")
+	if len(in.Personen) > 500 || len(in.Gruppen) > 200 {
+		writeProblem(w, http.StatusUnprocessableEntity, "at most 500 people and 200 groups per Verbund")
 		return
 	}
 	for _, p := range in.Personen {
-		if p.Zugriff != "lesen" && p.Zugriff != "bearbeiten" {
-			writeProblem(w, http.StatusUnprocessableEntity, "zugriff must be lesen or bearbeiten")
+		if msg := pruefeEintrag(p.Zugriff, p.Regelwerke); msg != "" {
+			writeProblem(w, http.StatusUnprocessableEntity, msg)
+			return
+		}
+	}
+	for _, g := range in.Gruppen {
+		if msg := pruefeEintrag(g.Zugriff, g.Regelwerke); msg != "" {
+			writeProblem(w, http.StatusUnprocessableEntity, msg)
 			return
 		}
 	}
 	sc := scope(r)
 	sc.Reason = changeReason(r)
+	ich := principal(r).Username
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
 			return err
 		}
 		if err := q.DeleteVerbundBerechtigungen(r.Context(), db.DeleteVerbundBerechtigungenParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
+			return err
+		}
+		if err := q.DeleteVerbundGruppenBerechtigungen(r.Context(), db.DeleteVerbundGruppenBerechtigungenParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
 			return err
 		}
 		for _, p := range in.Personen {
@@ -126,7 +257,22 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if err := q.InsertVerbundBerechtigung(r.Context(), db.InsertVerbundBerechtigungParams{TenantID: sc.TenantID, VerbundID: vid,
-				Username: p.Username, Zugriff: p.Zugriff, CreatedBy: principal(r).Username}); err != nil {
+				Username: p.Username, Zugriff: p.Zugriff, Regelwerke: nonNil(p.Regelwerke), CreatedBy: ich}); err != nil {
+				return err
+			}
+		}
+		for _, g := range in.Gruppen {
+			if _, err := q.GetGruppe(r.Context(), db.GetGruppeParams{TenantID: sc.TenantID, ID: g.GruppeID}); err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return errUnbekannteGruppe
+				}
+				return err
+			}
+			if err := q.InsertVerbundGruppenBerechtigung(r.Context(), db.InsertVerbundGruppenBerechtigungParams{TenantID: sc.TenantID, VerbundID: vid,
+				GruppeID: g.GruppeID, Zugriff: g.Zugriff, Regelwerke: nonNil(g.Regelwerke), CreatedBy: ich}); err != nil {
+				if pgCode(err) == "23505" {
+					return errDoppelteGruppe
+				}
 				return err
 			}
 		}
@@ -138,12 +284,25 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
 	case errors.Is(err, errUnbekannterBenutzer):
 		writeProblem(w, http.StatusUnprocessableEntity, "Unbekannte Person: Sie muss sich mindestens einmal angemeldet haben")
+	case errors.Is(err, errUnbekannteGruppe):
+		writeProblem(w, http.StatusUnprocessableEntity, "Unbekannte Gruppe")
+	case errors.Is(err, errDoppelteGruppe):
+		writeProblem(w, http.StatusUnprocessableEntity, "Gruppe mehrfach angegeben")
 	case err != nil:
 		s.internalError(w, r, err)
 	default:
+		s.log.Info("security", "event", "verbund_zugriff_geaendert", "sub", principal(r).Subject, "tenant", sc.TenantID,
+			"verbund", vid.String(), "beschraenkt", in.Beschraenkt, "personen", len(in.Personen), "gruppen", len(in.Gruppen),
+			"request_id", sc.RequestID)
 		s.getVerbundZugriff(w, r)
 	}
 }
+
+var (
+	errDoppelteGruppe = errors.New("duplicate group")
+	// errRegelwerk: the framework is outside the caller's access.
+	errRegelwerk = errors.New("framework not in scope")
+)
 
 // beschraenkeNeuenVerbund restricts a newly created Verbund to its creator
 // (unless the creator sees all Verbünde anyway, then nobody else is listed).
@@ -151,7 +310,7 @@ func beschraenkeNeuenVerbund(r *http.Request, q db.Querier, tenant string, vid u
 	p := principal(r)
 	if !p.HasAnyRole(auth.AlleVerbuendeRoles...) {
 		if err := q.InsertVerbundBerechtigung(r.Context(), db.InsertVerbundBerechtigungParams{TenantID: tenant, VerbundID: vid,
-			Username: p.Username, Zugriff: "bearbeiten", CreatedBy: p.Username}); err != nil {
+			Username: p.Username, Zugriff: "bearbeiten", Regelwerke: []string{}, CreatedBy: p.Username}); err != nil {
 			return err
 		}
 	}
@@ -162,12 +321,6 @@ func beschraenkeNeuenVerbund(r *http.Request, q db.Querier, tenant string, vid u
 // hatVerbundZugriff reports whether a person (by roles and name) can edit a
 // Verbund: used before assigning requirements to someone.
 func hatVerbundZugriff(r *http.Request, q db.Querier, v db.Informationsverbund, username string, rollen []string) (bool, error) {
-	if !v.ZugriffBeschraenkt || slices.ContainsFunc(rollen, func(x string) bool { return slices.Contains(auth.AlleVerbuendeRoles, x) }) {
-		return true, nil
-	}
-	z, err := q.MeinVerbundZugriff(r.Context(), db.MeinVerbundZugriffParams{TenantID: v.TenantID, VerbundID: v.ID, Username: username})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	return z == "bearbeiten", err
+	x, err := rechteVon(r, q, v, username, rollen)
+	return x.Zugriff == "alle" || x.Zugriff == "offen" || x.Zugriff == "bearbeiten", err
 }

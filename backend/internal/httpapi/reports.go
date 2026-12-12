@@ -145,6 +145,9 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	}
 	switch typ {
 	case "risikoanalyse", "kreuzreferenz", "realisierungsplan", "management", "methodik":
+		if !mod.Grundschutz {
+			break // risk analysis follows BSI 200-3: not in scope without Grundschutz
+		}
 		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 			var err error
 			b.ra, err = ladeRisikoanalyse(r, q, vid)

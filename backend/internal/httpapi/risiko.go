@@ -215,6 +215,13 @@ func (s *Server) getRisikoanalyse(w http.ResponseWriter, r *http.Request) {
 func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*RisikoanalyseResponse, error) {
 	ctx := r.Context()
 	sc := scope(r)
+	if v, err := q.GetVerbund(ctx, db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+		return nil, err
+	} else if ich, err := meineRechte(r, q, v); err != nil {
+		return nil, err
+	} else if !ich.Erlaubt("grundschutz") {
+		return nil, errRegelwerk // risk analysis after BSI 200-3
+	}
 	d, err := ladeVerbundDatenIn(r, q, vid)
 	if err != nil {
 		return nil, err

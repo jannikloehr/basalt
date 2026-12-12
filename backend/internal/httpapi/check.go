@@ -24,7 +24,46 @@ const defaultKatalog = "GSPP"
 
 // verbundKataloge returns the catalogs a Verbund is modelled against
 // (default: current Grundschutz++).
+// verbundKataloge lists the catalogues of a Verbund that the caller may
+// see: an access entry limited to frameworks (e.g. only TISAX) hides the
+// other catalogues from the check, modelling, reports and their writes.
 func verbundKataloge(r *http.Request, q db.Querier, tenant string, vid uuid.UUID) ([]db.Katalog, error) {
+	return verbundKatalogeFuer(r, q, tenant, vid, false)
+}
+
+// schreibbareKataloge lists the catalogues whose requirements the caller may
+// document (frameworks with edit access).
+func schreibbareKataloge(r *http.Request, q db.Querier, tenant string, vid uuid.UUID) ([]db.Katalog, error) {
+	return verbundKatalogeFuer(r, q, tenant, vid, true)
+}
+
+func verbundKatalogeFuer(r *http.Request, q db.Querier, tenant string, vid uuid.UUID, schreiben bool) ([]db.Katalog, error) {
+	ks, err := alleVerbundKataloge(r, q, tenant, vid)
+	if err != nil || len(ks) == 0 {
+		return ks, err
+	}
+	v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: tenant, ID: vid})
+	if err != nil {
+		return nil, err
+	}
+	ich, err := meineRechte(r, q, v)
+	if err != nil {
+		return nil, err
+	}
+	if schreiben {
+		if ich.Zugriff == "lesen" || ich.Schreiben == nil {
+			return ks, nil // read-only access: the database rejects the write (403)
+		}
+		return slices.DeleteFunc(ks, func(k db.Katalog) bool { return !ich.ErlaubtSchreiben(regelwerkVonKatalog(k.Typ)) }), nil
+	}
+	if ich.Regelwerke == nil {
+		return ks, nil
+	}
+	return slices.DeleteFunc(ks, func(k db.Katalog) bool { return !ich.Erlaubt(regelwerkVonKatalog(k.Typ)) }), nil
+}
+
+// alleVerbundKataloge lists every catalogue of a Verbund (or the default).
+func alleVerbundKataloge(r *http.Request, q db.Querier, tenant string, vid uuid.UUID) ([]db.Katalog, error) {
 	ks, err := q.ListVerbundKataloge(r.Context(), db.ListVerbundKatalogeParams{TenantID: tenant, VerbundID: vid})
 	if err != nil || len(ks) > 0 {
 		return ks, err
@@ -186,6 +225,8 @@ func (s *Server) handleLadeFehler(w http.ResponseWriter, r *http.Request, err er
 		return true
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+	case errors.Is(err, errRegelwerk):
+		writeProblem(w, http.StatusForbidden, "Dieses Regelwerk ist für dich in diesem Informationsverbund nicht freigegeben")
 	case errors.Is(err, propagation.ErrCycle):
 		writeProblem(w, http.StatusConflict, "the dependencies contain a cycle; remove it in the Strukturanalyse")
 	default:
@@ -495,7 +536,7 @@ func (s *Server) putUmsetzung(w http.ResponseWriter, r *http.Request) {
 		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
 			return err
 		}
-		ks, err := verbundKataloge(r, q, sc.TenantID, vid)
+		ks, err := schreibbareKataloge(r, q, sc.TenantID, vid)
 		if err != nil {
 			return err
 		}
@@ -585,7 +626,7 @@ func (s *Server) bulkUmsetzung(w http.ResponseWriter, r *http.Request) {
 		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
 			return err
 		}
-		ks, err := verbundKataloge(r, q, sc.TenantID, vid)
+		ks, err := schreibbareKataloge(r, q, sc.TenantID, vid)
 		if err != nil {
 			return err
 		}
@@ -655,7 +696,7 @@ func (s *Server) createAusnahme(w http.ResponseWriter, r *http.Request) {
 		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
 			return err
 		}
-		ks, err := verbundKataloge(r, q, sc.TenantID, vid)
+		ks, err := schreibbareKataloge(r, q, sc.TenantID, vid)
 		if err != nil {
 			return err
 		}

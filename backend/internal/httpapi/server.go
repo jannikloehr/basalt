@@ -73,6 +73,9 @@ type Options struct {
 	MFAPflicht bool
 	// MCPAus disables the read-only MCP endpoint /api/v1/mcp.
 	MCPAus bool
+	// TenantGroupPrefix of the identity provider (default "/tenants/"):
+	// groups that follow the IdP may not point into another tenant.
+	TenantGroupPrefix string
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
@@ -110,6 +113,13 @@ func (s *Server) Routes() http.Handler {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(auth.Middleware(s.verifier, s.log, writeProblem))
 		r.Get("/me", s.me)
+		r.Get("/mandanten", s.listMandanten)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/gruppen", s.listGruppen)
+		r.With(s.requireRole(auth.DeleteRoles...)).Post("/gruppen", s.createGruppe)
+		r.With(s.requireRole(auth.DeleteRoles...)).Put("/gruppen/{id}", s.updateGruppe)
+		r.With(s.requireRole(auth.DeleteRoles...)).Delete("/gruppen/{id}", s.deleteGruppe)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/gruppen/{id}/mitglieder", s.listGruppenMitglieder)
+		r.With(s.requireRole(auth.DeleteRoles...)).Put("/gruppen/{id}/mitglieder", s.putGruppenMitglieder)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/me/einstellungen", s.getEinstellungen)
 		r.With(s.requireRole(auth.ReadRoles...)).Put("/me/einstellungen", s.putEinstellungen)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/cockpit", s.getCockpit)
@@ -137,11 +147,11 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/schutzbedarf", s.getSchutzbedarf)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/modellierung", s.getModellierung)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/kataloge", s.putVerbundKataloge)
-			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/risikoanalyse", s.getRisikoanalyse)
-			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/methodik", s.getMethodik)
-			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/export", s.getExport)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("grundschutz")).Get("/{id}/risikoanalyse", s.getRisikoanalyse)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("grundschutz")).Get("/{id}/methodik", s.getMethodik)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireVollzugriff).Get("/{id}/export", s.getExport)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan", s.getNetzplan)
-			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/soa", s.getSoa)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("iso27001")).Get("/{id}/soa", s.getSoa)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/inhalt", s.getVerbundInhalt)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/katalog-updates", s.getKatalogUpdates)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/zugriff", s.getVerbundZugriff)
@@ -157,19 +167,19 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/nachweise", s.uploadNachweis)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/module", s.getModule)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/reports", s.listReports)
-			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/tisax", s.getTisax)
-			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/tisax/{aid}", s.putTisax)
-			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/bcm", s.getBcm)
-			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/bia/{zid}", s.putBia)
-			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/bcm-ressourcen/{zid}", s.putBcmRessource)
-			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/soa/{control}", s.putSoa)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("tisax")).Get("/{id}/tisax", s.getTisax)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("tisax")).Put("/{id}/tisax/{aid}", s.putTisax)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("bcm")).Get("/{id}/bcm", s.getBcm)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("bcm")).Put("/{id}/bia/{zid}", s.putBia)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("bcm")).Put("/{id}/bcm-ressourcen/{zid}", s.putBcmRessource)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("iso27001")).Put("/{id}/soa/{control}", s.putSoa)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan.{format}", s.getNetzplanExport)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/netzplan/layout", s.putNetzplanLayout)
 			r.With(s.requireRole(auth.WriteRoles...)).Delete("/{id}/netzplan/layout", s.deleteNetzplanLayout)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/abhaengigkeiten.svg", s.getAbhaengigkeitenSVG)
-			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/risiken", s.putRisiko)
-			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/risikoobjekte/{zid}", s.putRisikoObjekt)
-			r.With(s.requireRole(auth.WriteRoles...)).Delete("/{id}/risikoobjekte/{zid}", s.deleteRisikoObjekt)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("grundschutz")).Put("/{id}/risiken", s.putRisiko)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("grundschutz")).Put("/{id}/risikoobjekte/{zid}", s.putRisikoObjekt)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("grundschutz")).Delete("/{id}/risikoobjekte/{zid}", s.deleteRisikoObjekt)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/umsetzung", s.putUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/bulk", s.bulkUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/zuweisen", s.zuweisenUmsetzung)
@@ -270,6 +280,10 @@ func (s *Server) requireLeseRolle(roles ...string) func(http.Handler) http.Handl
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			p, ok := auth.FromContext(r.Context())
+			if ok && p.TenantID == "" {
+				writeProblem(w, http.StatusBadRequest, "Mehrere Mandanten: Mandant im Header X-Mandant wählen")
+				return
+			}
 			if !ok || !p.HasAnyRole(roles...) {
 				s.log.Warn("security", "event", "authz_denied", "sub", p.Subject, "tenant", p.TenantID,
 					"method", r.Method, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
@@ -285,6 +299,10 @@ func (s *Server) requireRole(roles ...string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			p, ok := auth.FromContext(r.Context())
+			if ok && p.TenantID == "" {
+				writeProblem(w, http.StatusBadRequest, "Mehrere Mandanten: Mandant im Header X-Mandant wählen")
+				return
+			}
 			if ok && s.Options.MFAPflicht && r.Method != http.MethodGet && r.Method != http.MethodHead &&
 				p.HasAnyRole(auth.MFARoles...) && !p.HasMFA() {
 				s.log.Warn("security", "event", "mfa_required", "sub", p.Subject, "tenant", p.TenantID,

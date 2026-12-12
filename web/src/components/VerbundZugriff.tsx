@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Group,
+  MultiSelect,
   SegmentedControl,
   Select,
   Stack,
@@ -13,16 +14,25 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconTrash } from "@tabler/icons-react";
+import { IconTrash, IconUser, IconUsersGroup } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
+import { REGELWERKE, type Regelwerk } from "../api";
 import { useApi } from "../lib/context";
 import { useBenutzer } from "./Zuweisung";
 import { Fehler } from "./Fehler";
+import { REGELWERK_NAMEN } from "./rollen";
 
-type Person = { username: string; zugriff: "lesen" | "bearbeiten" };
+type Zugriff = "lesen" | "bearbeiten";
+/** One access entry: a person (p:username) or a group (g:id). */
+type Eintrag = {
+  key: string;
+  zugriff: Zugriff;
+  regelwerke: Regelwerk[];
+};
 
-/** Who may see and edit this Verbund (ISB/administration maintain it). */
+/** Who may see and edit this Verbund (ISB/administration maintain it):
+ * people and groups, each optionally limited to frameworks. */
 export function ZugriffKarte({
   vid,
   editable,
@@ -37,22 +47,53 @@ export function ZugriffKarte({
     queryKey: ["verbuende", vid, "zugriff"],
     queryFn: () => api.verbundZugriff(vid),
   });
+  const gq = useQuery({ queryKey: ["gruppen"], queryFn: api.gruppen });
   const { liste, name } = useBenutzer();
   const [beschraenkt, setBeschraenkt] = useState(false);
-  const [personen, setPersonen] = useState<Person[]>([]);
+  const [eintraege, setEintraege] = useState<Eintrag[]>([]);
   const [neu, setNeu] = useState<string | null>(null);
+  const ausServer = () =>
+    q.data
+      ? [
+          ...q.data.personen.map((p) => ({
+            key: `p:${p.username}`,
+            zugriff: p.zugriff,
+            regelwerke: p.regelwerke,
+          })),
+          ...q.data.gruppen.map((g) => ({
+            key: `g:${g.gruppeId}`,
+            zugriff: g.zugriff,
+            regelwerke: g.regelwerke,
+          })),
+        ]
+      : [];
   useEffect(() => {
     if (!q.data) return;
     setBeschraenkt(q.data.beschraenkt);
-    setPersonen(
-      q.data.personen.map(({ username, zugriff }) => ({ username, zugriff })),
-    );
-  }, [q.data]);
+    setEintraege(ausServer());
+  }, [q.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const speichern = useMutation({
-    mutationFn: () => api.setVerbundZugriff(vid, { beschraenkt, personen }),
+    mutationFn: () =>
+      api.setVerbundZugriff(vid, {
+        beschraenkt,
+        personen: eintraege
+          .filter((e) => e.key.startsWith("p:"))
+          .map((e) => ({
+            username: e.key.slice(2),
+            zugriff: e.zugriff,
+            regelwerke: e.regelwerke,
+          })),
+        gruppen: eintraege
+          .filter((e) => e.key.startsWith("g:"))
+          .map((e) => ({
+            gruppeId: e.key.slice(2),
+            zugriff: e.zugriff,
+            regelwerke: e.regelwerke,
+          })),
+      }),
     onSuccess: (z) => {
       qc.setQueryData(["verbuende", vid, "zugriff"], z);
-      qc.invalidateQueries({ queryKey: ["verbuende"] });
+      void qc.invalidateQueries({ queryKey: ["verbuende"] });
       notifications.show({ color: "green", message: t("Zugriff gespeichert") });
     },
   });
@@ -60,17 +101,38 @@ export function ZugriffKarte({
   if (!q.data) return null;
   const geaendert =
     beschraenkt !== q.data.beschraenkt ||
-    JSON.stringify(personen) !==
-      JSON.stringify(
-        q.data.personen.map(({ username, zugriff }) => ({ username, zugriff })),
-      );
-  const auswahl = liste
-    .filter((b) => !personen.some((p) => p.username === b.username))
-    .filter((b) => !b.alleVerbuende)
-    .map((b) => ({
-      value: b.username,
-      label: `${b.name || b.username} (${b.username})`,
-    }));
+    JSON.stringify(eintraege) !== JSON.stringify(ausServer());
+  const gruppenName = (id: string) =>
+    gq.data?.find((g) => g.id === id)?.name ??
+    q.data.gruppen.find((g) => g.gruppeId === id)?.name ??
+    id;
+  const anzeige = (key: string) =>
+    key.startsWith("g:") ? gruppenName(key.slice(2)) : name(key.slice(2));
+  const vergeben = new Set(eintraege.map((e) => e.key));
+  const auswahl = [
+    {
+      group: t("Gruppen"),
+      items: (gq.data ?? [])
+        .filter((g) => !vergeben.has(`g:${g.id}`))
+        .map((g) => ({ value: `g:${g.id}`, label: g.name })),
+    },
+    {
+      group: t("Personen"),
+      items: liste
+        .filter((b) => !vergeben.has(`p:${b.username}`))
+        .filter((b) => !b.alleVerbuende)
+        .map((b) => ({
+          value: `p:${b.username}`,
+          label: `${b.name || b.username} (${b.username})`,
+        })),
+    },
+  ];
+  const regelwerkDaten = REGELWERKE.map((r) => ({
+    value: r,
+    label: t(REGELWERK_NAMEN[r]),
+  }));
+  const aendern = (key: string, x: Partial<Eintrag>) =>
+    setEintraege((l) => l.map((e) => (e.key === key ? { ...e, ...x } : e)));
 
   return (
     <Card mt="lg">
@@ -81,7 +143,7 @@ export function ZugriffKarte({
         <Switch
           label={t("Zugriff beschränken")}
           description={t(
-            "Aus: alle Personen des Mandanten sehen den Verbund (nach ihrer Rolle). An: nur die hier eingetragenen Personen sowie ISB, Administration und Auditoren.",
+            "Aus: alle Personen des Mandanten sehen den Verbund (nach ihrer Rolle). An: nur die hier eingetragenen Personen und Gruppen sowie ISB, Administration und Auditoren.",
           )}
           checked={beschraenkt}
           disabled={!editable}
@@ -89,45 +151,72 @@ export function ZugriffKarte({
         />
         {beschraenkt && (
           <>
-            <Table.ScrollContainer minWidth={420}>
+            <Table.ScrollContainer minWidth={520}>
               <Table verticalSpacing={6}>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>{t("Person")}</Table.Th>
+                    <Table.Th>{t("Person oder Gruppe")}</Table.Th>
                     <Table.Th>{t("Zugriff")}</Table.Th>
+                    <Table.Th>{t("Regelwerke")}</Table.Th>
                     <Table.Th w={40} />
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {personen.map((p) => (
-                    <Table.Tr key={p.username}>
+                  {eintraege.map((e) => (
+                    <Table.Tr key={e.key}>
                       <Table.Td>
-                        <Text size="sm">{name(p.username)}</Text>
-                        <Text size="xs" c="dimmed">
-                          {p.username}
-                        </Text>
+                        <Group gap={6} wrap="nowrap">
+                          {e.key.startsWith("g:") ? (
+                            <IconUsersGroup
+                              size={16}
+                              aria-label={t("Gruppe")}
+                            />
+                          ) : (
+                            <IconUser size={16} aria-label={t("Person")} />
+                          )}
+                          <div>
+                            <Text size="sm">{anzeige(e.key)}</Text>
+                            {e.key.startsWith("p:") && (
+                              <Text size="xs" c="dimmed">
+                                {e.key.slice(2)}
+                              </Text>
+                            )}
+                          </div>
+                        </Group>
                       </Table.Td>
                       <Table.Td>
                         <SegmentedControl
                           size="xs"
                           disabled={!editable}
-                          value={p.zugriff}
+                          value={e.zugriff}
                           onChange={(v) =>
-                            setPersonen((l) =>
-                              l.map((x) =>
-                                x.username === p.username
-                                  ? { ...x, zugriff: v as Person["zugriff"] }
-                                  : x,
-                              ),
-                            )
+                            aendern(e.key, { zugriff: v as Zugriff })
                           }
                           data={[
                             { value: "lesen", label: t("lesen") },
                             { value: "bearbeiten", label: t("bearbeiten") },
                           ]}
                           aria-label={t("Zugriff von {{p}}", {
-                            p: name(p.username),
+                            p: anzeige(e.key),
                           })}
+                        />
+                      </Table.Td>
+                      <Table.Td miw={180}>
+                        <MultiSelect
+                          size="xs"
+                          disabled={!editable}
+                          data={regelwerkDaten}
+                          value={e.regelwerke}
+                          placeholder={
+                            e.regelwerke.length === 0 ? t("alle") : undefined
+                          }
+                          onChange={(v) =>
+                            aendern(e.key, { regelwerke: v as Regelwerk[] })
+                          }
+                          aria-label={t("Regelwerke von {{p}}", {
+                            p: anzeige(e.key),
+                          })}
+                          clearable
                         />
                       </Table.Td>
                       <Table.Td>
@@ -136,11 +225,11 @@ export function ZugriffKarte({
                             variant="subtle"
                             color="red"
                             aria-label={t("{{p}} entfernen", {
-                              p: name(p.username),
+                              p: anzeige(e.key),
                             })}
                             onClick={() =>
-                              setPersonen((l) =>
-                                l.filter((x) => x.username !== p.username),
+                              setEintraege((l) =>
+                                l.filter((x) => x.key !== e.key),
                               )
                             }
                           >
@@ -150,9 +239,9 @@ export function ZugriffKarte({
                       </Table.Td>
                     </Table.Tr>
                   ))}
-                  {personen.length === 0 && (
+                  {eintraege.length === 0 && (
                     <Table.Tr>
-                      <Table.Td colSpan={3}>
+                      <Table.Td colSpan={4}>
                         <Text size="sm" c="dimmed">
                           {t(
                             "Noch niemand eingetragen – nur ISB, Administration und Auditoren sehen den Verbund.",
@@ -164,10 +253,15 @@ export function ZugriffKarte({
                 </Table.Tbody>
               </Table>
             </Table.ScrollContainer>
+            <Text size="xs" c="dimmed">
+              {t(
+                "Regelwerke leer = alles im Verbund. Sonst sieht die Person nur Anforderungen, Seiten und Reports dieser Regelwerke (z. B. nur TISAX). Mehrere Einträge einer Person (direkt und über Gruppen) zählen zusammen; bearbeiten gilt nur für die Regelwerke des Eintrags mit „bearbeiten“.",
+              )}
+            </Text>
             {editable && (
               <Group align="flex-end" gap="xs">
                 <Select
-                  label={t("Person hinzufügen")}
+                  label={t("Person oder Gruppe hinzufügen")}
                   description={t(
                     "Personen erscheinen hier nach ihrer ersten Anmeldung.",
                   )}
@@ -183,9 +277,9 @@ export function ZugriffKarte({
                   disabled={!neu}
                   onClick={() => {
                     if (!neu) return;
-                    setPersonen((l) => [
+                    setEintraege((l) => [
                       ...l,
-                      { username: neu, zugriff: "bearbeiten" },
+                      { key: neu, zugriff: "bearbeiten", regelwerke: [] },
                     ]);
                     setNeu(null);
                   }}

@@ -28,6 +28,8 @@ import { TisaxPage } from "./pages/verbund/TisaxPage";
 import { ReportsPage } from "./pages/verbund/ReportsPage";
 import { EinstellungenPage } from "./pages/EinstellungenPage";
 import { ImportPage } from "./pages/ImportPage";
+import { MandantenPage } from "./pages/MandantenPage";
+import { GruppenPage } from "./pages/GruppenPage";
 import { GefaehrdungenPage } from "./pages/GefaehrdungenPage";
 import { Nis2Page } from "./pages/Nis2Page";
 
@@ -163,6 +165,16 @@ const gefaehrdungenRoute = createRoute({
   path: "/gefaehrdungen",
   component: GefaehrdungenPage,
 });
+const mandantenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/mandanten",
+  component: MandantenPage,
+});
+const gruppenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/gruppen",
+  component: GruppenPage,
+});
 const importRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/import",
@@ -184,6 +196,8 @@ export const router = createRouter({
     katalogRoute,
     einstellungenRoute,
     importRoute,
+    mandantenRoute,
+    gruppenRoute,
     gefaehrdungenRoute,
     nis2Route,
     verbundRoute.addChildren([

@@ -258,7 +258,7 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		}
 	}
 	go httpapi.AuditAnkern(ctx, st, log, anker)
-	api.Options = httpapi.Options{TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit,
+	api.Options = httpapi.Options{TenantGroupPrefix: cfg.TenantGroupPrefix, TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit,
 		MFAPflicht: os.Getenv("GRC_MFA_PFLICHT") == "true", MCPAus: os.Getenv("GRC_MCP") == "aus"}
 	if api.Options.MFAPflicht {
 		log.Info("MFA enforced for changes by grc-admin and isb (amr claim)")

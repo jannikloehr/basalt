@@ -10,6 +10,7 @@ import {
   Menu,
   NavLink,
   ScrollArea,
+  Select,
   Stack,
   Text,
   Tooltip,
@@ -19,6 +20,8 @@ import {
 import { useDisclosure } from "@mantine/hooks";
 import {
   IconBooks,
+  IconBuilding,
+  IconUsersGroup,
   IconGauge,
   IconBuildingFactory2,
   IconChartDots3,
@@ -50,7 +53,9 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
-import { canAudit, canVerwalten } from "../api";
+import { aktiverMandant, canAudit, canDelete, canVerwalten, wechsleMandant } from "../api";
+import { ROLLEN_NAMEN } from "./rollen";
+import { MandantenPage } from "../pages/MandantenPage";
 import { useApi, useMe } from "../lib/context";
 import { BasaltMark } from "./BasaltMark";
 import { FunktionsSuche } from "./FunktionsSuche";
@@ -59,14 +64,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SPRACHEN } from "../i18n";
 
-const ROLE_LABELS: Record<string, string> = {
-  "grc-admin": "Administration",
-  isb: "ISB",
-  editor: "Bearbeitung",
-  berater: "Berater",
-  auditor: "Auditor",
-  reader: "Lesen",
-};
+const ROLE_LABELS = ROLLEN_NAMEN;
 
 function ColorSchemeToggle() {
   const { t } = useTranslation();
@@ -146,7 +144,21 @@ function UserMenu() {
         </Menu.Target>
         <Menu.Dropdown>
           <Menu.Label>{t("Mandant")}</Menu.Label>
-          <Menu.Item disabled>{me.tenantId}</Menu.Item>
+          {(me.mandanten?.length ?? 0) > 1 ? (
+            me.mandanten.map((m) => (
+              <Menu.Item
+                key={m.id}
+                leftSection={<IconBuilding size={16} />}
+                fw={m.id === me.tenantId ? 700 : undefined}
+                aria-current={m.id === me.tenantId ? "true" : undefined}
+                onClick={() => m.id !== me.tenantId && wechsleMandant(m.id)}
+              >
+                {m.id}
+              </Menu.Item>
+            ))
+          ) : (
+            <Menu.Item disabled>{me.tenantId}</Menu.Item>
+          )}
           <Menu.Label>{t("Rollen")}</Menu.Label>
           <Group gap={4} px="sm" pb="xs">
             {me.roles
@@ -187,6 +199,27 @@ function UserMenu() {
         </Menu.Dropdown>
       </Menu>
     </>
+  );
+}
+
+/** Tenant switcher for people in several tenants (consultants). */
+function MandantWahl() {
+  const { t } = useTranslation();
+  const { data: me } = useMe();
+  if (!me || (me.mandanten?.length ?? 0) < 2) return null;
+  return (
+    <Select
+      size="xs"
+      w={180}
+      visibleFrom="sm"
+      aria-label={t("Mandant wechseln")}
+      placeholder={t("Mandant wählen")}
+      leftSection={<IconBuilding size={14} />}
+      data={me.mandanten.map((m) => m.id)}
+      value={me.tenantId || aktiverMandant()}
+      allowDeselect={false}
+      onChange={(v) => v && v !== me.tenantId && wechsleMandant(v)}
+    />
   );
 }
 
@@ -246,6 +279,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
       label: t("Risikoanalyse"),
       icon: IconAlertTriangle,
       active: pathname.startsWith(`${base}/risiko`),
+      modul: "grundschutzScope",
     },
     {
       to: "/verbuende/$id/iso27001",
@@ -259,6 +293,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
       label: "BCM (200-4)",
       icon: IconHeartbeat,
       active: pathname.startsWith(`${base}/bcm`),
+      modul: "bcm",
     },
     {
       to: "/verbuende/$id/tisax",
@@ -272,6 +307,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
       label: t("Methodik-Check"),
       icon: IconListCheck,
       active: pathname.startsWith(`${base}/methodik`),
+      modul: "grundschutzScope",
     },
     {
       to: "/verbuende/$id/audits",
@@ -292,9 +328,14 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
       active: pathname.startsWith(`${base}/stammdaten`),
     },
   ];
+  // Access limited to frameworks (e.g. TISAX only) hides the other modules.
   const sichtbar = items.filter((i) => {
-    const m = (i as { modul?: "iso27001" | "tisax" }).modul;
-    return !m || (mod ? mod[m] : false) || i.active;
+    const m = (i as { modul?: "iso27001" | "tisax" | "bcm" | "grundschutzScope" })
+      .modul;
+    if (!m || i.active) return true;
+    if (!mod) return false;
+    if (m === "grundschutzScope") return !mod.eingeschraenkt || mod.grundschutz;
+    return mod[m];
   });
   return (
     <>
@@ -361,6 +402,7 @@ export function Shell() {
             </Link>
           </Group>
           <Group gap="sm">
+            <MandantWahl />
             <ColorSchemeToggle />
             <UserMenu />
           </Group>
@@ -422,6 +464,26 @@ export function Shell() {
               onClick={close}
             />
           )}
+          {(me?.mandanten?.length ?? 0) > 1 && (
+            <NavLink
+              component={Link}
+              to="/mandanten"
+              label={t("Mandanten")}
+              leftSection={<IconBuilding size={18} stroke={1.6} />}
+              active={pathname.startsWith("/mandanten")}
+              onClick={close}
+            />
+          )}
+          {canDelete(me) && (
+            <NavLink
+              component={Link}
+              to="/gruppen"
+              label={t("Gruppen")}
+              leftSection={<IconUsersGroup size={18} stroke={1.6} />}
+              active={pathname.startsWith("/gruppen")}
+              onClick={close}
+            />
+          )}
           <NavLink
             component={Link}
             to="/einstellungen"
@@ -452,7 +514,8 @@ export function Shell() {
         tabIndex={-1}
         style={{ outline: "none" }}
       >
-        <Outlet />
+        {/* Pages load tenant data: only once a tenant is known. */}
+        {!me ? null : me.tenantId ? <Outlet /> : <MandantenPage />}
       </AppShell.Main>
     </AppShell>
   );
@@ -462,15 +525,19 @@ export function Shell() {
 function MeineAufgabenLink({ pathname }: { pathname: string }) {
   const { t } = useTranslation();
   const api = useApi();
+  const { data: me } = useMe();
+  const aktiv = !!me?.tenantId; // nothing to load before a tenant is chosen
   const q = useQuery({
     queryKey: ["aufgaben"],
     queryFn: api.aufgaben,
     staleTime: 60_000,
+    enabled: aktiv,
   });
   const rf = useQuery({
     queryKey: ["rueckfragen"],
     queryFn: api.rueckfragen,
     staleTime: 60_000,
+    enabled: aktiv,
   });
   // Open tasks plus open questions mentioning me.
   const n = (q.data?.length ?? 0) + (rf.data?.length ?? 0);

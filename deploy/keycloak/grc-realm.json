@@ -60,10 +60,84 @@
       "name": "tenants",
       "subGroups": [
         {
-          "name": "acme"
+          "name": "acme",
+          "subGroups": [
+            {
+              "name": "isb",
+              "realmRoles": [
+                "mfa-pflicht"
+              ]
+            },
+            {
+              "name": "berater",
+              "realmRoles": [
+                "mfa-pflicht"
+              ]
+            },
+            {
+              "name": "editor"
+            },
+            {
+              "name": "auditor"
+            },
+            {
+              "name": "reader"
+            },
+            {
+              "name": "grc-admin",
+              "realmRoles": [
+                "mfa-pflicht"
+              ]
+            },
+            {
+              "name": "teams",
+              "subGroups": [
+                {
+                  "name": "tisax"
+                }
+              ]
+            }
+          ]
         },
         {
-          "name": "globex"
+          "name": "globex",
+          "subGroups": [
+            {
+              "name": "isb",
+              "realmRoles": [
+                "mfa-pflicht"
+              ]
+            },
+            {
+              "name": "berater",
+              "realmRoles": [
+                "mfa-pflicht"
+              ]
+            },
+            {
+              "name": "editor"
+            },
+            {
+              "name": "auditor"
+            },
+            {
+              "name": "reader"
+            },
+            {
+              "name": "grc-admin",
+              "realmRoles": [
+                "mfa-pflicht"
+              ]
+            },
+            {
+              "name": "teams",
+              "subGroups": [
+                {
+                  "name": "tisax"
+                }
+              ]
+            }
+          ]
         }
       ]
     }

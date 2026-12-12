@@ -126,6 +126,27 @@
       "groups": [
         "/tenants/acme"
       ]
+    },
+    {
+      "username": "kai",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Kai",
+      "lastName": "Beratung",
+      "email": "kai@beratung.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Kai-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [],
+      "groups": [
+        "/tenants/acme/berater",
+        "/tenants/globex/isb",
+        "/tenants/acme/teams/tisax"
+      ]
     }
   ]
 }

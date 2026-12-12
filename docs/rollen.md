@@ -39,4 +39,39 @@ Die Rolle legt fest, *was* jemand darf. Der Zugriff je Informationsverbund legt 
 
 Die Datenbank setzt das durch: Zeilenrechte (Row Level Security) gelten für jede Tabelle eines Verbunds, zusätzlich zur Trennung der Mandanten. Das betrifft Listen, Cockpit, „Meine Aufgaben“, Reports, Exporte, Kommentare und MCP gleichermaßen.
 
-Für eine strikte Trennung zwischen Kunden einer Beratung, bei der auch ISB und Auditoren nur einen Kunden sehen, nutze getrennte Mandanten.
+Für eine strikte Trennung zwischen Kunden einer Beratung, bei der auch ISB und Auditoren nur einen Kunden sehen, nutze getrennte Mandanten (siehe unten).
+
+## Gruppen
+
+ISB und Administration legen unter **Gruppen** Personengruppen an, z. B. „TISAX-Team“ oder „Externe Auditoren ISO“. Im Zugriff eines Verbunds trägst du dann die Gruppe statt jeder einzelnen Person ein.
+
+- **In der App gepflegt:** Mitglieder wählst du aus den Personen, die sich schon einmal angemeldet haben.
+- **Aus dem Identity Provider:** Trage den vollständigen Gruppenpfad aus dem Token ein (z. B. `/tenants/acme/teams/tisax` oder eine per LDAP/AD synchronisierte Gruppe). Wer in dieser Gruppe ist, wird bei der Anmeldung Mitglied und fällt heraus, sobald er die Gruppe verlässt. So bleibt das Verzeichnis die führende Quelle (Joiner/Mover/Leaver).
+- Beides lässt sich kombinieren. Wird eine Gruppe gelöscht, verschwinden auch ihre Zugriffe.
+
+## Regelwerke je Zugriff (Scopes)
+
+Jeder Eintrag im Zugriff eines Verbunds (Person oder Gruppe) lässt sich auf Regelwerke beschränken: IT-Grundschutz, ISO 27001, TISAX, NIS2, DORA, BCM und eigene Kataloge. Ohne Auswahl gilt der Eintrag für alles.
+
+- Wer nur „TISAX“ hat, sieht im Check, in „Meine Aufgaben“, in den Reports und über MCP nur Anforderungen aus TISAX-Katalogen. Die Seiten anderer Regelwerke (SoA, BCM, Risikoanalyse nach 200-3, Methodik-Check) sind gesperrt. Strukturanalyse, Schutzbedarf und Netzplan bleiben sichtbar, weil alle Regelwerke auf ihnen aufbauen.
+- Mehrere Einträge einer Person, direkt und über Gruppen, zählen zusammen. „bearbeiten“ gilt nur für die Regelwerke des Eintrags mit „bearbeiten“: „lesen: alles“ plus „bearbeiten: NIS2“ heißt alles sehen, nur NIS2 dokumentieren.
+- Den vollständigen Export eines Verbunds (Basalt-Archiv, OSCAL) bekommt nur, wer ohne Einschränkung auf Regelwerke zugreift.
+- Die Datenbank setzt die Regelwerke für die Modultabellen (SoA, TISAX-Bewertung, BIA, BCM-Ressourcen) über Zeilenrechte durch, die API zusätzlich für Anforderungen und Umsetzung je Katalog.
+- ISB, Administration und Auditoren sehen alle Verbünde und alle Regelwerke ihres Mandanten.
+
+## Mehrere Mandanten (Beratungen)
+
+Eine Person kann mehreren Mandanten angehören, z. B. eine Beraterin mit mehreren Kunden. Sie wählt den Mandanten oben in der Kopfzeile oder unter **Mandanten**. Diese Übersicht zeigt je Kunde ihre Rollen, die Zahl der Informationsverbünde und ihre offenen beziehungsweise überfälligen Aufgaben. Beim Wechsel lädt die Anwendung neu, damit keine Daten des vorigen Mandanten im Browser bleiben.
+
+Die Rolle kann je Mandant verschieden sein. In Keycloak gilt:
+
+| Gruppe | Wirkung |
+|---|---|
+| `/tenants/acme` | Mitglied im Mandanten `acme`, Rollen aus den Realm-Rollen |
+| `/tenants/acme/berater` | Mitglied in `acme` mit der Rolle Berater, nur dort |
+| `/tenants/globex/isb` | Mitglied in `globex` mit der Rolle ISB, nur dort |
+| `/tenants/acme/teams/…` | keine Mitgliedschaft; nutzbar als IdP-Gruppe (siehe oben) |
+
+Realm-Rollen gelten in **jedem** Mandanten der Person. Für Beratungen deshalb keine Realm-Rollen vergeben, sondern nur die Rollen-Untergruppen. Erlaubte Untergruppen sind `grc-admin`, `isb`, `editor`, `berater`, `auditor` und `reader`. Die Untergruppen `isb`, `grc-admin` und `berater` tragen im mitgelieferten Realm die Rolle `mfa-pflicht`, damit Keycloak auch dort den zweiten Faktor verlangt.
+
+Technisch wählt der Header `X-Mandant` den Mandanten einer Anfrage. Ohne Header gilt bei genau einem Mandanten dieser; bei mehreren antwortet die API mit 400, außer `/me` und `/mandanten`. Ein Mandant, dem die Person nicht angehört, ergibt 403 und das Sicherheitsereignis `authn_failed`. Jeder Mandant wird in einer eigenen Transaktion mit den dort geltenden Rollen gelesen; die Trennung über Zeilenrechte bleibt dieselbe.

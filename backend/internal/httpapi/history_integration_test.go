@@ -38,6 +38,9 @@ func newDBServer(t *testing.T) (*httptest.Server, storetest.DB) {
 		"carol": {Subject: "sub-carol", Username: "carol", Name: "Carol", TenantID: "globex", Roles: []string{auth.RoleISB}},
 		"ben":   {Subject: "sub-ben", Username: "ben", Name: "Ben Berater", TenantID: "acme", Roles: []string{auth.RoleBerater}},
 		"uta":   {Subject: "sub-uta", Username: "uta", Name: "Uta Auditorin", TenantID: "acme", Roles: []string{auth.RoleAuditor}},
+		// Consultant in two tenants: consultant at acme, ISB at globex.
+		"kai": {Subject: "sub-kai", Username: "kai", Name: "Kai Berater", Groups: []string{"/tenants/acme/berater", "/tenants/globex/isb", "/teams/nis2"},
+			Mandanten: []auth.Mandant{{ID: "acme", Roles: []string{auth.RoleBerater}}, {ID: "globex", Roles: []string{auth.RoleISB}}}},
 	}
 	ts := httptest.NewServer(New(st, st, v, testLogger()).Routes())
 	t.Cleanup(ts.Close)

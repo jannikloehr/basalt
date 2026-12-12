@@ -31,4 +31,8 @@ Name, Vorgehensweise und Beschreibung ändern; jede Änderung erscheint in der H
 
 ## Zugriff
 
-„Zugriff beschränken“ beim Anlegen (Voreinstellung) macht den Verbund nur für dich sowie ISB, Administration und Auditoren sichtbar. Weitere Personen trägst du in den **Stammdaten** unter „Zugriff“ ein, mit „lesen“ oder „bearbeiten“. Ein Schloss-Symbol neben dem Namen zeigt beschränkte Verbünde. Einzelheiten stehen in [Rollen](../rollen.md).
+„Zugriff beschränken“ beim Anlegen (Voreinstellung) macht den Verbund nur für dich sowie ISB, Administration und Auditoren sichtbar. Weitere Personen oder ganze **Gruppen** trägst du in den **Stammdaten** unter „Zugriff“ ein, mit „lesen“ oder „bearbeiten“. Unter „Regelwerke“ beschränkst du einen Eintrag auf einzelne Regelwerke, etwa nur TISAX für das Werksteam oder nur ISO 27001 für den Zertifizierungsauditor. Ein Schloss-Symbol neben dem Namen zeigt beschränkte Verbünde. Einzelheiten stehen in [Rollen](../rollen.md).
+
+## Mehrere Kunden (Mandanten)
+
+Arbeitest du für mehrere Kunden, wählst du den Mandanten oben in der Kopfzeile. Die Seite **Mandanten** zeigt alle deine Kunden mit deiner Rolle dort, der Zahl der Informationsverbünde und deinen offenen Aufgaben. Deine Rolle kann je Kunde verschieden sein, zum Beispiel Berater bei einem Kunden und ISB bei einem anderen.

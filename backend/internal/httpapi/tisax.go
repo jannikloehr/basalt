@@ -191,7 +191,7 @@ func (s *Server) putTisax(w http.ResponseWriter, r *http.Request) {
 	sc := scope(r)
 	var saved db.TisaxBewertung
 	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		ks, err := verbundKataloge(r, q, sc.TenantID, vid)
+		ks, err := schreibbareKataloge(r, q, sc.TenantID, vid)
 		if err != nil {
 			return err
 		}

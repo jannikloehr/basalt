@@ -5,7 +5,43 @@ info:
   license: { name: AGPL-3.0-only, identifier: AGPL-3.0-only }
 servers: [{ url: /api/v1 }]
 security: [{ bearer: [] }]
+# People in several tenants (consultants) select the tenant of every request
+# with the header X-Mandant (see docs/rollen.md). Without it, requests other
+# than /me and /mandanten are answered with 400; a foreign tenant with 403.
 paths:
+  /mandanten:
+    get:
+      summary: Tenants of the caller with roles and open tasks (no X-Mandant needed)
+      responses:
+        "200": { description: OK }
+  /gruppen:
+    get:
+      summary: Groups of the tenant
+      responses: { "200": { description: OK } }
+    post:
+      summary: Create a group (isb, grc-admin); idpGruppe = full group path from the token
+      responses: { "201": { description: Created }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /gruppen/{id}:
+    put:
+      summary: Update a group (optimistic locking via version)
+      responses: { "200": { description: OK } }
+    delete:
+      summary: Delete a group and its access entries
+      responses: { "204": { description: Deleted } }
+  /gruppen/{id}/mitglieder:
+    get:
+      summary: Members (quelle manuell | idp)
+      responses: { "200": { description: OK } }
+    put:
+      summary: Replace the members maintained in the app ({usernames}); IdP members stay
+      responses: { "200": { description: OK } }
+  /verbuende/{id}/zugriff:
+    get:
+      summary: Access list of a Verbund (people and groups, each with zugriff and regelwerke; empty = all frameworks)
+      responses: { "200": { description: OK } }
+    put:
+      summary: Replace the access list (isb, grc-admin)
+      responses: { "200": { description: OK }, "422": { $ref: "#/components/responses/Problem" } }
   /me:
     get:
       summary: Authenticated principal

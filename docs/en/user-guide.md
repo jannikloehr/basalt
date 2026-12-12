@@ -36,3 +36,7 @@ Switch the interface language in the user menu → **Sprache / Language**. Perso
 
 - **Imports:** verinice (VNA), verinice.veo, OSCAL SSP, custom catalogues (Excel/CSV/OSCAL), Basalt archive.
 - **MCP:** a read-only Model Context Protocol endpoint lets AI assistants query the tenant's ISMS data ([docs/mcp.md](../mcp.md), German).
+
+## Several tenants, groups and framework scopes
+
+Consultants working for several clients pick the tenant in the header or on the **Tenants** page (roles, information domains and open tasks per client). Roles can differ per tenant (Keycloak subgroups `/tenants/<tenant>/<role>`). ISO and administrators maintain **Groups** (in the app or following an identity-provider group) and grant people or groups access to a restricted information domain, optionally limited to frameworks such as TISAX or ISO 27001. See `docs/rollen.md`.

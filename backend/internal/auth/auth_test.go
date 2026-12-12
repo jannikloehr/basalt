@@ -2,6 +2,7 @@ package auth
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 )
@@ -21,8 +22,10 @@ func TestPrincipalFromClaims(t *testing.T) {
 		{"single tenant", base("/tenants/acme"), "acme", nil},
 		{"ignores non-tenant groups", base("/admins", "/tenants/acme"), "acme", nil},
 		{"no tenant", base("/admins"), "", ErrNoTenant},
-		{"two tenants is ambiguous", base("/tenants/acme", "/tenants/globex"), "", ErrNoTenant},
-		{"subgroup is not a tenant", base("/tenants/acme/it"), "", ErrNoTenant},
+		{"two tenants: none selected", base("/tenants/acme", "/tenants/globex"), "", nil},
+		{"team subgroup is not a tenant", base("/tenants/acme/it"), "", ErrNoTenant},
+		{"role subgroup is a tenant", base("/tenants/acme/berater"), "acme", nil},
+		{"deeper subgroup is not a tenant", base("/tenants/acme/isb/x"), "", ErrNoTenant},
 		{"empty tenant name", base("/tenants/"), "", ErrNoTenant},
 	}
 	for _, tt := range tests {
@@ -35,6 +38,33 @@ func TestPrincipalFromClaims(t *testing.T) {
 				t.Errorf("tenant = %q, want %q", p.TenantID, tt.wantTenant)
 			}
 		})
+	}
+}
+
+func TestRolesPerTenant(t *testing.T) {
+	c := claims{Subject: "s1", PreferredUsername: "ben",
+		Groups: []string{"/tenants/globex/isb", "/tenants/acme/berater", "/tenants/acme", "/tenants/acme/teams"}}
+	c.RealmAccess.Roles = []string{"reader", "offline_access"}
+	p, err := principalFromClaims(c, "/tenants/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.TenantID != "" || len(p.Mandanten) != 2 || p.Mandanten[0].ID != "acme" {
+		t.Fatalf("unexpected principal %+v", p)
+	}
+	acme, err := p.Select("acme")
+	if err != nil || !slices.Equal(acme.Roles, []string{"reader", "berater"}) {
+		t.Errorf("acme roles = %v (%v)", acme.Roles, err)
+	}
+	globex, _ := p.Select("globex")
+	if !slices.Equal(globex.Roles, []string{"reader", "isb"}) {
+		t.Errorf("globex roles = %v", globex.Roles)
+	}
+	if acme.HasAnyRole(ApproveRoles...) {
+		t.Error("ISB in globex must not approve in acme")
+	}
+	if _, err := p.Select("initech"); !errors.Is(err, ErrUnknownTenant) {
+		t.Errorf("foreign tenant: %v", err)
 	}
 }
 

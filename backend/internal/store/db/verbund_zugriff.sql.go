@@ -25,18 +25,34 @@ func (q *Queries) DeleteVerbundBerechtigungen(ctx context.Context, arg DeleteVer
 	return err
 }
 
+const deleteVerbundGruppenBerechtigungen = `-- name: DeleteVerbundGruppenBerechtigungen :exec
+DELETE FROM verbund_gruppe_berechtigung WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type DeleteVerbundGruppenBerechtigungenParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) DeleteVerbundGruppenBerechtigungen(ctx context.Context, arg DeleteVerbundGruppenBerechtigungenParams) error {
+	_, err := q.db.Exec(ctx, deleteVerbundGruppenBerechtigungen, arg.TenantID, arg.VerbundID)
+	return err
+}
+
 const insertVerbundBerechtigung = `-- name: InsertVerbundBerechtigung :exec
-INSERT INTO verbund_berechtigung (tenant_id, verbund_id, username, zugriff, created_by)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (tenant_id, verbund_id, username) DO UPDATE SET zugriff = excluded.zugriff, version = verbund_berechtigung.version + 1
+INSERT INTO verbund_berechtigung (tenant_id, verbund_id, username, zugriff, regelwerke, created_by)
+VALUES ($1, $2, $3, $4, $5::text[], $6)
+ON CONFLICT (tenant_id, verbund_id, username) DO UPDATE SET zugriff = excluded.zugriff, regelwerke = excluded.regelwerke,
+    version = verbund_berechtigung.version + 1
 `
 
 type InsertVerbundBerechtigungParams struct {
-	TenantID  string    `json:"tenantId"`
-	VerbundID uuid.UUID `json:"verbundId"`
-	Username  string    `json:"username"`
-	Zugriff   string    `json:"zugriff"`
-	CreatedBy string    `json:"createdBy"`
+	TenantID   string    `json:"tenantId"`
+	VerbundID  uuid.UUID `json:"verbundId"`
+	Username   string    `json:"username"`
+	Zugriff    string    `json:"zugriff"`
+	Regelwerke []string  `json:"regelwerke"`
+	CreatedBy  string    `json:"createdBy"`
 }
 
 func (q *Queries) InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbundBerechtigungParams) error {
@@ -45,13 +61,40 @@ func (q *Queries) InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbu
 		arg.VerbundID,
 		arg.Username,
 		arg.Zugriff,
+		arg.Regelwerke,
+		arg.CreatedBy,
+	)
+	return err
+}
+
+const insertVerbundGruppenBerechtigung = `-- name: InsertVerbundGruppenBerechtigung :exec
+INSERT INTO verbund_gruppe_berechtigung (tenant_id, verbund_id, gruppe_id, zugriff, regelwerke, created_by)
+VALUES ($1, $2, $3, $4, $5::text[], $6)
+`
+
+type InsertVerbundGruppenBerechtigungParams struct {
+	TenantID   string    `json:"tenantId"`
+	VerbundID  uuid.UUID `json:"verbundId"`
+	GruppeID   uuid.UUID `json:"gruppeId"`
+	Zugriff    string    `json:"zugriff"`
+	Regelwerke []string  `json:"regelwerke"`
+	CreatedBy  string    `json:"createdBy"`
+}
+
+func (q *Queries) InsertVerbundGruppenBerechtigung(ctx context.Context, arg InsertVerbundGruppenBerechtigungParams) error {
+	_, err := q.db.Exec(ctx, insertVerbundGruppenBerechtigung,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.GruppeID,
+		arg.Zugriff,
+		arg.Regelwerke,
 		arg.CreatedBy,
 	)
 	return err
 }
 
 const listVerbundBerechtigungen = `-- name: ListVerbundBerechtigungen :many
-SELECT b.username, b.zugriff, COALESCE(u.name, '')::text AS name
+SELECT b.username, b.zugriff, b.regelwerke, COALESCE(u.name, '')::text AS name
 FROM verbund_berechtigung b
 LEFT JOIN benutzer u ON u.tenant_id = b.tenant_id AND u.username = b.username
 WHERE b.tenant_id = $1 AND b.verbund_id = $2
@@ -64,9 +107,10 @@ type ListVerbundBerechtigungenParams struct {
 }
 
 type ListVerbundBerechtigungenRow struct {
-	Username string `json:"username"`
-	Zugriff  string `json:"zugriff"`
-	Name     string `json:"name"`
+	Username   string   `json:"username"`
+	Zugriff    string   `json:"zugriff"`
+	Regelwerke []string `json:"regelwerke"`
+	Name       string   `json:"name"`
 }
 
 func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbundBerechtigungenParams) ([]ListVerbundBerechtigungenRow, error) {
@@ -78,7 +122,12 @@ func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbund
 	var items []ListVerbundBerechtigungenRow
 	for rows.Next() {
 		var i ListVerbundBerechtigungenRow
-		if err := rows.Scan(&i.Username, &i.Zugriff, &i.Name); err != nil {
+		if err := rows.Scan(
+			&i.Username,
+			&i.Zugriff,
+			&i.Regelwerke,
+			&i.Name,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -89,21 +138,48 @@ func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbund
 	return items, nil
 }
 
-const meinVerbundZugriff = `-- name: MeinVerbundZugriff :one
-SELECT zugriff FROM verbund_berechtigung WHERE tenant_id = $1 AND verbund_id = $2 AND username = $3
+const listVerbundGruppenBerechtigungen = `-- name: ListVerbundGruppenBerechtigungen :many
+SELECT g.gruppe_id, gr.name, g.zugriff, g.regelwerke
+FROM verbund_gruppe_berechtigung g JOIN gruppe gr ON gr.tenant_id = g.tenant_id AND gr.id = g.gruppe_id
+WHERE g.tenant_id = $1 AND g.verbund_id = $2
+ORDER BY lower(gr.name)
 `
 
-type MeinVerbundZugriffParams struct {
+type ListVerbundGruppenBerechtigungenParams struct {
 	TenantID  string    `json:"tenantId"`
 	VerbundID uuid.UUID `json:"verbundId"`
-	Username  string    `json:"username"`
 }
 
-func (q *Queries) MeinVerbundZugriff(ctx context.Context, arg MeinVerbundZugriffParams) (string, error) {
-	row := q.db.QueryRow(ctx, meinVerbundZugriff, arg.TenantID, arg.VerbundID, arg.Username)
-	var zugriff string
-	err := row.Scan(&zugriff)
-	return zugriff, err
+type ListVerbundGruppenBerechtigungenRow struct {
+	GruppeID   uuid.UUID `json:"gruppeId"`
+	Name       string    `json:"name"`
+	Zugriff    string    `json:"zugriff"`
+	Regelwerke []string  `json:"regelwerke"`
+}
+
+func (q *Queries) ListVerbundGruppenBerechtigungen(ctx context.Context, arg ListVerbundGruppenBerechtigungenParams) ([]ListVerbundGruppenBerechtigungenRow, error) {
+	rows, err := q.db.Query(ctx, listVerbundGruppenBerechtigungen, arg.TenantID, arg.VerbundID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListVerbundGruppenBerechtigungenRow
+	for rows.Next() {
+		var i ListVerbundGruppenBerechtigungenRow
+		if err := rows.Scan(
+			&i.GruppeID,
+			&i.Name,
+			&i.Zugriff,
+			&i.Regelwerke,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const setVerbundBeschraenkt = `-- name: SetVerbundBeschraenkt :execrows
@@ -123,4 +199,45 @@ func (q *Queries) SetVerbundBeschraenkt(ctx context.Context, arg SetVerbundBesch
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const verbundRechteVon = `-- name: VerbundRechteVon :many
+SELECT b.zugriff, b.regelwerke FROM verbund_berechtigung b
+WHERE b.tenant_id = $1 AND b.verbund_id = $2 AND b.username = $3
+UNION ALL
+SELECT g.zugriff, g.regelwerke FROM verbund_gruppe_berechtigung g
+JOIN gruppe_mitglied m ON m.tenant_id = g.tenant_id AND m.gruppe_id = g.gruppe_id
+WHERE g.tenant_id = $1 AND g.verbund_id = $2 AND m.username = $3
+`
+
+type VerbundRechteVonParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+	Username  string    `json:"username"`
+}
+
+type VerbundRechteVonRow struct {
+	Zugriff    string   `json:"zugriff"`
+	Regelwerke []string `json:"regelwerke"`
+}
+
+// Access entries of one person for a Verbund: direct and through groups.
+func (q *Queries) VerbundRechteVon(ctx context.Context, arg VerbundRechteVonParams) ([]VerbundRechteVonRow, error) {
+	rows, err := q.db.Query(ctx, verbundRechteVon, arg.TenantID, arg.VerbundID, arg.Username)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []VerbundRechteVonRow
+	for rows.Next() {
+		var i VerbundRechteVonRow
+		if err := rows.Scan(&i.Zugriff, &i.Regelwerke); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

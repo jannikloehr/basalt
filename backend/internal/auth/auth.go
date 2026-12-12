@@ -57,8 +57,13 @@ type Principal struct {
 	Username string   `json:"username"`
 	Name     string   `json:"name"`
 	Email    string   `json:"email"`
-	TenantID string   `json:"tenantId"`
-	Roles    []string `json:"roles"`
+	TenantID string   `json:"tenantId"` // active tenant ("" = several, none selected)
+	Roles    []string `json:"roles"`    // roles in the active tenant
+	// Mandanten lists every tenant of the person (consultants: several).
+	Mandanten []Mandant `json:"mandanten"`
+	// Groups are the full group paths from the token (groups that follow
+	// the identity provider).
+	Groups []string `json:"-"`
 	// AMR lists the authentication methods of the session (RFC 8176),
 	// e.g. "pwd", "otp".
 	AMR []string `json:"amr"`
@@ -95,7 +100,7 @@ type claims struct {
 }
 
 var (
-	ErrNoTenant      = errors.New("user is not a member of exactly one tenant group")
+	ErrNoTenant      = errors.New("user is not a member of any tenant group")
 	errMissingBearer = errors.New("missing bearer token")
 	errNotAccess     = errors.New("token is not an access token")
 	errAZP           = errors.New("token was issued to a client that is not allowed")
@@ -129,29 +134,83 @@ func (p Policy) check(c claims) error {
 	return nil
 }
 
-// principalFromClaims maps token claims to a Principal. A user must belong to
-// exactly one tenant group (e.g. "/tenants/acme"); multi-tenant users get a
-// tenant switcher in a later milestone.
+// Mandant is a tenant the person belongs to, with the roles granted there.
+type Mandant struct {
+	ID    string   `json:"id"`
+	Roles []string `json:"roles"`
+}
+
+// tenantRoles are the roles that tenant subgroups may grant
+// ("/tenants/acme/isb" makes the person ISB in acme only).
+var tenantRoles = []string{RoleAdmin, RoleISB, RoleEditor, RoleBerater, RoleAuditor, RoleReader}
+
+// principalFromClaims maps token claims to a Principal with all tenants of
+// the person. Membership comes from tenant groups ("/tenants/acme") or their
+// role subgroups ("/tenants/acme/berater"). Realm roles apply in every tenant,
+// subgroup roles only in theirs. A person in one tenant has it selected; with
+// several, the client selects one per request (Select).
 func principalFromClaims(c claims, tenantPrefix string) (Principal, error) {
-	var tenants []string
+	realm := slices.DeleteFunc(slices.Clone(c.RealmAccess.Roles), func(r string) bool { return !slices.Contains(tenantRoles, r) })
+	byID := map[string]*Mandant{}
+	var order []string
 	for _, g := range c.Groups {
-		if t, ok := strings.CutPrefix(g, tenantPrefix); ok && t != "" && !strings.Contains(t, "/") {
-			tenants = append(tenants, t)
+		rest, ok := strings.CutPrefix(g, tenantPrefix)
+		if !ok || rest == "" {
+			continue
+		}
+		id, sub, _ := strings.Cut(rest, "/")
+		if id == "" || (sub != "" && (strings.Contains(sub, "/") || !slices.Contains(tenantRoles, sub))) {
+			continue // other subgroups (e.g. teams) do not grant membership
+		}
+		m := byID[id]
+		if m == nil {
+			m = &Mandant{ID: id, Roles: slices.Clone(realm)}
+			byID[id] = m
+			order = append(order, id)
+		}
+		if sub != "" && !slices.Contains(m.Roles, sub) {
+			m.Roles = append(m.Roles, sub)
 		}
 	}
-	if len(tenants) != 1 {
+	if len(order) == 0 {
 		return Principal{}, ErrNoTenant
 	}
-	return Principal{
+	slices.Sort(order)
+	p := Principal{
+		Roles:    []string{}, // until a tenant is selected
 		Subject:  c.Subject,
 		Username: c.PreferredUsername,
 		Name:     c.Name,
 		Email:    c.Email,
-		TenantID: tenants[0],
-		Roles:    c.RealmAccess.Roles,
 		AMR:      c.AMR,
-	}, nil
+		Groups:   c.Groups,
+	}
+	for _, id := range order {
+		p.Mandanten = append(p.Mandanten, *byID[id])
+	}
+	if len(order) == 1 {
+		p, _ = p.Select(order[0])
+	}
+	return p, nil
 }
+
+// ErrUnknownTenant: the requested tenant is not one of the person's.
+var ErrUnknownTenant = errors.New("not a member of the requested tenant")
+
+// Select makes tenant id the active one, with the roles granted there.
+func (p Principal) Select(id string) (Principal, error) {
+	for _, m := range p.Mandanten {
+		if m.ID == id {
+			p.TenantID = id
+			p.Roles = slices.Clone(m.Roles)
+			return p, nil
+		}
+	}
+	return p, ErrUnknownTenant
+}
+
+// TenantHeader selects the tenant of a request for people in several tenants.
+const TenantHeader = "X-Mandant"
 
 type Verifier interface {
 	Verify(ctx context.Context, rawToken string) (Principal, error)
@@ -248,12 +307,17 @@ func Middleware(v Verifier, log *slog.Logger, onError func(w http.ResponseWriter
 				var p Principal
 				p, err = v.Verify(r.Context(), raw)
 				if err == nil {
+					if h := r.Header.Get(TenantHeader); h != "" {
+						p, err = p.Select(h)
+					}
+				}
+				if err == nil {
 					next.ServeHTTP(w, r.WithContext(WithPrincipal(r.Context(), p)))
 					return
 				}
 			}
 			status, detail := http.StatusUnauthorized, "invalid or missing token"
-			if errors.Is(err, ErrNoTenant) {
+			if errors.Is(err, ErrNoTenant) || errors.Is(err, ErrUnknownTenant) {
 				status, detail = http.StatusForbidden, err.Error()
 			}
 			log.LogAttrs(r.Context(), slog.LevelWarn, "security",
