@@ -735,6 +735,40 @@ export interface Me {
   tenantId: string;
   roles: string[];
   mandanten: { id: string; roles: string[] }[];
+  /** Deployment model; "" while the initial setup is pending. */
+  betrieb: "" | Betriebsmodus;
+  /** Operator of the instance (realm role grc-admin). */
+  betreiber: boolean;
+}
+
+export type Betriebsmodus = "eigenbetrieb" | "dienstleister";
+
+export interface Einrichtung {
+  betrieb: "" | Betriebsmodus;
+  organisation: string;
+  mandant?: string;
+  version?: number;
+  betreiber: boolean;
+  codeErforderlich: boolean;
+}
+
+export interface EinrichtungInput {
+  code: string;
+  betrieb: Betriebsmodus;
+  organisation: string;
+  mandant: { id: string; name: string } | null;
+}
+
+/** Tenant in the register of the instance (operator). */
+export interface RegisterMandant {
+  id: string;
+  name: string;
+  aktiv: boolean;
+  version: number;
+  angelegtVon: string;
+  angelegtAm: string;
+  /** Group of the identity provider for its members. */
+  gruppe: string;
 }
 
 export type ChangeAction = "create" | "update" | "delete" | "restore";
@@ -1186,6 +1220,22 @@ export function createApi(getToken: () => string | undefined) {
         regelwerke?: Regelwerk[];
       }>("GET", `/verbuende/${vid}/module`),
     mandanten: () => request<MandantInfo[]>("GET", "/mandanten"),
+    einrichtung: () => request<Einrichtung>("GET", "/einrichtung"),
+    einrichten: (e: EinrichtungInput) =>
+      request<Einrichtung>("POST", "/einrichtung", e),
+    putBetrieb: (b: {
+      betrieb: Betriebsmodus;
+      organisation: string;
+      version: number;
+    }) => request<Einrichtung>("PUT", "/plattform/betrieb", b),
+    mandantRegister: () =>
+      request<RegisterMandant[]>("GET", "/plattform/mandanten"),
+    createRegisterMandant: (m: { id: string; name: string }) =>
+      request<RegisterMandant>("POST", "/plattform/mandanten", m),
+    updateRegisterMandant: (
+      id: string,
+      m: { name: string; aktiv: boolean; version: number },
+    ) => request<RegisterMandant>("PUT", `/plattform/mandanten/${id}`, m),
     gruppen: () => request<Gruppe[]>("GET", "/gruppen"),
     createGruppe: (g: Omit<Gruppe, "id" | "mitglieder" | "version">) =>
       request<Gruppe>("POST", "/gruppen", g),

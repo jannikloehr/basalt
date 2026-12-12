@@ -61,6 +61,10 @@ Jeder Eintrag im Zugriff eines Verbunds (Person oder Gruppe) lässt sich auf Reg
 
 ## Mehrere Mandanten (Beratungen)
 
+Mehrere Mandanten gibt es nur im Betriebsmodell **Dienstleister** (siehe Betriebshandbuch, „Ersteinrichtung“). Im **Eigenbetrieb** betreibt eine Organisation Basalt für sich: Es gibt genau einen Mandanten, alle Personen des Identity Providers gehören mit ihren Realm-Rollen dazu, Gruppen `/tenants/…` sind nicht nötig. Externe Berater bekommen dort ein Konto, etwa mit der Rolle Berater.
+
+Im Dienstleister-Betrieb zählen nur Mandanten, die der Betreiber unter **Betrieb** registriert und aktiv geschaltet hat. Gruppen unbekannter oder deaktivierter Mandanten verleihen nichts; ein Tippfehler im Identity Provider legt also keinen Mandanten an.
+
 Eine Person kann mehreren Mandanten angehören, z. B. eine Beraterin mit mehreren Kunden. Sie wählt den Mandanten oben in der Kopfzeile oder unter **Mandanten**. Diese Übersicht zeigt je Kunde ihre Rollen, die Zahl der Informationsverbünde und ihre offenen beziehungsweise überfälligen Aufgaben. Beim Wechsel lädt die Anwendung neu, damit keine Daten des vorigen Mandanten im Browser bleiben.
 
 Die Rolle kann je Mandant verschieden sein. In Keycloak gilt:

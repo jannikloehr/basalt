@@ -407,7 +407,8 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
    - **Audit-Kalender** über Mandanten mit Erinnerungen (E-Mail/Teams) und iCal-Export
    - **Zeitlich befristete Zugänge** (z. B. externer Auditor bis Datum X) mit automatischem Entzug und Rezertifizierung der Zugriffe (Access Review je Quartal, Report „Wer darf was“)
    - **SCIM-Provisioning** und Keycloak Organizations als Alternative zu `/tenants/…`-Gruppen
-   - **Mandant anlegen per Selbstbedienung** für Beratungen (Onboarding-Assistent: Mandant, Branding, Regelwerke, erste Verbünde)
+   - ~~Ersteinrichtung mit Betriebsmodell~~ umgesetzt (2026-12-12): Eigenbetrieb (ein Mandant, Realm-Rollen) oder Dienstleister (Mandantenregister, nur registrierte, aktive Mandanten zählen); Assistent mit Einrichtungscode oder per Helm/Umgebung; Betreiber-Seite „Betrieb“ zum Anlegen/Deaktivieren von Kunden und zum Wechsel des Modells
+   - **Mandant anlegen per Selbstbedienung** weiter ausbauen: Keycloak-Gruppen beim Anlegen automatisch erzeugen (Admin-API), Regelwerke und erste Verbünde vorbelegen
 1. ~~A.5 Risikoanalyse als Report; Risikomaßnahmen im Realisierungsplan (A.6); Risikolage in der Management Summary~~ umgesetzt
 2. ~~Methodik-Check (M7d)~~ umgesetzt: 6 Schritte, 22 Prüfungen mit Ampel und Fundstellen, Seite und Report; Sprung zum Zielobjekt umgesetzt; ~~Prüfung „Risikoübernahme ohne Freigabe“~~ umgesetzt (Freigabe-Workflow mit Vier-Augen-Prinzip)
 3. ~~Matrix-Editor für die Risikomatrix in den Einstellungen~~ umgesetzt

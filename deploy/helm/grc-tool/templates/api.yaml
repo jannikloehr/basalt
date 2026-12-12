@@ -56,6 +56,22 @@ spec:
             - { name: GRC_MFA_PFLICHT, value: {{ .Values.api.mfaPflicht | quote }} }
             - { name: GRC_MCP, value: {{ ternary "an" "aus" .Values.api.mcp.enabled | quote }} }
             - { name: GRC_AUDIT_ANCHOR_INTERVAL, value: {{ .Values.api.auditAnchorInterval | quote }} }
+            {{- with .Values.betrieb }}
+            {{- if .modus }}
+            - { name: GRC_BETRIEBSMODUS, value: {{ .modus | quote }} }
+            - { name: GRC_ORGANISATION, value: {{ required "betrieb.organisation is required with betrieb.modus" .organisation | quote }} }
+            {{- with .mandant }}
+            - { name: GRC_MANDANT, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .mandantName }}
+            - { name: GRC_MANDANT_NAME, value: {{ . | quote }} }
+            {{- end }}
+            {{- end }}
+            {{- end }}
+            # One setup code for all replicas; kept across upgrades.
+            - name: GRC_EINRICHTUNGSCODE
+              valueFrom:
+                secretKeyRef: { name: {{ include "grc.fullname" . }}-einrichtung, key: code }
             - name: POD_NAME
               valueFrom: { fieldRef: { fieldPath: metadata.name } }
             {{- if .Values.gotenberg.enabled }}

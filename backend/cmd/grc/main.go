@@ -11,6 +11,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base32"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -260,6 +262,10 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	go httpapi.AuditAnkern(ctx, st, log, anker)
 	api.Options = httpapi.Options{TenantGroupPrefix: cfg.TenantGroupPrefix, TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit,
 		MFAPflicht: os.Getenv("GRC_MFA_PFLICHT") == "true", MCPAus: os.Getenv("GRC_MCP") == "aus"}
+	api.MitBetrieb(st)
+	if err := ersteinrichtung(ctx, api, log); err != nil {
+		return err
+	}
 	if api.Options.MFAPflicht {
 		log.Info("MFA enforced for changes by grc-admin and isb (amr claim)")
 	}
@@ -294,6 +300,48 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// ersteinrichtung prepares the initial setup. With GRC_BETRIEBSMODUS the
+// deployment model is set from the configuration (GitOps, no dialog).
+// Otherwise the operator chooses it in the web app and confirms with the
+// setup code: GRC_EINRICHTUNGSCODE (deployment secret, needed with several
+// replicas) or a one-time code written to the log.
+func ersteinrichtung(ctx context.Context, api *httpapi.Server, log *slog.Logger) error {
+	if modus := os.Getenv("GRC_BETRIEBSMODUS"); modus != "" {
+		e := httpapi.EinrichtungRequest{Betrieb: modus, Organisation: os.Getenv("GRC_ORGANISATION")}
+		if id := os.Getenv("GRC_MANDANT"); id != "" {
+			name := os.Getenv("GRC_MANDANT_NAME")
+			if name == "" {
+				name = e.Organisation
+			}
+			e.Mandant = &httpapi.MandantRequest{ID: id, Name: name}
+		}
+		err := api.Einrichten(ctx, store.Scope{ActorSub: "system:konfiguration", ActorName: "Konfiguration", Username: "system"}, e)
+		switch {
+		case err == nil:
+			log.Warn("security", "event", "einrichtung_abgeschlossen", "betrieb", modus, "quelle", "GRC_BETRIEBSMODUS")
+		case errors.Is(err, httpapi.ErrEingerichtet):
+		default:
+			return fmt.Errorf("GRC_BETRIEBSMODUS: %w", err)
+		}
+	}
+	eingerichtet, err := api.Eingerichtet(ctx)
+	if err != nil || eingerichtet {
+		return err
+	}
+	code := os.Getenv("GRC_EINRICHTUNGSCODE")
+	if code == "" {
+		b := make([]byte, 15)
+		if _, err := rand.Read(b); err != nil {
+			return err
+		}
+		code = base32.StdEncoding.EncodeToString(b)
+		log.Warn("Ersteinrichtung ausstehend: in der Web-App mit der Realm-Rolle grc-admin anmelden und diesen Code eingeben",
+			"event", "einrichtung_code", "code", code)
+	}
+	api.Options.EinrichtungsCode = code
+	return nil
 }
 
 // mandantOffboarding exports and deletes all data of a tenant. The target

@@ -51,8 +51,21 @@ func TestDatenmigrationen(t *testing.T) {
 	if logo != 1 || updatedBy != "eve" {
 		t.Errorf("logo rows %d, risiko.updated_by %q", logo, updatedBy)
 	}
-	// FORCE RLS is active again on the new tables.
 	var force bool
+	// Existing installations count as set up; their tenants are registered.
+	var modus, namen string
+	if err := c.QueryRow(ctx, `SELECT i.betriebsmodus, string_agg(m.id || '=' || m.name, ',' ORDER BY m.id)
+		FROM instanz i, mandant m GROUP BY i.betriebsmodus`).Scan(&modus, &namen); err != nil {
+		t.Fatal(err)
+	}
+	if modus != "dienstleister" || namen != "acme=RECPLAST GmbH,globex=Globex" {
+		t.Errorf("instanz %q, mandanten %q", modus, namen)
+	}
+	_ = c.QueryRow(ctx, `SELECT relforcerowsecurity FROM pg_class WHERE relname = 'informationsverbund'`).Scan(&force)
+	if !force {
+		t.Error("FORCE ROW LEVEL SECURITY not restored on informationsverbund")
+	}
+	// FORCE RLS is active again on the new tables.
 	_ = c.QueryRow(ctx, `SELECT relforcerowsecurity FROM pg_class WHERE relname = 'branding'`).Scan(&force)
 	if !force {
 		t.Error("FORCE ROW LEVEL SECURITY not restored on branding")

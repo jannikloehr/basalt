@@ -29,6 +29,7 @@ import { ReportsPage } from "./pages/verbund/ReportsPage";
 import { EinstellungenPage } from "./pages/EinstellungenPage";
 import { ImportPage } from "./pages/ImportPage";
 import { MandantenPage } from "./pages/MandantenPage";
+import { PlattformPage } from "./pages/PlattformPage";
 import { GruppenPage } from "./pages/GruppenPage";
 import { GefaehrdungenPage } from "./pages/GefaehrdungenPage";
 import { Nis2Page } from "./pages/Nis2Page";
@@ -170,6 +171,11 @@ const mandantenRoute = createRoute({
   path: "/mandanten",
   component: MandantenPage,
 });
+const plattformRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/plattform",
+  component: PlattformPage,
+});
 const gruppenRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/gruppen",
@@ -198,6 +204,7 @@ export const router = createRouter({
     importRoute,
     mandantenRoute,
     gruppenRoute,
+    plattformRoute,
     gefaehrdungenRoute,
     nis2Route,
     verbundRoute.addChildren([

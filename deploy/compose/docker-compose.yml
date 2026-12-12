@@ -45,6 +45,8 @@ services:
       # Local development only: plaintext inside the compose network.
       GRC_DB_ALLOW_INSECURE: "true"
       GRC_GOTENBERG_URL: http://gotenberg:3000
+      # Initial setup in the web app (fresh database): enter this code.
+      GRC_EINRICHTUNGSCODE: dev-einrichtung
       GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
     ports: ["8080:8080"]
     depends_on:

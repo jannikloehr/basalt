@@ -147,6 +147,25 @@
         "/tenants/globex/isb",
         "/tenants/acme/teams/tisax"
       ]
+    },
+    {
+      "username": "olga",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Olga",
+      "lastName": "Betrieb",
+      "email": "olga@betrieb.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Olga-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "grc-admin"
+      ],
+      "groups": []
     }
   ]
 }

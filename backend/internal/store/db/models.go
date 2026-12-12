@@ -221,6 +221,17 @@ type Informationsverbund struct {
 	ZugriffBeschraenkt bool        `json:"zugriffBeschraenkt"`
 }
 
+type Instanz struct {
+	ID              bool        `json:"id"`
+	Betriebsmodus   string      `json:"betriebsmodus"`
+	Organisation    string      `json:"organisation"`
+	MandantID       pgtype.Text `json:"mandantId"`
+	Version         int32       `json:"version"`
+	EingerichtetVon string      `json:"eingerichtetVon"`
+	EingerichtetAm  time.Time   `json:"eingerichtetAm"`
+	UpdatedAt       time.Time   `json:"updatedAt"`
+}
+
 type Katalog struct {
 	ID                  uuid.UUID       `json:"id"`
 	TenantID            pgtype.Text     `json:"tenantId"`
@@ -279,6 +290,16 @@ type Kommentar struct {
 	Version       int32              `json:"version"`
 	CreatedAt     time.Time          `json:"createdAt"`
 	UpdatedAt     time.Time          `json:"updatedAt"`
+}
+
+type Mandant struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Aktiv       bool      `json:"aktiv"`
+	Version     int32     `json:"version"`
+	AngelegtVon string    `json:"angelegtVon"`
+	AngelegtAm  time.Time `json:"angelegtAm"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 type ModellierungAusnahme struct {

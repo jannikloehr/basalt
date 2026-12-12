@@ -50,6 +50,19 @@ api:
     requests: { cpu: 100m, memory: 64Mi }
     limits: { memory: 256Mi }
 
+# Deployment model (docs/betrieb.md, "Ersteinrichtung"):
+#   eigenbetrieb   the organisation runs Basalt for itself (one tenant)
+#   dienstleister  a consultancy runs Basalt for several clients
+# Empty: the operator (realm role grc-admin) chooses it in the web app on
+# first sign-in, confirmed with the setup code from the Secret
+# <release>-einrichtung (kubectl get secret … -o jsonpath='{.data.code}' | base64 -d).
+betrieb:
+  modus: ""
+  organisation: ""
+  # Eigenbetrieb: id of the one tenant (dienstleister: optional first client).
+  mandant: ""
+  mandantName: ""
+
 web:
   replicas: 2
   idleTimeoutMinutes: 30

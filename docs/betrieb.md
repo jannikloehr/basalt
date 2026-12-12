@@ -29,6 +29,30 @@ Die Vorlage `deploy/keycloak/grc-realm.json` enthält die gehärtete Realm-Konfi
 - **Events** an das SIEM weiterleiten (Event Listener) und die Admin-Konsole nur aus dem Admin-Netz erreichbar machen.
 - **Keycloak selbst** härten: Produktionsmodus, TLS, eigene Datenbank, regelmäßige Updates.
 
+## Ersteinrichtung und Betriebsmodell
+
+Beim ersten Start legt der Betreiber fest, wer Basalt betreibt:
+
+| Betriebsmodell | Wann | Mandanten | Zugehörigkeit |
+|---|---|---|---|
+| **Eigenbetrieb** | Die Organisation betreibt Basalt selbst (eigener Server, eigene Cloud) | genau einer | alle Personen des Identity Providers, Rollen als Realm-Rollen |
+| **Dienstleister** | Eine Beratung oder ein IT-Dienstleister betreibt Basalt für mehrere Kunden | je Kunde einer, im Register | Gruppen `/tenants/<kennung>` und Rollen-Untergruppen (siehe `docs/rollen.md`) |
+
+Zwei Wege:
+
+1. **In der Web-App:** Mit der Realm-Rolle `grc-admin` anmelden (der Betreiber). Der Assistent fragt Betriebsmodell, Organisation und Mandant ab und verlangt den Einrichtungscode. Den Code setzt die Helm-Installation als Secret `<release>-grc-einrichtung` (`kubectl get secret … -o jsonpath='{.data.code}' | base64 -d`), sonst `GRC_EINRICHTUNGSCODE`. Fehlt beides, schreibt der Server einmalig einen Code ins Log (Ereignis `einrichtung_code`); bei mehreren Replikas deshalb immer das Secret nutzen. Der Code schützt davor, dass die erste beliebige Anmeldung mit Admin-Rolle die Instanz an sich zieht.
+2. **Per Konfiguration (GitOps):** `betrieb.modus`, `betrieb.organisation`, `betrieb.mandant` (und optional `betrieb.mandantName`) in den Helm-Values, bzw. `GRC_BETRIEBSMODUS`, `GRC_ORGANISATION`, `GRC_MANDANT`, `GRC_MANDANT_NAME`. Der Server richtet beim Start ein, falls noch nicht geschehen.
+
+Bis zur Einrichtung beantwortet die API fachliche Anfragen mit 409 „Ersteinrichtung ausstehend“. Bestehende Installationen gelten nach dem Update als eingerichtet: ein Mandant ergibt Eigenbetrieb, mehrere ergeben Dienstleister.
+
+Unter **Betrieb** verwaltet der Betreiber danach:
+
+- den Namen der Organisation bzw. des Dienstleisters,
+- im Dienstleister-Betrieb das Mandantenregister: Kunden anlegen (Kennung = Gruppe `/tenants/<kennung>`), deaktivieren und wieder aktivieren. Deaktivierte Mandanten sind für niemanden erreichbar, die Daten bleiben. Endgültig löschen: `grc mandant-offboarding`.
+- den Wechsel des Betriebsmodells. Übernimmt ein Dienstleister den Betrieb, bleibt der bisherige Mandant mit allen Daten; danach zählt aber nur noch die Gruppenmitgliedschaft, die Gruppen also vorher im Identity Provider anlegen. Zurück zum Eigenbetrieb geht es, wenn genau ein Mandant aktiv ist.
+
+Der Betreiber braucht keine Mitgliedschaft in einem Kunden-Mandanten, um das Register zu pflegen; Kundendaten sieht er nur über eine solche Mitgliedschaft. Änderungen protokolliert der Server als Sicherheitsereignisse `einrichtung_abgeschlossen`, `einrichtung_code_falsch`, `mandant_angelegt`, `mandant_geaendert` und `betrieb_geaendert`. Andere Replikas übernehmen Änderungen am Register nach spätestens 15 Sekunden.
+
 ## Kommunikationsmatrix
 
 | Quelle | Ziel | Port | Zweck |

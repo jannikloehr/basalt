@@ -13,6 +13,7 @@ import (
 
 type Querier interface {
 	AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogParams) error
+	AktiveMandanten(ctx context.Context) ([]string, error)
 	AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error)
 	AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error)
 	AnforderungInKatalogen(ctx context.Context, arg AnforderungInKatalogenParams) (bool, error)
@@ -30,6 +31,8 @@ type Querier interface {
 	CreateEigeneGruppe(ctx context.Context, arg CreateEigeneGruppeParams) (uuid.UUID, error)
 	CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKatalogParams) (Katalog, error)
 	CreateGruppe(ctx context.Context, arg CreateGruppeParams) (Gruppe, error)
+	CreateInstanz(ctx context.Context, arg CreateInstanzParams) (int64, error)
+	CreateMandant(ctx context.Context, arg CreateMandantParams) (Mandant, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
@@ -92,8 +95,10 @@ type Querier interface {
 	GetChangeEvent(ctx context.Context, arg GetChangeEventParams) (ChangeEvent, error)
 	GetEinstellungen(ctx context.Context, arg GetEinstellungenParams) (json.RawMessage, error)
 	GetGruppe(ctx context.Context, arg GetGruppeParams) (Gruppe, error)
+	GetInstanz(ctx context.Context) (Instanz, error)
 	GetKatalog(ctx context.Context, id uuid.UUID) (Katalog, error)
 	GetKommentar(ctx context.Context, arg GetKommentarParams) (Kommentar, error)
+	GetMandant(ctx context.Context, id string) (Mandant, error)
 	GetNachweisDatei(ctx context.Context, arg GetNachweisDateiParams) (GetNachweisDateiRow, error)
 	GetNetzplanLayout(ctx context.Context, arg GetNetzplanLayoutParams) (NetzplanLayout, error)
 	GetNis2(ctx context.Context, tenantID string) (Nis2Betroffenheit, error)
@@ -162,6 +167,7 @@ type Querier interface {
 	ListKataloge(ctx context.Context) ([]Katalog, error)
 	// Comments on one object (root comments and their replies).
 	ListKommentare(ctx context.Context, arg ListKommentareParams) ([]Kommentar, error)
+	ListMandantRegister(ctx context.Context) ([]Mandant, error)
 	// Mappings where this requirement is source or target. The BSI Kompendium
 	// mapping refers to implementation statements of a requirement
 	// ("SYS.1.1.A16-UA.3"), which belong to the requirement as well.
@@ -228,8 +234,10 @@ type Querier interface {
 	UpdateBia(ctx context.Context, arg UpdateBiaParams) (Bium, error)
 	UpdateBranding(ctx context.Context, arg UpdateBrandingParams) (Branding, error)
 	UpdateGruppe(ctx context.Context, arg UpdateGruppeParams) (Gruppe, error)
+	UpdateInstanz(ctx context.Context, arg UpdateInstanzParams) (Instanz, error)
 	// Catalogue update: comments follow their requirement to the new version.
 	UpdateKommentarKatalog(ctx context.Context, arg UpdateKommentarKatalogParams) (int64, error)
+	UpdateMandant(ctx context.Context, arg UpdateMandantParams) (Mandant, error)
 	UpdateNachweisKatalog(ctx context.Context, arg UpdateNachweisKatalogParams) (int64, error)
 	UpdateNetzplanLayout(ctx context.Context, arg UpdateNetzplanLayoutParams) (NetzplanLayout, error)
 	UpdatePruefpunktKatalog(ctx context.Context, arg UpdatePruefpunktKatalogParams) (int64, error)

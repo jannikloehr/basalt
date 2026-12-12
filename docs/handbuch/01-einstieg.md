@@ -14,6 +14,15 @@ Basalt meldet dich über den Identity Provider deiner Organisation an (Keycloak,
 
 Für Änderungen mit den Rollen ISB und Administration verlangt Basalt in der Regel eine Anmeldung mit zweitem Faktor.
 
+## Ersteinrichtung
+
+Beim allerersten Start meldet sich der Betreiber (Realm-Rolle `grc-admin`) an und beantwortet eine Frage: **Wer betreibt Basalt?**
+
+- **Eigenbetrieb**: Ihre Organisation betreibt Basalt selbst. Es gibt einen Mandanten, alle Personen Ihres Identity Providers gehören dazu. Externe Berater bekommen bei Ihnen ein Konto.
+- **Dienstleister**: Eine Beratung betreibt Basalt für mehrere Kunden. Jeder Kunde ist ein eigener, strikt getrennter Mandant; Kunden legt der Betreiber unter **Betrieb** an.
+
+Zur Bestätigung fragt der Assistent den Einrichtungscode ab, den die IT bei der Installation erhalten hat. Bis dahin zeigt Basalt allen anderen nur den Hinweis, dass die Einrichtung aussteht. Das Modell lässt sich später unter **Betrieb** umstellen, z. B. wenn ein Dienstleister den Betrieb übernimmt.
+
 ## Aufbau der Oberfläche
 
 - **Kopfzeile:** Bildmarke (zurück zur Startseite), Farbmodus, Benutzermenü.

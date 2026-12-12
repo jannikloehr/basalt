@@ -21,12 +21,12 @@ func TestPrincipalFromClaims(t *testing.T) {
 	}{
 		{"single tenant", base("/tenants/acme"), "acme", nil},
 		{"ignores non-tenant groups", base("/admins", "/tenants/acme"), "acme", nil},
-		{"no tenant", base("/admins"), "", ErrNoTenant},
+		{"no tenant group", base("/admins"), "", nil},
 		{"two tenants: none selected", base("/tenants/acme", "/tenants/globex"), "", nil},
-		{"team subgroup is not a tenant", base("/tenants/acme/it"), "", ErrNoTenant},
+		{"team subgroup is not a tenant", base("/tenants/acme/it"), "", nil},
 		{"role subgroup is a tenant", base("/tenants/acme/berater"), "acme", nil},
-		{"deeper subgroup is not a tenant", base("/tenants/acme/isb/x"), "", ErrNoTenant},
-		{"empty tenant name", base("/tenants/"), "", ErrNoTenant},
+		{"deeper subgroup is not a tenant", base("/tenants/acme/isb/x"), "", nil},
+		{"empty tenant name", base("/tenants/"), "", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

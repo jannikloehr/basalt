@@ -102,6 +102,26 @@ func (s *Store) InTenant(ctx context.Context, sc Scope, fn func(q db.Querier) er
 	})
 }
 
+// Instanzweit runs fn in a transaction without tenant: for the instance-wide
+// tables (deployment model, tenant register). Tenant tables stay invisible
+// because app.tenant_id is empty.
+func (s *Store) Instanzweit(ctx context.Context, sc Scope, fn func(q db.Querier) error) error {
+	if sc.ActorSub == "" {
+		return fmt.Errorf("store: empty actor")
+	}
+	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', '', true),
+		                              set_config('app.actor_sub', $1, true),
+		                              set_config('app.actor_name', $2, true),
+		                              set_config('app.request_id', $3, true)`,
+			sc.ActorSub, sc.ActorName, sc.RequestID)
+		if err != nil {
+			return fmt.Errorf("set scope: %w", err)
+		}
+		return fn(db.New(tx))
+	})
+}
+
 // Migrate applies all pending migrations.
 func Migrate(ctx context.Context, url string) error {
 	return migrateFS(ctx, url, migrations.FS)

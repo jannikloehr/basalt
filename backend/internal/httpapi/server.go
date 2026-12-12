@@ -51,6 +51,8 @@ type Pinger interface {
 
 type Server struct {
 	tx       TxRunner
+	inst     InstanzRunner // nil: no deployment model (tests)
+	betriebC betriebCache
 	db       Pinger
 	verifier auth.Verifier
 	log      *slog.Logger
@@ -76,10 +78,19 @@ type Options struct {
 	// TenantGroupPrefix of the identity provider (default "/tenants/"):
 	// groups that follow the IdP may not point into another tenant.
 	TenantGroupPrefix string
+	// EinrichtungsCode protects the initial setup ("" = no code needed).
+	EinrichtungsCode string
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
 	return &Server{tx: tx, db: pinger, verifier: v, log: log}
+}
+
+// MitBetrieb enables the deployment model: initial setup, tenant register
+// and the resolution of tenants per request.
+func (s *Server) MitBetrieb(inst InstanzRunner) *Server {
+	s.inst = inst
+	return s
 }
 
 func (s *Server) Routes() http.Handler {
@@ -111,8 +122,19 @@ func (s *Server) Routes() http.Handler {
 	r.Get("/readyz", s.ready)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(auth.Middleware(s.verifier, s.log, writeProblem))
+		r.Use(auth.Middleware(s.verifier, s.resolveBetrieb, s.log, writeProblem))
 		r.Get("/me", s.me)
+		if s.inst != nil {
+			r.Get("/einrichtung", s.getEinrichtung)
+			r.With(s.requireBetreiber).Post("/einrichtung", s.postEinrichtung)
+			r.Route("/plattform", func(r chi.Router) {
+				r.Use(s.requireBetreiber, s.requireEingerichtet)
+				r.Put("/betrieb", s.putBetrieb)
+				r.Get("/mandanten", s.listMandantRegister)
+				r.Post("/mandanten", s.createMandant)
+				r.Put("/mandanten/{id}", s.updateMandant)
+			})
+		}
 		r.Get("/mandanten", s.listMandanten)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/gruppen", s.listGruppen)
 		r.With(s.requireRole(auth.DeleteRoles...)).Post("/gruppen", s.createGruppe)
@@ -281,7 +303,7 @@ func (s *Server) requireLeseRolle(roles ...string) func(http.Handler) http.Handl
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			p, ok := auth.FromContext(r.Context())
 			if ok && p.TenantID == "" {
-				writeProblem(w, http.StatusBadRequest, "Mehrere Mandanten: Mandant im Header X-Mandant wählen")
+				s.keinMandant(w, p)
 				return
 			}
 			if !ok || !p.HasAnyRole(roles...) {
@@ -300,7 +322,7 @@ func (s *Server) requireRole(roles ...string) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			p, ok := auth.FromContext(r.Context())
 			if ok && p.TenantID == "" {
-				writeProblem(w, http.StatusBadRequest, "Mehrere Mandanten: Mandant im Header X-Mandant wählen")
+				s.keinMandant(w, p)
 				return
 			}
 			if ok && s.Options.MFAPflicht && r.Method != http.MethodGet && r.Method != http.MethodHead &&
@@ -318,6 +340,18 @@ func (s *Server) requireRole(roles ...string) func(http.Handler) http.Handler {
 			}
 			next.ServeHTTP(w, r)
 		})
+	}
+}
+
+// keinMandant answers requests that need a tenant but have none selected.
+func (s *Server) keinMandant(w http.ResponseWriter, p auth.Principal) {
+	switch {
+	case s.inst != nil && p.Betrieb == "":
+		writeProblem(w, http.StatusConflict, "Ersteinrichtung ausstehend")
+	case len(p.Mandanten) == 0:
+		writeProblem(w, http.StatusForbidden, "Kein Mandant zugeordnet")
+	default:
+		writeProblem(w, http.StatusBadRequest, "Mehrere Mandanten: Mandant im Header X-Mandant wählen")
 	}
 }
 

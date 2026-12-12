@@ -64,6 +64,14 @@ type Principal struct {
 	// Groups are the full group paths from the token (groups that follow
 	// the identity provider).
 	Groups []string `json:"-"`
+	// RealmRoles are the known roles granted realm-wide (all tenants).
+	RealmRoles []string `json:"-"`
+	// Betrieb is the deployment model of the instance ("" = initial setup
+	// pending), set by Betrieb.Resolve.
+	Betrieb string `json:"betrieb"`
+	// Betreiber operates the instance (realm role grc-admin): initial setup
+	// and, for service providers, the tenant register.
+	Betreiber bool `json:"betreiber"`
 	// AMR lists the authentication methods of the session (RFC 8176),
 	// e.g. "pwd", "otp".
 	AMR []string `json:"amr"`
@@ -100,7 +108,9 @@ type claims struct {
 }
 
 var (
-	ErrNoTenant      = errors.New("user is not a member of any tenant group")
+	ErrNoTenant = errors.New("user is not a member of any tenant group")
+	// ErrBetrieb: the deployment model could not be loaded (database).
+	ErrBetrieb       = errors.New("deployment model unavailable")
 	errMissingBearer = errors.New("missing bearer token")
 	errNotAccess     = errors.New("token is not an access token")
 	errAZP           = errors.New("token was issued to a client that is not allowed")
@@ -148,7 +158,8 @@ var tenantRoles = []string{RoleAdmin, RoleISB, RoleEditor, RoleBerater, RoleAudi
 // the person. Membership comes from tenant groups ("/tenants/acme") or their
 // role subgroups ("/tenants/acme/berater"). Realm roles apply in every tenant,
 // subgroup roles only in theirs. A person in one tenant has it selected; with
-// several, the client selects one per request (Select).
+// several, the client selects one per request (Select). Which tenants count
+// depends on the deployment model (Betrieb.Resolve).
 func principalFromClaims(c claims, tenantPrefix string) (Principal, error) {
 	realm := slices.DeleteFunc(slices.Clone(c.RealmAccess.Roles), func(r string) bool { return !slices.Contains(tenantRoles, r) })
 	byID := map[string]*Mandant{}
@@ -172,18 +183,17 @@ func principalFromClaims(c claims, tenantPrefix string) (Principal, error) {
 			m.Roles = append(m.Roles, sub)
 		}
 	}
-	if len(order) == 0 {
-		return Principal{}, ErrNoTenant
-	}
 	slices.Sort(order)
 	p := Principal{
-		Roles:    []string{}, // until a tenant is selected
-		Subject:  c.Subject,
-		Username: c.PreferredUsername,
-		Name:     c.Name,
-		Email:    c.Email,
-		AMR:      c.AMR,
-		Groups:   c.Groups,
+		Roles:      []string{}, // until a tenant is selected
+		Subject:    c.Subject,
+		Username:   c.PreferredUsername,
+		Name:       c.Name,
+		Email:      c.Email,
+		AMR:        c.AMR,
+		Groups:     c.Groups,
+		RealmRoles: realm,
+		Betreiber:  slices.Contains(realm, RoleAdmin),
 	}
 	for _, id := range order {
 		p.Mandanten = append(p.Mandanten, *byID[id])
@@ -299,13 +309,19 @@ func bearerToken(r *http.Request) (string, error) {
 // Middleware authenticates every request. Failures are logged as security
 // events (OWASP ASVS V7) without the token itself. onError writes the response,
 // so this package stays independent of the API's error format.
-func Middleware(v Verifier, log *slog.Logger, onError func(w http.ResponseWriter, status int, detail string)) func(http.Handler) http.Handler {
+//
+// resolve applies the deployment model (which tenants exist); nil leaves the
+// verified principal unchanged.
+func Middleware(v Verifier, resolve func(context.Context, Principal) (Principal, error), log *slog.Logger, onError func(w http.ResponseWriter, status int, detail string)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			raw, err := bearerToken(r)
 			if err == nil {
 				var p Principal
 				p, err = v.Verify(r.Context(), raw)
+				if err == nil && resolve != nil {
+					p, err = resolve(r.Context(), p)
+				}
 				if err == nil {
 					if h := r.Header.Get(TenantHeader); h != "" {
 						p, err = p.Select(h)
@@ -319,6 +335,9 @@ func Middleware(v Verifier, log *slog.Logger, onError func(w http.ResponseWriter
 			status, detail := http.StatusUnauthorized, "invalid or missing token"
 			if errors.Is(err, ErrNoTenant) || errors.Is(err, ErrUnknownTenant) {
 				status, detail = http.StatusForbidden, err.Error()
+			}
+			if errors.Is(err, ErrBetrieb) {
+				status, detail = http.StatusServiceUnavailable, "service unavailable"
 			}
 			log.LogAttrs(r.Context(), slog.LevelWarn, "security",
 				slog.String("event", "authn_failed"),

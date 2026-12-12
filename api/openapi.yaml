@@ -8,7 +8,35 @@ security: [{ bearer: [] }]
 # People in several tenants (consultants) select the tenant of every request
 # with the header X-Mandant (see docs/rollen.md). Without it, requests other
 # than /me and /mandanten are answered with 400; a foreign tenant with 403.
+# Before the initial setup (deployment model) every request except /me and
+# /einrichtung is answered with 409 "Ersteinrichtung ausstehend".
 paths:
+  /einrichtung:
+    get:
+      summary: Deployment model of the instance (betrieb "" = setup pending, eigenbetrieb, dienstleister)
+      responses: { "200": { description: OK } }
+    post:
+      summary: Initial setup by the operator (realm role grc-admin) with setup code {code, betrieb, organisation, mandant{id,name}}
+      responses:
+        "200": { description: OK }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /plattform/betrieb:
+    put:
+      summary: Change organisation name or deployment model (operator; eigenbetrieb needs exactly one active tenant)
+      responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Problem" } }
+  /plattform/mandanten:
+    get:
+      summary: Tenant register of the instance (operator)
+      responses: { "200": { description: OK } }
+    post:
+      summary: Register a client tenant {id, name} (operator, dienstleister only)
+      responses: { "201": { description: Created }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /plattform/mandanten/{id}:
+    put:
+      summary: Rename or (de)activate a tenant {name, aktiv, version}
+      responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Problem" } }
   /mandanten:
     get:
       summary: Tenants of the caller with roles and open tasks (no X-Mandant needed)
