@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
@@ -95,11 +96,14 @@ type Einrichtung struct {
 	// CodeErforderlich: the setup needs the one-time setup code from the
 	// server log or the deployment secret.
 	CodeErforderlich bool `json:"codeErforderlich"`
+	// KeycloakAutomatisch: groups of new tenants are created in Keycloak.
+	KeycloakAutomatisch bool `json:"keycloakAutomatisch"`
 }
 
 func (s *Server) getEinrichtung(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
-	out := Einrichtung{Betreiber: p.Betreiber, CodeErforderlich: s.Options.EinrichtungsCode != ""}
+	out := Einrichtung{Betreiber: p.Betreiber, CodeErforderlich: s.Options.EinrichtungsCode != "",
+		KeycloakAutomatisch: s.Options.Keycloak != nil}
 	err := s.inst.Instanzweit(r.Context(), scope(r), func(q db.Querier) error {
 		in, err := q.GetInstanz(r.Context())
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -308,6 +312,14 @@ type RegisterMandant struct {
 	db.Mandant
 	// Gruppe: group of the identity provider for its members.
 	Gruppe string `json:"gruppe"`
+	// Keycloak: groups created automatically when the tenant was created.
+	Keycloak *KeycloakErgebnis `json:"keycloak,omitempty"`
+}
+
+// KeycloakErgebnis reports the automatic creation of the tenant groups.
+type KeycloakErgebnis struct {
+	keycloak.Ergebnis
+	Fehler string `json:"fehler,omitempty"`
 }
 
 func (s *Server) registerMandant(m db.Mandant) RegisterMandant {
@@ -365,7 +377,13 @@ func (s *Server) createMandant(w http.ResponseWriter, r *http.Request) {
 	s.betriebVergessen()
 	s.log.Warn("security", "event", "mandant_angelegt", "sub", p.Subject, "user", p.Username,
 		"mandant", m.ID, "request_id", middleware.GetReqID(r.Context()))
-	writeJSON(w, http.StatusCreated, s.registerMandant(out))
+	res := s.registerMandant(out)
+	if s.Options.Keycloak != nil {
+		// The tenant exists either way; a Keycloak failure is reported and
+		// can be repeated (POST …/keycloak) or done by script.
+		res.Keycloak = s.gruppenAnlegen(r, m.ID)
+	}
+	writeJSON(w, http.StatusCreated, res)
 }
 
 type MandantUpdate struct {
@@ -488,3 +506,71 @@ func (s *Server) putBetrieb(w http.ResponseWriter, r *http.Request) {
 }
 
 var errBetriebWechsel = errors.New("Eigenbetrieb braucht genau einen aktiven Mandanten; zuerst die übrigen deaktivieren")
+
+// gruppenAnlegen creates the Keycloak groups of a tenant.
+func (s *Server) gruppenAnlegen(r *http.Request, id string) *KeycloakErgebnis {
+	p := principal(r)
+	e, err := s.Options.Keycloak.MandantGruppen(r.Context(), s.Options.TenantGroupPrefix, id)
+	out := &KeycloakErgebnis{Ergebnis: e}
+	if err != nil {
+		s.log.Error("keycloak groups", "err", err, "mandant", id, "request_id", middleware.GetReqID(r.Context()))
+		out.Fehler = "Keycloak-Gruppen konnten nicht angelegt werden; bitte erneut versuchen oder das Skript nutzen"
+	}
+	if len(e.Angelegt) > 0 {
+		s.log.Warn("security", "event", "keycloak_gruppen_angelegt", "sub", p.Subject, "user", p.Username,
+			"mandant", id, "gruppen", strings.Join(e.Angelegt, ","), "request_id", middleware.GetReqID(r.Context()))
+	}
+	return out
+}
+
+// mandantImRegister: 404 unless the tenant is registered.
+func (s *Server) mandantImRegister(w http.ResponseWriter, r *http.Request) (string, bool) {
+	id := chi.URLParam(r, "id")
+	err := s.inst.Instanzweit(r.Context(), scope(r), func(q db.Querier) error {
+		_, err := q.GetMandant(r.Context(), id)
+		return err
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "Mandant nicht gefunden")
+		return "", false
+	case err != nil:
+		s.internalError(w, r, err)
+		return "", false
+	}
+	return id, true
+}
+
+// keycloakSkript returns a kcadm.sh script that creates the groups of a
+// tenant. Basalt needs no Keycloak credentials for it.
+func (s *Server) keycloakSkript(w http.ResponseWriter, r *http.Request) {
+	id, ok := s.mandantImRegister(w, r)
+	if !ok {
+		return
+	}
+	realm := s.Options.KeycloakRealm
+	if realm == "" {
+		realm = "grc"
+	}
+	w.Header().Set("Content-Type", "text/x-shellscript; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="keycloak-`+id+`.sh"`)
+	_, _ = w.Write([]byte(keycloak.Skript(realm, s.Options.TenantGroupPrefix, id)))
+}
+
+// keycloakGruppen creates (or completes) the groups of a tenant.
+func (s *Server) keycloakGruppen(w http.ResponseWriter, r *http.Request) {
+	if s.Options.Keycloak == nil {
+		writeProblem(w, http.StatusConflict, "Keine automatische Anlage in Keycloak eingerichtet; bitte das Skript nutzen")
+		return
+	}
+	id, ok := s.mandantImRegister(w, r)
+	if !ok {
+		return
+	}
+	e := s.gruppenAnlegen(r, id)
+	if e.Fehler != "" {
+		writeProblem(w, http.StatusBadGateway, e.Fehler)
+		return
+	}
+	writeJSON(w, http.StatusOK, e)
+}

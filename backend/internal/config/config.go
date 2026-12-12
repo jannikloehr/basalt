@@ -34,6 +34,13 @@ type Config struct {
 	OIDCAllowInsecureJWKS bool   // GRC_OIDC_ALLOW_INSECURE_JWKS
 	TenantGroupPrefix     string // GRC_TENANT_GROUP_PREFIX, default "/tenants/"
 
+	// Keycloak Admin API for creating the groups of new tenants (optional;
+	// without it the operator runs a generated kcadm.sh script).
+	KeycloakAdminURL     string // GRC_KEYCLOAK_ADMIN_URL, e.g. http://keycloak:8080
+	KeycloakRealm        string // GRC_KEYCLOAK_REALM, default from the issuer (/realms/<name>)
+	KeycloakClientID     string // GRC_KEYCLOAK_CLIENT_ID (service account)
+	KeycloakClientSecret string // GRC_KEYCLOAK_CLIENT_SECRET
+
 	// TrustedProxies: only requests from these networks may set X-Forwarded-For.
 	TrustedProxies []netip.Prefix // GRC_TRUSTED_PROXIES, comma-separated CIDRs
 	// RateLimit: requests per minute per client IP for the API (0 = off).
@@ -66,6 +73,14 @@ func Load() (Config, error) {
 		TenantGroupPrefix:     env("GRC_TENANT_GROUP_PREFIX", "/tenants/"),
 	}
 	c.OIDCJWKSURL = env("GRC_OIDC_JWKS_URL", c.OIDCIssuer+"/protocol/openid-connect/certs")
+	c.KeycloakAdminURL = strings.TrimRight(os.Getenv("GRC_KEYCLOAK_ADMIN_URL"), "/")
+	c.KeycloakClientID = os.Getenv("GRC_KEYCLOAK_CLIENT_ID")
+	c.KeycloakClientSecret = os.Getenv("GRC_KEYCLOAK_CLIENT_SECRET")
+	realm := ""
+	if _, r, ok := strings.Cut(c.OIDCIssuer, "/realms/"); ok {
+		realm = r
+	}
+	c.KeycloakRealm = env("GRC_KEYCLOAK_REALM", realm)
 	c.OIDCAllowedAZP = splitList(env("GRC_OIDC_ALLOWED_AZP", "grc-web"))
 
 	var errs []string

@@ -47,6 +47,11 @@ services:
       GRC_GOTENBERG_URL: http://gotenberg:3000
       # Initial setup in the web app (fresh database): enter this code.
       GRC_EINRICHTUNGSCODE: dev-einrichtung
+      # Optional: Keycloak groups of new tenants (client from
+      # deploy/keycloak/provisioning-client.sh; dev secret only).
+      GRC_KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      GRC_KEYCLOAK_CLIENT_ID: grc-provisioning
+      GRC_KEYCLOAK_CLIENT_SECRET: dev-provisioning
       GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
     ports: ["8080:8080"]
     depends_on:

@@ -51,6 +51,15 @@ Unter **Betrieb** verwaltet der Betreiber danach:
 - im Dienstleister-Betrieb das Mandantenregister: Kunden anlegen (Kennung = Gruppe `/tenants/<kennung>`), deaktivieren und wieder aktivieren. Deaktivierte Mandanten sind für niemanden erreichbar, die Daten bleiben. Endgültig löschen: `grc mandant-offboarding`.
 - den Wechsel des Betriebsmodells. Übernimmt ein Dienstleister den Betrieb, bleibt der bisherige Mandant mit allen Daten; danach zählt aber nur noch die Gruppenmitgliedschaft, die Gruppen also vorher im Identity Provider anlegen. Zurück zum Eigenbetrieb geht es, wenn genau ein Mandant aktiv ist.
 
+### Keycloak-Gruppen neuer Mandanten
+
+Jeder Kunde braucht in Keycloak die Gruppe `/tenants/<kennung>` mit den Rollen-Untergruppen `grc-admin`, `isb`, `editor`, `berater`, `auditor`, `reader`; `grc-admin`, `isb` und `berater` tragen die Realm-Rolle `mfa-pflicht`. Zwei Wege:
+
+- **Skript (Standard, ohne Rechte für Basalt):** Auf der Seite **Betrieb** je Mandant `keycloak-<kennung>.sh` herunterladen und mit einer Admin-Sitzung von `kcadm.sh` ausführen (`REALM=…` und `KCADM=…` optional). Das Skript ist idempotent.
+- **Automatisch:** Basalt legt die Gruppen beim Anlegen des Mandanten selbst an (und auf Knopfdruck nachträglich). Dafür einen Service-Account mit `deploy/keycloak/provisioning-client.sh` anlegen und `GRC_KEYCLOAK_ADMIN_URL`, `GRC_KEYCLOAK_CLIENT_ID`, `GRC_KEYCLOAK_CLIENT_SECRET` setzen (Helm: `betrieb.keycloakProvisioning`). Der Account braucht `query-groups`, `view-realm` und `manage-users` aus `realm-management`. **Abwägung:** `manage-users` erlaubt auch Benutzer- und Rollenänderungen im Realm; wird der API-Server kompromittiert, reicht das bis in Keycloak. Wer das nicht will, bleibt beim Skript oder schränkt den Account mit den feingranularen Admin-Berechtigungen von Keycloak (v2) auf Gruppen ein. HTTPS ist Pflicht, außer mit `GRC_OIDC_ALLOW_INSECURE_JWKS` im Cluster.
+
+Angelegte Gruppen protokolliert Basalt als Sicherheitsereignis `keycloak_gruppen_angelegt`. Personen ordnet der Betreiber weiterhin in Keycloak (oder im angebundenen Verzeichnis) zu.
+
 Der Betreiber braucht keine Mitgliedschaft in einem Kunden-Mandanten, um das Register zu pflegen; Kundendaten sieht er nur über eine solche Mitgliedschaft. Änderungen protokolliert der Server als Sicherheitsereignisse `einrichtung_abgeschlossen`, `einrichtung_code_falsch`, `mandant_angelegt`, `mandant_geaendert` und `betrieb_geaendert`. Andere Replikas übernehmen Änderungen am Register nach spätestens 15 Sekunden.
 
 ## Kommunikationsmatrix

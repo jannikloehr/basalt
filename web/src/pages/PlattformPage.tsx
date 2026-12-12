@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import {
+  ActionIcon,
   Alert,
   Badge,
   Button,
@@ -14,13 +15,15 @@ import {
   Text,
   TextInput,
   Title,
+  Tooltip,
 } from "@mantine/core";
-import { IconPlus } from "@tabler/icons-react";
+import { IconPlus, IconTerminal2, IconUsersPlus } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import type { RegisterMandant } from "../api";
 import { useApi } from "../lib/context";
 import { Fehler } from "../components/Fehler";
+import { tServer } from "../i18n";
 import { KENNUNG_RE, kennungAus } from "./EinrichtungPage";
 
 /** Administration of the instance by its operator: deployment model and,
@@ -179,6 +182,21 @@ function MandantenRegister({ dienstleister }: { dienstleister: boolean }) {
     queryFn: api.mandantRegister,
   });
   const [neu, setNeu] = useState(false);
+  const e = useQuery({ queryKey: ["einrichtung"], queryFn: api.einrichtung });
+  const automatisch = !!e.data?.keycloakAutomatisch;
+  const skript = useMutation({ mutationFn: api.keycloakSkript });
+  const gruppen = useMutation({
+    mutationFn: api.keycloakGruppen,
+    onSuccess: (k, id) =>
+      notifications.show({
+        color: "green",
+        title: t("Keycloak-Gruppen für {{m}}", { m: id }),
+        message: k.angelegt.length
+          ? t("Angelegt: {{g}}", { g: k.angelegt.join(", ") })
+          : t("Alle Gruppen waren schon vorhanden."),
+        autoClose: 10000,
+      }),
+  });
   const aendern = useMutation({
     mutationFn: (m: RegisterMandant) =>
       api.updateRegisterMandant(m.id, {
@@ -216,6 +234,7 @@ function MandantenRegister({ dienstleister }: { dienstleister: boolean }) {
                 <Table.Th>{t("Gruppe im Identity Provider")}</Table.Th>
                 <Table.Th>{t("Angelegt")}</Table.Th>
                 <Table.Th>{t("Aktiv")}</Table.Th>
+                {dienstleister && <Table.Th w={90} />}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -251,17 +270,67 @@ function MandantenRegister({ dienstleister }: { dienstleister: boolean }) {
                       aria-label={t("{{m}} aktiv", { m: m.name })}
                     />
                   </Table.Td>
+                  {dienstleister && (
+                    <Table.Td>
+                      <Group gap={4} justify="flex-end" wrap="nowrap">
+                        {automatisch && (
+                          <Tooltip label={t("Gruppen in Keycloak anlegen")}>
+                            <ActionIcon
+                              variant="subtle"
+                              aria-label={t(
+                                "Keycloak-Gruppen für {{m}} anlegen",
+                                { m: m.name },
+                              )}
+                              loading={
+                                gruppen.isPending && gruppen.variables === m.id
+                              }
+                              onClick={() => gruppen.mutate(m.id)}
+                            >
+                              <IconUsersPlus size={16} />
+                            </ActionIcon>
+                          </Tooltip>
+                        )}
+                        <Tooltip label={t("Skript für Keycloak (kcadm.sh)")}>
+                          <ActionIcon
+                            variant="subtle"
+                            aria-label={t(
+                              "Keycloak-Skript für {{m}} herunterladen",
+                              { m: m.name },
+                            )}
+                            loading={
+                              skript.isPending && skript.variables === m.id
+                            }
+                            onClick={() => skript.mutate(m.id)}
+                          >
+                            <IconTerminal2 size={16} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </Group>
+                    </Table.Td>
+                  )}
                 </Table.Tr>
               ))}
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
-        {aendern.error && <Fehler kompakt error={aendern.error} />}
+        {(aendern.error ?? gruppen.error ?? skript.error) && (
+          <Fehler
+            kompakt
+            error={aendern.error ?? gruppen.error ?? skript.error}
+          />
+        )}
         {dienstleister && (
           <Text size="xs" c="dimmed">
             {t(
               "Deaktivierte Mandanten sind für niemanden erreichbar, ihre Daten bleiben erhalten. Endgültig löschen: grc mandant-offboarding (siehe Betriebshandbuch).",
-            )}
+            )}{" "}
+            {automatisch
+              ? t(
+                  "Gruppen in Keycloak legt Basalt beim Anlegen automatisch an; das Skript ist die Alternative ohne Service-Account.",
+                )
+              : t(
+                  "Die Gruppen in Keycloak legt das Skript je Mandant an (kcadm.sh mit Admin-Anmeldung); Basalt selbst braucht dafür keine Keycloak-Rechte.",
+                )}
           </Text>
         )}
       </Stack>
@@ -289,13 +358,21 @@ function NeuerMandant({ onDone }: { onDone: () => void }) {
     onSuccess: (m) => {
       void qc.invalidateQueries({ queryKey: ["plattform", "mandanten"] });
       void qc.invalidateQueries({ queryKey: ["mandanten"] });
+      const k = m.keycloak;
       notifications.show({
-        color: "green",
+        color: k?.fehler ? "orange" : "green",
         title: t("Mandant angelegt"),
-        message: t(
-          "Jetzt im Identity Provider die Gruppe {{g}} mit Rollen-Untergruppen anlegen und Personen zuordnen.",
-          { g: m.gruppe },
-        ),
+        message: !k
+          ? t(
+              "Jetzt im Identity Provider die Gruppe {{g}} mit Rollen-Untergruppen anlegen (Skript in der Tabelle) und Personen zuordnen.",
+              { g: m.gruppe },
+            )
+          : k.fehler
+            ? tServer(k.fehler)
+            : t(
+                "Die Gruppe {{g}} mit Rollen-Untergruppen ist in Keycloak angelegt. Jetzt Personen zuordnen.",
+                { g: m.gruppe },
+              ),
         autoClose: 10000,
       });
       onDone();

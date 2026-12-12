@@ -750,6 +750,14 @@ export interface Einrichtung {
   version?: number;
   betreiber: boolean;
   codeErforderlich: boolean;
+  /** Groups of new tenants are created in Keycloak automatically. */
+  keycloakAutomatisch: boolean;
+}
+
+export interface KeycloakErgebnis {
+  angelegt: string[];
+  vorhanden: string[];
+  fehler?: string;
 }
 
 export interface EinrichtungInput {
@@ -769,6 +777,8 @@ export interface RegisterMandant {
   angelegtAm: string;
   /** Group of the identity provider for its members. */
   gruppe: string;
+  /** Result of the automatic group creation (on create only). */
+  keycloak?: KeycloakErgebnis;
 }
 
 export type ChangeAction = "create" | "update" | "delete" | "restore";
@@ -1325,6 +1335,14 @@ export function createApi(getToken: () => string | undefined) {
       }),
     deletePruefpunkt: (id: string) =>
       request<void>("DELETE", `/audit-pruefpunkte/${id}`),
+    keycloakSkript: (id: string) =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/plattform/mandanten/${id}/keycloak.sh`,
+        `keycloak-${id}.sh`,
+      ),
+    keycloakGruppen: (id: string) =>
+      request<KeycloakErgebnis>("POST", `/plattform/mandanten/${id}/keycloak`),
     downloadCheckliste: (id: string, format: string) =>
       ladeDatei(
         getToken(),

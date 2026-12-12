@@ -28,7 +28,6 @@
   "Im Identity Provider (Keycloak)": "In the identity provider (Keycloak)",
   "Instanz": "Instance",
   "Je Kunde die Gruppe /tenants/<kennung> mit Rollen-Untergruppen anlegen, z. B. /tenants/{{id}}/isb. Berater bekommen keine Realm-Rollen, sonst gelten diese bei allen Kunden.": "Create the group /tenants/<id> with role subgroups for each client, e.g. /tenants/{{id}}/isb. Do not give consultants realm roles, otherwise they apply to every client.",
-  "Jetzt im Identity Provider die Gruppe {{g}} mit Rollen-Untergruppen anlegen und Personen zuordnen.": "Now create the group {{g}} with role subgroups in the identity provider and assign people.",
   "Kennung des Mandanten": "Tenant ID",
   "Kunden-Mandanten": "Client tenants",
   "Mandant angelegt": "Tenant created",
@@ -63,5 +62,18 @@
   "Den einzigen Mandanten im Eigenbetrieb kann man nicht deaktivieren": "The only tenant in own operation cannot be deactivated",
   "Eigenbetrieb braucht genau einen aktiven Mandanten; zuerst die übrigen deaktivieren": "Own operation needs exactly one active tenant; deactivate the others first",
   "Kein Mandant zugeordnet": "No tenant assigned",
-  "Nur der Betreiber der Instanz (Realm-Rolle grc-admin)": "Only the operator of the instance (realm role grc-admin)"
+  "Nur der Betreiber der Instanz (Realm-Rolle grc-admin)": "Only the operator of the instance (realm role grc-admin)",
+  "Alle Gruppen waren schon vorhanden.": "All groups already existed.",
+  "Angelegt: {{g}}": "Created: {{g}}",
+  "Die Gruppe {{g}} mit Rollen-Untergruppen ist in Keycloak angelegt. Jetzt Personen zuordnen.": "The group {{g}} with role subgroups has been created in Keycloak. Now assign people.",
+  "Die Gruppen in Keycloak legt das Skript je Mandant an (kcadm.sh mit Admin-Anmeldung); Basalt selbst braucht dafür keine Keycloak-Rechte.": "The script per tenant creates the groups in Keycloak (kcadm.sh with an admin session); Basalt itself needs no Keycloak permissions for this.",
+  "Gruppen in Keycloak anlegen": "Create groups in Keycloak",
+  "Gruppen in Keycloak legt Basalt beim Anlegen automatisch an; das Skript ist die Alternative ohne Service-Account.": "Basalt creates the Keycloak groups automatically when a tenant is created; the script is the alternative without a service account.",
+  "Jetzt im Identity Provider die Gruppe {{g}} mit Rollen-Untergruppen anlegen (Skript in der Tabelle) und Personen zuordnen.": "Now create the group {{g}} with role subgroups in the identity provider (script in the table) and assign people.",
+  "Keycloak-Gruppen für {{m}}": "Keycloak groups for {{m}}",
+  "Keycloak-Gruppen für {{m}} anlegen": "Create Keycloak groups for {{m}}",
+  "Keycloak-Skript für {{m}} herunterladen": "Download Keycloak script for {{m}}",
+  "Skript für Keycloak (kcadm.sh)": "Script for Keycloak (kcadm.sh)",
+  "Keycloak-Gruppen konnten nicht angelegt werden; bitte erneut versuchen oder das Skript nutzen": "Keycloak groups could not be created; please try again or use the script",
+  "Keine automatische Anlage in Keycloak eingerichtet; bitte das Skript nutzen": "Automatic creation in Keycloak is not configured; please use the script"
 }

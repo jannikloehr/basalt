@@ -68,6 +68,15 @@ spec:
             {{- end }}
             {{- end }}
             {{- end }}
+            {{- with .Values.betrieb.keycloakProvisioning }}
+            {{- if .enabled }}
+            - { name: GRC_KEYCLOAK_ADMIN_URL, value: {{ default (regexReplaceAll "/realms/.*$" $.Values.oidc.issuer "") .adminUrl | quote }} }
+            - { name: GRC_KEYCLOAK_CLIENT_ID, value: {{ .clientId | quote }} }
+            - name: GRC_KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: { name: {{ required "betrieb.keycloakProvisioning.existingSecret is required" .existingSecret }}, key: client-secret }
+            {{- end }}
+            {{- end }}
             # One setup code for all replicas; kept across upgrades.
             - name: GRC_EINRICHTUNGSCODE
               valueFrom:

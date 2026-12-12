@@ -37,6 +37,14 @@ paths:
     put:
       summary: Rename or (de)activate a tenant {name, aktiv, version}
       responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Problem" } }
+  /plattform/mandanten/{id}/keycloak.sh:
+    get:
+      summary: kcadm.sh script that creates the Keycloak groups of the tenant (operator; no Keycloak rights for Basalt)
+      responses: { "200": { description: Shell script }, "404": { $ref: "#/components/responses/Problem" } }
+  /plattform/mandanten/{id}/keycloak:
+    post:
+      summary: Create or complete the Keycloak groups of the tenant (needs GRC_KEYCLOAK_ADMIN_URL; idempotent)
+      responses: { "200": { description: "{angelegt, vorhanden}" }, "409": { $ref: "#/components/responses/Problem" }, "502": { $ref: "#/components/responses/Problem" } }
   /mandanten:
     get:
       summary: Tenants of the caller with roles and open tasks (no X-Mandant needed)

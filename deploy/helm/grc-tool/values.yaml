@@ -62,6 +62,15 @@ betrieb:
   # Eigenbetrieb: id of the one tenant (dienstleister: optional first client).
   mandant: ""
   mandantName: ""
+  # Optional: create the Keycloak groups of new tenants automatically with a
+  # service account (deploy/keycloak/provisioning-client.sh). Needs
+  # realm-management/manage-users; without it the operator downloads a
+  # kcadm.sh script per tenant on the page "Betrieb".
+  keycloakProvisioning:
+    enabled: false
+    adminUrl: ""          # e.g. http://keycloak.keycloak:8080 (default: from oidc.issuer)
+    clientId: grc-provisioning
+    existingSecret: ""    # Secret with key client-secret
 
 web:
   replicas: 2

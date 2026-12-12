@@ -157,6 +157,21 @@ func TestErsteinrichtungDienstleister(t *testing.T) {
 	if c, _ := do(t, ts, "op", "PUT", "/api/v1/plattform/mandanten/globex", `{"name":"Globex","aktiv":true,"version":1}`); c != 409 {
 		t.Errorf("stale version: %d", c)
 	}
+	// Keycloak groups: script for the operator, automatic creation only
+	// when configured.
+	c, b := do(t, ts, "op", "GET", "/api/v1/plattform/mandanten/acme/keycloak.sh", "")
+	if c != 200 || !strings.Contains(string(b), "'/tenants/acme/isb'") {
+		t.Errorf("script: %d %s", c, b)
+	}
+	if c, _ := do(t, ts, "op", "GET", "/api/v1/plattform/mandanten/initech/keycloak.sh", ""); c != 404 {
+		t.Errorf("script for unknown tenant: %d", c)
+	}
+	if c, _ := do(t, ts, "kai", "GET", "/api/v1/plattform/mandanten/acme/keycloak.sh", ""); c != 403 {
+		t.Errorf("script for non-operator: %d", c)
+	}
+	if c, _ := do(t, ts, "op", "POST", "/api/v1/plattform/mandanten/acme/keycloak", ""); c != 409 {
+		t.Errorf("automatic creation without configuration: %d", c)
+	}
 	reg := jsonVon[[]RegisterMandant](t, 200)(do(t, ts, "op", "GET", "/api/v1/plattform/mandanten", ""))
 	if len(reg) != 2 {
 		t.Errorf("register: %+v", reg)

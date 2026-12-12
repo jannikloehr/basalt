@@ -18,6 +18,7 @@ import (
 	"github.com/go-chi/httprate"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
 	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
@@ -80,6 +81,10 @@ type Options struct {
 	TenantGroupPrefix string
 	// EinrichtungsCode protects the initial setup ("" = no code needed).
 	EinrichtungsCode string
+	// KeycloakRealm names the realm in generated kcadm scripts.
+	KeycloakRealm string
+	// Keycloak creates the groups of new tenants (nil = script only).
+	Keycloak *keycloak.Provisioner
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
@@ -133,6 +138,8 @@ func (s *Server) Routes() http.Handler {
 				r.Get("/mandanten", s.listMandantRegister)
 				r.Post("/mandanten", s.createMandant)
 				r.Put("/mandanten/{id}", s.updateMandant)
+				r.Get("/mandanten/{id}/keycloak.sh", s.keycloakSkript)
+				r.Post("/mandanten/{id}/keycloak", s.keycloakGruppen)
 			})
 		}
 		r.Get("/mandanten", s.listMandanten)

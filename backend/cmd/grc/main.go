@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -29,6 +30,7 @@ import (
 	"github.com/grc-tool/grc-tool/backend/internal/config"
 	"github.com/grc-tool/grc-tool/backend/internal/httpapi"
 	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
+	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
 	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 )
@@ -262,6 +264,21 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	go httpapi.AuditAnkern(ctx, st, log, anker)
 	api.Options = httpapi.Options{TenantGroupPrefix: cfg.TenantGroupPrefix, TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit,
 		MFAPflicht: os.Getenv("GRC_MFA_PFLICHT") == "true", MCPAus: os.Getenv("GRC_MCP") == "aus"}
+	api.Options.KeycloakRealm = cfg.KeycloakRealm
+	if cfg.KeycloakAdminURL != "" {
+		if cfg.KeycloakClientID == "" || cfg.KeycloakClientSecret == "" {
+			return errors.New("GRC_KEYCLOAK_ADMIN_URL needs GRC_KEYCLOAK_CLIENT_ID and GRC_KEYCLOAK_CLIENT_SECRET")
+		}
+		if !strings.HasPrefix(cfg.KeycloakAdminURL, "https://") {
+			if !cfg.OIDCAllowInsecureJWKS {
+				return errors.New("GRC_KEYCLOAK_ADMIN_URL must use https (or GRC_OIDC_ALLOW_INSECURE_JWKS for in-cluster http)")
+			}
+			log.Warn("security", "event", "relaxed_config", "setting", "GRC_KEYCLOAK_ADMIN_URL", "detail", "http")
+		}
+		api.Options.Keycloak = &keycloak.Provisioner{BaseURL: cfg.KeycloakAdminURL, Realm: cfg.KeycloakRealm,
+			ClientID: cfg.KeycloakClientID, ClientSecret: cfg.KeycloakClientSecret}
+		log.Info("Keycloak groups of new tenants are created automatically", "realm", cfg.KeycloakRealm)
+	}
 	api.MitBetrieb(st)
 	if err := ersteinrichtung(ctx, api, log); err != nil {
 		return err
