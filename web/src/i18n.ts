@@ -4,12 +4,21 @@ import { initReactI18next } from "react-i18next";
 // German is the source language: the German text is the key, so a missing
 // translation shows German instead of an empty label. English dictionaries
 // live in src/locales/en/*.json (one per area, merged here).
+// Loaded on demand: German users never download the English dictionary.
 const dateien = import.meta.glob<{ default: Record<string, string> }>(
   "./locales/en/*.json",
-  { eager: true },
 );
-const en: Record<string, string> = {};
-for (const d of Object.values(dateien)) Object.assign(en, d.default);
+let englisch: Promise<void> | null = null;
+function englischLaden(): Promise<void> {
+  englisch ??= Promise.all(Object.values(dateien).map((l) => l())).then(
+    (ds) => {
+      const en: Record<string, string> = {};
+      for (const d of ds) Object.assign(en, d.default);
+      i18n.addResourceBundle("en", "translation", en, true, true);
+    },
+  );
+  return englisch;
+}
 
 export const SPRACHEN = [
   { code: "de", label: "Deutsch" },
@@ -25,15 +34,26 @@ function startSprache(): Sprache {
   return navigator.language?.toLowerCase().startsWith("de") ? "de" : "en";
 }
 
+const start = startSprache();
 void i18n.use(initReactI18next).init({
-  resources: { en: { translation: en } },
-  lng: startSprache(),
+  resources: {},
+  lng: start,
   fallbackLng: false,
   nsSeparator: false,
   keySeparator: false,
   returnEmptyString: false,
   interpolation: { escapeValue: false }, // React escapes
 });
+
+/** Resolves once the start language is usable (English loaded if chosen). */
+export const spracheBereit: Promise<void> =
+  start === "en" ? englischLaden() : Promise.resolve();
+
+/** Switches the language, loading English first if needed. */
+export async function spracheWechseln(l: Sprache): Promise<void> {
+  if (l === "en") await englischLaden();
+  await i18n.changeLanguage(l);
+}
 
 document.documentElement.lang = i18n.language;
 i18n.on("languageChanged", (l) => {

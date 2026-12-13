@@ -1,5 +1,6 @@
 import {
   ActionIcon,
+  Loader,
   Anchor,
   AppShell,
   Avatar,
@@ -70,16 +71,25 @@ import {
   wechsleMandant,
 } from "../api";
 import { ROLLEN_NAMEN } from "./rollen";
-import { MandantenPage } from "../pages/MandantenPage";
-import { EinrichtungPage } from "../pages/EinrichtungPage";
-import { PlattformPage } from "../pages/PlattformPage";
+// Shown without a tenant (or before the initial setup): loaded on demand.
+const MandantenPage = lazy(() =>
+  import("../pages/MandantenPage").then((m) => ({ default: m.MandantenPage })),
+);
+const EinrichtungPage = lazy(() =>
+  import("../pages/EinrichtungPage").then((m) => ({
+    default: m.EinrichtungPage,
+  })),
+);
+const PlattformPage = lazy(() =>
+  import("../pages/PlattformPage").then((m) => ({ default: m.PlattformPage })),
+);
 import { useApi, useMe } from "../lib/context";
 import { BasaltMark } from "./BasaltMark";
 import { FunktionsSuche } from "./FunktionsSuche";
 import { DarstellungDialog } from "./DarstellungDialog";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SPRACHEN } from "../i18n";
+import { SPRACHEN, spracheWechseln } from "../i18n";
 
 const ROLE_LABELS = ROLLEN_NAMEN;
 
@@ -203,7 +213,7 @@ function UserMenu() {
               leftSection={<IconLanguage size={16} />}
               fw={i18n.language === l.code ? 700 : undefined}
               aria-current={i18n.language === l.code ? "true" : undefined}
-              onClick={() => void i18n.changeLanguage(l.code)}
+              onClick={() => void spracheWechseln(l.code)}
               lang={l.code}
             >
               {t(l.label)}
@@ -741,16 +751,18 @@ export function Shell() {
         style={{ outline: "none" }}
       >
         {/* Pages load tenant data: only once a tenant is known. */}
-        {!me ? null : !me.betrieb ? (
-          <EinrichtungPage />
-        ) : me.tenantId ? (
-          <Outlet />
-        ) : pathname.startsWith("/plattform") ||
-          (me.betreiber && (me.mandanten?.length ?? 0) === 0) ? (
-          <PlattformPage />
-        ) : (
-          <MandantenPage />
-        )}
+        <Suspense fallback={<Loader m="xl" />}>
+          {!me ? null : !me.betrieb ? (
+            <EinrichtungPage />
+          ) : me.tenantId ? (
+            <Outlet />
+          ) : pathname.startsWith("/plattform") ||
+            (me.betreiber && (me.mandanten?.length ?? 0) === 0) ? (
+            <PlattformPage />
+          ) : (
+            <MandantenPage />
+          )}
+        </Suspense>
       </AppShell.Main>
     </AppShell>
   );

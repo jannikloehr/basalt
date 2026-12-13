@@ -130,6 +130,10 @@ func (s *Server) Routes() http.Handler {
 	r.Get("/readyz", s.ready)
 
 	r.Route("/api/v1", func(r chi.Router) {
+		// Compress JSON and text answers (cockpit, modelling and portfolio
+		// are several hundred KB); binary downloads (PDF, XLSX, DOCX) are
+		// already compressed and left alone.
+		r.Use(middleware.Compress(5, "application/json", "application/problem+json", "text/csv", "text/calendar", "text/plain", "application/xml"))
 		r.Use(auth.Middleware(s.verifier, s.resolveBetrieb, s.log, writeProblem))
 		r.Get("/me", s.me)
 		if s.inst != nil {

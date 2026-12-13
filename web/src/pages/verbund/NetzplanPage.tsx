@@ -1,3 +1,4 @@
+import "@xyflow/react/dist/style.css";
 import { useTranslation } from "react-i18next";
 import { useEffect, useMemo, useState } from "react";
 import {

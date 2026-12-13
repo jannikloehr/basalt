@@ -7,6 +7,17 @@ client_body_timeout 15s;
 client_header_timeout 15s;
 send_timeout 30s;
 
+# Performance: assets are precompressed at build time (gzip_static, no CPU
+# per request); everything else small enough is compressed on the fly.
+gzip on;
+gzip_static on;
+gzip_vary on;
+gzip_comp_level 5;
+gzip_min_length 1024;
+gzip_types text/css application/javascript application/json image/svg+xml text/plain;
+open_file_cache max=1000 inactive=60s;
+open_file_cache_valid 60s;
+
 map $request_method $grc_static_method_ok {
     default 0;
     GET     1;

@@ -1,0 +1,19 @@
+// Writes .gz next to text assets of dist/ so nginx serves them with
+// gzip_static (no compression work per request). Run after `vite build`.
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { constants, gzipSync } from "node:zlib";
+
+let n = 0;
+const walk = (dir) => {
+  for (const f of readdirSync(dir)) {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) walk(p);
+    else if (/\.(js|css|html|svg|json|txt|md)$/.test(f) && statSync(p).size > 1024) {
+      writeFileSync(p + ".gz", gzipSync(readFileSync(p), { level: constants.Z_BEST_COMPRESSION }));
+      n++;
+    }
+  }
+};
+walk(process.argv[2] ?? "dist");
+console.log(`vorkomprimiert: ${n} Dateien`);

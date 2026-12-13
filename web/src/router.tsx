@@ -1,38 +1,129 @@
-import { AuditDetailPage, AuditsPage } from "./pages/verbund/AuditsPage";
 import { NichtGefunden } from "./components/Fehler";
 import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
 } from "@tanstack/react-router";
 import { Shell } from "./components/Shell";
-import { VerbundListPage } from "./pages/VerbundListPage";
-import { CockpitPage } from "./pages/CockpitPage";
-import { AufgabenPage } from "./pages/AufgabenPage";
-import { AuditLogPage } from "./pages/AuditLogPage";
-import { KatalogePage } from "./pages/katalog/KatalogePage";
-import { KatalogBrowserPage } from "./pages/katalog/KatalogBrowserPage";
-import { VerbundLayout } from "./pages/verbund/VerbundLayout";
-import { VerbundOverview } from "./pages/verbund/VerbundOverview";
-import { StrukturPage } from "./pages/verbund/StrukturPage";
-import { GraphPage } from "./pages/verbund/GraphPage";
-import { StammdatenPage } from "./pages/verbund/StammdatenPage";
-import { SchutzbedarfPage } from "./pages/verbund/SchutzbedarfPage";
-import { CheckPage } from "./pages/verbund/CheckPage";
-import { RisikoPage } from "./pages/verbund/RisikoPage";
-import { MethodikPage } from "./pages/verbund/MethodikPage";
-import { NetzplanPage } from "./pages/verbund/NetzplanPage";
-import { SoaPage } from "./pages/verbund/SoaPage";
-import { BcmPage } from "./pages/verbund/BcmPage";
-import { TisaxPage } from "./pages/verbund/TisaxPage";
-import { ReportsPage } from "./pages/verbund/ReportsPage";
-import { EinstellungenPage } from "./pages/EinstellungenPage";
-import { ImportPage } from "./pages/ImportPage";
-import { MandantenPage } from "./pages/MandantenPage";
-import { PlattformPage } from "./pages/PlattformPage";
-import { GruppenPage } from "./pages/GruppenPage";
-import { GefaehrdungenPage } from "./pages/GefaehrdungenPage";
-import { Nis2Page } from "./pages/Nis2Page";
+
+// Pages load on first use (one chunk each): the start needs only the shell.
+const AuditDetailPage = lazyRouteComponent(
+  () => import("./pages/verbund/AuditsPage"),
+  "AuditDetailPage",
+);
+const AuditsPage = lazyRouteComponent(
+  () => import("./pages/verbund/AuditsPage"),
+  "AuditsPage",
+);
+const VerbundListPage = lazyRouteComponent(
+  () => import("./pages/VerbundListPage"),
+  "VerbundListPage",
+);
+const CockpitPage = lazyRouteComponent(
+  () => import("./pages/CockpitPage"),
+  "CockpitPage",
+);
+const AufgabenPage = lazyRouteComponent(
+  () => import("./pages/AufgabenPage"),
+  "AufgabenPage",
+);
+const AuditLogPage = lazyRouteComponent(
+  () => import("./pages/AuditLogPage"),
+  "AuditLogPage",
+);
+const KatalogePage = lazyRouteComponent(
+  () => import("./pages/katalog/KatalogePage"),
+  "KatalogePage",
+);
+const KatalogBrowserPage = lazyRouteComponent(
+  () => import("./pages/katalog/KatalogBrowserPage"),
+  "KatalogBrowserPage",
+);
+const VerbundLayout = lazyRouteComponent(
+  () => import("./pages/verbund/VerbundLayout"),
+  "VerbundLayout",
+);
+const VerbundOverview = lazyRouteComponent(
+  () => import("./pages/verbund/VerbundOverview"),
+  "VerbundOverview",
+);
+const StrukturPage = lazyRouteComponent(
+  () => import("./pages/verbund/StrukturPage"),
+  "StrukturPage",
+);
+const GraphPage = lazyRouteComponent(
+  () => import("./pages/verbund/GraphPage"),
+  "GraphPage",
+);
+const StammdatenPage = lazyRouteComponent(
+  () => import("./pages/verbund/StammdatenPage"),
+  "StammdatenPage",
+);
+const SchutzbedarfPage = lazyRouteComponent(
+  () => import("./pages/verbund/SchutzbedarfPage"),
+  "SchutzbedarfPage",
+);
+const CheckPage = lazyRouteComponent(
+  () => import("./pages/verbund/CheckPage"),
+  "CheckPage",
+);
+const RisikoPage = lazyRouteComponent(
+  () => import("./pages/verbund/RisikoPage"),
+  "RisikoPage",
+);
+const MethodikPage = lazyRouteComponent(
+  () => import("./pages/verbund/MethodikPage"),
+  "MethodikPage",
+);
+const NetzplanPage = lazyRouteComponent(
+  () => import("./pages/verbund/NetzplanPage"),
+  "NetzplanPage",
+);
+const SoaPage = lazyRouteComponent(
+  () => import("./pages/verbund/SoaPage"),
+  "SoaPage",
+);
+const BcmPage = lazyRouteComponent(
+  () => import("./pages/verbund/BcmPage"),
+  "BcmPage",
+);
+const TisaxPage = lazyRouteComponent(
+  () => import("./pages/verbund/TisaxPage"),
+  "TisaxPage",
+);
+const ReportsPage = lazyRouteComponent(
+  () => import("./pages/verbund/ReportsPage"),
+  "ReportsPage",
+);
+const EinstellungenPage = lazyRouteComponent(
+  () => import("./pages/EinstellungenPage"),
+  "EinstellungenPage",
+);
+const ImportPage = lazyRouteComponent(
+  () => import("./pages/ImportPage"),
+  "ImportPage",
+);
+const MandantenPage = lazyRouteComponent(
+  () => import("./pages/MandantenPage"),
+  "MandantenPage",
+);
+const PlattformPage = lazyRouteComponent(
+  () => import("./pages/PlattformPage"),
+  "PlattformPage",
+);
+const GruppenPage = lazyRouteComponent(
+  () => import("./pages/GruppenPage"),
+  "GruppenPage",
+);
+const GefaehrdungenPage = lazyRouteComponent(
+  () => import("./pages/GefaehrdungenPage"),
+  "GefaehrdungenPage",
+);
+const Nis2Page = lazyRouteComponent(
+  () => import("./pages/Nis2Page"),
+  "Nis2Page",
+);
 
 const rootRoute = createRootRoute({
   component: Shell,

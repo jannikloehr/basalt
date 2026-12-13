@@ -1,3 +1,4 @@
+import "@xyflow/react/dist/style.css";
 import { useTranslation } from "react-i18next";
 import { useMemo, useState } from "react";
 import dagre from "@dagrejs/dagre";

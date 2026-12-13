@@ -17,7 +17,7 @@ import {
   setzeDarstellung,
   useDarstellung,
 } from "../lib/darstellung";
-import { SPRACHEN } from "../i18n";
+import { SPRACHEN, spracheWechseln, type Sprache } from "../i18n";
 
 /** Personal display and accessibility settings (stored in this browser). */
 export function DarstellungDialog({
@@ -51,7 +51,7 @@ export function DarstellungDialog({
           <SegmentedControl
             aria-labelledby="dg-sprache"
             value={i18n.language}
-            onChange={(l) => void i18n.changeLanguage(l)}
+            onChange={(l) => void spracheWechseln(l as Sprache)}
             data={SPRACHEN.map((s) => ({ value: s.code, label: s.label }))}
           />
         </Stack>
