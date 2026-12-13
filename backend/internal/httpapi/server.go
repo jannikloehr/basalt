@@ -46,6 +46,9 @@ func scope(r *http.Request) store.Scope {
 	}
 }
 
+// portfolioJeMinute limits portfolio requests per person and minute.
+const portfolioJeMinute = 20
+
 type Pinger interface {
 	Ping(ctx context.Context) error
 }
@@ -143,8 +146,18 @@ func (s *Server) Routes() http.Handler {
 			})
 		}
 		r.Get("/mandanten", s.listMandanten)
-		r.Get("/portfolio", s.getPortfolio)
-		r.Get("/portfolio/kalender.ics", s.getPortfolioKalender)
+		// The portfolio computes the cockpit of every tenant of the person:
+		// limited per person, independent of the general IP limit.
+		r.Group(func(r chi.Router) {
+			r.Use(httprate.Limit(portfolioJeMinute, time.Minute,
+				httprate.WithKeyFuncs(func(r *http.Request) (string, error) { return principal(r).Subject, nil }),
+				httprate.WithLimitHandler(func(w http.ResponseWriter, r *http.Request) {
+					s.log.Warn("security", "event", "rate_limited", "scope", "portfolio", "sub", principal(r).Subject)
+					writeProblem(w, http.StatusTooManyRequests, "Zu viele Portfolio-Abfragen – bitte kurz warten")
+				})))
+			r.Get("/portfolio", s.getPortfolio)
+			r.Get("/portfolio/kalender.ics", s.getPortfolioKalender)
+		})
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/gruppen", s.listGruppen)
 		r.With(s.requireRole(auth.DeleteRoles...)).Post("/gruppen", s.createGruppe)
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/gruppen/{id}", s.updateGruppe)

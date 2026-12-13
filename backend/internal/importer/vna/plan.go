@@ -478,6 +478,11 @@ func mapGefaehrdung(o *Object, owner *PlanObjekt, v *PlanVerbund, def map[string
 	if elementar && !bewertet {
 		return
 	}
+	if r.Haeufigkeit != nil || r.Auswirkung != nil || r.HaeufigkeitRest != nil || r.AuswirkungRest != nil {
+		// verinice keeps its risk matrix outside the export: levels are
+		// taken 1:1 onto the four-level BSI matrix.
+		warn["Risikostufen werden 1:1 auf die vierstufige Matrix (BSI 200-3) übertragen – bei abweichender Matrix in verinice (z. B. 3×3) die Einstufungen prüfen"]++
+	}
 	if owner != nil {
 		r.ObjektExtID = owner.ExtID
 	}

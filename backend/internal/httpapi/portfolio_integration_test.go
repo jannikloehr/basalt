@@ -76,3 +76,19 @@ func TestICalendarFaltenUndEnde(t *testing.T) {
 		t.Errorf("ics:\n%s", ics)
 	}
 }
+
+func TestPortfolioRateLimit(t *testing.T) {
+	ts, _ := newDBServer(t)
+	codes := map[int]int{}
+	for range portfolioJeMinute + 2 {
+		c, _ := do(t, ts, "kai", "GET", "/api/v1/portfolio", "")
+		codes[c]++
+	}
+	if codes[200] != portfolioJeMinute || codes[429] != 2 {
+		t.Errorf("codes: %v", codes)
+	}
+	// Other people keep their own budget.
+	if c, _ := do(t, ts, "carol", "GET", "/api/v1/portfolio", ""); c != 200 {
+		t.Errorf("carol limited by kai: %d", c)
+	}
+}
