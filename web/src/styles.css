@@ -443,3 +443,18 @@
 .diff-neu { color: #1b5e20; }
 [data-mantine-color-scheme="dark"] .diff-alt { color: #ffb3b3; }
 [data-mantine-color-scheme="dark"] .diff-neu { color: #a5e6a8; }
+
+/* Collapsible hint (e.g. requirements not modelled): one line until opened. */
+.hinweis-klappe {
+  background: var(--mantine-color-default-hover);
+  border-radius: var(--mantine-radius-md);
+  padding: 8px 12px;
+}
+.hinweis-klappe > summary {
+  cursor: pointer;
+}
+
+/* Compact main navigation: the steps of a Verbund fit without scrolling. */
+.mantine-AppShell-navbar .mantine-NavLink-root {
+  padding-block: 5px;
+}

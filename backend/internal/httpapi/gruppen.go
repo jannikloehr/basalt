@@ -295,12 +295,13 @@ type MandantInfo struct {
 func (s *Server) listMandanten(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	out := []MandantInfo{}
+	namen := s.registerNamen(r.Context())
 	for _, m := range p.Mandanten {
 		pm, err := p.Select(m.ID)
 		if err != nil {
 			continue
 		}
-		info := MandantInfo{ID: m.ID, Rollen: nonNil(pm.Roles), Aktiv: m.ID == p.TenantID}
+		info := MandantInfo{ID: m.ID, Organisation: namen[m.ID], Rollen: nonNil(pm.Roles), Aktiv: m.ID == p.TenantID}
 		if !pm.HasAnyRole(auth.ReadRoles...) {
 			out = append(out, info)
 			continue
@@ -308,7 +309,10 @@ func (s *Server) listMandanten(w http.ResponseWriter, r *http.Request) {
 		sc := scope(r.WithContext(auth.WithPrincipal(r.Context(), pm)))
 		err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 			x, err := q.MandantUebersicht(r.Context(), db.MandantUebersichtParams{TenantID: m.ID, Username: p.Username})
-			info.Verbuende, info.Aufgaben, info.Ueberfaellig, info.Organisation = int(x.Verbuende), int(x.Aufgaben), int(x.Ueberfaellig), x.Organisation
+			info.Verbuende, info.Aufgaben, info.Ueberfaellig = int(x.Verbuende), int(x.Aufgaben), int(x.Ueberfaellig)
+			if info.Organisation == "" {
+				info.Organisation = x.Organisation
+			}
 			return err
 		})
 		if err != nil {

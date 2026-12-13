@@ -65,6 +65,7 @@ import {
   KommentarBadge,
   useOffeneKommentare,
 } from "../../components/Kommentare";
+import { Blaettern, useSeiten } from "../../components/Blaettern";
 import { Fehler } from "../../components/Fehler";
 
 const zielKey = (id: string | null) => id ?? "verbund";
@@ -184,6 +185,14 @@ export function CheckPage() {
     suche,
     zustaendig,
     me?.username,
+  ]);
+  const { eintraege: seitenRows, leiste } = useSeiten(rows, [
+    ziel,
+    statusFilter,
+    bereich,
+    modalverb,
+    suche,
+    zustaendig,
   ]);
 
   // Open the requirement from a deep link once the data is there.
@@ -381,25 +390,22 @@ export function CheckPage() {
       )}
 
       {m.nichtModelliert.length > 0 && (
-        <Alert
-          variant="light"
-          color="gray"
-          title={t("{{count}} Bausteine nicht modelliert", {
-            count: m.nichtModelliert.length,
-          })}
-        >
-          <Text size="sm">
-            {t("Diese Bausteine sind keinem Zielobjekt zugeordnet:")}{" "}
-            {m.nichtModelliert.slice(0, 12).join(", ")}
-            {m.nichtModelliert.length > 12 &&
-              t(" und {{count}} weitere", {
-                count: m.nichtModelliert.length - 12,
+        <details className="hinweis-klappe">
+          <summary>
+            <Text span size="sm" fw={600}>
+              {t("{{count}} Bausteine nicht modelliert", {
+                count: m.nichtModelliert.length,
               })}
+            </Text>
+          </summary>
+          <Text size="sm" mt={6}>
+            {t("Diese Bausteine sind keinem Zielobjekt zugeordnet:")}{" "}
+            {m.nichtModelliert.join(", ")}
             {t(
               ". Wähle sie beim passenden Zielobjekt unter „Kategorien“ aus, falls sie zutreffen.",
             )}
           </Text>
-        </Alert>
+        </details>
       )}
 
       <Grid gap="lg">
@@ -623,7 +629,7 @@ export function CheckPage() {
                       </Table.Tr>
                     </Table.Thead>
                     <Table.Tbody>
-                      {rows.slice(0, 400).map((e) => {
+                      {seitenRows.map((e) => {
                         const a = m.anforderungen[e.anforderungId];
                         return (
                           <Table.Tr
@@ -757,11 +763,7 @@ export function CheckPage() {
                     </Table.Tbody>
                   </Table>
                 </Table.ScrollContainer>
-                {rows.length > 400 && (
-                  <Text size="xs" c="dimmed" p="sm">
-                    {rows.length - 400} {t("weitere – Filter verwenden.")}
-                  </Text>
-                )}
+                <Blaettern {...leiste} />
                 {rows.length === 0 && (
                   <Text c="dimmed" p="lg" size="sm">
                     {t("Keine Anforderungen für diese Auswahl.")}

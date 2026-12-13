@@ -25,6 +25,7 @@ import {
 } from "../api";
 import { useApi } from "../lib/context";
 import { umsetzungsgrad } from "../lib/check";
+import { Blaettern, useSeiten } from "../components/Blaettern";
 import { Fehler } from "../components/Fehler";
 import { ROLLEN_NAMEN } from "../components/rollen";
 import { AUDIT_ARTEN } from "./verbund/AuditsPage";
@@ -76,6 +77,7 @@ export function MandantenPage() {
       (alleTermine || x.ueberfaellig || (x.datum !== "" && x.datum <= grenze)),
   );
 
+  const seiten = useSeiten(termine, [typ, alleTermine]);
   if (q.error) return <Fehler error={q.error} />;
   const lesbar = ms.filter((m) => m.lesbar && !m.fehler);
   const summe = (f: (m: PortfolioMandant) => number) =>
@@ -344,65 +346,72 @@ export function MandantenPage() {
             {t("Keine Termine in diesem Zeitraum.")}
           </Text>
         ) : (
-          <Table.ScrollContainer minWidth={760}>
-            <Table verticalSpacing={4}>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>{t("Datum")}</Table.Th>
-                  <Table.Th>{t("Mandant")}</Table.Th>
-                  <Table.Th>{t("Art")}</Table.Th>
-                  <Table.Th>{t("Titel")}</Table.Th>
-                  <Table.Th>{t("Verbund")}</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {termine.map((x) => (
-                  <Table.Tr key={x.mandant + x.id}>
-                    <Table.Td
-                      c={x.ueberfaellig ? "red" : undefined}
-                      style={{ whiteSpace: "nowrap" }}
-                    >
-                      {datumFmt(x.datum)}
-                      {x.ende && x.ende !== x.datum && ` – ${datumFmt(x.ende)}`}
-                      {x.ueberfaellig && (
-                        <Text span size="xs" ml={4}>
-                          ({t("überfällig")})
-                        </Text>
-                      )}
-                    </Table.Td>
-                    <Table.Td>{x.mandantName}</Table.Td>
-                    <Table.Td>
-                      <Badge
-                        size="sm"
-                        variant="light"
-                        color={x.typ === "audit" ? "grape" : "blue"}
+          <>
+            <Table.ScrollContainer minWidth={760}>
+              <Table verticalSpacing={4}>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th>{t("Datum")}</Table.Th>
+                    <Table.Th>{t("Mandant")}</Table.Th>
+                    <Table.Th>{t("Art")}</Table.Th>
+                    <Table.Th>{t("Titel")}</Table.Th>
+                    <Table.Th>{t("Verbund")}</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {seiten.eintraege.map((x) => (
+                    <Table.Tr key={x.mandant + x.id}>
+                      <Table.Td
+                        c={x.ueberfaellig ? "red" : undefined}
+                        style={{ whiteSpace: "nowrap" }}
                       >
-                        {x.typ === "audit" ? artLabel(x.detail) : t("Maßnahme")}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      <Anchor
-                        component="button"
-                        size="sm"
-                        ta="left"
-                        onClick={() => wechsleMandant(x.mandant, zielVon(x))}
-                      >
-                        {x.titel}
-                      </Anchor>
-                      {x.typ === "massnahme" &&
-                        x.detail &&
-                        x.detail !== x.verbund && (
-                          <Text size="xs" c="dimmed">
-                            {x.detail}
+                        {datumFmt(x.datum)}
+                        {x.ende &&
+                          x.ende !== x.datum &&
+                          ` – ${datumFmt(x.ende)}`}
+                        {x.ueberfaellig && (
+                          <Text span size="xs" ml={4}>
+                            ({t("überfällig")})
                           </Text>
                         )}
-                    </Table.Td>
-                    <Table.Td>{x.verbund}</Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
+                      </Table.Td>
+                      <Table.Td>{x.mandantName}</Table.Td>
+                      <Table.Td>
+                        <Badge
+                          size="sm"
+                          variant="light"
+                          color={x.typ === "audit" ? "grape" : "blue"}
+                        >
+                          {x.typ === "audit"
+                            ? artLabel(x.detail)
+                            : t("Maßnahme")}
+                        </Badge>
+                      </Table.Td>
+                      <Table.Td>
+                        <Anchor
+                          component="button"
+                          size="sm"
+                          ta="left"
+                          onClick={() => wechsleMandant(x.mandant, zielVon(x))}
+                        >
+                          {x.titel}
+                        </Anchor>
+                        {x.typ === "massnahme" &&
+                          x.detail &&
+                          x.detail !== x.verbund && (
+                            <Text size="xs" c="dimmed">
+                              {x.detail}
+                            </Text>
+                          )}
+                      </Table.Td>
+                      <Table.Td>{x.verbund}</Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+            <Blaettern {...seiten.leiste} />
+          </>
         )}
       </Card>
     </Stack>

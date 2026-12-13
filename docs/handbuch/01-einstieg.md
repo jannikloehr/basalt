@@ -25,9 +25,12 @@ Zur Bestätigung fragt der Assistent den Einrichtungscode ab, den die IT bei der
 
 ## Aufbau der Oberfläche
 
-- **Kopfzeile:** Bildmarke (zurück zur Startseite), Farbmodus, Benutzermenü.
-- **Navigation links:** oben die mandantenweiten Bereiche (Informationsverbünde, Kataloge, Gefährdungen, NIS2-Betroffenheit), darunter – sobald ein Verbund geöffnet ist – dessen Arbeitsschritte. Bereiche, die einen bestimmten Katalog voraussetzen (ISO 27001, TISAX), erscheinen nur, wenn dieser Katalog dem Verbund zugeordnet ist. Unten: Import, Einstellungen, Änderungsprotokoll.
-- **Inhalt:** Seitentitel, darunter die Arbeitsfläche. Detailansichten öffnen sich als Seitenleiste.
+- **Kopfzeile:** Bildmarke mit dem Namen des aktiven Mandanten (zurück zur Startseite), Mandantenauswahl (bei mehreren Kunden), Farbmodus, Benutzermenü.
+- **Navigation links** zeigt immer nur eine Ebene:
+  - *Im Mandanten:* Mandanten-Portfolio (bei mehreren Kunden), Cockpit, Meine Aufgaben, Informationsverbünde und darunter die **Bibliothek** (Kataloge, Gefährdungen, NIS2-Betroffenheit).
+  - *In einem Informationsverbund:* nur dessen Arbeitsschritte, gruppiert nach **Analyse** (Strukturanalyse, Abhängigkeiten, Netzplan, Schutzbedarf), **Anforderungen** (Modellierung & Check, Risikoanalyse, ISO 27001, BCM, TISAX) und **Prüfen & Berichten** (Methodik-Check, Audits, Reports). Bereiche, die einen bestimmten Katalog voraussetzen, erscheinen nur, wenn dieser Katalog dem Verbund zugeordnet ist. „Alle Verbünde“ führt zurück; ein Klick auf den Verbundnamen wechselt in einen anderen Verbund und bleibt dabei im selben Arbeitsschritt.
+  - *Verwaltung* (unten, aufklappbar): Import, Gruppen, Einstellungen, Änderungsprotokoll und für den Betreiber **Betrieb**.
+- **Inhalt:** Seitentitel, darunter die Arbeitsfläche. Lange Listen (Grundschutz-Check, Strukturanalyse, Schutzbedarf, Termine) sind in Seiten aufgeteilt; wie viele Einträge eine Seite zeigt, stellst du unten an der Liste ein. Detailansichten öffnen sich als Seitenleiste.
 
 ## Cockpit und Funktionssuche
 

@@ -42,6 +42,7 @@ import {
   stufe,
 } from "../../lib/schutzbedarf";
 import { useVerbundId } from "./VerbundLayout";
+import { Blaettern, useSeiten } from "../../components/Blaettern";
 import { Fehler } from "../../components/Fehler";
 
 interface Editing {
@@ -88,6 +89,7 @@ export function SchutzbedarfPage() {
         )
       : list;
   }, [sb.data, byId, nurHinweise]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seiten = useSeiten(rows, [nurHinweise]);
 
   const total = (sb.data?.length ?? 0) * 3;
   const bewertet = (sb.data ?? []).reduce(
@@ -185,7 +187,7 @@ export function SchutzbedarfPage() {
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
-              {rows.map(({ s, z }) => (
+              {seiten.eintraege.map(({ s, z }) => (
                 <Table.Tr key={z.id}>
                   <Table.Td>
                     <Text ff="monospace" size="sm">
@@ -220,6 +222,7 @@ export function SchutzbedarfPage() {
             </Table.Tbody>
           </Table>
         </Table.ScrollContainer>
+        <Blaettern {...seiten.leiste} />
         {rows.length === 0 && (
           <Text c="dimmed" p="lg">
             {nurHinweise

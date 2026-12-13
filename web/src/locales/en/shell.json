@@ -63,5 +63,16 @@
   "breiter, für flüssiges Lesen": "wider, for fluent reading",
   "für Menschen mit Legasthenie": "for people with dyslexia",
   "Änderungsprotokoll": "Audit trail",
-  "Übersicht": "Overview"
+  "Übersicht": "Overview",
+  "Analyse": "Analysis",
+  "Bibliothek": "Library",
+  "Informationssicherheitsmanagement": "Information security management",
+  "Informationsverbund wechseln": "Switch information domain",
+  "Informationsverbund wechseln (aktuell: {{v}})": "Switch information domain (current: {{v}})",
+  "Prüfen & Berichten": "Review & report",
+  "Verwaltung": "Administration",
+  "Einträge je Seite": "Entries per page",
+  "Nächste Seite": "Next page",
+  "Vorherige Seite": "Previous page",
+  "{{von}}–{{bis}} von {{gesamt}}": "{{von}}–{{bis}} of {{gesamt}}"
 }

@@ -50,9 +50,17 @@ import {
   IconShieldHalfFilled,
   IconServerCog,
   IconSun,
+  IconSelector,
+  IconArrowLeft,
+  IconTool,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import {
+  Link,
+  Outlet,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router";
 import { useAuth } from "react-oidc-context";
 import {
   aktiverMandant,
@@ -219,16 +227,27 @@ function UserMenu() {
 function MandantWahl() {
   const { t } = useTranslation();
   const { data: me } = useMe();
-  if (!me || (me.mandanten?.length ?? 0) < 2) return null;
+  const api = useApi();
+  const mehrere = (me?.mandanten?.length ?? 0) > 1;
+  const { data: infos } = useQuery({
+    queryKey: ["mandanten"],
+    queryFn: api.mandanten,
+    staleTime: 5 * 60_000,
+    enabled: mehrere,
+  });
+  if (!me || !mehrere) return null;
+  const name = (id: string) =>
+    infos?.find((m) => m.id === id)?.organisation || id;
   return (
     <Select
       size="xs"
-      w={180}
+      w={220}
+      searchable
       visibleFrom="sm"
       aria-label={t("Mandant wechseln")}
       placeholder={t("Mandant wählen")}
       leftSection={<IconBuilding size={14} />}
-      data={me.mandanten.map((m) => m.id)}
+      data={me.mandanten.map((m) => ({ value: m.id, label: name(m.id) }))}
       value={me.tenantId || aktiverMandant()}
       allowDeselect={false}
       onChange={(v) => v && v !== me.tenantId && wechsleMandant(v)}
@@ -260,36 +279,42 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     {
       to: "/verbuende/$id/struktur",
       label: t("Strukturanalyse"),
+      phase: "analyse",
       icon: IconListDetails,
       active: pathname.startsWith(`${base}/struktur`),
     },
     {
       to: "/verbuende/$id/graph",
       label: t("Abhängigkeiten"),
+      phase: "analyse",
       icon: IconChartDots3,
       active: pathname.startsWith(`${base}/graph`),
     },
     {
       to: "/verbuende/$id/netzplan",
       label: t("Netzplan"),
+      phase: "analyse",
       icon: IconTopologyStar3,
       active: pathname.startsWith(`${base}/netzplan`),
     },
     {
       to: "/verbuende/$id/schutzbedarf",
       label: t("Schutzbedarf"),
+      phase: "analyse",
       icon: IconShieldHalfFilled,
       active: pathname.startsWith(`${base}/schutzbedarf`),
     },
     {
       to: "/verbuende/$id/check",
       label: t("Modellierung & Check"),
+      phase: "anforderungen",
       icon: IconChecklist,
       active: pathname.startsWith(`${base}/check`),
     },
     {
       to: "/verbuende/$id/risiko",
       label: t("Risikoanalyse"),
+      phase: "anforderungen",
       icon: IconAlertTriangle,
       active: pathname.startsWith(`${base}/risiko`),
       modul: "grundschutzScope",
@@ -297,6 +322,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     {
       to: "/verbuende/$id/iso27001",
       label: "ISO 27001 (SoA)",
+      phase: "anforderungen",
       icon: IconCertificate,
       active: pathname.startsWith(`${base}/iso27001`),
       modul: "iso27001",
@@ -304,6 +330,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     {
       to: "/verbuende/$id/bcm",
       label: "BCM (200-4)",
+      phase: "anforderungen",
       icon: IconHeartbeat,
       active: pathname.startsWith(`${base}/bcm`),
       modul: "bcm",
@@ -311,6 +338,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     {
       to: "/verbuende/$id/tisax",
       label: "TISAX (ISA)",
+      phase: "anforderungen",
       icon: IconCar,
       active: pathname.startsWith(`${base}/tisax`),
       modul: "tisax",
@@ -318,6 +346,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     {
       to: "/verbuende/$id/methodik",
       label: t("Methodik-Check"),
+      phase: "pruefen",
       icon: IconListCheck,
       active: pathname.startsWith(`${base}/methodik`),
       modul: "grundschutzScope",
@@ -325,12 +354,14 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     {
       to: "/verbuende/$id/audits",
       label: t("Audits"),
+      phase: "pruefen",
       icon: IconClipboardCheck,
       active: pathname.startsWith(`${base}/audits`),
     },
     {
       to: "/verbuende/$id/reports",
       label: t("Reports"),
+      phase: "pruefen",
       icon: IconFileAnalytics,
       active: pathname.startsWith(`${base}/reports`),
     },
@@ -351,25 +382,218 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
     if (m === "grundschutzScope") return !mod.eingeschraenkt || mod.grundschutz;
     return mod[m];
   });
+  const phasen: [string | undefined, string][] = [
+    [undefined, ""],
+    ["analyse", t("Analyse")],
+    ["anforderungen", t("Anforderungen")],
+    ["pruefen", t("Prüfen & Berichten")],
+  ];
+  const link = (i: (typeof sichtbar)[number]) => (
+    <NavLink
+      key={i.to}
+      component={Link}
+      to={i.to}
+      params={{ id } as never}
+      activeOptions={{ exact: true }}
+      label={t(i.label)}
+      leftSection={<i.icon size={18} stroke={1.6} />}
+      active={i.active}
+    />
+  );
+  const phaseVon = (i: (typeof sichtbar)[number]) =>
+    (i as { phase?: string }).phase;
+  const stammdaten = sichtbar.filter((i) => i.to.endsWith("stammdaten"));
   return (
     <>
-      <Divider my="sm" />
-      <Text size="sm" fw={700} px="sm" mb={4} lineClamp={1}>
-        {v?.name ?? t("Informationsverbund")}
-      </Text>
-      {sichtbar.map((i) => (
+      <Divider my="xs" />
+      <VerbundWechsler id={id} name={v?.name} />
+      {phasen.map(([key, titel]) => {
+        const teil = sichtbar.filter(
+          (i) => phaseVon(i) === key && !stammdaten.includes(i),
+        );
+        if (teil.length === 0) return null;
+        return (
+          <div
+            key={key ?? "start"}
+            role="group"
+            aria-label={titel || undefined}
+          >
+            {titel && <NavGruppe titel={titel} />}
+            {teil.map(link)}
+          </div>
+        );
+      })}
+      {stammdaten.map(link)}
+    </>
+  );
+}
+
+/** Administration: collapsed unless one of its pages is open. */
+function VerwaltungNav({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+  const { data: me } = useMe();
+  const eintraege = [
+    canVerwalten(me) && {
+      to: "/import",
+      label: t("Import"),
+      icon: IconFileImport,
+    },
+    canDelete(me) && {
+      to: "/gruppen",
+      label: t("Gruppen"),
+      icon: IconUsersGroup,
+    },
+    me?.tenantId && {
+      to: "/einstellungen",
+      label: t("Einstellungen"),
+      icon: IconAdjustments,
+    },
+    canAudit(me) && {
+      to: "/audit",
+      label: t("Änderungsprotokoll"),
+      icon: IconHistory,
+    },
+    me?.betreiber &&
+      me.betrieb && {
+        to: "/plattform",
+        label: t("Betrieb"),
+        icon: IconServerCog,
+      },
+  ].filter(Boolean) as { to: string; label: string; icon: typeof IconTool }[];
+  const aktiv = eintraege.some((e) => pathname.startsWith(e.to));
+  const [offen, setOffen] = useState(aktiv);
+  if (eintraege.length === 0) return null;
+  return (
+    <NavLink
+      label={t("Verwaltung")}
+      leftSection={<IconTool size={18} stroke={1.6} />}
+      opened={offen || aktiv}
+      onChange={setOffen}
+      childrenOffset={12}
+    >
+      {eintraege.map((e) => (
         <NavLink
-          key={i.to}
+          key={e.to}
           component={Link}
-          to={i.to}
-          params={{ id } as never}
-          activeOptions={{ exact: true }}
-          label={t(i.label)}
-          leftSection={<i.icon size={18} stroke={1.6} />}
-          active={i.active}
+          to={e.to}
+          label={e.label}
+          leftSection={<e.icon size={18} stroke={1.6} />}
+          active={pathname.startsWith(e.to)}
+          onClick={onNavigate}
         />
       ))}
+    </NavLink>
+  );
+}
+
+/** Name of the active tenant in the header (organisation from branding). */
+function MandantName() {
+  const { t } = useTranslation();
+  const api = useApi();
+  const { data: me } = useMe();
+  const { data: ms } = useQuery({
+    queryKey: ["mandanten"],
+    queryFn: api.mandanten,
+    staleTime: 5 * 60_000,
+    enabled: !!me?.tenantId,
+  });
+  const m = ms?.find((x) => x.aktiv);
+  return (
+    <>
+      {m?.organisation ||
+        me?.tenantId ||
+        t("Informationssicherheitsmanagement")}
     </>
+  );
+}
+
+/** Small heading that groups navigation entries. */
+function NavGruppe({ titel }: { titel: string }) {
+  return (
+    <Text
+      size="xs"
+      fw={700}
+      c="dimmed"
+      tt="uppercase"
+      px="sm"
+      mt="sm"
+      mb={2}
+      aria-hidden
+    >
+      {titel}
+    </Text>
+  );
+}
+
+/** Name of the open Verbund; opens a menu to switch to another one. */
+function VerbundWechsler({ id, name }: { id: string; name?: string }) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { data: vs } = useQuery({
+    queryKey: ["verbuende"],
+    queryFn: api.listVerbuende,
+    staleTime: 60_000,
+  });
+  const andere = (vs ?? []).filter((v) => v.id !== id);
+  const titel = name ?? t("Informationsverbund");
+  if (andere.length === 0)
+    return (
+      <Text size="sm" fw={700} px="sm" mb={4} lineClamp={2}>
+        {titel}
+      </Text>
+    );
+  // Stay on the same step when switching (e.g. Schutzbedarf → Schutzbedarf).
+  const schritt = pathname
+    .replace(/^\/verbuende\/[0-9a-f-]{36}/, "")
+    .split("/")
+    .slice(0, 2)
+    .join("/");
+  return (
+    <Menu position="bottom-start" width={240} withinPortal>
+      <Menu.Target>
+        <UnstyledButton
+          px="sm"
+          py={4}
+          mb={4}
+          w="100%"
+          aria-label={t("Informationsverbund wechseln (aktuell: {{v}})", {
+            v: titel,
+          })}
+        >
+          <Group gap={4} wrap="nowrap" justify="space-between">
+            <Text size="sm" fw={700} lineClamp={2}>
+              {titel}
+            </Text>
+            <IconSelector size={16} aria-hidden style={{ flexShrink: 0 }} />
+          </Group>
+        </UnstyledButton>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>{t("Informationsverbund wechseln")}</Menu.Label>
+        {andere.slice(0, 15).map((v) => (
+          <Menu.Item
+            key={v.id}
+            onClick={() =>
+              void navigate({ to: `/verbuende/${v.id}${schritt}` })
+            }
+          >
+            {v.name}
+          </Menu.Item>
+        ))}
+        <Menu.Divider />
+        <Menu.Item onClick={() => void navigate({ to: "/verbuende" })}>
+          {t("Alle Verbünde")}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 }
 
@@ -409,7 +633,7 @@ export function Shell() {
                     Basalt
                   </Text>
                   <Text size="xs" c="dimmed" lh={1.1} visibleFrom="sm">
-                    {t("Informationssicherheit nach IT-Grundschutz")}
+                    <MandantName />
                   </Text>
                 </div>
               </Group>
@@ -428,8 +652,31 @@ export function Shell() {
           <FunktionsSuche />
         </AppShell.Section>
         <AppShell.Section grow component={ScrollArea} onClick={close}>
+          {(me?.mandanten?.length ?? 0) > 1 && !verbundId && (
+            <NavLink
+              component={Link}
+              to="/mandanten"
+              label={t("Mandanten-Portfolio")}
+              leftSection={<IconBuilding size={18} stroke={1.6} />}
+              active={pathname.startsWith("/mandanten")}
+            />
+          )}
+          {/* Inside a Verbund the navigation shows only its steps. */}
+          {me?.tenantId && verbundId && (
+            <>
+              <NavLink
+                component={Link}
+                to="/verbuende"
+                label={t("Alle Verbünde")}
+                leftSection={<IconArrowLeft size={18} stroke={1.6} />}
+                active={false}
+                activeOptions={{ exact: true }}
+              />
+              <VerbundNav id={verbundId} pathname={pathname} />
+            </>
+          )}
           {/* Tenant pages only once a tenant is selected. */}
-          {me?.tenantId && (
+          {me?.tenantId && !verbundId && (
             <>
               <NavLink
                 component={Link}
@@ -446,96 +693,37 @@ export function Shell() {
                 leftSection={<IconBuildingFactory2 size={18} stroke={1.6} />}
                 active={pathname === "/verbuende"}
               />
-              <NavLink
-                component={Link}
-                to="/kataloge"
-                label={t("Kataloge")}
-                leftSection={<IconBooks size={18} stroke={1.6} />}
-                active={pathname.startsWith("/kataloge")}
-              />
-              <NavLink
-                component={Link}
-                to="/gefaehrdungen"
-                label={t("Gefährdungen")}
-                leftSection={<IconFlame size={18} stroke={1.6} />}
-                active={pathname.startsWith("/gefaehrdungen")}
-              />
-              <NavLink
-                component={Link}
-                to="/nis2"
-                label={t("NIS2-Betroffenheit")}
-                leftSection={<IconScale size={18} stroke={1.6} />}
-                active={pathname.startsWith("/nis2")}
-              />
-              {verbundId && <VerbundNav id={verbundId} pathname={pathname} />}
+              <div role="group" aria-label={t("Bibliothek")}>
+                <NavGruppe titel={t("Bibliothek")} />
+                <NavLink
+                  component={Link}
+                  to="/kataloge"
+                  label={t("Kataloge")}
+                  leftSection={<IconBooks size={18} stroke={1.6} />}
+                  active={pathname.startsWith("/kataloge")}
+                />
+                <NavLink
+                  component={Link}
+                  to="/gefaehrdungen"
+                  label={t("Gefährdungen")}
+                  leftSection={<IconFlame size={18} stroke={1.6} />}
+                  active={pathname.startsWith("/gefaehrdungen")}
+                />
+                <NavLink
+                  component={Link}
+                  to="/nis2"
+                  label={t("NIS2-Betroffenheit")}
+                  leftSection={<IconScale size={18} stroke={1.6} />}
+                  active={pathname.startsWith("/nis2")}
+                />
+              </div>
             </>
           )}
         </AppShell.Section>
         <AppShell.Section>
           <Divider mb="sm" />
-          {canVerwalten(me) && (
-            <NavLink
-              component={Link}
-              to="/import"
-              label={t("Import")}
-              leftSection={<IconFileImport size={18} stroke={1.6} />}
-              active={pathname.startsWith("/import")}
-              onClick={close}
-            />
-          )}
-          {(me?.mandanten?.length ?? 0) > 1 && (
-            <NavLink
-              component={Link}
-              to="/mandanten"
-              label={t("Mandanten")}
-              leftSection={<IconBuilding size={18} stroke={1.6} />}
-              active={pathname.startsWith("/mandanten")}
-              onClick={close}
-            />
-          )}
-          {me?.betreiber && me.betrieb && (
-            <NavLink
-              component={Link}
-              to="/plattform"
-              label={t("Betrieb")}
-              leftSection={<IconServerCog size={18} stroke={1.6} />}
-              active={pathname.startsWith("/plattform")}
-              onClick={close}
-            />
-          )}
-          {canDelete(me) && (
-            <NavLink
-              component={Link}
-              to="/gruppen"
-              label={t("Gruppen")}
-              leftSection={<IconUsersGroup size={18} stroke={1.6} />}
-              active={pathname.startsWith("/gruppen")}
-              onClick={close}
-            />
-          )}
-          {me?.tenantId && (
-            <NavLink
-              component={Link}
-              to="/einstellungen"
-              label={t("Einstellungen")}
-              leftSection={<IconAdjustments size={18} stroke={1.6} />}
-              active={pathname.startsWith("/einstellungen")}
-              onClick={close}
-            />
-          )}
+          <VerwaltungNav pathname={pathname} onNavigate={close} />
         </AppShell.Section>
-        {canAudit(me) && (
-          <AppShell.Section>
-            <NavLink
-              component={Link}
-              to="/audit"
-              label={t("Änderungsprotokoll")}
-              leftSection={<IconHistory size={18} stroke={1.6} />}
-              active={pathname.startsWith("/audit")}
-              onClick={close}
-            />
-          </AppShell.Section>
-        )}
         <RechtlicheLinks />
       </AppShell.Navbar>
 

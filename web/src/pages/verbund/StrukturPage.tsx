@@ -32,6 +32,7 @@ import {
 } from "../../lib/registry";
 import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
+import { Blaettern, useSeiten } from "../../components/Blaettern";
 import { Fehler } from "../../components/Fehler";
 
 export function StrukturPage() {
@@ -92,6 +93,7 @@ export function StrukturPage() {
             .toLowerCase()
             .includes(q)),
     );
+  const seiten = useSeiten(rows, [kategorie, filter]);
 
   const create = useMutation({
     mutationFn: (v: ZielobjektInput) => api.createZielobjekt(id, v),
@@ -213,7 +215,7 @@ export function StrukturPage() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {rows.map((z) => {
+                {seiten.eintraege.map((z) => {
                   const t = reg.typ(z.typ);
                   return (
                     <Table.Tr key={z.id} {...zeileOeffnet(() => open(z.id))}>
@@ -259,6 +261,7 @@ export function StrukturPage() {
               </Table.Tbody>
             </Table>
           </Table.ScrollContainer>
+          <Blaettern {...seiten.leiste} />
         </Card>
       )}
       {all.length > 0 && rows.length === 0 && (
