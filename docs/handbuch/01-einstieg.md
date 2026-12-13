@@ -45,6 +45,10 @@ Die Verbundliste liegt unter *Informationsverbünde*.
 
 Mit **Cmd/Ctrl+K** oder dem Suchfeld oben in der Navigation findest du jede Funktion, jede Seite des geöffneten Verbunds und jeden Verbund. Mit den Pfeiltasten wählst du einen Treffer aus, mit Enter öffnest du ihn.
 
+## Hilfe
+
+**Hilfe** unten in der Navigation öffnet dieses Handbuch in Basalt, mit Suche über alle Kapitel. Es gehört immer zur installierten Version.
+
 ## Sprache
 
 Benutzermenü → **Sprache / Language**: Deutsch oder English. Die Wahl gilt sofort und bleibt im Browser gespeichert. Inhalte aus Katalogen (z. B. BSI-Anforderungstexte) bleiben in ihrer Originalsprache.

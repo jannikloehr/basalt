@@ -4,6 +4,8 @@ Basalt ist ein Open-Source-ISMS nach BSI IT-Grundschutz (200-2, 200-3, 200-4) mi
 
 ## Für Anwenderinnen und Anwender
 
+Das Benutzerhandbuch ist auch in Basalt selbst enthalten: **Hilfe** unten in der Navigation oder im Benutzermenü. Es wird beim Build aus diesen Dateien erzeugt und passt damit immer zur installierten Version.
+
 | Kapitel | Inhalt |
 |---|---|
 | [1 Einstieg](handbuch/01-einstieg.md) | Anmeldung, Aufbau der Oberfläche, Sprache, Darstellung & Barrierefreiheit |
@@ -30,6 +32,7 @@ Basalt ist ein Open-Source-ISMS nach BSI IT-Grundschutz (200-2, 200-3, 200-4) mi
 - [Löschkonzept](loeschkonzept.md) – Aufbewahrung, Archivierung, Mandanten-Offboarding
 - [MCP-Schnittstelle](mcp.md) – lesender Zugriff für KI-Assistenten
 - [Barrierefreiheit](barrierefreiheit.md) – Stand, Prüfverfahren, bekannte Einschränkungen
+- [Performance](performance.md) – eingebaute Optimierungen, Messwerte, Stellschrauben
 - Importformate: [verinice VNA](import/verinice-vna.md), [verinice.veo](import/verinice-veo.md)
 
 ## Für die Entwicklung
