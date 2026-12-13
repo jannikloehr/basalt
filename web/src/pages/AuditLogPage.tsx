@@ -4,7 +4,9 @@ import { Fragment, useMemo, useState } from "react";
 import {
   Badge,
   Button,
+  Card,
   Group,
+  ScrollArea,
   Select,
   Stack,
   Table,
@@ -40,6 +42,9 @@ import {
 import { Fehler } from "../components/Fehler";
 
 const PAGE = 50;
+
+/** Calendar day of a timestamp (local time), to group the log by day. */
+const tag = (at: string) => new Date(at).toDateString();
 
 function objectName(e: ChangeEvent, all: ChangeEvent[]): string {
   const name = (e.snapshot?.name as string | undefined) ?? undefined;
@@ -183,88 +188,127 @@ export function AuditLogPage() {
 
       {q.error && <Fehler error={q.error} />}
 
-      <Table highlightOnHover>
-        <Table.Thead>
-          <Table.Tr>
-            <Table.Th w={170}>{t("Zeitpunkt")}</Table.Th>
-            <Table.Th>{t("Benutzer")}</Table.Th>
-            <Table.Th>{t("Aktion")}</Table.Th>
-            <Table.Th>{t("Objekt")}</Table.Th>
-            <Table.Th>{t("Felder")}</Table.Th>
-            <Table.Th />
-          </Table.Tr>
-        </Table.Thead>
-        <Table.Tbody>
-          {events.map((e) => (
-            <Fragment key={e.id}>
-              <Table.Tr
-                style={{ cursor: "pointer" }}
-                onClick={() => setExpanded(expanded === e.id ? null : e.id)}
-              >
-                <Table.Td>{new Date(e.at).toLocaleString(locale())}</Table.Td>
-                <Table.Td>{e.actor.name}</Table.Td>
-                <Table.Td>
-                  <ActionBadge action={e.action} />
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm">{objectName(e, events)}</Text>
-                  <Text size="xs" c="dimmed">
-                    {ENTITY_LABELS[e.entityType] ?? e.entityType}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  <Text size="sm" c="dimmed">
-                    {e.action === "update" || e.action === "restore"
-                      ? e.changes
-                          .map((c) => FIELD_LABELS[c.field] ?? c.field)
-                          .join(", ")
-                      : ""}
-                  </Text>
-                </Table.Td>
-                <Table.Td>
-                  {e.action === "delete" && canWrite(me) && (
-                    <Button
-                      size="xs"
-                      variant="subtle"
-                      leftSection={<IconArrowBackUp size={14} />}
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        setRestoring(e);
-                      }}
-                    >
-                      {t("Wiederherstellen")}
-                    </Button>
-                  )}
-                </Table.Td>
+      <Card p={0} withBorder>
+        <ScrollArea.Autosize mah="calc(100vh - 290px)" type="auto">
+          <Table highlightOnHover stickyHeader fz="sm" verticalSpacing={4}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={90}>{t("Zeit")}</Table.Th>
+                <Table.Th>{t("Benutzer")}</Table.Th>
+                <Table.Th>{t("Aktion")}</Table.Th>
+                <Table.Th>{t("Objekt")}</Table.Th>
+                <Table.Th>{t("Felder")}</Table.Th>
+                <Table.Th />
               </Table.Tr>
-              {expanded === e.id && (
-                <Table.Tr>
-                  <Table.Td colSpan={6}>
-                    {e.reason && (
-                      <Text size="sm">
-                        {t("Begründung:")} {e.reason}
+            </Table.Thead>
+            <Table.Tbody>
+              {events.map((e, i) => (
+                <Fragment key={e.id}>
+                  {(i === 0 || tag(events[i - 1].at) !== tag(e.at)) && (
+                    <Table.Tr>
+                      <Table.Td
+                        colSpan={6}
+                        bg="var(--mantine-color-default-hover)"
+                      >
+                        <Text size="xs" fw={700}>
+                          {new Date(e.at).toLocaleDateString(locale(), {
+                            weekday: "long",
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}
+                        </Text>
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  <Table.Tr
+                    style={{ cursor: "pointer" }}
+                    tabIndex={0}
+                    aria-expanded={expanded === e.id}
+                    onClick={() => setExpanded(expanded === e.id ? null : e.id)}
+                    onKeyDown={(ev) => {
+                      if (ev.key === "Enter" || ev.key === " ") {
+                        ev.preventDefault();
+                        setExpanded(expanded === e.id ? null : e.id);
+                      }
+                    }}
+                  >
+                    <Table.Td>
+                      {new Date(e.at).toLocaleTimeString(locale(), {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </Table.Td>
+                    <Table.Td>{e.actor.name}</Table.Td>
+                    <Table.Td>
+                      <ActionBadge action={e.action} />
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{objectName(e, events)}</Text>
+                      <Text size="xs" c="dimmed">
+                        {ENTITY_LABELS[e.entityType] ?? e.entityType}
                       </Text>
-                    )}
-                    <ChangesTable changes={e.changes} />
-                  </Table.Td>
-                </Table.Tr>
-              )}
-            </Fragment>
-          ))}
-        </Table.Tbody>
-      </Table>
-      {!q.isLoading && events.length === 0 && (
-        <Text c="dimmed">{t("Keine Einträge.")}</Text>
-      )}
-      {q.hasNextPage && (
-        <Button
-          variant="default"
-          loading={q.isFetchingNextPage}
-          onClick={() => q.fetchNextPage()}
-        >
-          {t("Ältere Einträge laden")}
-        </Button>
-      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" c="dimmed">
+                        {e.action === "update" || e.action === "restore"
+                          ? e.changes
+                              .map((c) => FIELD_LABELS[c.field] ?? c.field)
+                              .join(", ")
+                          : ""}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td>
+                      {e.action === "delete" && canWrite(me) && (
+                        <Button
+                          size="xs"
+                          variant="subtle"
+                          leftSection={<IconArrowBackUp size={14} />}
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            setRestoring(e);
+                          }}
+                        >
+                          {t("Wiederherstellen")}
+                        </Button>
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                  {expanded === e.id && (
+                    <Table.Tr>
+                      <Table.Td colSpan={6}>
+                        {e.reason && (
+                          <Text size="sm">
+                            {t("Begründung:")} {e.reason}
+                          </Text>
+                        )}
+                        <ChangesTable changes={e.changes} />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                </Fragment>
+              ))}
+            </Table.Tbody>
+          </Table>
+          {!q.isLoading && events.length === 0 && (
+            <Text c="dimmed" p="md">
+              {t("Keine Einträge.")}
+            </Text>
+          )}
+          {q.hasNextPage && (
+            <Group justify="center" p="sm">
+              <Button
+                variant="default"
+                size="xs"
+                loading={q.isFetchingNextPage}
+                onClick={() => q.fetchNextPage()}
+              >
+                {t("Ältere Einträge laden")}
+              </Button>
+            </Group>
+          )}
+        </ScrollArea.Autosize>
+      </Card>
 
       <RestoreDialog
         event={restoring}

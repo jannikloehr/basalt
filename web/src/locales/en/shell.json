@@ -76,5 +76,9 @@
   "Vorherige Seite": "Previous page",
   "{{von}}–{{bis}} von {{gesamt}}": "{{von}}–{{bis}} of {{gesamt}}",
   "{{n}} eigene Gefährdungen (z. B. KI-Gefährdungen) werden als Gefährdungsliste angelegt; Objekte mit eigenen Gefährdungen werden für die Risikoanalyse vorgemerkt.": "{{n}} own threats (e.g. AI threats) will be created as a threat list; objects with own threats are marked for risk analysis.",
-  "Thema": "Theme"
+  "Thema": "Theme",
+  "Zeit": "Time",
+  "Ohne Befund:": "No findings:",
+  "{{n}} mit Befund": "{{n}} with findings",
+  "{{n}} weitere anzeigen": "Show {{n}} more"
 }

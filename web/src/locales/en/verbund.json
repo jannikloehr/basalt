@@ -27,5 +27,14 @@
   "z. B. ISO/IEC 27001, TISAX": "e.g. ISO/IEC 27001, TISAX",
   "z. B. ISO/IEC 27001, TISAX, OWASP AISVS": "e.g. ISO/IEC 27001, TISAX, OWASP AISVS",
   "z. B. NIS2, DORA": "e.g. NIS2, DORA",
-  "„{{name}}“ angelegt": "“{{name}}” created"
+  "„{{name}}“ angelegt": "“{{name}}” created",
+  "Alle Befunde": "All findings",
+  "Alle Schritte ohne Mangel": "All steps without deficiencies",
+  "Der Methodik-Check findet keine Lücken. Erzeuge die Referenzdokumente A.1–A.6 oder bereite ein Audit vor.": "The methodology check finds no gaps. Generate the reference documents A.1–A.6 or prepare an audit.",
+  "Jetzt bearbeiten": "Work on it now",
+  "Lege die Zielobjekte des Verbunds an – Geschäftsprozesse, Anwendungen, IT-Systeme, Netze und Räume – oder übernimm sie per Import (z. B. aus verinice).": "Create the target objects of the domain – business processes, applications, IT systems, networks and rooms – or take them over by import (e.g. from verinice).",
+  "Nächster Schritt: Strukturanalyse": "Next step: structure analysis",
+  "Nächster Schritt: {{s}}": "Next step: {{s}}",
+  "Zielobjekte anlegen": "Create target objects",
+  "Zu den Reports": "Go to reports"
 }

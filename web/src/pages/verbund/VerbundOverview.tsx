@@ -1,5 +1,16 @@
 import { useTranslation } from "react-i18next";
-import { Card, Group, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import {
+  Button,
+  Card,
+  Group,
+  SimpleGrid,
+  Stack,
+  Text,
+  Title,
+} from "@mantine/core";
+import { IconArrowRight } from "@tabler/icons-react";
+import { tServer } from "../../i18n";
+import type { Methodik } from "../../api";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useApi } from "../../lib/context";
@@ -40,6 +51,11 @@ export function VerbundOverview() {
     queryKey: ["verbuende", id, "module"],
     queryFn: () => api.module(id),
   });
+  const { data: methodik } = useQuery({
+    queryKey: ["verbuende", id, "methodik"],
+    queryFn: () => api.methodik(id),
+    staleTime: 60_000,
+  });
   const checkBegonnen = !!mod && mod.statistik.gesamt > mod.statistik.offen;
   const sbBegonnen = (sb ?? []).some((s) => s.gesamt !== null);
   const sbFertig =
@@ -61,7 +77,11 @@ export function VerbundOverview() {
   });
   const total = byKat.reduce((a, k) => a + k.objekte, 0);
 
-  const aktiv = checkBegonnen
+  // Step status from the Methodik-Check (same order as SCHRITTE); the rough
+  // estimate below only while it loads.
+  const erledigt = (a?: string) => a === "gruen" || a === "info";
+  const ampeln = methodik?.schritte.map((x) => x.ampel);
+  const geschaetzt = checkBegonnen
     ? 3
     : sbFertig
       ? 2
@@ -70,6 +90,12 @@ export function VerbundOverview() {
         : total > 0
           ? 0
           : -1;
+  const ersterOffener = ampeln ? ampeln.findIndex((a) => !erledigt(a)) : -1;
+  const aktiv = ampeln
+    ? ersterOffener === -1
+      ? SCHRITTE.length
+      : ersterOffener
+    : geschaetzt;
   const ziele = [
     "struktur",
     "schutzbedarf",
@@ -93,6 +119,9 @@ export function VerbundOverview() {
           </Text>
         </Card>
       )}
+      {(!regel || regel.grundschutz) && methodik && (
+        <NaechsterSchritt id={id} methodik={methodik} leer={total === 0} />
+      )}
       {(!regel || regel.grundschutz) && (
         <section aria-labelledby="vorgehen">
           <Title order={2} size="h4" id="vorgehen" mb="sm">
@@ -100,8 +129,17 @@ export function VerbundOverview() {
           </Title>
           <ol className="saeulen">
             {SCHRITTE.map((s, i) => {
-              const stand =
-                i < aktiv ? "fertig" : i === aktiv ? "aktiv" : "offen";
+              const stand = ampeln
+                ? erledigt(ampeln[i])
+                  ? "fertig"
+                  : i === aktiv
+                    ? "aktiv"
+                    : "offen"
+                : i < aktiv
+                  ? "fertig"
+                  : i === aktiv
+                    ? "aktiv"
+                    : "offen";
               return (
                 <li key={t(s.label)} className="saeule" data-stand={stand}>
                   <Link
@@ -188,5 +226,137 @@ export function VerbundOverview() {
         </SimpleGrid>
       </Card>
     </Stack>
+  );
+}
+
+const ZIELE: Record<string, string> = {
+  struktur: "struktur",
+  schutzbedarf: "schutzbedarf",
+  modellierung: "check",
+  check: "check",
+  risikoanalyse: "risiko",
+  realisierung: "check",
+};
+const RANG: Record<string, number> = { rot: 0, gelb: 1, info: 2, gruen: 3 };
+
+/** What to do next: the first step of the Vorgehensweise with a deficiency
+ * and its most important check, straight from the Methodik-Check. */
+function NaechsterSchritt({
+  id,
+  methodik,
+  leer,
+}: {
+  id: string;
+  methodik: Methodik;
+  leer: boolean;
+}) {
+  const { t } = useTranslation();
+  const schritt = methodik.schritte.find(
+    (x) => x.ampel === "rot" || x.ampel === "gelb",
+  );
+  if (leer)
+    return (
+      <Hinweis
+        farbe="blue"
+        titel={t("Nächster Schritt: Strukturanalyse")}
+        text={t(
+          "Lege die Zielobjekte des Verbunds an – Geschäftsprozesse, Anwendungen, IT-Systeme, Netze und Räume – oder übernimm sie per Import (z. B. aus verinice).",
+        )}
+        ziel="struktur"
+        id={id}
+        knopf={t("Zielobjekte anlegen")}
+      />
+    );
+  if (!schritt)
+    return (
+      <Hinweis
+        farbe="green"
+        titel={t("Alle Schritte ohne Mangel")}
+        text={t(
+          "Der Methodik-Check findet keine Lücken. Erzeuge die Referenzdokumente A.1–A.6 oder bereite ein Audit vor.",
+        )}
+        ziel="reports"
+        id={id}
+        knopf={t("Zu den Reports")}
+      />
+    );
+  const p = [...schritt.pruefungen]
+    .filter((x) => x.anzahl > 0 || x.ampel === "rot" || x.ampel === "gelb")
+    .sort((a, b) => RANG[a.ampel] - RANG[b.ampel] || b.anzahl - a.anzahl)[0];
+  return (
+    <Hinweis
+      farbe={schritt.ampel === "rot" ? "red" : "yellow"}
+      titel={t("Nächster Schritt: {{s}}", { s: tServer(schritt.titel) })}
+      text={
+        p
+          ? `${tServer(p.titel)}${p.anzahl ? ` (${p.anzahl})` : ""}: ${tServer(p.beschreibung)}`
+          : ""
+      }
+      ziel={ZIELE[schritt.key] ?? "methodik"}
+      id={id}
+      knopf={t("Jetzt bearbeiten")}
+      methodik
+    />
+  );
+}
+
+function Hinweis({
+  farbe,
+  titel,
+  text,
+  ziel,
+  id,
+  knopf,
+  methodik,
+}: {
+  farbe: string;
+  titel: string;
+  text: string;
+  ziel: string;
+  id: string;
+  knopf: string;
+  methodik?: boolean;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Card
+      component="section"
+      aria-label={titel}
+      withBorder
+      style={{ borderLeft: `4px solid var(--mantine-color-${farbe}-6)` }}
+    >
+      <Group justify="space-between" wrap="wrap" gap="sm">
+        <div style={{ flex: 1, minWidth: 260 }}>
+          <Text fw={700}>{titel}</Text>
+          {text && (
+            <Text size="sm" c="dimmed">
+              {text}
+            </Text>
+          )}
+        </div>
+        <Group gap="xs">
+          {methodik && (
+            <Button
+              component={Link}
+              to="/verbuende/$id/methodik"
+              params={{ id } as never}
+              variant="subtle"
+              size="xs"
+            >
+              {t("Alle Befunde")}
+            </Button>
+          )}
+          <Button
+            component={Link}
+            to={`/verbuende/$id/${ziel}`}
+            params={{ id } as never}
+            size="xs"
+            rightSection={<IconArrowRight size={14} />}
+          >
+            {knopf}
+          </Button>
+        </Group>
+      </Group>
+    </Card>
   );
 }
