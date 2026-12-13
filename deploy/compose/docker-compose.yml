@@ -19,7 +19,7 @@ services:
       retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.4
+    image: quay.io/keycloak/keycloak:26.8
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -32,6 +32,27 @@ services:
       # Development users only (weak passwords) – never use in production.
       - ./keycloak/grc-users-0.json:/opt/keycloak/data/import/grc-users-0.json:ro
     ports: ["8180:8080"]
+    healthcheck:
+      # Management interface (port 9000) answers once the realm is imported.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 30
+
+  # Development only: service account for the automatic Keycloak groups of
+  # new tenants (fixed dev secret), recreated after every Keycloak start
+  # because the dev Keycloak keeps its data in memory.
+  keycloak-provisioning:
+    image: quay.io/keycloak/keycloak:26.8
+    depends_on:
+      keycloak: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /opt/keycloak/bin/kcadm.sh config credentials --server http://keycloak:8080 --realm master --user admin --password admin &&
+        KCADM=/opt/keycloak/bin/kcadm.sh SECRET=dev-provisioning sh /provisioning-client.sh
+    volumes:
+      - ../keycloak/provisioning-client.sh:/provisioning-client.sh:ro
+    restart: "no"
 
   api:
     build: ../../backend

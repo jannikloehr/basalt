@@ -73,3 +73,19 @@ Für alle Eingänge, die Dateien von Nutzerinnen und Nutzern verarbeiten, gibt e
 | OSCAL SSP | 6,8 Mio. | ohne Befund |
 | Dateiname der Nachweise | 1,4 Mio. | Invarianten halten: kein Pfad, keine Steuerzeichen, höchstens 200 Zeichen |
 | Typprüfung der Nachweise | 0,4 Mio. | kein HTML/SVG/Skript zugelassen |
+
+## Schwachstellenscan 13.12.2026
+
+Geprüft wurden HIGH und CRITICAL, mit Trivy und den exportierten Images (kein Docker-Socket), `govulncheck` und `npm audit`.
+
+| Komponente | Ergebnis | Bewertung |
+|---|---|---|
+| Go-Abhängigkeiten (`govulncheck`) | 0 | – |
+| npm-Pakete (`npm audit`) | 0 | – |
+| Image `grc-tool-api` (distroless, Go-Binary) | 0 | – |
+| Image `grc-tool-web` (nginx-unprivileged, Alpine) | 0 | – |
+| Keycloak 26.4 | 73 behebbar | Dev-Stack auf **26.8** angehoben, dort 4 (HIGH). Produktion: aktuelle 26.x-Version betreiben. |
+| PostgreSQL 17-alpine | 26 in `gosu` (Go-Stdlib) | `gosu` läuft nur beim Containerstart zum Rechtewechsel und nimmt keine Eingaben von außen an. Restrisiko getragen; nach Upstream-Update erneut prüfen. |
+| Gotenberg 8 | über 1.000, fast alle im Chromium-Paket | Gotenberg rendert nur von der API erzeugtes HTML aus `/tmp` (`--chromium-allow-list=^file:///tmp/.*`, Webhooks und LibreOffice-Routen aus). Per NetworkPolicy ist er nur für die API erreichbar. Restrisiko getragen; Image in Produktion per Digest festlegen und monatlich aktualisieren. |
+
+Die CI prüft die eigenen Images bei jedem Lauf und schlägt bei behebbaren HIGH/CRITICAL fehl (`.github/workflows/ci.yml`).
