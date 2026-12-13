@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 
@@ -160,6 +161,10 @@ func TestVorgehenNachBSI200_2(t *testing.T) {
 	ra := mustJSON[RisikoanalyseResponse](t, code, 200, body)
 	erforderlich := 0
 	for _, o := range ra.Objekte {
+		// Processes are modelled via the Verbund: "no Baustein" is no reason.
+		if o.ZielobjektID != nil && o.ZielobjektID.String() == gp && slices.Contains(o.Gruende, "Kein Baustein bzw. keine Anforderung modelliert") {
+			t.Errorf("business process flagged for missing Baustein: %+v", o.Gruende)
+		}
 		if !o.Erforderlich {
 			continue
 		}
@@ -306,5 +311,39 @@ func TestMethodikNurMitGrundschutz(t *testing.T) {
 	code, body = do(t, ts, "bob", "GET", api, "")
 	if g := mustJSON[Verbund](t, code, 200, body); g.Vorgehensweise != "keine" {
 		t.Errorf("without Grundschutz again: %q", g.Vorgehensweise)
+	}
+}
+
+// Basis-Absicherung (200-2 Kap. 7) has neither a protection requirements
+// assessment nor a risk analysis: the Methodik-Check must not report them.
+// Kern-Absicherung starts at the crown jewels.
+func TestMethodikBasisUndKern(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	if err := catalog.ImportBundled(context.Background(), tdb.OwnerURL, slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	for _, vg := range []string{"basis", "kern"} {
+		code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"`+vg+`","vorgehensweise":"`+vg+`"}`)
+		v := mustJSON[Verbund](t, code, 201, body)
+		api := "/api/v1/verbuende/" + v.ID.String()
+		code, body = do(t, ts, "alice", "POST", api+"/zielobjekte", `{"typ":"geschaeftsprozess","name":"Einkauf","attribute":{}}`)
+		gp := mustJSON[Zielobjekt](t, code, 201, body).ID.String()
+		if vg == "kern" {
+			do(t, ts, "alice", "PUT", "/api/v1/zielobjekte/"+gp+"/schutzbedarf", `{"grundwert":"integritaet","methode":"manuell","wert":2,"begruendung":"normal"}`)
+		}
+		code, body = do(t, ts, "bob", "GET", api+"/methodik", "")
+		m := mustJSON[MethodikResponse](t, code, 200, body)
+		for _, s := range m.Schritte {
+			switch {
+			case vg == "basis" && (s.Key == "schutzbedarf" || s.Key == "risikoanalyse"):
+				if s.Ampel != AmpelGruen || s.Pruefungen[0].Key != "entfaellt" {
+					t.Errorf("basis %s: %+v", s.Key, s)
+				}
+			case vg == "kern" && s.Key == "schutzbedarf":
+				if s.Pruefungen[0].Key != "kronjuwelen" || s.Pruefungen[0].Anzahl != 1 {
+					t.Errorf("kern without crown jewels not reported: %+v", s.Pruefungen[0])
+				}
+			}
+		}
 	}
 }

@@ -26,7 +26,7 @@ import (
 const (
 	portfolioParallel        = 4
 	portfolioAuditsJeMandant = 20
-	portfolioFaelligJe       = 50
+	portfolioFaelligJe       = 200
 	portfolioMaxTermine      = 200
 )
 
@@ -65,6 +65,9 @@ type PortfolioTermin struct {
 type PortfolioResponse struct {
 	Mandanten []PortfolioMandant `json:"mandanten"`
 	Termine   []PortfolioTermin  `json:"termine"`
+	// Abgeschnitten: more measure deadlines than listed (audits are always
+	// complete).
+	Abgeschnitten bool `json:"abgeschnitten"`
 }
 
 func datum(d pgtype.Date) string {
@@ -104,6 +107,8 @@ func (s *Server) portfolio(r *http.Request) PortfolioResponse {
 	termine := make([][]PortfolioTermin, len(p.Mandanten))
 	heute := time.Now().Format(time.DateOnly)
 
+	var abgeschnittenMu sync.Mutex
+	abgeschnitten := false
 	sem := make(chan struct{}, portfolioParallel)
 	var wg sync.WaitGroup
 	for i, m := range p.Mandanten {
@@ -134,14 +139,25 @@ func (s *Server) portfolio(r *http.Request) PortfolioResponse {
 				}
 				pf.Verbuende, pf.Umsetzung = len(c.Verbuende), c.Gesamt
 				pf.RisikenOffen, pf.Ueberfaellig, pf.Freigaben = c.RisikenOffen, c.Ueberfaellig, len(c.Freigaben)
+				if len(c.Faellig) >= portfolioFaelligJe {
+					abgeschnittenMu.Lock()
+					abgeschnitten = true
+					abgeschnittenMu.Unlock()
+				}
 				for _, f := range c.Faellig {
-					if f.Zielobjekt == f.Verbund {
-						f.Zielobjekt = "" // requirement of the Verbund itself
+					detail := f.Zielobjekt
+					if f.ZielobjektID == nil {
+						detail = "" // requirement of the Verbund itself
 					}
-					h := sha256.Sum256([]byte(m.ID + "|" + f.VerbundID.String() + "|" + f.Zielobjekt + "|" + f.Kennung))
+					// Stable UID from ids, not names (renaming keeps the event).
+					ziel := "verbund"
+					if f.ZielobjektID != nil {
+						ziel = f.ZielobjektID.String()
+					}
+					h := sha256.Sum256([]byte(m.ID + "|" + f.VerbundID.String() + "|" + ziel + "|" + f.AnforderungID.String()))
 					ts = append(ts, PortfolioTermin{Mandant: m.ID, Typ: "massnahme", ID: "m-" + hex.EncodeToString(h[:12]),
 						VerbundID: f.VerbundID, Verbund: f.Verbund, Titel: strings.TrimSpace(f.Kennung + " " + f.Titel),
-						Detail: f.Zielobjekt, Datum: f.Termin, Status: f.Status, Ueberfaellig: f.Ueberfaellig})
+						Detail: detail, Datum: f.Termin, Status: f.Status, Ueberfaellig: f.Ueberfaellig})
 				}
 				as, err := q.KommendeAudits(r.Context(), db.KommendeAuditsParams{TenantID: m.ID, Grenze: portfolioAuditsJeMandant})
 				if err != nil {
@@ -168,6 +184,7 @@ func (s *Server) portfolio(r *http.Request) PortfolioResponse {
 		})
 	}
 	wg.Wait()
+	res.Abgeschnitten = abgeschnitten
 
 	for i := range res.Mandanten {
 		if res.Mandanten[i].Name == "" {
@@ -191,9 +208,20 @@ func (s *Server) portfolio(r *http.Request) PortfolioResponse {
 		}
 		return strings.Compare(a.Datum, b.Datum)
 	})
-	if len(res.Termine) > portfolioMaxTermine {
-		res.Termine = res.Termine[:portfolioMaxTermine]
-	}
+	// Measures are capped (overdue backlogs must not push audits out); the
+	// overdue ones and the next ones per date order are kept.
+	massnahmen := 0
+	res.Termine = slices.DeleteFunc(res.Termine, func(t PortfolioTermin) bool {
+		if t.Typ != "massnahme" {
+			return false
+		}
+		massnahmen++
+		if massnahmen > portfolioMaxTermine {
+			res.Abgeschnitten = true
+			return true
+		}
+		return false
+	})
 	return res
 }
 

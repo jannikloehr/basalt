@@ -192,8 +192,10 @@ func TestBuildPlan(t *testing.T) {
 		t.Fatalf("risiken: %+v", v.Risiken)
 	}
 	r := v.Risiken[1]
+	// Acceptance without justification: no justification is invented, the
+	// risk stays open with a note.
 	if r.Gefaehrdung != "KI-G.03" || *r.Haeufigkeit != 3 || *r.Auswirkung != 4 || *r.HaeufigkeitRest != 1 || r.AuswirkungRest != nil ||
-		r.Behandlung != "akzeptanz" || r.Begruendung == "" {
+		r.Behandlung != "offen" || !strings.Contains(r.Begruendung, "ohne Begründung") {
 		t.Errorf("risiko: %+v", r)
 	}
 	if len(o.Umsetzung) != 1 || o.Umsetzung[0].Kennung != "APP.1.1.A2" || o.Umsetzung[0].Status != "teilweise" || o.Umsetzung[0].Baustein != "APP.1.1" {
@@ -225,5 +227,14 @@ func TestBuildPlanRealFile(t *testing.T) {
 	}
 	if len(p.Verbuende) != 1 || p.Verbuende[0].Statistik["anforderungen"] < 600 {
 		t.Errorf("unexpected plan")
+	}
+}
+
+func TestVorgehensweiseAus(t *testing.T) {
+	for q, want := range map[string]string{"bp_itnetwork_qualifier_basic": "basis", "bp_itnetwork_qualifier_standard": "standard",
+		"bp_itnetwork_qualifier_core": "kern", "": ""} {
+		if got := vorgehensweiseAus(q); got != want {
+			t.Errorf("%q: %q, want %q", q, got, want)
+		}
 	}
 }

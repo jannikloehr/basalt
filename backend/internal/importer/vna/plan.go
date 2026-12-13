@@ -28,7 +28,10 @@ type PlanVerbund struct {
 	// Gefaehrdungen are threats beyond the elementary ones (e.g. KI-G 0.1
 	// of an own catalog), defined once per Verbund.
 	Gefaehrdungen []PlanGefaehrdung `json:"gefaehrdungen"`
-	Statistik     map[string]int    `json:"statistik"`
+	// Vorgehensweise from bp_itnetwork_qualifier (basis, standard, kern);
+	// "" = not decided in verinice.
+	Vorgehensweise string         `json:"vorgehensweise"`
+	Statistik      map[string]int `json:"statistik"`
 }
 
 type PlanGefaehrdung struct {
@@ -150,6 +153,10 @@ func BuildPlan(a *Archive) *Plan {
 			Beschreibung: root.Attr("bp_itnetwork_description"), Objekte: []PlanObjekt{}, Beziehungen: []PlanBeziehung{},
 			Bausteine: []PlanBaustein{}, Umsetzung: []PlanUmsetzung{}, Risiken: []PlanRisiko{}, Gefaehrdungen: []PlanGefaehrdung{},
 			Statistik: map[string]int{},
+		}
+		v.Vorgehensweise = vorgehensweiseAus(root.Attr("bp_itnetwork_qualifier"))
+		if v.Vorgehensweise == "" {
+			warn[v.Name+": Vorgehensweise ist in verinice nicht festgelegt – als Standard-Absicherung übernommen, bitte in den Stammdaten bestätigen"]++
 		}
 		typeOf := map[string]string{}
 		gefDef := map[string]int{} // Kennung → index in v.Gefaehrdungen
@@ -444,9 +451,10 @@ func mapGefaehrdung(o *Object, owner *PlanObjekt, v *PlanVerbund, def map[string
 		AuswirkungRest:  stufe("impact", "bp_threat_risk_with_additional_safeguards_impact"),
 		Begruendung:     strings.TrimSpace(o.Attr("bp_threat_risk_treatment_explanation")),
 	}
-	if r.Haeufigkeit == nil && r.Auswirkung == nil {
-		r.Haeufigkeit = stufe("frequency", "bp_threat_risk_without_safeguards_frequency")
-		r.Auswirkung = stufe("impact", "bp_threat_risk_without_safeguards_impact")
+	// The risk "without safeguards" is the gross risk before the Grundschutz
+	// requirements, not the 200-3 assessment: it is not taken over.
+	if r.Haeufigkeit == nil && r.Auswirkung == nil && o.Attr("bp_threat_risk_without_safeguards_frequency") != "" {
+		warn["Nur Bruttorisiko (ohne Maßnahmen) bewertet – nicht als Einstufung übernommen"]++
 	}
 	bewertet := r.Haeufigkeit != nil || r.Auswirkung != nil
 	if t, err := ParseRiskTreatment(o.Attr("bp_threat_risk_treatment_option")); err != nil {
@@ -456,8 +464,14 @@ func mapGefaehrdung(o *Object, owner *PlanObjekt, v *PlanVerbund, def map[string
 			TreatmentTransfer: "transfer", TreatmentAccept: "akzeptanz"}[t]
 		bewertet = bewertet || t != TreatmentNone
 	}
+	// Acceptance and transfer need a justification; none is invented: the
+	// risk stays open with a note, so the decision is taken (and approved)
+	// in Basalt.
 	if (r.Behandlung == "akzeptanz" || r.Behandlung == "transfer") && r.Begruendung == "" {
-		r.Begruendung = "Aus verinice übernommen, dort ohne Begründung."
+		r.Begruendung = "In verinice als " + map[string]string{"akzeptanz": "Risikoübernahme", "transfer": "Risikotransfer"}[r.Behandlung] +
+			" markiert, ohne Begründung – bitte begründen und entscheiden."
+		r.Behandlung = "offen"
+		warn["Risikoübernahme/-transfer ohne Begründung als offen übernommen"]++
 	}
 	// Elementary threats without assessment follow from the modelling in
 	// Basalt anyway; own threats would be lost without an entry.
@@ -469,4 +483,19 @@ func mapGefaehrdung(o *Object, owner *PlanObjekt, v *PlanVerbund, def map[string
 	}
 	v.Risiken = append(v.Risiken, r)
 	v.Statistik["risiken"]++
+}
+
+// vorgehensweiseAus maps bp_itnetwork_qualifier (e.g.
+// bp_itnetwork_qualifier_basic) to basis, standard or kern.
+func vorgehensweiseAus(q string) string {
+	q = strings.ToLower(q)
+	switch {
+	case strings.HasSuffix(q, "basic") || strings.HasSuffix(q, "basis"):
+		return "basis"
+	case strings.HasSuffix(q, "core") || strings.HasSuffix(q, "kern"):
+		return "kern"
+	case strings.HasSuffix(q, "standard"):
+		return "standard"
+	}
+	return ""
 }

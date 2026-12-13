@@ -341,6 +341,13 @@ export function MandantenPage() {
             />
           </Group>
         </Group>
+        {q.data?.abgeschnitten && (
+          <Text size="xs" c="dimmed" mb="xs">
+            {t(
+              "Es gibt mehr Maßnahmentermine, als hier gezeigt werden. Audits sind vollständig; alle Maßnahmen siehst du im Cockpit des jeweiligen Mandanten.",
+            )}
+          </Text>
+        )}
         {termine.length === 0 ? (
           <Text size="sm" c="dimmed">
             {t("Keine Termine in diesem Zeitraum.")}

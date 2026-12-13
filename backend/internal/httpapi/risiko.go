@@ -279,6 +279,19 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 		risikoVon[zielKey(x.ZielobjektID)+"|"+x.Gefaehrdung] = x
 	}
 
+	// "No Baustein" (200-3: objects not covered by the Kompendium) counts
+	// IT-Grundschutz requirements only; processes and information are
+	// modelled through the Verbund-wide process Bausteine (200-2, 8.3).
+	typVon := map[uuid.UUID]string{}
+	for _, o := range d.Objekte {
+		typVon[o.ID] = o.Typ
+	}
+	gs := map[uuid.UUID]bool{}
+	for _, k := range d.Modellierung.Kataloge {
+		if slices.Contains(bsiKatalogTypen, k.Typ) {
+			gs[k.ID] = true
+		}
+	}
 	for _, z := range d.Modellierung.Ziele {
 		ro := RisikoObjekt{ZielobjektID: z.ZielobjektID, Gruende: []string{}, Gefaehrdungen: []RisikoGefaehrdung{}}
 		key := "verbund"
@@ -290,7 +303,11 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 					ro.Gruende = append(ro.Gruende, "Schutzbedarf "+map[int]string{3: "hoch", 4: "sehr hoch"}[*v]+" ("+grundwertName[gw]+")")
 				}
 			}
-			if len(z.Eintraege) == 0 {
+			typ := typVon[*z.ZielobjektID]
+			ohneBaustein := !slices.ContainsFunc(z.Eintraege, func(e CheckEintrag) bool {
+				return gs[d.Modellierung.Anforderungen[e.AnforderungID].KatalogID]
+			})
+			if ohneBaustein && len(gs) > 0 && typ != "geschaeftsprozess" && typ != "information" {
 				ro.Gruende = append(ro.Gruende, "Kein Baustein bzw. keine Anforderung modelliert")
 			}
 			if m, ok := man[*z.ZielobjektID]; ok {

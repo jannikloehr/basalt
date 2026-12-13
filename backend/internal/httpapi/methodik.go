@@ -207,11 +207,30 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 			}
 		}
 	}
+	vg := d.Verbund.Vorgehensweise
+	var ohneKronjuwelen []Fundstelle
+	if vg == "kern" {
+		hoch := false
+		for _, x := range d.Schutzbedarf {
+			hoch = hoch || (x.Gesamt != nil && *x.Gesamt >= 3)
+		}
+		if !hoch && len(objs) > 0 {
+			ohneKronjuwelen = append(ohneKronjuwelen, Fundstelle{Text: "Kein Zielobjekt mit hohem oder sehr hohem Schutzbedarf – die Kern-Absicherung setzt bei den Kronjuwelen an."})
+		}
+	}
 	schutz := schritt("schutzbedarf", "Schutzbedarfsfeststellung", "BSI 200-2, Kap. 8.2",
+		pruefung("kronjuwelen", "Kronjuwelen der Kern-Absicherung", "Bei der Kern-Absicherung umfasst der Verbund die Kronjuwelen (besonders schützenswerte Geschäftsprozesse und Informationen) und ihre Abhängigkeiten.", AmpelGelb, ohneKronjuwelen),
 		pruefung("prozesse_bewertet", "Prozesse und Informationen bewertet", "Der Schutzbedarf wird bei Prozessen und Informationen festgelegt und von dort vererbt.", AmpelRot, direktOffen),
 		pruefung("begruendung", "Festlegungen ohne Begründung", "Jede manuelle Festlegung (auch Kumulation/Verteilung) ist zu begründen.", AmpelGelb, ohneBegr),
 		pruefung("unbestimmt", "Schutzbedarf nicht ermittelbar", "Zielobjekte ohne vererbten oder festgelegten Schutzbedarf.", AmpelGelb, unbestimmt),
 	)
+
+	// Basis-Absicherung (200-2 Kap. 7) has no protection requirements
+	// assessment; the step is not a deficiency there.
+	if vg == "basis" {
+		schutz = schritt("schutzbedarf", "Schutzbedarfsfeststellung", "BSI 200-2, Kap. 7",
+			pruefung("entfaellt", "Entfällt bei Basis-Absicherung", "Die Basis-Absicherung verzichtet auf die Schutzbedarfsfeststellung; modelliert werden die Basis-Anforderungen.", AmpelInfo, nil))
+	}
 
 	// --- Modellierung (200-2 Kap. 8.3) ---
 	m := d.Modellierung
@@ -309,9 +328,14 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 		pruefung("freigabe", "Risikoübernahme ohne Freigabe", "Übernommene Risiken muss die Leitung bzw. eine zweite berechtigte Person freigeben (Vier-Augen-Prinzip).", AmpelRot, ohneFreigabe),
 	)
 
+	if vg == "basis" {
+		risiko = schritt("risikoanalyse", "Risikoanalyse", "BSI 200-2, Kap. 7",
+			pruefung("entfaellt", "Entfällt bei Basis-Absicherung", "Die Basis-Absicherung sieht keine Risikoanalyse nach BSI 200-3 vor.", AmpelInfo, nil))
+	}
+
 	// --- Realisierungsplan (200-2 Kap. 9) ---
 	var ohneVerantw, ohneTermin, ueberfaellig []Fundstelle
-	for _, c := range b.zeilen(func(c checkZeile) bool { return c.e.Status == "nein" || c.e.Status == "teilweise" }) {
+	for _, c := range b.zeilen(func(c checkZeile) bool { return gs[c.a.KatalogID] && (c.e.Status == "nein" || c.e.Status == "teilweise") }) {
 		if c.u.Verantwortlich == "" {
 			ohneVerantw = append(ohneVerantw, cz(c, ""))
 		}

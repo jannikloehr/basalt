@@ -354,7 +354,10 @@ func bezeichnungen(ctx context.Context, q db.Querier, tenantID string, events []
 		if id == nil {
 			return ""
 		}
-		return m[*id]
+		if n, ok := m[*id]; ok && n != "" {
+			return n
+		}
+		return "(gelöscht)" // referenced row no longer exists
 	}
 	for i, v := range vs {
 		if v.Name != "" {
@@ -377,7 +380,7 @@ func bezeichnungen(ctx context.Context, q db.Querier, tenantID string, events []
 		default:
 			teile = []string{cmpOr(v.Titel, v.Dateiname)}
 		}
-		out[i].Bezeichnung = strings.Join(slices.DeleteFunc(teile, func(s string) bool { return s == "" || s == " → " }), " · ")
+		out[i].Bezeichnung = strings.Join(slices.DeleteFunc(teile, func(s string) bool { return s == "" }), " · ")
 	}
 	return nil
 }

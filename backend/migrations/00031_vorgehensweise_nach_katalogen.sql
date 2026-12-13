@@ -10,7 +10,8 @@ ALTER TABLE informationsverbund NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE verbund_katalog NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE change_event NO FORCE ROW LEVEL SECURITY;
 UPDATE informationsverbund v
-SET vorgehensweise = CASE
+SET version = v.version + 1,
+    vorgehensweise = CASE
         WHEN EXISTS (SELECT 1 FROM verbund_katalog vk JOIN katalog k ON k.id = vk.katalog_id
                      WHERE vk.verbund_id = v.id AND k.typ IN ('kompendium', 'grundschutz++', 'verinice'))
         THEN CASE WHEN v.vorgehensweise = 'keine' THEN 'standard' ELSE v.vorgehensweise END

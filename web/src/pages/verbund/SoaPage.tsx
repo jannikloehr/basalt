@@ -77,7 +77,7 @@ export function SoaPage() {
   // One theme at a time instead of four long tables below each other.
   const gewaehlt =
     thema && alleThemen.includes(thema) ? thema : (alleThemen[0] ?? "");
-  const themen = thema === "*" ? alleThemen : [gewaehlt];
+  const themen = thema === "*" ? alleThemen : gewaehlt ? [gewaehlt] : [];
 
   return (
     <Stack>

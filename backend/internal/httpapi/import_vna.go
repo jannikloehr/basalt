@@ -304,7 +304,7 @@ func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 	}
 	v, err := imp.q.CreateVerbund(ctx, db.CreateVerbundParams{
 		TenantID: imp.sc.TenantID, Name: name, Beschreibung: truncateRunes(pv.Beschreibung, 10000),
-		Vorgehensweise: "standard", CreatedBy: imp.user,
+		Vorgehensweise: cmpOr(pv.Vorgehensweise, "standard"), CreatedBy: imp.user,
 	})
 	if err != nil {
 		return err
@@ -694,6 +694,20 @@ func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[stri
 			continue
 		}
 		seen[key] = true
+		// verinice repeats a threat under several Bausteine of an object:
+		// take the assessed occurrence, not the first one.
+		if !bewertetRisiko(x) {
+			for _, y := range rs {
+				if y.ObjektExtID == x.ObjektExtID && y.Gefaehrdung == x.Gefaehrdung && bewertetRisiko(y) {
+					in = risikoInput{ZielobjektID: zid, Gefaehrdung: y.Gefaehrdung, Titel: y.Titel, Haeufigkeit: y.Haeufigkeit, Auswirkung: y.Auswirkung,
+						Behandlung: y.Behandlung, Begruendung: y.Begruendung, HaeufigkeitRest: y.HaeufigkeitRest, AuswirkungRest: y.AuswirkungRest}
+					if in.validate() != "" {
+						continue
+					}
+					break
+				}
+			}
+		}
 		h, _ := stufe(in.Haeufigkeit)
 		a, _ := stufe(in.Auswirkung)
 		hr, _ := stufe(in.HaeufigkeitRest)
@@ -710,7 +724,7 @@ func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[stri
 		if zid != nil && !reElementarGef.MatchString(x.Gefaehrdung) && !markiert[*zid] {
 			markiert[*zid] = true
 			if _, err := imp.q.UpsertRisikoObjekt(imp.r.Context(), db.UpsertRisikoObjektParams{TenantID: imp.sc.TenantID, VerbundID: vid,
-				ZielobjektID: *zid, Erforderlich: true, Begruendung: "Zusätzliche Gefährdungen aus " + imp.quelleName() + " (z. B. KI-Gefährdungen)",
+				ZielobjektID: *zid, Erforderlich: true, Begruendung: "Zusätzliche Gefährdungen über die elementaren hinaus aus " + imp.quelleName(),
 				CreatedBy: imp.user}); err != nil {
 				return err
 			}
@@ -720,6 +734,10 @@ func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[stri
 }
 
 var reElementarGef = regexp.MustCompile(`^G 0\.\d+$`)
+
+func bewertetRisiko(x vna.PlanRisiko) bool {
+	return x.Haeufigkeit != nil || x.Auswirkung != nil || (x.Behandlung != "" && x.Behandlung != "offen")
+}
 
 // eigeneGefaehrdungen stores the threats of the Verbund that the elementary
 // threats do not cover (e.g. KI-G 0.1 from the A5 catalog) as a threat list,

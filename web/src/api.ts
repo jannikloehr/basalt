@@ -132,6 +132,8 @@ export interface PortfolioMandant {
 export interface Portfolio {
   mandanten: PortfolioMandant[];
   termine: PortfolioTermin[];
+  /** More measure deadlines than listed (audits are complete). */
+  abgeschnitten: boolean;
 }
 
 export interface VerbundInput {

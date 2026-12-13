@@ -37,15 +37,17 @@ type CockpitAnteil struct {
 }
 
 type CockpitMassnahme struct {
-	VerbundID      uuid.UUID `json:"verbundId"`
-	Verbund        string    `json:"verbund"`
-	Zielobjekt     string    `json:"zielobjekt"`
-	Kennung        string    `json:"kennung"`
-	Titel          string    `json:"titel"`
-	Status         string    `json:"status"`
-	Termin         string    `json:"termin"`
-	Verantwortlich string    `json:"verantwortlich"`
-	Ueberfaellig   bool      `json:"ueberfaellig"`
+	VerbundID      uuid.UUID  `json:"verbundId"`
+	ZielobjektID   *uuid.UUID `json:"zielobjektId"` // nil = the Verbund itself
+	AnforderungID  uuid.UUID  `json:"anforderungId"`
+	Verbund        string     `json:"verbund"`
+	Zielobjekt     string     `json:"zielobjekt"`
+	Kennung        string     `json:"kennung"`
+	Titel          string     `json:"titel"`
+	Status         string     `json:"status"`
+	Termin         string     `json:"termin"`
+	Verantwortlich string     `json:"verantwortlich"`
+	Ueberfaellig   bool       `json:"ueberfaellig"`
 }
 
 type CockpitFreigabe struct {
@@ -169,7 +171,7 @@ func cockpitBerechnen(r *http.Request, q db.Querier, maxFaellig int) (CockpitRes
 					if !ok || u.Termin == nil || *u.Termin == "" || e.Status == "ja" || e.Status == "entbehrlich" {
 						continue
 					}
-					m := CockpitMassnahme{VerbundID: v.ID, Verbund: v.Name, Zielobjekt: namen[zk], Kennung: a.Kennung, Titel: a.Titel,
+					m := CockpitMassnahme{VerbundID: v.ID, ZielobjektID: z.ZielobjektID, AnforderungID: e.AnforderungID, Verbund: v.Name, Zielobjekt: namen[zk], Kennung: a.Kennung, Titel: a.Titel,
 						Status: e.Status, Termin: *u.Termin, Verantwortlich: u.Verantwortlich, Ueberfaellig: *u.Termin < heute}
 					if m.Ueberfaellig {
 						cv.Ueberfaellig++
