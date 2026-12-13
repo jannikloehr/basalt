@@ -80,5 +80,12 @@
   "Zeit": "Time",
   "Ohne Befund:": "No findings:",
   "{{n}} mit Befund": "{{n}} with findings",
-  "{{n}} weitere anzeigen": "Show {{n}} more"
+  "{{n}} weitere anzeigen": "Show {{n}} more",
+  "Benutzerhandbuch von Basalt – von der Ersteinrichtung bis zu Audits. Die Inhalte gelten für diese Version.": "Basalt user handbook – from the initial setup to audits. The content applies to this version.",
+  "Das Handbuch ist in diesem Build nicht enthalten.": "The handbook is not included in this build.",
+  "Hilfe": "Help",
+  "Im Handbuch suchen": "Search the handbook",
+  "Kapitel": "Chapters",
+  "Kein Kapitel enthält diesen Begriff.": "No chapter contains this term.",
+  "Hilfe (Benutzerhandbuch)": "Help (user handbook)"
 }

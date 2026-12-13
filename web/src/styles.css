@@ -537,3 +537,15 @@ button:hover > .mantine-Card-root {
   background: var(--mantine-color-body);
 }
 [data-kontrast="hoch"] .mantine-Table-thead .mantine-Table-th { color: inherit; }
+
+/* Handbook: readable line length, tables like in the app. */
+.handbuch { max-width: 78ch; }
+.handbuch table { width: 100%; border-collapse: collapse; margin-block: var(--mantine-spacing-sm); }
+.handbuch th, .handbuch td { border-bottom: 1px solid var(--mantine-color-default-border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.handbuch h1 { font-size: 1.6rem; }
+
+/* Handbook: readable line length, tables like in the app. */
+.handbuch { max-width: 78ch; }
+.handbuch table { width: 100%; border-collapse: collapse; margin-block: var(--mantine-spacing-sm); }
+.handbuch th, .handbuch td { border-bottom: 1px solid var(--mantine-color-default-border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.handbuch h1 { font-size: 1.6rem; }

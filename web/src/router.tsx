@@ -8,6 +8,10 @@ import {
 import { Shell } from "./components/Shell";
 
 // Pages load on first use (one chunk each): the start needs only the shell.
+const HilfePage = lazyRouteComponent(
+  () => import("./pages/HilfePage"),
+  "HilfePage",
+);
 const AuditDetailPage = lazyRouteComponent(
   () => import("./pages/verbund/AuditsPage"),
   "AuditDetailPage",
@@ -262,6 +266,16 @@ const mandantenRoute = createRoute({
   path: "/mandanten",
   component: MandantenPage,
 });
+const hilfeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/hilfe",
+  component: HilfePage,
+});
+const hilfeKapitelRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/hilfe/$kapitel",
+  component: HilfePage,
+});
 const plattformRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/plattform",
@@ -296,6 +310,8 @@ export const router = createRouter({
     mandantenRoute,
     gruppenRoute,
     plattformRoute,
+    hilfeRoute,
+    hilfeKapitelRoute,
     gefaehrdungenRoute,
     nis2Route,
     verbundRoute.addChildren([

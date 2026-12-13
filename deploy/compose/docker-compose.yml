@@ -80,7 +80,10 @@ services:
       keycloak: { condition: service_started }
 
   web:
-    build: ../../web
+    build:
+      context: ../../web
+      additional_contexts:
+        docs: ../../docs
     environment:
       GRC_OIDC_AUTHORITY: http://localhost:8180/realms/grc
       GRC_OIDC_CLIENT_ID: grc-web

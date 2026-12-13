@@ -52,6 +52,7 @@ import {
   IconServerCog,
   IconSun,
   IconSelector,
+  IconHelp,
   IconArrowLeft,
   IconTool,
 } from "@tabler/icons-react";
@@ -200,6 +201,13 @@ function UserMenu() {
                 </Badge>
               ))}
           </Group>
+          <Menu.Item
+            leftSection={<IconHelp size={16} />}
+            component={Link}
+            to="/hilfe"
+          >
+            {t("Hilfe (Benutzerhandbuch)")}
+          </Menu.Item>
           <Menu.Item
             leftSection={<IconAccessible size={16} />}
             onClick={() => setDarstellung(true)}
@@ -740,6 +748,14 @@ export function Shell() {
         <AppShell.Section>
           <Divider mb="sm" />
           <VerwaltungNav pathname={pathname} onNavigate={close} />
+          <NavLink
+            component={Link}
+            to="/hilfe"
+            label={t("Hilfe")}
+            leftSection={<IconHelp size={18} stroke={1.6} />}
+            active={pathname.startsWith("/hilfe")}
+            onClick={close}
+          />
         </AppShell.Section>
         <RechtlicheLinks />
       </AppShell.Navbar>
@@ -754,7 +770,7 @@ export function Shell() {
         <Suspense fallback={<Loader m="xl" />}>
           {!me ? null : !me.betrieb ? (
             <EinrichtungPage />
-          ) : me.tenantId ? (
+          ) : me.tenantId || pathname.startsWith("/hilfe") ? (
             <Outlet />
           ) : pathname.startsWith("/plattform") ||
             (me.betreiber && (me.mandanten?.length ?? 0) === 0) ? (

@@ -4,6 +4,10 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# User handbook (docs/handbuch) is built into the app as page "Hilfe";
+# passed as extra build context: --build-context docs=../docs
+COPY --from=docs handbuch /docs/handbuch
+ENV HANDBUCH_DIR=/docs/handbuch
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6

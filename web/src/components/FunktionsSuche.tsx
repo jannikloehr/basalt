@@ -18,6 +18,7 @@ const GLOBAL = [
   ["/import", "Import"],
   ["/einstellungen", "Einstellungen"],
   ["/audit", "Änderungsprotokoll"],
+  ["/hilfe", "Hilfe (Benutzerhandbuch)"],
 ] as const;
 const VERBUND = [
   ["", "Übersicht"],
