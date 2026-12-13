@@ -51,6 +51,7 @@ export function SoaPage() {
   const api = useApi();
   const { data: me } = useMe();
   const [filter, setFilter] = useState("alle");
+  const [thema, setThema] = useState<string | null>(null);
   const [offen, setOffen] = useState<SoaEintrag | null>(null);
   const q = useQuery({
     queryKey: ["verbuende", vid, "soa"],
@@ -72,7 +73,11 @@ export function SoaPage() {
   if (q.isLoading) return <Loader />;
   if (q.error) return <Fehler error={q.error} />;
   const s = q.data!.statistik;
-  const themen = [...new Set(rows.map((e) => e.thema))];
+  const alleThemen = [...new Set(rows.map((e) => e.thema))];
+  // One theme at a time instead of four long tables below each other.
+  const gewaehlt =
+    thema && alleThemen.includes(thema) ? thema : (alleThemen[0] ?? "");
+  const themen = thema === "*" ? alleThemen : [gewaehlt];
 
   return (
     <Stack>
@@ -120,6 +125,21 @@ export function SoaPage() {
           { value: "ausgeschlossen", label: t("Ausgeschlossen") },
         ]}
       />
+      {alleThemen.length > 1 && (
+        <SegmentedControl
+          w="fit-content"
+          value={thema === "*" ? "*" : gewaehlt}
+          onChange={setThema}
+          aria-label={t("Thema")}
+          data={[
+            ...alleThemen.map((th) => ({
+              value: th,
+              label: `${th} (${rows.filter((e) => e.thema === th).length})`,
+            })),
+            { value: "*", label: t("Alle") },
+          ]}
+        />
+      )}
       {themen.map((th) => (
         <Card key={th} p={0}>
           <Text fw={700} p="sm">

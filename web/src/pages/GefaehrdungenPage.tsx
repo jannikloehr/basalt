@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
+import { Blaettern, useSeiten } from "../components/Blaettern";
 import {
   Accordion,
   Badge,
@@ -35,6 +36,11 @@ export function GefaehrdungenPage() {
     queryFn: api.gefaehrdungen,
     staleTime: 60_000,
   });
+  const s = suche.trim().toLowerCase();
+  const liste = (q.data ?? [])
+    .filter((g) => art === "alle" || (art === "elementar") === g.elementar)
+    .filter((g) => !s || `${g.kennung} ${g.titel}`.toLowerCase().includes(s));
+  const seiten = useSeiten(liste, [art, suche]);
   if (q.isLoading) return <Loader />;
   if (q.error) return <Fehler error={q.error} />;
   const listen = (kataloge.data?.kataloge ?? []).filter(
@@ -43,10 +49,6 @@ export function GefaehrdungenPage() {
   const titelVon = new Map(
     (kataloge.data?.kataloge ?? []).map((k) => [k.id, k.titel]),
   );
-  const s = suche.trim().toLowerCase();
-  const liste = (q.data ?? [])
-    .filter((g) => art === "alle" || (art === "elementar") === g.elementar)
-    .filter((g) => !s || `${g.kennung} ${g.titel}`.toLowerCase().includes(s));
   return (
     <Stack maw={1100}>
       <div>
@@ -119,8 +121,8 @@ export function GefaehrdungenPage() {
           onChange={(e) => setSuche(e.currentTarget.value)}
         />
       </Group>
-      <Accordion variant="separated" chevronPosition="left">
-        {liste.map((g) => (
+      <Accordion variant="contained" chevronPosition="left">
+        {seiten.eintraege.map((g) => (
           <Accordion.Item key={g.kennung} value={g.kennung}>
             <Accordion.Control disabled={!g.text}>
               <Group justify="space-between" wrap="nowrap">
@@ -165,6 +167,7 @@ export function GefaehrdungenPage() {
           </Accordion.Item>
         ))}
       </Accordion>
+      <Blaettern {...seiten.leiste} />
     </Stack>
   );
 }
