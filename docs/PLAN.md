@@ -405,6 +405,7 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
    - **Musterverbünde/Vorlagen** je Branche (z. B. Automotive-TISAX, KRITIS-Wasser) aus der Bibliothek in einen Kunden übernehmen
    - ~~Portfolio-Cockpit~~ umgesetzt (2026-12-13): Kennzahlen je Kunde, Termine und Fristen über alle Kunden, Sprung in den Kunden, iCal-Export; offen: Management-Bericht als PDF, NIS2-/TISAX-Fristen
    - **Portfolio-Cockpit (Rest):** Reifegrad, offene MUSS-Anforderungen, nächste Audits und Fristen (NIS2-Meldungen, TISAX-Assessment) über alle Kunden; Export als Management-Bericht für die Beratung
+   - **Prometheus-Endpunkt** `/metrics` (Laufzeiten je Route, DB-Pool); bisher nur `duration_ms` im JSON-Log
    - **Audit-Kalender** über Mandanten: ~~iCal-Export~~ umgesetzt; offen: Erinnerungen (E-Mail/Teams), abonnierbarer Kalender mit eigenem Token
    - **Zeitlich befristete Zugänge** (z. B. externer Auditor bis Datum X) mit automatischem Entzug und Rezertifizierung der Zugriffe (Access Review je Quartal, Report „Wer darf was“)
    - **SCIM-Provisioning** und Keycloak Organizations als Alternative zu `/tenants/…`-Gruppen

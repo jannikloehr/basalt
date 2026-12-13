@@ -49,12 +49,12 @@ Diese Seite beschreibt, welche Optimierungen in Basalt eingebaut sind, wie man s
 |---|---|---|
 | `GRC_DB_MAX_CONNS` | 20 | etwa 2–4 × CPU-Kerne der API; nie mehr als `max_connections` der Datenbank geteilt durch die Zahl der API-Instanzen |
 | `GRC_RATE_LIMIT_PER_MINUTE` | 600 | Anfragen je Client-IP; hinter einem Proxy muss die echte Client-IP ankommen (siehe Betriebshandbuch) |
-| Helm `replicaCount` (api) | 2 | die API ist zustandslos und skaliert horizontal |
+| Helm `api.replicas` | 2 | die API ist zustandslos und skaliert horizontal |
 
 PostgreSQL: Für Mandanten mit vielen Verbünden helfen `shared_buffers` (25 % RAM) und `work_mem` 16–32 MB. Die Abfragen nutzen die Indizes auf `(tenant_id, verbund_id)`.
 
 ## Messen
 
 - **Frontend:** `cd web && npm run build` zeigt die Chunk-Größen. Die Startgröße steht im Browser unter Netzwerk, gefiltert auf JS, Spalte „Übertragen“.
-- **API:** `GET /metrics` liefert die Prometheus-Metriken mit Laufzeiten je Route.
+- **API:** Jede Anfrage steht im JSON-Log (Ereignis `http`) mit `duration_ms`, Pfad und Status. So lassen sich langsame Routen mit Loki, Elastic oder `jq` auswerten. Einen Prometheus-Endpunkt gibt es noch nicht (siehe PLAN).
 - **Regression:** Wer eine neue Seite hinzufügt, bindet sie im Router per `lazyRouteComponent` ein und importiert große Bibliotheken nur dort, wo sie gebraucht werden. Auf keinen Fall gehört so ein Import in `main.tsx`: Schon ein CSS-Import zieht die ganze Bibliothek in den Start.
