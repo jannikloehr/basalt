@@ -14,6 +14,12 @@ spec:
     metadata:
       labels: {{- include "grc.labels" . | nindent 8 }}
         app.kubernetes.io/component: api
+      {{- if and .Values.api.metrics.enabled .Values.api.metrics.podAnnotations }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.api.metrics.port | quote }}
+        prometheus.io/path: /metrics
+      {{- end }}
     spec:
       serviceAccountName: {{ include "grc.fullname" . }}-api
       {{- include "grc.podSecurity" (dict "uid" 65532) | nindent 6 }}
@@ -37,7 +43,11 @@ spec:
           image: {{ include "grc.image" (dict "root" . "name" "api") | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: ["serve"]
-          ports: [{ name: http, containerPort: 8080 }]
+          ports:
+            - { name: http, containerPort: 8080 }
+            {{- if .Values.api.metrics.enabled }}
+            - { name: metrics, containerPort: {{ .Values.api.metrics.port }} }
+            {{- end }}
           env:
             - name: GRC_DATABASE_URL
               valueFrom:
@@ -56,6 +66,9 @@ spec:
             - { name: GRC_MFA_PFLICHT, value: {{ .Values.api.mfaPflicht | quote }} }
             - { name: GRC_MCP, value: {{ ternary "an" "aus" .Values.api.mcp.enabled | quote }} }
             - { name: GRC_AUDIT_ANCHOR_INTERVAL, value: {{ .Values.api.auditAnchorInterval | quote }} }
+            {{- if .Values.api.metrics.enabled }}
+            - { name: GRC_METRICS_ADDR, value: ":{{ .Values.api.metrics.port }}" }
+            {{- end }}
             {{- with .Values.betrieb }}
             {{- if .modus }}
             - { name: GRC_BETRIEBSMODUS, value: {{ .modus | quote }} }
@@ -106,7 +119,11 @@ metadata:
   labels: {{- include "grc.labels" . | nindent 4 }}
 spec:
   selector: {{- include "grc.selector" $c | nindent 4 }}
-  ports: [{ name: http, port: 8080, targetPort: http }]
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+    {{- if .Values.api.metrics.enabled }}
+    - { name: metrics, port: {{ .Values.api.metrics.port }}, targetPort: metrics }
+    {{- end }}
 ---
 apiVersion: policy/v1
 kind: PodDisruptionBudget

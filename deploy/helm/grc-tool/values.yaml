@@ -46,6 +46,14 @@ api:
     enabled: true
   # Report the head of the audit hash chain to the log/SIEM (0 = off).
   auditAnchorInterval: 1h
+  # Prometheus metrics on a separate port (GRC_METRICS_ADDR), never via the
+  # ingress. With networkPolicy.enabled only monitoringNamespaceSelector may
+  # scrape it.
+  metrics:
+    enabled: false
+    port: 9090
+    # Scrape annotations prometheus.io/* on the pods (classic discovery).
+    podAnnotations: true
   resources:
     requests: { cpu: 100m, memory: 64Mi }
     limits: { memory: 256Mi }
@@ -101,6 +109,9 @@ networkPolicy:
   # Namespace of the ingress controller (allowed to reach web and api).
   ingressNamespaceSelector:
     kubernetes.io/metadata.name: ingress-nginx
+  # Namespace of Prometheus (allowed to reach the API metrics port).
+  monitoringNamespaceSelector:
+    kubernetes.io/metadata.name: monitoring
   # Where the API may connect to (NetworkPolicy "to" peers).
   database:
     - podSelector:

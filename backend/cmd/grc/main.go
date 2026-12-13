@@ -290,6 +290,28 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		api.PDF = &report.Gotenberg{URL: u}
 	}
 
+	// Metrics on a separate listener (GRC_METRICS_ADDR, off when empty):
+	// never reachable through the ingress or the web proxy.
+	var metricsSrv *http.Server
+	if addr := os.Getenv("GRC_METRICS_ADDR"); addr != "" {
+		api.Metrics = httpapi.NewMetrics()
+		api.Metrics.Pool = func() httpapi.PoolStat {
+			p := st.PoolStat()
+			return httpapi.PoolStat{Acquired: p.AcquiredConns(), Idle: p.IdleConns(), Total: p.TotalConns(), Max: p.MaxConns(),
+				AcquireCount: p.AcquireCount(), EmptyAcquire: p.EmptyAcquireCount(), AcquireDuration: p.AcquireDuration()}
+		}
+		mux := http.NewServeMux()
+		mux.Handle("GET /metrics", api.Metrics.Handler())
+		metricsSrv = &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second,
+			ReadTimeout: 10 * time.Second, WriteTimeout: 10 * time.Second}
+		go func() {
+			log.Info("metrics listening", "addr", addr)
+			if err := metricsSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error("metrics listener", "err", err)
+			}
+		}()
+	}
+
 	srv := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           api.Routes(),
@@ -316,6 +338,9 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
+	if metricsSrv != nil {
+		defer metricsSrv.Shutdown(shutdownCtx) //nolint:errcheck // best effort
+	}
 	return srv.Shutdown(shutdownCtx)
 }
 

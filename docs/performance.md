@@ -48,6 +48,7 @@ Diese Seite beschreibt, welche Optimierungen in Basalt eingebaut sind, wie man s
 | Variable | Standard | Hinweis |
 |---|---|---|
 | `GRC_DB_MAX_CONNS` | 20 | etwa 2–4 × CPU-Kerne der API; nie mehr als `max_connections` der Datenbank geteilt durch die Zahl der API-Instanzen |
+| `GRC_METRICS_ADDR` | leer (aus) | eigener Port für `/metrics`, z. B. `:9090` |
 | `GRC_RATE_LIMIT_PER_MINUTE` | 600 | Anfragen je Client-IP; hinter einem Proxy muss die echte Client-IP ankommen (siehe Betriebshandbuch) |
 | Helm `api.replicas` | 2 | die API ist zustandslos und skaliert horizontal |
 
@@ -56,5 +57,20 @@ PostgreSQL: Für Mandanten mit vielen Verbünden helfen `shared_buffers` (25 % R
 ## Messen
 
 - **Frontend:** `cd web && npm run build` zeigt die Chunk-Größen. Die Startgröße steht im Browser unter Netzwerk, gefiltert auf JS, Spalte „Übertragen“.
-- **API:** Jede Anfrage steht im JSON-Log (Ereignis `http`) mit `duration_ms`, Pfad und Status. So lassen sich langsame Routen mit Loki, Elastic oder `jq` auswerten. Einen Prometheus-Endpunkt gibt es noch nicht (siehe PLAN).
+- **API, Log:** Jede Anfrage steht im JSON-Log (Ereignis `http`) mit `duration_ms`, Pfad und Status. So lassen sich einzelne langsame Anfragen mit Loki, Elastic oder `jq` finden.
+- **API, Prometheus:** Mit `GRC_METRICS_ADDR` (z. B. `:9090`; Helm `api.metrics.enabled`) liefert die API unter `/metrics` auf diesem eigenen Port:
+
+  | Metrik | Typ | Inhalt |
+  |---|---|---|
+  | `grc_http_requests_total` | Counter | Anfragen je `method`, `route` (Routen-Muster wie `/api/v1/verbuende/{id}`, nie die konkrete ID; nicht zugeordnete Pfade als `unmatched`) und `status` |
+  | `grc_http_request_duration_seconds` | Histogramm | Laufzeit mit denselben Labels, Grenzen 5 ms bis 30 s |
+  | `grc_db_pool_acquired_connections`, `_idle_connections`, `_total_connections`, `_max_connections` | Gauge | Zustand des Verbindungspools |
+  | `grc_db_pool_acquire_total`, `_empty_acquire_total`, `_acquire_duration_seconds_total` | Counter | Verbindungsanforderungen, davon mit Warten, und die Wartezeit insgesamt |
+
+  Beispiele:
+  - 95-%-Laufzeit je Route: `histogram_quantile(0.95, sum by (route, le) (rate(grc_http_request_duration_seconds_bucket[5m])))`
+  - Fehlerquote: `sum(rate(grc_http_requests_total{status=~"5.."}[5m])) / sum(rate(grc_http_requests_total[5m]))`
+  - Pool zu klein für `GRC_DB_MAX_CONNS`: `rate(grc_db_pool_empty_acquire_total[5m]) > 0` über längere Zeit, oder `grc_db_pool_acquired_connections` dauerhaft nahe `grc_db_pool_max_connections`
+
+  Die Werte gelten je API-Instanz; Prometheus summiert über die Pods. Die Metriken sind ohne eigene Bibliothek im Textformat 0.0.4 geschrieben und kommen ohne zusätzliche Abhängigkeiten im Image aus.
 - **Regression:** Wer eine neue Seite hinzufügt, bindet sie im Router per `lazyRouteComponent` ein und importiert große Bibliotheken nur dort, wo sie gebraucht werden. Auf keinen Fall gehört so ein Import in `main.tsx`: Schon ein CSS-Import zieht die ganze Bibliothek in den Start.

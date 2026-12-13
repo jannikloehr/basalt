@@ -3,6 +3,7 @@
 # Kommunikationsmatrix (docs/betrieb.md):
 #   ingress-controller → web:8080, api:8080
 #   web → api:8080
+#   monitoring → api:9090 (metrics, only with api.metrics.enabled)
 #   api → database, keycloak (JWKS), gotenberg:3000, DNS
 #   gotenberg → (nothing)
 apiVersion: networking.k8s.io/v1
@@ -56,6 +57,13 @@ spec:
             matchLabels: {{- include "grc.selector" (dict "root" . "component" "web") | nindent 14 }}
       ports:
         - port: 8080
+    {{- if .Values.api.metrics.enabled }}
+    - from:
+        - namespaceSelector:
+            matchLabels: {{- toYaml $np.monitoringNamespaceSelector | nindent 14 }}
+      ports:
+        - port: {{ .Values.api.metrics.port }}
+    {{- end }}
   egress:
     - to: {{- toYaml $np.database | nindent 8 }}
       ports:

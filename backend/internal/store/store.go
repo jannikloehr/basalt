@@ -220,3 +220,6 @@ func CheckTLS(url string) error {
 func (s *Store) AuditKoepfe(ctx context.Context) ([]db.AuditKopf, error) {
 	return db.New(s.pool).ListAuditKoepfe(ctx)
 }
+
+// PoolStat reports the connection pool state for the metrics endpoint.
+func (s *Store) PoolStat() *pgxpool.Stat { return s.pool.Stat() }

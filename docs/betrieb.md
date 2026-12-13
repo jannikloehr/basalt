@@ -72,6 +72,7 @@ Der Betreiber braucht keine Mitgliedschaft in einem Kunden-Mandanten, um das Reg
 | api | PostgreSQL | 5432/TCP (TLS) | Datenhaltung |
 | api | Keycloak | 8080/8443/TCP | JWKS (Schlüssel für die Token-Prüfung) |
 | api | gotenberg | 3000/TCP | PDF-Erzeugung |
+| Prometheus (Namespace `networkPolicy.monitoringNamespaceSelector`) | api | 9090/TCP | Metriken, nur mit `api.metrics.enabled` |
 | alle | kube-dns | 53/UDP+TCP | Namensauflösung |
 | gotenberg | – | – | **kein** ausgehender Verkehr |
 | Browser | Keycloak | 443/TCP | Login (OIDC) |
@@ -90,6 +91,7 @@ Das Helm-Chart setzt diese Matrix als NetworkPolicies um (`networkPolicy.*`). Di
 - Empfehlung für das SIEM: Alarm bei gehäuften `authn_failed`/`authz_denied` einer Person (Ausprobieren fremder Mandanten oder Verbünde), bei `rls_denied` (Client umgeht die Oberfläche) und bei jeder Änderung von Zugriff und Gruppen außerhalb der Geschäftszeiten.
 - Fachliche Änderungen stehen im Audit-Trail der Anwendung (Änderungsprotokoll). Seine Integrität lässt sich über `GET /api/v1/audit/verify` prüfen; das sollte regelmäßig automatisiert geschehen.
 - Health-Endpunkte sind `/healthz` (Liveness) und `/readyz` (Readiness mit DB-Prüfung).
+- Prometheus-Metriken liefert die API auf einem eigenen Port, wenn `GRC_METRICS_ADDR` gesetzt ist (Helm: `api.metrics.enabled: true`, Port `api.metrics.port`, Standard 9090). Der Port ist weder über den Ingress noch über den nginx-Proxy des Web-Images erreichbar; die NetworkPolicy lässt nur den Monitoring-Namespace zu. Die Metriken selbst stehen in [Performance](performance.md#messen).
 
 ## Backup und Wiederherstellung
 

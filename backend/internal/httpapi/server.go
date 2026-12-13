@@ -64,6 +64,9 @@ type Server struct {
 	Options Options
 	// PDF renders PDF reports (nil = PDF not available).
 	PDF *report.Gotenberg
+	// Metrics records request metrics (nil = off); served on its own
+	// listener, see Metrics.Handler.
+	Metrics *Metrics
 }
 
 // Options configure transport-level protections.
@@ -112,6 +115,7 @@ func (s *Server) Routes() http.Handler {
 		trustedRealIP(s.Options.TrustedProxies),
 		securityHeaders,
 		s.logRequests,
+		s.metrik,
 		middleware.Recoverer,
 		// Overload protection: queue at most 400 requests, reject the rest with 503.
 		middleware.ThrottleBacklog(200, 400, 10*time.Second),
@@ -380,6 +384,13 @@ func (s *Server) keinMandant(w http.ResponseWriter, p auth.Principal) {
 	default:
 		writeProblem(w, http.StatusBadRequest, "Mehrere Mandanten: Mandant im Header X-Mandant wählen")
 	}
+}
+
+func (s *Server) metrik(next http.Handler) http.Handler {
+	if s.Metrics == nil {
+		return next
+	}
+	return s.Metrics.Middleware(next)
 }
 
 func (s *Server) logRequests(next http.Handler) http.Handler {

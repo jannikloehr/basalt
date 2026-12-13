@@ -34,7 +34,10 @@ CREATE TRIGGER baustein_ausschluss_audit AFTER INSERT OR UPDATE OR DELETE ON bau
 GRANT SELECT, INSERT, UPDATE, DELETE ON baustein_ausschluss TO grc_runtime;
 
 -- Exclusions written per requirement by the first version of this feature
--- ("Baustein X nicht relevant: …") become one decision each.
+-- ("Baustein X nicht relevant: …") become one decision each. Only valid
+-- Baustein ids (same pattern as the CHECK above) are converted, so free
+-- text that merely looks similar cannot abort the migration. With several
+-- texts for the same Baustein, the earliest one is kept.
 SELECT set_config('app.actor_sub', 'system:migration', true),
        set_config('app.actor_name', 'Migration: Baustein-Entscheidungen', true),
        set_config('app.change_reason', 'Baustein-Ausschluss als eigene Entscheidung gespeichert', true);
@@ -42,15 +45,15 @@ ALTER TABLE modellierung_ausnahme NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE baustein_ausschluss NO FORCE ROW LEVEL SECURITY;
 ALTER TABLE change_event NO FORCE ROW LEVEL SECURITY;
 INSERT INTO baustein_ausschluss (tenant_id, verbund_id, zielobjekt_id, baustein, begruendung, created_by, created_at)
-SELECT DISTINCT ON (tenant_id, verbund_id, zielobjekt_id, substring(begruendung FROM '^Baustein (\S+) nicht relevant: '))
+SELECT DISTINCT ON (tenant_id, verbund_id, zielobjekt_id, substring(begruendung FROM '^Baustein ([A-Z][A-Za-z0-9.]{1,39}) nicht relevant: '))
        tenant_id, verbund_id, zielobjekt_id,
-       substring(begruendung FROM '^Baustein (\S+) nicht relevant: '),
-       substring(begruendung FROM '^Baustein \S+ nicht relevant: (.*)$'),
+       substring(begruendung FROM '^Baustein ([A-Z][A-Za-z0-9.]{1,39}) nicht relevant: '),
+       substring(begruendung FROM '^Baustein [A-Z][A-Za-z0-9.]{1,39} nicht relevant: (.*)$'),
        created_by, created_at
 FROM modellierung_ausnahme
-WHERE art = 'ausgeschlossen' AND begruendung ~ '^Baustein \S+ nicht relevant: .+'
-ORDER BY tenant_id, verbund_id, zielobjekt_id, substring(begruendung FROM '^Baustein (\S+) nicht relevant: '), created_at;
-DELETE FROM modellierung_ausnahme WHERE art = 'ausgeschlossen' AND begruendung ~ '^Baustein \S+ nicht relevant: .+';
+WHERE art = 'ausgeschlossen' AND begruendung ~ '^Baustein [A-Z][A-Za-z0-9.]{1,39} nicht relevant: .+'
+ORDER BY tenant_id, verbund_id, zielobjekt_id, substring(begruendung FROM '^Baustein ([A-Z][A-Za-z0-9.]{1,39}) nicht relevant: '), created_at;
+DELETE FROM modellierung_ausnahme WHERE art = 'ausgeschlossen' AND begruendung ~ '^Baustein [A-Z][A-Za-z0-9.]{1,39} nicht relevant: .+';
 ALTER TABLE change_event FORCE ROW LEVEL SECURITY;
 ALTER TABLE baustein_ausschluss FORCE ROW LEVEL SECURITY;
 ALTER TABLE modellierung_ausnahme FORCE ROW LEVEL SECURITY;
