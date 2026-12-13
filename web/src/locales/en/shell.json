@@ -74,5 +74,6 @@
   "Einträge je Seite": "Entries per page",
   "Nächste Seite": "Next page",
   "Vorherige Seite": "Previous page",
-  "{{von}}–{{bis}} von {{gesamt}}": "{{von}}–{{bis}} of {{gesamt}}"
+  "{{von}}–{{bis}} von {{gesamt}}": "{{von}}–{{bis}} of {{gesamt}}",
+  "{{n}} eigene Gefährdungen (z. B. KI-Gefährdungen) werden als Gefährdungsliste angelegt; Objekte mit eigenen Gefährdungen werden für die Risikoanalyse vorgemerkt.": "{{n}} own threats (e.g. AI threats) will be created as a threat list; objects with own threats are marked for risk analysis."
 }

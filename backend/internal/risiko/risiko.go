@@ -111,8 +111,13 @@ func SortKey(kennung string) string {
 		n, _ := strconv.Atoi(m[1])
 		return fmt.Sprintf("0-%03d", n)
 	}
-	return "1-" + strings.ToLower(kennung)
+	// Natural order for own ids too: KI-G 0.2 before KI-G 0.10.
+	return "1-" + reZahl.ReplaceAllStringFunc(strings.ToLower(kennung), func(z string) string {
+		return fmt.Sprintf("%06s", z)
+	})
 }
+
+var reZahl = regexp.MustCompile(`\d+`)
 
 func SortKennungen(ks []string) {
 	sort.Slice(ks, func(i, j int) bool { return SortKey(ks[i]) < SortKey(ks[j]) })

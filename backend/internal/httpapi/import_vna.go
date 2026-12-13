@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -54,6 +55,7 @@ type ImportVerbund struct {
 	GenutzteKataloge        []string       `json:"genutzteKataloge"` // existing own catalogs reused
 	Hinzugefuegt            int            `json:"hinzugefuegt"`     // verinice modelling kept as manual additions
 	Risiken                 int            `json:"risiken"`
+	Gefaehrdungen           int            `json:"gefaehrdungen"` // own threats (e.g. KI) as a threat list
 	Status                  map[string]int `json:"status"`
 }
 
@@ -176,6 +178,7 @@ type vnaImporter struct {
 	gruppeKatalog map[string]uuid.UUID    // Baustein Kennung → catalog
 	eigene        map[uuid.UUID]db.Katalog
 	genutzt       map[uuid.UUID]bool // catalogs used by the current Verbund
+	neuerKatalog  *db.Katalog        // own catalog created for the current Verbund
 	paare         []modellPaar       // requirements modelled in verinice (per Verbund)
 }
 
@@ -319,7 +322,11 @@ func (imp *vnaImporter) verbund(pv vna.PlanVerbund, probelauf bool) error {
 	// import reuse it.
 	imp.paare = nil
 	imp.genutzt = map[uuid.UUID]bool{}
+	imp.neuerKatalog = nil
 	if err := imp.eigenerKatalog(pv, v, &out); err != nil {
+		return err
+	}
+	if err := imp.eigeneGefaehrdungen(pv, v, &out); err != nil {
 		return err
 	}
 
@@ -513,6 +520,7 @@ func (imp *vnaImporter) eigenerKatalog(pv vna.PlanVerbund, v db.Informationsverb
 		return err
 	}
 	imp.eigene[k.ID] = k
+	imp.neuerKatalog = &k
 	out.EigenerKatalog = titel
 	niveau := map[string][2]string{"B": {"MUSS", "basis"}, "S": {"SOLLTE", "standard"}, "H": {"SOLLTE", "erhöht"}, "": {"SOLLTE", "standard"}}
 	sort := 0
@@ -669,6 +677,7 @@ func firstNonEmptyStr(a, b string) string {
 // in the risk analysis).
 func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[string]uuid.UUID, out *ImportVerbund) error {
 	seen := map[string]bool{}
+	markiert := map[uuid.UUID]bool{}
 	for _, x := range rs {
 		var zid *uuid.UUID
 		if x.ObjektExtID != "" {
@@ -679,7 +688,7 @@ func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[stri
 			zid = &id
 		}
 		in := risikoInput{ZielobjektID: zid, Gefaehrdung: x.Gefaehrdung, Titel: x.Titel, Haeufigkeit: x.Haeufigkeit, Auswirkung: x.Auswirkung,
-			Behandlung: x.Behandlung, Begruendung: x.Begruendung}
+			Behandlung: x.Behandlung, Begruendung: x.Begruendung, HaeufigkeitRest: x.HaeufigkeitRest, AuswirkungRest: x.AuswirkungRest}
 		key := fmt.Sprint(zid, "|", x.Gefaehrdung)
 		if seen[key] || in.validate() != "" {
 			continue
@@ -687,13 +696,52 @@ func (imp *vnaImporter) risiken(vid uuid.UUID, rs []vna.PlanRisiko, ids map[stri
 		seen[key] = true
 		h, _ := stufe(in.Haeufigkeit)
 		a, _ := stufe(in.Auswirkung)
+		hr, _ := stufe(in.HaeufigkeitRest)
+		ar, _ := stufe(in.AuswirkungRest)
 		if _, err := imp.q.InsertRisiko(imp.r.Context(), db.InsertRisikoParams{TenantID: imp.sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(zid),
 			Gefaehrdung: in.Gefaehrdung, Titel: truncateRunes(in.Titel, 300), Grundwerte: []string{}, Haeufigkeit: h, Auswirkung: a,
-			Behandlung: in.Behandlung, AnforderungIds: []uuid.UUID{}, Begruendung: truncateRunes(in.Begruendung, 4000), CreatedBy: imp.user}); err != nil {
+			Behandlung: in.Behandlung, AnforderungIds: []uuid.UUID{}, HaeufigkeitRest: hr, AuswirkungRest: ar,
+			Begruendung: truncateRunes(in.Begruendung, 4000), CreatedBy: imp.user}); err != nil {
 			return err
 		}
 		out.Risiken++
+		// Objects with own threats need a risk analysis even at normal
+		// protection needs (BSI 200-3: threats beyond the Kompendium).
+		if zid != nil && !reElementarGef.MatchString(x.Gefaehrdung) && !markiert[*zid] {
+			markiert[*zid] = true
+			if _, err := imp.q.UpsertRisikoObjekt(imp.r.Context(), db.UpsertRisikoObjektParams{TenantID: imp.sc.TenantID, VerbundID: vid,
+				ZielobjektID: *zid, Erforderlich: true, Begruendung: "Zusätzliche Gefährdungen aus " + imp.quelleName() + " (z. B. KI-Gefährdungen)",
+				CreatedBy: imp.user}); err != nil {
+				return err
+			}
+		}
 	}
+	return nil
+}
+
+var reElementarGef = regexp.MustCompile(`^G 0\.\d+$`)
+
+// eigeneGefaehrdungen stores the threats of the Verbund that the elementary
+// threats do not cover (e.g. KI-G 0.1 from the A5 catalog) as a threat list,
+// bound to the own catalog of this import if there is one.
+func (imp *vnaImporter) eigeneGefaehrdungen(pv vna.PlanVerbund, v db.Informationsverbund, out *ImportVerbund) error {
+	if len(pv.Gefaehrdungen) == 0 {
+		return nil
+	}
+	gs := make([]catalog.Gefaehrdung, 0, len(pv.Gefaehrdungen))
+	for _, g := range pv.Gefaehrdungen {
+		gs = append(gs, catalog.Gefaehrdung{Kennung: g.Kennung, Titel: g.Titel, Text: g.Text})
+	}
+	k := db.Katalog{Kuerzel: "VERINICE", Titel: imp.quelleName() + " – " + v.Name, Version: v.ID.String()[:8] + " " + time.Now().Format("2006-01-02 15:04"),
+		Quelle: "Import aus " + imp.quelleName()}
+	if imp.neuerKatalog != nil {
+		k = *imp.neuerKatalog
+	}
+	kennungen, err := katalogGefaehrdungen(imp.r.Context(), imp.q, imp.sc.TenantID, k, "VERINICE-"+v.ID.String()[:8], gs)
+	if err != nil {
+		return err
+	}
+	out.Gefaehrdungen = len(kennungen)
 	return nil
 }
 

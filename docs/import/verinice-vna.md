@@ -128,3 +128,19 @@ cd backend && go run ./cmd/grc vna-inspect /pfad/zur/datei.vna
 ```
 
 Gibt nur Struktur und Zählwerte aus, keine Inhalte. Damit können Nutzer ihre Exporte prüfen und anonym an das Projekt melden, welche Typen bei ihnen vorkommen.
+
+## Gefährdungen und Risikoanalyse
+
+Gefährdungen hängen in verinice unter den Zielobjekten, in Gruppen wie „Gefährdungen“ oder „KI-Gefährdungen (A5.bd)“. Basalt übernimmt sie so:
+
+- **Eigene Gefährdungen**, also alle außer den elementaren G 0.1–G 0.47 (z. B. `KI-G 0.1` oder `KI-G.03`), werden je Verbund zu einer Gefährdungsliste. Die Liste gehört zum Katalog „Eigene Bausteine aus verinice“ und wird mit ihm gelöscht. Als Titel dient `bp_threat_name`. Als Text dient `bp_threat_desc`, ersatzweise der Inhalt des Objektbrowsers als Klartext.
+- **Kennungen** werden bereinigt: verinice exportiert teils „G 0.18 –“, Basalt speichert „G 0.18“.
+- **Jede eigene Gefährdung an einem Objekt** wird ein Eintrag der Risikoanalyse dieses Objekts. Das Objekt wird für die Risikoanalyse vorgemerkt, mit der Begründung „Zusätzliche Gefährdungen aus verinice“.
+- **Bewertungen** werden übernommen:
+  - Häufigkeit und Auswirkung „ohne zusätzliche Maßnahmen“; fehlen sie, die Werte „ohne Maßnahmen“.
+  - Als Restrisiko die Werte „mit zusätzlichen Maßnahmen“.
+  - Die Behandlung (Vermeidung, Reduktion, Transfer, Übernahme) mit Begründung.
+  - Stufen über 4 aus einer eigenen Risikomatrix in verinice werden mit Hinweis ausgelassen.
+- **Elementare Gefährdungen ohne Bewertung** werden nicht als Eintrag angelegt, Basalt leitet sie ohnehin aus der Modellierung ab.
+
+Ein Eintrag ohne Einstufung und ohne Entscheidung erscheint in der Gefährdungsübersicht, zählt aber nicht als bewertet.

@@ -2,6 +2,8 @@ package vna
 
 import (
 	"fmt"
+	"html"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -23,7 +25,16 @@ type PlanVerbund struct {
 	Bausteine    []PlanBaustein  `json:"bausteine"` // modelled for the Verbund as a whole
 	Umsetzung    []PlanUmsetzung `json:"umsetzung"` // Verbund-level requirements
 	Risiken      []PlanRisiko    `json:"risiken"`
-	Statistik    map[string]int  `json:"statistik"`
+	// Gefaehrdungen are threats beyond the elementary ones (e.g. KI-G 0.1
+	// of an own catalog), defined once per Verbund.
+	Gefaehrdungen []PlanGefaehrdung `json:"gefaehrdungen"`
+	Statistik     map[string]int    `json:"statistik"`
+}
+
+type PlanGefaehrdung struct {
+	Kennung string `json:"kennung"`
+	Titel   string `json:"titel"`
+	Text    string `json:"text"`
 }
 
 type PlanObjekt struct {
@@ -69,6 +80,9 @@ type PlanRisiko struct {
 	Auswirkung  *int   `json:"auswirkung"`
 	Behandlung  string `json:"behandlung"`
 	Begruendung string `json:"begruendung"`
+	// Rest: frequency and impact with additional safeguards.
+	HaeufigkeitRest *int `json:"haeufigkeitRest"`
+	AuswirkungRest  *int `json:"auswirkungRest"`
 }
 
 type PlanBeziehung struct {
@@ -134,9 +148,11 @@ func BuildPlan(a *Archive) *Plan {
 		v := PlanVerbund{
 			ExtID: root.ExtID, Name: firstNonEmpty(root.Attr("bp_itnetwork_name"), "Importierter Informationsverbund"),
 			Beschreibung: root.Attr("bp_itnetwork_description"), Objekte: []PlanObjekt{}, Beziehungen: []PlanBeziehung{},
-			Bausteine: []PlanBaustein{}, Umsetzung: []PlanUmsetzung{}, Statistik: map[string]int{},
+			Bausteine: []PlanBaustein{}, Umsetzung: []PlanUmsetzung{}, Risiken: []PlanRisiko{}, Gefaehrdungen: []PlanGefaehrdung{},
+			Statistik: map[string]int{},
 		}
 		typeOf := map[string]string{}
+		gefDef := map[string]int{} // Kennung → index in v.Gefaehrdungen
 		// inGroup: below a Baustein; only the outermost requirement group
 		// directly below an object (or the Verbund) is the Baustein itself.
 		var walk func(o *Object, owner *PlanObjekt, baustein string)
@@ -186,7 +202,15 @@ func BuildPlan(a *Archive) *Plan {
 					v.Statistik["anforderungen"]++
 				}
 				return
-			case "bp_threat", "bp_threat_group", "bp_safeguard", "bp_safeguard_group":
+			case "bp_threat":
+				mapGefaehrdung(o, owner, &v, gefDef, warn)
+				return
+			case "bp_threat_group":
+				for _, c := range o.Children {
+					walk(c, owner, baustein)
+				}
+				return
+			case "bp_safeguard", "bp_safeguard_group":
 				v.Statistik["uebersprungen_"+o.Type]++
 				return
 			default:
@@ -350,4 +374,99 @@ func atoiPositive(s string) int {
 		}
 	}
 	return n
+}
+
+var (
+	reElementar  = regexp.MustCompile(`^G 0\.\d+$`)
+	reHTMLTag    = regexp.MustCompile(`<[^>]*>`)
+	reLeerzeilen = regexp.MustCompile(`[ \t]*\n[\s]*\n\s*`)
+)
+
+// GefaehrdungsKennung normalises a threat id from verinice: exports carry
+// trailing dashes ("G 0.18 –") and irregular spaces.
+func GefaehrdungsKennung(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	return strings.TrimSpace(strings.TrimRight(s, "–—- "))
+}
+
+// htmlText turns the object browser HTML of verinice into plain text.
+func htmlText(s string) string {
+	s = strings.NewReplacer("</p>", "\n\n", "<br>", "\n", "<br/>", "\n", "</li>", "\n", "</h1>", "\n\n").Replace(s)
+	s = html.UnescapeString(reHTMLTag.ReplaceAllString(s, ""))
+	return strings.TrimSpace(reLeerzeilen.ReplaceAllString(s, "\n\n"))
+}
+
+// mapGefaehrdung takes a threat below an object (or the Verbund): own
+// threats become definitions of the Verbund; every threat on an object goes
+// into the risk analysis, with the assessment where verinice has one.
+func mapGefaehrdung(o *Object, owner *PlanObjekt, v *PlanVerbund, def map[string]int, warn map[string]int) {
+	kennung := GefaehrdungsKennung(o.Attr("bp_threat_id"))
+	titel := strings.TrimSpace(o.Attr("bp_threat_name"))
+	if kennung == "" {
+		kennung = titel
+	}
+	if kennung == "" {
+		warn["Gefährdung ohne Kennung und Titel übersprungen"]++
+		return
+	}
+	elementar := reElementar.MatchString(kennung)
+	if !elementar {
+		text := strings.TrimSpace(o.Attr("bp_threat_desc"))
+		if text == "" {
+			text = htmlText(o.Attr("bp_threat_objectbrowser_content"))
+		}
+		if i, ok := def[kennung]; !ok {
+			def[kennung] = len(v.Gefaehrdungen)
+			v.Gefaehrdungen = append(v.Gefaehrdungen, PlanGefaehrdung{Kennung: kennung, Titel: titel, Text: text})
+		} else if v.Gefaehrdungen[i].Text == "" {
+			v.Gefaehrdungen[i].Text = text
+		}
+	}
+	stufe := func(prefix, attr string) *int {
+		n, err := ParseRiskLevel(prefix, o.Attr(attr))
+		if err != nil {
+			warn["Risikowert "+attr+" nicht lesbar"]++
+			return nil
+		}
+		if n < 1 {
+			return nil
+		}
+		if n > 4 {
+			warn["Risikostufe über 4 (eigene Risikomatrix in verinice) nicht übernommen"]++
+			return nil
+		}
+		return &n
+	}
+	r := PlanRisiko{Gefaehrdung: kennung, Titel: titel,
+		Haeufigkeit:     stufe("frequency", "bp_threat_risk_without_additional_safeguards_frequency"),
+		Auswirkung:      stufe("impact", "bp_threat_risk_without_additional_safeguards_impact"),
+		HaeufigkeitRest: stufe("frequency", "bp_threat_risk_with_additional_safeguards_frequency"),
+		AuswirkungRest:  stufe("impact", "bp_threat_risk_with_additional_safeguards_impact"),
+		Begruendung:     strings.TrimSpace(o.Attr("bp_threat_risk_treatment_explanation")),
+	}
+	if r.Haeufigkeit == nil && r.Auswirkung == nil {
+		r.Haeufigkeit = stufe("frequency", "bp_threat_risk_without_safeguards_frequency")
+		r.Auswirkung = stufe("impact", "bp_threat_risk_without_safeguards_impact")
+	}
+	bewertet := r.Haeufigkeit != nil || r.Auswirkung != nil
+	if t, err := ParseRiskTreatment(o.Attr("bp_threat_risk_treatment_option")); err != nil {
+		warn["Risikobehandlung nicht lesbar"]++
+	} else {
+		r.Behandlung = map[RiskTreatment]string{TreatmentAvoid: "vermeidung", TreatmentReduce: "reduktion",
+			TreatmentTransfer: "transfer", TreatmentAccept: "akzeptanz"}[t]
+		bewertet = bewertet || t != TreatmentNone
+	}
+	if (r.Behandlung == "akzeptanz" || r.Behandlung == "transfer") && r.Begruendung == "" {
+		r.Begruendung = "Aus verinice übernommen, dort ohne Begründung."
+	}
+	// Elementary threats without assessment follow from the modelling in
+	// Basalt anyway; own threats would be lost without an entry.
+	if elementar && !bewertet {
+		return
+	}
+	if owner != nil {
+		r.ObjektExtID = owner.ExtID
+	}
+	v.Risiken = append(v.Risiken, r)
+	v.Statistik["risiken"]++
 }

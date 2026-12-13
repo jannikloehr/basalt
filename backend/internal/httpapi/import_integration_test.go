@@ -47,7 +47,15 @@ const testVNA = `<?xml version="1.0" encoding="UTF-8"?>
        <syncAttribute><name>bp_requirement_implementation_by_date</name><value>1792065600000</value></syncAttribute>
        <extId>R1</extId><extObjectType>bp_requirement</extObjectType></children>
       <children><syncAttribute><name>bp_requirement_id</name><value>APP.1.1.A99</value></syncAttribute><extId>R2</extId><extObjectType>bp_requirement</extObjectType></children>
-     </children></children></children></children>
+     </children></children>
+    <children><extId>TG</extId><extObjectType>bp_threat_group</extObjectType>
+     <children><syncAttribute><name>bp_threat_id</name><value>KI-G 0.3 –</value></syncAttribute>
+      <syncAttribute><name>bp_threat_name</name><value>Mangelnde Erklärbarkeit</value></syncAttribute>
+      <syncAttribute><name>bp_threat_desc</name><value>KI-Ausgaben werden falsch interpretiert.</value></syncAttribute>
+      <syncAttribute><name>bp_threat_risk_without_additional_safeguards_frequency</name><value>frequency2</value></syncAttribute>
+      <syncAttribute><name>bp_threat_risk_without_additional_safeguards_impact</name><value>impact3</value></syncAttribute>
+      <extId>T1</extId><extObjectType>bp_threat</extObjectType></children></children>
+   </children></children>
  </syncObject>
  <syncLink><dependant>GP</dependant><dependency>APP</dependency><relationId>rel_bp_businessprocess_bp_application</relationId></syncLink>
 </syncData><syncVnaSchemaVersion vnaSchemaVersion="vna-1.2"/></syncRequest>`
@@ -116,6 +124,27 @@ func TestImportVNA(t *testing.T) {
 		t.Fatalf("import: %d %s", code, raw)
 	}
 	vid := res.Verbuende[0].ID.String()
+	// Own threats (e.g. KI from A5) land in a threat list and the risk analysis.
+	if res.Verbuende[0].Gefaehrdungen != 1 || res.Verbuende[0].Risiken != 1 {
+		t.Errorf("threats: %+v", res.Verbuende[0])
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/gefaehrdungen", "")
+	gefunden := false
+	for _, g := range mustJSON[[]Gefaehrdung](t, code, 200, body) {
+		if g.Kennung == "KI-G 0.3" {
+			gefunden = g.Titel == "Mangelnde Erklärbarkeit" && !g.Elementar && g.Risiken == 1 && strings.Contains(g.Quelle, "verinice")
+			if !gefunden {
+				t.Errorf("KI threat: %+v", g)
+			}
+		}
+	}
+	if !gefunden {
+		t.Errorf("KI-G 0.3 missing: %s", body)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/risikoanalyse", "")
+	if code != 200 || !strings.Contains(string(body), `"KI-G 0.3"`) {
+		t.Errorf("risikoanalyse %d: %.600s", code, body)
+	}
 	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/schutzbedarf", "")
 	var gpHoch, appHoch bool
 	for _, o := range mustJSON[[]SchutzbedarfObjekt](t, code, 200, body) {

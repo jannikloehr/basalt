@@ -4,7 +4,7 @@
 
 | Quelle | Was übernommen wird |
 |---|---|
-| verinice (VNA) | Zielobjekte, Abhängigkeiten, Schutzbedarf, modellierte Bausteine, Umsetzungsstand – [Details](../import/verinice-vna.md) |
+| verinice (VNA) | Zielobjekte, Abhängigkeiten, Schutzbedarf, modellierte Bausteine, Umsetzungsstand, eigene Gefährdungen (z. B. KI-Gefährdungen) und Risikobewertungen – [Details](../import/verinice-vna.md) |
 | verinice.veo | je Informationsverbund zusätzlich Risiken (JSON oder ZIP) – [Details](../import/verinice-veo.md) |
 | OSCAL SSP | Komponenten als Zielobjekte mit Schutzbedarf, Umsetzung je Komponente |
 | Eigene Bausteine / Kataloge | Excel/CSV nach Vorlage oder OSCAL-Katalog, z. B. A5, AIC4, C5, Maßnahmen aus der Risikoanalyse |

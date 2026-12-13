@@ -342,6 +342,12 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 				if g.Titel == "" {
 					g.Titel = x.Titel
 				}
+				// An entry without classification or decision (e.g. a threat
+				// taken over from verinice) is listed, not assessed.
+				if !(x.Haeufigkeit.Valid && x.Auswirkung.Valid) && dto.Behandlung == "offen" {
+					ro.Gefaehrdungen = append(ro.Gefaehrdungen, g)
+					continue
+				}
 				ro.Bewertet++
 				kat := max(dto.Kategorie, 0)
 				if dto.Behandlung != "offen" && dto.KategorieRest > 0 {

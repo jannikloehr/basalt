@@ -451,6 +451,7 @@ export interface ImportVerbund {
   hinzugefuegt: number;
   genutzteKataloge: string[];
   risiken: number;
+  gefaehrdungen: number;
   status: Record<string, number>;
 }
 

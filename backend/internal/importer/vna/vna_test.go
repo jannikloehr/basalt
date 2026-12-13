@@ -33,6 +33,30 @@ const sampleXML = `<?xml version="1.0" encoding="UTF-8"?>
               <extId>R-1</extId><extObjectType>bp_requirement</extObjectType>
             </children>
           </children>
+          <children>
+            <extId>TG-1</extId><extObjectType>bp_threat_group</extObjectType>
+            <children>
+              <syncAttribute><name>bp_threat_id</name><value>KI-G 0.3</value></syncAttribute>
+              <syncAttribute><name>bp_threat_name</name><value>Mangelnde Erklärbarkeit</value></syncAttribute>
+              <syncAttribute><name>bp_threat_desc</name><value>KI-Ausgaben werden falsch interpretiert.</value></syncAttribute>
+              <extId>T-1</extId><extObjectType>bp_threat</extObjectType>
+            </children>
+            <children>
+              <syncAttribute><name>bp_threat_id</name><value>KI-G.03 –</value></syncAttribute>
+              <syncAttribute><name>bp_threat_name</name><value>Direkte Prompt Injection</value></syncAttribute>
+              <syncAttribute><name>bp_threat_objectbrowser_content</name><value>&lt;h1&gt;KI-G.03&lt;/h1&gt;&lt;p&gt;Angreifer &amp;amp; Co.&lt;/p&gt;</value></syncAttribute>
+              <syncAttribute><name>bp_threat_risk_without_additional_safeguards_frequency</name><value>frequency3</value></syncAttribute>
+              <syncAttribute><name>bp_threat_risk_without_additional_safeguards_impact</name><value>impact4</value></syncAttribute>
+              <syncAttribute><name>bp_threat_risk_with_additional_safeguards_frequency</name><value>frequency1</value></syncAttribute>
+              <syncAttribute><name>bp_threat_risk_treatment_option</name><value>bp_threat_risk_treatment_option_risk_acceptance</value></syncAttribute>
+              <extId>T-2</extId><extObjectType>bp_threat</extObjectType>
+            </children>
+            <children>
+              <syncAttribute><name>bp_threat_id</name><value>G 0.18 –</value></syncAttribute>
+              <syncAttribute><name>bp_threat_name</name><value>Fehlplanung</value></syncAttribute>
+              <extId>T-3</extId><extObjectType>bp_threat</extObjectType>
+            </children>
+          </children>
           <file><syncAttribute><name>attachment_name</name><value>Konzept.pdf</value></syncAttribute>
             <extId>F-1</extId><file>files/F-1_Konzept.pdf</file></file>
         </children>
@@ -102,7 +126,7 @@ func TestRead(t *testing.T) {
 	}
 
 	s := a.Stats()
-	if s.Objects != 5 || s.MaxDepth != 4 || s.DanglingLinks != 1 {
+	if s.Objects != 9 || s.MaxDepth != 4 || s.DanglingLinks != 1 {
 		t.Errorf("stats: objects=%d depth=%d dangling=%d", s.Objects, s.MaxDepth, s.DanglingLinks)
 	}
 	if s.LinkTypes[[3]string{"bp_requirement", "rel_bp_requirement_bp_application", "bp_application"}] != 1 {
@@ -157,6 +181,20 @@ func TestBuildPlan(t *testing.T) {
 	}
 	if len(o.Bausteine) != 1 || o.Bausteine[0].Kennung != "APP.1.1" {
 		t.Errorf("bausteine: %v", o.Bausteine)
+	}
+	// Own threats become definitions; every own threat and every assessed
+	// one goes into the risk analysis, unassessed elementary ones do not.
+	if len(v.Gefaehrdungen) != 2 || v.Gefaehrdungen[0].Kennung != "KI-G 0.3" || v.Gefaehrdungen[1].Kennung != "KI-G.03" ||
+		v.Gefaehrdungen[1].Text != "KI-G.03\n\nAngreifer & Co." {
+		t.Errorf("gefaehrdungen: %+v", v.Gefaehrdungen)
+	}
+	if len(v.Risiken) != 2 || v.Risiken[0].ObjektExtID != "A-1" || v.Risiken[0].Haeufigkeit != nil {
+		t.Fatalf("risiken: %+v", v.Risiken)
+	}
+	r := v.Risiken[1]
+	if r.Gefaehrdung != "KI-G.03" || *r.Haeufigkeit != 3 || *r.Auswirkung != 4 || *r.HaeufigkeitRest != 1 || r.AuswirkungRest != nil ||
+		r.Behandlung != "akzeptanz" || r.Begruendung == "" {
+		t.Errorf("risiko: %+v", r)
 	}
 	if len(o.Umsetzung) != 1 || o.Umsetzung[0].Kennung != "APP.1.1.A2" || o.Umsetzung[0].Status != "teilweise" || o.Umsetzung[0].Baustein != "APP.1.1" {
 		t.Errorf("umsetzung: %+v", o.Umsetzung)

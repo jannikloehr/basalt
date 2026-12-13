@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -182,7 +183,7 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if len(res.Catalog.Gefaehrdungen) > 0 && typ != "gefaehrdungen" {
-			kennungen, err := s.katalogGefaehrdungen(r, q, sc.TenantID, k, res.Catalog.Gefaehrdungen)
+			kennungen, err := katalogGefaehrdungen(r.Context(), q, sc.TenantID, k, k.Kuerzel, res.Catalog.Gefaehrdungen)
 			if err != nil {
 				return err
 			}
@@ -412,25 +413,30 @@ func isoVerweise(text string) []string {
 }
 
 // katalogGefaehrdungen stores the threats a catalog defines as a threat list
-// bound to the catalog (deleted with it; an older version of the list is
-// no longer current). It returns the threat ids.
-func (s *Server) katalogGefaehrdungen(r *http.Request, q db.Querier, tenantID string, k db.Katalog, gs []catalog.Gefaehrdung) ([]string, error) {
-	ctx := r.Context()
+// bound to the catalog (deleted with it; an older list with the same
+// abbreviation is no longer current). k without id: a list of its own (e.g.
+// threats of a verinice import without own Bausteine). It returns the ids.
+func katalogGefaehrdungen(ctx context.Context, q db.Querier, tenantID string, k db.Katalog, basis string, gs []catalog.Gefaehrdung) ([]string, error) {
 	tenant := pgtype.Text{String: tenantID, Valid: true}
-	kuerzel := truncateRunes(k.Kuerzel, 40) + "-G"
+	kuerzel := truncateRunes(basis, 38) + "-G"
 	if err := q.EigeneKatalogeNichtAktuell(ctx, db.EigeneKatalogeNichtAktuellParams{TenantID: tenantID, Kuerzel: kuerzel}); err != nil {
 		return nil, err
 	}
-	meta, _ := json.Marshal(map[string]string{"zuKatalog": k.ID.String()})
+	meta := []byte("{}")
+	if k.ID != uuid.Nil {
+		meta, _ = json.Marshal(map[string]string{"zuKatalog": k.ID.String()})
+	}
 	gk, err := q.CreateEigenerKatalog(ctx, db.CreateEigenerKatalogParams{
 		TenantID: tenant, Kuerzel: kuerzel, Titel: truncateRunes("Gefährdungen – "+k.Titel, 300), Version: k.Version,
-		Typ: "gefaehrdungen", Quelle: "Aus Katalog " + k.Kuerzel, Metadata: meta,
+		Typ: "gefaehrdungen", Quelle: cmpOr(k.Quelle, "Aus Katalog "+k.Kuerzel), Metadata: meta,
 	})
 	if err != nil {
 		return nil, err
 	}
-	if err := q.SetZuKatalog(ctx, db.SetZuKatalogParams{ZuKatalogID: pgtype.UUID{Bytes: k.ID, Valid: true}, ID: gk.ID, TenantID: tenantID}); err != nil {
-		return nil, err
+	if k.ID != uuid.Nil {
+		if err := q.SetZuKatalog(ctx, db.SetZuKatalogParams{ZuKatalogID: pgtype.UUID{Bytes: k.ID, Valid: true}, ID: gk.ID, TenantID: tenantID}); err != nil {
+			return nil, err
+		}
 	}
 	gid, err := q.CreateEigeneGruppe(ctx, db.CreateEigeneGruppeParams{KatalogID: gk.ID, TenantID: tenant, Kennung: "G", Titel: "Gefährdungen", Sort: 1})
 	if err != nil {

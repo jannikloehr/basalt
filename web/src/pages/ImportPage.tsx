@@ -319,6 +319,14 @@ function VnaImport({ quelle }: { quelle: keyof typeof QUELLEN }) {
                   {t("Risiken werden in die Risikoanalyse übernommen.")}
                 </Text>
               )}
+              {v.gefaehrdungen > 0 && (
+                <Text size="xs" c="dimmed" mt={4}>
+                  {t(
+                    "{{n}} eigene Gefährdungen (z. B. KI-Gefährdungen) werden als Gefährdungsliste angelegt; Objekte mit eigenen Gefährdungen werden für die Risikoanalyse vorgemerkt.",
+                    { n: v.gefaehrdungen },
+                  )}
+                </Text>
+              )}
               {v.hinzugefuegt > 0 && (
                 <Text size="xs" c="dimmed" mt={4}>
                   {v.hinzugefuegt}{" "}
