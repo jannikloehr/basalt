@@ -410,6 +410,8 @@ export interface Modellierung {
   statistik: CheckStatistik;
   zusatzKategorien: Record<string, string[]>;
   defaultKategorien: Record<string, string[]>;
+  /** Kompendium Bausteine by id ("CON.1" → "Kryptokonzept"). */
+  bausteinTitel?: Record<string, string>;
 }
 
 export interface UmsetzungInput extends Omit<Umsetzung, "updatedAt"> {
@@ -1268,6 +1270,20 @@ export function createApi(getToken: () => string | undefined) {
       },
     ) => request<{ id: string }>("POST", `/verbuende/${vid}/ausnahmen`, a),
     deleteAusnahme: (id: string) => request<void>("DELETE", `/ausnahmen/${id}`),
+    bausteinAusschluss: (
+      vid: string,
+      a: {
+        zielobjektId: string | null;
+        baustein: string;
+        begruendung?: string;
+        aufheben?: boolean;
+      },
+    ) =>
+      request<{ anforderungen: number }>(
+        "POST",
+        `/verbuende/${vid}/bausteine/ausschluss`,
+        a,
+      ),
     reports: () => request<ReportTyp[]>("GET", "/reports"),
     reportsFuer: (vid: string) =>
       request<ReportTyp[]>("GET", `/verbuende/${vid}/reports`),

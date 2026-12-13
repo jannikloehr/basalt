@@ -167,6 +167,9 @@ type ModellierungResponse struct {
 	NichtModelliert   []string                       `json:"nichtModelliert"`
 	Statistik         CheckStatistik                 `json:"statistik"`
 	ZusatzKategorien  map[string][]string            `json:"zusatzKategorien"`
+	// BausteinTitel: Kompendium Bausteine (catalog groups) by id, for the
+	// modelling overview ("CON.1" → "Kryptokonzept").
+	BausteinTitel map[string]string `json:"bausteinTitel"`
 	DefaultKategorien map[string][]string            `json:"defaultKategorien"`
 }
 
@@ -330,6 +333,12 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 		Kataloge: []Katalog{}, Ziele: []CheckZiel{}, Anforderungen: map[uuid.UUID]CheckAnforderung{},
 		Umsetzung: map[string]UmsetzungDTO{}, OhneObjekt: []string{}, NichtModelliert: []string{},
 		ZusatzKategorien: map[string][]string{}, DefaultKategorien: modellierung.DefaultKategorien,
+		BausteinTitel: map[string]string{},
+	}
+	for _, g := range gruppen {
+		if strings.Contains(g.Kennung, ".") {
+			resp.BausteinTitel[g.Kennung] = g.Titel
+		}
 	}
 	for typ, ks := range modellierung.ZusatzKategorien {
 		resp.ZusatzKategorien[typ] = slices.Clone(ks)

@@ -228,6 +228,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/bulk", s.bulkUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/umsetzung/zuweisen", s.zuweisenUmsetzung)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/ausnahmen", s.createAusnahme)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/bausteine/ausschluss", s.postBausteinAusschluss)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/reports/{typ}", s.getReport)
 		})
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/reports", s.listReports)

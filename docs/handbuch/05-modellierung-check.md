@@ -53,6 +53,15 @@ Unten in der Seitenleiste hängst du **Nachweise** an, also Belege für die Umse
 - **Protokoll:** Hochladen und Entfernen stehen im Änderungsprotokoll, und zwar Dateiname, Größe und Prüfsumme, nicht der Inhalt.
 - **Löschen:** Wird der Informationsverbund gelöscht, gehen seine Nachweise mit.
 
+## Modellierung auf Baustein-Ebene
+
+Über der Anforderungstabelle eines Zielobjekts bzw. des Verbunds zeigt **Modellierung** die angewendeten Bausteine mit Titel und Fortschritt („12 von 13 erledigt“). Nach BSI 200-2 Kap. 8.3 prüfst du jeden Baustein auf Relevanz:
+
+- **Nicht relevant:** schließt alle Anforderungen des Bausteins für dieses Ziel aus. Die Begründung ist Pflicht und erscheint bei jeder Anforderung, im Check und in den Reports.
+- **Aufnehmen:** wendet einen ausgeschlossenen Baustein wieder an.
+
+Typisch auf dem Verbund: Situative Prozess-Bausteine wie OPS.3.2 „Anbieten von Outsourcing“, CON.11.1 „Geheimschutz VS-NfD“ oder CON.7 „Auslandsreisen“ schließt du aus, wenn sie nicht zutreffen. Welche Bausteine ein Objekt bekommt, legst du über seine Kategorien fest, z. B. „SYS.1.3 Server unter Linux und Unix“.
+
 ## Methodik-Check
 
 **Methodik-Check** prüft die Vorgehensweise nach BSI 200-2/200-3 auf Vollständigkeit und Schlüssigkeit – von der Strukturanalyse bis zum Realisierungsplan – und zeigt je Schritt eine Ampel mit Fundstellen (z. B. Zielobjekte ohne Beziehung, MUSS-Anforderungen nicht bewertet, Risiken über der Akzeptanzgrenze ohne Behandlung, Maßnahmen ohne Termin). Er ersetzt keine fachliche Prüfung, zeigt aber Lücken vor einem Audit. Der vollständige Befund steht im Report „Methodik-Check“.

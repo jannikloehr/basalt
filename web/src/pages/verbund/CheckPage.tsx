@@ -66,6 +66,7 @@ import {
   useOffeneKommentare,
 } from "../../components/Kommentare";
 import { Blaettern, useSeiten } from "../../components/Blaettern";
+import { BausteinModellierung } from "../../components/BausteinModellierung";
 import { Fehler } from "../../components/Fehler";
 
 const zielKey = (id: string | null) => id ?? "verbund";
@@ -494,6 +495,15 @@ export function CheckPage() {
                   }}
                 />
               )}
+              <BausteinModellierung
+                vid={vid}
+                ziel={aktuell}
+                m={m}
+                writable={writable}
+                onChanged={() =>
+                  qc.invalidateQueries({ queryKey: ["verbuende", vid] })
+                }
+              />
               <Group gap="sm" wrap="wrap">
                 <SegmentedControl
                   size="xs"
