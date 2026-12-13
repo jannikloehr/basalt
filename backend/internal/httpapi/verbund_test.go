@@ -43,6 +43,10 @@ func (f *fakeDB) ListVerbuende(_ context.Context, tenant string) ([]db.Informati
 	return out, nil
 }
 
+func (f *fakeDB) ListVerbundKataloge(context.Context, db.ListVerbundKatalogeParams) ([]db.Katalog, error) {
+	return nil, nil
+}
+
 func (f *fakeDB) GetVerbund(_ context.Context, a db.GetVerbundParams) (db.Informationsverbund, error) {
 	v, ok := f.rows[a.ID]
 	if !ok || v.TenantID != a.TenantID {

@@ -65,6 +65,22 @@ var vorgehensweisen = []string{"basis", "standard", "kern", "keine"}
 // bsiKatalogTypen need an IT-Grundschutz approach.
 var bsiKatalogTypen = []string{"grundschutz++", "kompendium", "verinice"}
 
+// ohneGrundschutz tells whether the Verbund follows other frameworks only:
+// catalogs are assigned, but none of IT-Grundschutz (Kompendium,
+// Grundschutz++, Bausteine from verinice). Without any catalog nothing is
+// decided yet, so the BSI approach is kept.
+func ohneGrundschutz(r *http.Request, q db.Querier, tenantID string, vid uuid.UUID) (ohne, bsi bool, err error) {
+	// All catalogs of the Verbund, not only those the caller may see.
+	ks, err := q.ListVerbundKataloge(r.Context(), db.ListVerbundKatalogeParams{TenantID: tenantID, VerbundID: vid})
+	if err != nil {
+		return false, false, err
+	}
+	bsi = slices.ContainsFunc(ks, func(k db.Katalog) bool { return slices.Contains(bsiKatalogTypen, k.Typ) })
+	return ohneGrundschutzKataloge(len(ks), bsi), bsi, nil
+}
+
+func ohneGrundschutzKataloge(anzahl int, bsi bool) bool { return anzahl > 0 && !bsi }
+
 var errVorgehensweiseFehlt = errors.New("Für IT-Grundschutz-Kataloge ist eine Vorgehensweise (Basis, Standard oder Kern) nötig")
 
 func (in *verbundInput) normalize() error {
@@ -229,7 +245,18 @@ func (s *Server) updateVerbund(w http.ResponseWriter, r *http.Request) {
 	}
 	var updated db.Informationsverbund
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		var err error
+		// The approach follows the catalogs: without an IT-Grundschutz
+		// catalog there is none; with one, "keine" is not allowed.
+		ohne, bsi, err := ohneGrundschutz(r, q, sc.TenantID, id)
+		if err != nil {
+			return err
+		}
+		switch {
+		case ohne:
+			in.Vorgehensweise = "keine"
+		case bsi && in.Vorgehensweise == "keine":
+			return errVorgehensweiseFehlt
+		}
 		updated, err = q.UpdateVerbund(r.Context(), db.UpdateVerbundParams{
 			TenantID: p.TenantID, ID: id, Version: in.Version,
 			Name: in.Name, Beschreibung: in.Beschreibung, Vorgehensweise: in.Vorgehensweise,
@@ -246,6 +273,8 @@ func (s *Server) updateVerbund(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+	case errors.Is(err, errVorgehensweiseFehlt):
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, errVersionConflict):
 		writeProblem(w, http.StatusConflict, "informationsverbund was modified by someone else; reload and retry")
 	case err != nil:

@@ -842,6 +842,7 @@ export interface ChangeEvent {
   changes: FieldChange[];
   snapshot?: Record<string, unknown>;
   restorable: boolean;
+  bezeichnung?: string;
 }
 
 export interface CockpitAnteil {

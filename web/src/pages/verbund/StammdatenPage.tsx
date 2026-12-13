@@ -54,6 +54,10 @@ export function StammdatenPage() {
     queryKey: ["verbuende", id],
     queryFn: () => api.getVerbund(id),
   });
+  const { data: mod } = useQuery({
+    queryKey: ["verbuende", id, "module"],
+    queryFn: () => api.module(id),
+  });
   const history = useQuery({
     queryKey: ["verbuende", id, "history"],
     queryFn: () => api.verbundHistory(id),
@@ -121,7 +125,10 @@ export function StammdatenPage() {
           </Group>
           {/* key forces a fresh form after save, reload or restore so it shows server state */}
           <VerbundForm
-            key={v.version}
+            key={`${v.version}-${mod?.grundschutz ?? "?"}`}
+            grundschutz={
+              mod ? mod.grundschutz || mod.typen.length === 0 : undefined
+            }
             initial={{
               name: v.name,
               beschreibung: v.beschreibung,

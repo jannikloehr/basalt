@@ -349,7 +349,7 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
       phase: "pruefen",
       icon: IconListCheck,
       active: pathname.startsWith(`${base}/methodik`),
-      modul: "grundschutzScope",
+      modul: "grundschutz",
     },
     {
       to: "/verbuende/$id/audits",
@@ -375,10 +375,17 @@ function VerbundNav({ id, pathname }: { id: string; pathname: string }) {
   // Access limited to frameworks (e.g. TISAX only) hides the other modules.
   const sichtbar = items.filter((i) => {
     const m = (
-      i as { modul?: "iso27001" | "tisax" | "bcm" | "grundschutzScope" }
+      i as {
+        modul?:
+          "iso27001" | "tisax" | "bcm" | "grundschutzScope" | "grundschutz";
+      }
     ).modul;
     if (!m || i.active) return true;
     if (!mod) return false;
+    // The Methodik-Check judges the BSI 200-2 approach: only with an
+    // IT-Grundschutz catalog. The risk analysis is open to every Verbund
+    // without restricted access (ISO 27001 needs one as well).
+    if (m === "grundschutz") return mod.grundschutz || mod.typen.length === 0;
     if (m === "grundschutzScope") return !mod.eingeschraenkt || mod.grundschutz;
     return mod[m];
   });

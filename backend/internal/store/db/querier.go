@@ -17,6 +17,8 @@ type Querier interface {
 	AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error)
 	AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error)
 	AnforderungInKatalogen(ctx context.Context, arg AnforderungInKatalogenParams) (bool, error)
+	// Labels for the change log (requirements are visible per RLS).
+	AnforderungsNamen(ctx context.Context, ids []uuid.UUID) ([]AnforderungsNamenRow, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
 	BekannteBenutzer(ctx context.Context, arg BekannteBenutzerParams) ([]string, error)
@@ -127,6 +129,7 @@ type Querier interface {
 	// Requirement pairs of two versions: both ids set = kept (changed when
 	// title or text differ); only alt = dropped; only neu = new.
 	KatalogDiff(ctx context.Context, arg KatalogDiffParams) ([]KatalogDiffRow, error)
+	KatalogNamen(ctx context.Context, ids []uuid.UUID) ([]KatalogNamenRow, error)
 	KatalogUmsetzungen(ctx context.Context, arg KatalogUmsetzungenParams) (int32, error)
 	// Marks the transaction as a catalogue update: re-linking the measures of
 	// a risk to the new catalogue version does not withdraw its approval.
@@ -226,6 +229,9 @@ type Querier interface {
 	SetKommentarErledigt(ctx context.Context, arg SetKommentarErledigtParams) (Kommentar, error)
 	SetVerbundBeschraenkt(ctx context.Context, arg SetVerbundBeschraenktParams) (int64, error)
 	SetVerbundBranding(ctx context.Context, arg SetVerbundBrandingParams) (int64, error)
+	// Keeps the approach consistent with the catalogs: "keine" exactly when no
+	// IT-Grundschutz catalog is assigned.
+	SetVorgehensweise(ctx context.Context, arg SetVorgehensweiseParams) error
 	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
 	StandardBrandingAus(ctx context.Context, tenantID string) error
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
@@ -274,6 +280,7 @@ type Querier interface {
 	// i.e. quelle is already reachable from ziel.
 	WouldCreateCycle(ctx context.Context, arg WouldCreateCycleParams) (bool, error)
 	ZielobjektKategorien(ctx context.Context, katalogID uuid.UUID) ([]string, error)
+	ZielobjektNamen(ctx context.Context, arg ZielobjektNamenParams) ([]ZielobjektNamenRow, error)
 	// Creates the implementation record if needed and sets the assignee.
 	ZuweisenUmsetzung(ctx context.Context, arg ZuweisenUmsetzungParams) (uuid.UUID, error)
 }

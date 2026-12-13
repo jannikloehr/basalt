@@ -801,7 +801,23 @@ func (s *Server) putVerbundKataloge(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		return nil
+		// Approach follows the catalogs (BSI 200-2 only with IT-Grundschutz).
+		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid})
+		if err != nil {
+			return err
+		}
+		ohne, _, err := ohneGrundschutz(r, q, sc.TenantID, vid)
+		if err != nil {
+			return err
+		}
+		ziel := v.Vorgehensweise
+		switch {
+		case ohne:
+			ziel = "keine"
+		case v.Vorgehensweise == "keine":
+			ziel = "standard"
+		}
+		return q.SetVorgehensweise(r.Context(), db.SetVorgehensweiseParams{TenantID: sc.TenantID, ID: vid, Vorgehensweise: ziel})
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeProblem(w, http.StatusNotFound, "informationsverbund or katalog not found")

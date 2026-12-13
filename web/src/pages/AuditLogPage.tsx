@@ -49,6 +49,7 @@ const tag = (at: string) => new Date(at).toDateString();
 function objectName(e: ChangeEvent, all: ChangeEvent[]): string {
   const name = (e.snapshot?.name as string | undefined) ?? undefined;
   if (name) return name;
+  if (e.bezeichnung) return e.bezeichnung;
   // Deleted objects have no snapshot; take the name from the "before" value.
   const fromChange = e.changes.find((c) => c.field === "name")?.before;
   if (typeof fromChange === "string") return fromChange;

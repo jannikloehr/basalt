@@ -5,7 +5,6 @@ import {
   Checkbox,
   Group,
   SegmentedControl,
-  Select,
   SimpleGrid,
   Stack,
   Text,
@@ -31,6 +30,8 @@ interface Props {
   readOnly?: boolean;
   /** Creating: choose the frameworks (catalogs) first. */
   mitRegelwerken?: boolean;
+  /** Editing: an IT-Grundschutz catalog is assigned (undefined = loading). */
+  grundschutz?: boolean;
   onSubmit: (v: VerbundInput) => void;
 }
 
@@ -65,6 +66,7 @@ export function VerbundForm({
   error,
   readOnly,
   mitRegelwerken,
+  grundschutz,
   onSubmit,
 }: Props) {
   const { t } = useTranslation();
@@ -90,7 +92,9 @@ export function VerbundForm({
   const bsi = auswahl.some(
     (k) => gewaehlt.includes(k.id) && BSI_KATALOGTYPEN.includes(k.typ),
   );
-  const zeigeVorgehen = !mitRegelwerken || bsi;
+  // The approach only exists with an IT-Grundschutz catalog; it follows the
+  // catalogs (server side too), so it is not chosen independently.
+  const zeigeVorgehen = mitRegelwerken ? bsi : grundschutz === true;
   const gruppen = [
     ...GRUPPEN,
     {
@@ -104,7 +108,15 @@ export function VerbundForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!mitRegelwerken) return onSubmit(v);
+        if (!mitRegelwerken)
+          return onSubmit({
+            ...v,
+            vorgehensweise: grundschutz
+              ? v.vorgehensweise === "keine"
+                ? "standard"
+                : v.vorgehensweise
+              : "keine",
+          });
         onSubmit({
           ...v,
           vorgehensweise: bsi
@@ -172,45 +184,40 @@ export function VerbundForm({
           </Checkbox.Group>
         )}
 
-        {zeigeVorgehen &&
-          (mitRegelwerken ? (
-            <Stack gap={4}>
-              <Text size="sm" fw={500} id="vf-vorgehen">
-                {t("Vorgehensweise nach BSI-Standard 200-2")}
-              </Text>
-              <SegmentedControl
-                aria-labelledby="vf-vorgehen"
-                value={
-                  v.vorgehensweise === "keine" || !v.vorgehensweise
-                    ? "standard"
-                    : v.vorgehensweise
-                }
-                onChange={(val) =>
-                  setV({ ...v, vorgehensweise: val as Vorgehensweise })
-                }
-                data={VORGEHENSWEISEN.filter((x) => x.value !== "keine").map(
-                  (x) => ({ value: x.value, label: t(x.label) }),
-                )}
-              />
-            </Stack>
-          ) : (
-            <Select
-              label={t("Vorgehensweise")}
-              description={t(
-                "Nach BSI-Standard 200-2; „Ohne IT-Grundschutz“ für Verbünde nur nach NIS2, DORA, ISO 27001 oder TISAX",
-              )}
-              data={VORGEHENSWEISEN.map((x) => ({
-                value: x.value,
-                label: t(x.label),
-              }))}
-              readOnly={readOnly}
-              allowDeselect={false}
-              value={v.vorgehensweise}
-              onChange={(val) =>
-                val && setV({ ...v, vorgehensweise: val as Vorgehensweise })
+        {zeigeVorgehen && (
+          <Stack gap={4}>
+            <Text size="sm" fw={500} id="vf-vorgehen">
+              {t("Vorgehensweise nach BSI-Standard 200-2")}
+            </Text>
+            <SegmentedControl
+              aria-labelledby="vf-vorgehen"
+              disabled={readOnly}
+              value={
+                v.vorgehensweise === "keine" || !v.vorgehensweise
+                  ? "standard"
+                  : v.vorgehensweise
               }
+              onChange={(val) =>
+                setV({ ...v, vorgehensweise: val as Vorgehensweise })
+              }
+              data={VORGEHENSWEISEN.filter((x) => x.value !== "keine").map(
+                (x) => ({ value: x.value, label: t(x.label) }),
+              )}
             />
-          ))}
+            <Text size="xs" c="dimmed">
+              {t(
+                "Basis: nur MUSS-Anforderungen. Standard und Kern: alle Basis- und Standard-Anforderungen, Anforderungen für erhöhten Schutzbedarf bei entsprechendem Schutzbedarf. Bei der Kern-Absicherung grenzt du den Verbund bewusst auf die Kronjuwelen und ihre Abhängigkeiten ein.",
+              )}
+            </Text>
+          </Stack>
+        )}
+        {!mitRegelwerken && grundschutz === false && (
+          <Text size="sm" c="dimmed">
+            {t(
+              "Ohne IT-Grundschutz-Katalog: Dieser Verbund folgt anderen Regelwerken (z. B. ISO 27001, TISAX, NIS2). Vorgehensweise und Methodik-Check nach BSI 200-2 entfallen. Ordne unter „Modellierung & Check“ → „Kataloge wählen“ einen Grundschutz-Katalog zu, um nach IT-Grundschutz vorzugehen.",
+            )}
+          </Text>
+        )}
         {mitRegelwerken && !bsi && gewaehlt.length > 0 && (
           <Text size="sm" c="dimmed">
             {t(

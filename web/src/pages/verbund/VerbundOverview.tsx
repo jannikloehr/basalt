@@ -55,6 +55,7 @@ export function VerbundOverview() {
     queryKey: ["verbuende", id, "methodik"],
     queryFn: () => api.methodik(id),
     staleTime: 60_000,
+    enabled: !!regel && (regel.grundschutz || regel.typen.length === 0),
   });
   const checkBegonnen = !!mod && mod.statistik.gesamt > mod.statistik.offen;
   const sbBegonnen = (sb ?? []).some((s) => s.gesamt !== null);

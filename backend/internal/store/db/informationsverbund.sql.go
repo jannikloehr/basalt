@@ -261,6 +261,24 @@ func (q *Queries) RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUp
 	return i, err
 }
 
+const setVorgehensweise = `-- name: SetVorgehensweise :exec
+UPDATE informationsverbund SET vorgehensweise = $1, version = version + 1, updated_at = now()
+WHERE tenant_id = $2 AND id = $3 AND vorgehensweise <> $1
+`
+
+type SetVorgehensweiseParams struct {
+	Vorgehensweise string    `json:"vorgehensweise"`
+	TenantID       string    `json:"tenantId"`
+	ID             uuid.UUID `json:"id"`
+}
+
+// Keeps the approach consistent with the catalogs: "keine" exactly when no
+// IT-Grundschutz catalog is assigned.
+func (q *Queries) SetVorgehensweise(ctx context.Context, arg SetVorgehensweiseParams) error {
+	_, err := q.db.Exec(ctx, setVorgehensweise, arg.Vorgehensweise, arg.TenantID, arg.ID)
+	return err
+}
+
 const updateVerbund = `-- name: UpdateVerbund :one
 UPDATE informationsverbund
 SET name = $1,

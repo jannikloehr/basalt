@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -100,6 +101,10 @@ func (s *Server) getMethodik(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		ks := d.Modellierung.Kataloge
+		if ohneGrundschutzKataloge(len(ks), slices.ContainsFunc(ks, func(k Katalog) bool { return slices.Contains(bsiKatalogTypen, k.Typ) })) {
+			return errKeinGrundschutz
+		}
 		b := &reportBuilder{d: d, objekte: map[uuid.UUID]db.Zielobjekt{}, ra: ra}
 		for _, o := range d.Objekte {
 			b.objekte[o.ID] = o
@@ -107,10 +112,28 @@ func (s *Server) getMethodik(w http.ResponseWriter, r *http.Request) {
 		res = b.methodik()
 		return nil
 	})
+	if errors.Is(err, errKeinGrundschutz) {
+		writeProblem(w, http.StatusConflict, err.Error())
+		return
+	}
 	if !s.handleLadeFehler(w, r, err) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+var errKeinGrundschutz = errors.New("Der Methodik-Check prüft das Vorgehen nach BSI-Standard 200-2 und gilt nur für Verbünde mit IT-Grundschutz-Katalog (Kompendium, Grundschutz++ oder Bausteine aus verinice)")
+
+// grundschutzKataloge are the catalogs the BSI 200-2 approach applies to;
+// other frameworks of the same Verbund (NIS2, ISO ...) are not part of it.
+func (b *reportBuilder) grundschutzKataloge() map[uuid.UUID]bool {
+	out := map[uuid.UUID]bool{}
+	for _, k := range b.d.Modellierung.Kataloge {
+		if slices.Contains(bsiKatalogTypen, k.Typ) {
+			out[k.ID] = true
+		}
+	}
+	return out
 }
 
 func (b *reportBuilder) methodik() *MethodikResponse {
@@ -196,8 +219,17 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 	if len(m.Kataloge) == 0 {
 		keinKatalog = append(keinKatalog, Fundstelle{Text: "Dem Informationsverbund ist kein Katalog zugeordnet."})
 	}
+	gs := b.grundschutzKataloge()
 	for _, z := range m.Ziele {
-		if z.ZielobjektID != nil && len(z.Eintraege) == 0 {
+		// Processes and information are modelled through the process
+		// Bausteine of the whole Verbund (ISMS, ORP, CON, OPS), not on their
+		// own: no Baustein of their own is the normal case (200-2, 8.3).
+		if z.ZielobjektID != nil {
+			if o, ok := b.objekte[*z.ZielobjektID]; ok && (o.Typ == "geschaeftsprozess" || o.Typ == "information") {
+				continue
+			}
+		}
+		if z.ZielobjektID != nil && !slices.ContainsFunc(z.Eintraege, func(e CheckEintrag) bool { return gs[m.Anforderungen[e.AnforderungID].KatalogID] }) {
 			if o, ok := b.objekte[*z.ZielobjektID]; ok {
 				ohneAnf = append(ohneAnf, ref(o, ""))
 			}
@@ -208,7 +240,7 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 	}
 	modell := schritt("modellierung", "Modellierung", "BSI 200-2, Kap. 8.3",
 		pruefung("katalog", "Katalog gewählt", "Für die Modellierung wird mindestens ein Katalog benötigt.", AmpelRot, keinKatalog),
-		pruefung("ohne_anforderung", "Zielobjekte ohne Anforderung", "Zielobjekte, für die kein Baustein bzw. keine Anforderung greift, sind Kandidaten für die Risikoanalyse.", AmpelGelb, ohneAnf),
+		pruefung("ohne_anforderung", "Zielobjekte ohne Anforderung", "Zielobjekte (außer Prozessen und Informationen, die über den Verbund modelliert werden), für die kein Baustein bzw. keine Anforderung greift, sind Kandidaten für die Risikoanalyse.", AmpelGelb, ohneAnf),
 		pruefung("nicht_modelliert", "Bausteine ohne Zielobjekt", "Bausteine, die keinem Zielobjekt zugeordnet sind – prüfen, ob sie zutreffen.", AmpelInfo, nichtMod),
 	)
 
@@ -218,7 +250,7 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 		return Fundstelle{ZielobjektID: c.ziel, AnforderungID: &aid, Text: b.zielName(c.ziel) + ": " + c.a.Kennung + " " + c.a.Titel + text}
 	}
 	var mussOffen, mussNein, unbearbeitet []Fundstelle
-	for _, c := range b.zeilen(nil) {
+	for _, c := range b.zeilen(func(c checkZeile) bool { return gs[c.a.KatalogID] }) {
 		switch {
 		case c.a.Modalverb == "MUSS" && c.e.Status == "nein":
 			mussNein = append(mussNein, cz(c, ""))

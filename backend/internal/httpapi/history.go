@@ -3,11 +3,13 @@ package httpapi
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -37,6 +39,9 @@ type ChangeEvent struct {
 	Changes       []FieldChange   `json:"changes"`
 	Snapshot      json.RawMessage `json:"snapshot,omitempty"` // state after the change (absent for deletes)
 	Restorable    bool            `json:"restorable"`
+	// Bezeichnung is a readable label for entities without a name of their
+	// own (e.g. "APP.1.1.A2 · Office" for an implementation entry).
+	Bezeichnung string `json:"bezeichnung,omitempty"`
 }
 
 type Actor struct {
@@ -258,20 +263,123 @@ func (s *Server) listAudit(w http.ResponseWriter, r *http.Request) {
 		}
 		params.MaxRows = int32(n)
 	}
-	var events []db.ChangeEvent
-	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
-		events, err = q.ListChangeEvents(r.Context(), params)
-		return err
+	var out []ChangeEvent
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		events, err := q.ListChangeEvents(r.Context(), params)
+		if err != nil {
+			return err
+		}
+		out = make([]ChangeEvent, 0, len(events))
+		for _, e := range events {
+			out = append(out, toChangeEvent(e))
+		}
+		return bezeichnungen(r.Context(), q, sc.TenantID, events, out)
 	})
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	out := make([]ChangeEvent, 0, len(events))
-	for _, e := range events {
-		out = append(out, toChangeEvent(e))
-	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// verweise are the reference fields of logged rows that carry no name.
+type verweise struct {
+	Name          string     `json:"name"`
+	Titel         string     `json:"titel"`
+	Dateiname     string     `json:"dateiname"`
+	Grundwert     string     `json:"grundwert"`
+	AnforderungID *uuid.UUID `json:"anforderung_id"`
+	ZielobjektID  *uuid.UUID `json:"zielobjekt_id"`
+	QuelleID      *uuid.UUID `json:"quelle_id"`
+	ZielID        *uuid.UUID `json:"ziel_id"`
+	KatalogID     *uuid.UUID `json:"katalog_id"`
+}
+
+// bezeichnungen fills Bezeichnung for entries without a name, resolving the
+// referenced requirements, target objects and catalogs in three queries.
+func bezeichnungen(ctx context.Context, q db.Querier, tenantID string, events []db.ChangeEvent, out []ChangeEvent) error {
+	vs := make([]verweise, len(events))
+	var anf, obj, kat []uuid.UUID
+	for i, e := range events {
+		src := e.After
+		if len(src) == 0 {
+			src = e.Before
+		}
+		_ = json.Unmarshal(src, &vs[i])
+		v := vs[i]
+		if v.Name != "" {
+			continue
+		}
+		for _, p := range []*uuid.UUID{v.ZielobjektID, v.QuelleID, v.ZielID} {
+			if p != nil {
+				obj = append(obj, *p)
+			}
+		}
+		if v.AnforderungID != nil {
+			anf = append(anf, *v.AnforderungID)
+		}
+		if v.KatalogID != nil {
+			kat = append(kat, *v.KatalogID)
+		}
+	}
+	anfName, objName, katName := map[uuid.UUID]string{}, map[uuid.UUID]string{}, map[uuid.UUID]string{}
+	if len(anf) > 0 {
+		rows, err := q.AnforderungsNamen(ctx, anf)
+		if err != nil {
+			return err
+		}
+		for _, a := range rows {
+			anfName[a.ID] = strings.TrimSpace(a.Kennung + " " + a.Titel)
+		}
+	}
+	if len(obj) > 0 {
+		rows, err := q.ZielobjektNamen(ctx, db.ZielobjektNamenParams{TenantID: tenantID, Ids: obj})
+		if err != nil {
+			return err
+		}
+		for _, z := range rows {
+			objName[z.ID] = strings.TrimSpace(z.Kuerzel + " " + z.Name)
+		}
+	}
+	if len(kat) > 0 {
+		rows, err := q.KatalogNamen(ctx, kat)
+		if err != nil {
+			return err
+		}
+		for _, k := range rows {
+			katName[k.ID] = k.Titel
+		}
+	}
+	name := func(m map[uuid.UUID]string, id *uuid.UUID) string {
+		if id == nil {
+			return ""
+		}
+		return m[*id]
+	}
+	for i, v := range vs {
+		if v.Name != "" {
+			continue
+		}
+		var teile []string
+		switch {
+		case v.QuelleID != nil && v.ZielID != nil:
+			teile = []string{name(objName, v.QuelleID) + " → " + name(objName, v.ZielID)}
+		case v.AnforderungID != nil:
+			ziel := name(objName, v.ZielobjektID)
+			if ziel == "" {
+				ziel = "Verbund"
+			}
+			teile = []string{name(anfName, v.AnforderungID), ziel}
+		case v.KatalogID != nil:
+			teile = []string{name(katName, v.KatalogID)}
+		case v.ZielobjektID != nil:
+			teile = []string{name(objName, v.ZielobjektID), v.Grundwert}
+		default:
+			teile = []string{cmpOr(v.Titel, v.Dateiname)}
+		}
+		out[i].Bezeichnung = strings.Join(slices.DeleteFunc(teile, func(s string) bool { return s == "" || s == " → " }), " · ")
+	}
+	return nil
 }
 
 // verifyAudit recomputes the hash chain of the tenant's change log.

@@ -50,3 +50,9 @@ INSERT INTO informationsverbund (id, tenant_id, name, beschreibung, vorgehenswei
 VALUES (@id, @tenant_id, @name, @beschreibung, @vorgehensweise,
         @new_version, @created_by, @created_at, now())
 RETURNING *;
+
+-- name: SetVorgehensweise :exec
+-- Keeps the approach consistent with the catalogs: "keine" exactly when no
+-- IT-Grundschutz catalog is assigned.
+UPDATE informationsverbund SET vorgehensweise = @vorgehensweise, version = version + 1, updated_at = now()
+WHERE tenant_id = @tenant_id AND id = @id AND vorgehensweise <> @vorgehensweise;
