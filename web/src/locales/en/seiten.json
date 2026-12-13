@@ -367,5 +367,9 @@
   "“ wurde als neuer Informationsverbund angelegt.": "” was created as a new information domain.",
   "“, Ziel": "”, target",
   "„Als Bausteine“ entspricht benutzerdefinierten Bausteinen in verinice: jeder Baustein wird im Check bewusst einem Zielobjekt zugeordnet. Automatisch: OSCAL-Kataloge mit Zielobjekten (z. B. A5) über die Zielobjekte, Tabellen als Bausteine.": "“As modules” corresponds to custom modules in verinice: each module is assigned to a target object deliberately in the check. Automatic: OSCAL catalogues with target objects (e.g. A5) via the target objects, tables as modules.",
-  "„Erforderlich“ z. B. bei besonderen Einsatzbedingungen (200-3, Kap. 3). „Nicht erforderlich“ übersteuert die Kriterien und muss begründet werden.": "“Required” e.g. for special operating conditions (200-3, chap. 3). “Not required” overrides the criteria and must be justified."
+  "„Erforderlich“ z. B. bei besonderen Einsatzbedingungen (200-3, Kap. 3). „Nicht erforderlich“ übersteuert die Kriterien und muss begründet werden.": "“Required” e.g. for special operating conditions (200-3, chap. 3). “Not required” overrides the criteria and must be justified.",
+  "KI-Gefährdungen": "AI threats",
+  "Elementare Gefährdungen (IT-Grundschutz-Kompendium)": "Elementary threats (IT-Grundschutz Compendium)",
+  "Weitere Gefährdungen": "Other threats",
+  "Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3) – kein Anforderungskatalog. Die 47 elementaren Gefährdungen stammen aus dem IT-Grundschutz-Kompendium. Daneben stehen die KI-Gefährdungen (KI-G, z. B. aus A5) und weitere Gefährdungen aus importierten Bausteinen, eigenen Listen und Risikoanalysen.": "Reference list for cross-references and risk analysis (BSI standard 200-3) – not a requirements catalogue. The 47 elementary threats come from the IT-Grundschutz Compendium. Next to them are the AI threats (KI-G, e.g. from A5) and further threats from imported modules, own lists and risk analyses."
 }

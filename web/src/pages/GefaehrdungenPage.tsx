@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Blaettern, useSeiten } from "../components/Blaettern";
 import {
   Accordion,
@@ -23,6 +23,13 @@ import { useApi } from "../lib/context";
 import { Fehler } from "../components/Fehler";
 
 /** Reference list of threats: elementary threats (G 0.x) and own threats. */
+const FARBE = { elementar: "orange", ki: "violet", eigen: "grape" } as const;
+const ABSCHNITT = {
+  elementar: "Elementare Gefährdungen (IT-Grundschutz-Kompendium)",
+  ki: "KI-Gefährdungen",
+  eigen: "Weitere Gefährdungen",
+} as const;
+
 export function GefaehrdungenPage() {
   const { t } = useTranslation();
   const api = useApi();
@@ -38,9 +45,10 @@ export function GefaehrdungenPage() {
   });
   const s = suche.trim().toLowerCase();
   const liste = (q.data ?? [])
-    .filter((g) => art === "alle" || (art === "elementar") === g.elementar)
+    .filter((g) => art === "alle" || g.art === art)
     .filter((g) => !s || `${g.kennung} ${g.titel}`.toLowerCase().includes(s));
   const seiten = useSeiten(liste, [art, suche]);
+  const anzahlKI = (q.data ?? []).filter((g) => g.art === "ki").length;
   if (q.isLoading) return <Loader />;
   if (q.error) return <Fehler error={q.error} />;
   const listen = (kataloge.data?.kataloge ?? []).filter(
@@ -57,7 +65,7 @@ export function GefaehrdungenPage() {
         </Title>
         <Text size="sm" c="dimmed">
           {t(
-            "Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3) – kein Anforderungskatalog. Die 47 elementaren Gefährdungen stammen aus dem IT-Grundschutz-Kompendium; eigene Gefährdungen entstehen aus importierten Bausteinen (Spalte „Gefährdungen“), aus eigenen Gefährdungslisten und aus Risikoanalysen.",
+            "Bezugsliste für Kreuzreferenzen und Risikoanalyse (BSI-Standard 200-3) – kein Anforderungskatalog. Die 47 elementaren Gefährdungen stammen aus dem IT-Grundschutz-Kompendium. Daneben stehen die KI-Gefährdungen (KI-G, z. B. aus A5) und weitere Gefährdungen aus importierten Bausteinen, eigenen Listen und Risikoanalysen.",
           )}
         </Text>
       </div>
@@ -111,6 +119,9 @@ export function GefaehrdungenPage() {
           data={[
             { value: "alle", label: t("Alle") },
             { value: "elementar", label: t("Elementar (G 0)") },
+            ...(anzahlKI > 0
+              ? [{ value: "ki", label: t("KI-Gefährdungen") }]
+              : []),
             { value: "eigen", label: t("Eigene") },
           ]}
         />
@@ -122,49 +133,59 @@ export function GefaehrdungenPage() {
         />
       </Group>
       <Accordion variant="contained" chevronPosition="left">
-        {seiten.eintraege.map((g) => (
-          <Accordion.Item key={g.kennung} value={g.kennung}>
-            <Accordion.Control disabled={!g.text}>
-              <Group justify="space-between" wrap="nowrap">
-                <Group gap="sm" wrap="nowrap">
-                  <Badge
-                    variant="light"
-                    color={g.elementar ? "orange" : "grape"}
-                    w={g.elementar ? 70 : undefined}
-                  >
-                    {g.elementar ? g.kennung : "eigen"}
-                  </Badge>
-                  <Text fw={500}>
-                    {g.elementar
-                      ? g.titel
-                      : `${g.kennung}${g.titel !== g.kennung ? ` – ${g.titel}` : ""}`}
-                  </Text>
-                </Group>
-                <Group gap="xs" wrap="nowrap">
-                  <Badge variant="outline" color="gray">
-                    {g.anforderungen} {t("Anforderungen")}
-                  </Badge>
-                  {g.quelle && !g.elementar && (
-                    <Badge variant="outline" color="grape" tt="none">
-                      {g.quelle}
-                    </Badge>
-                  )}
-                  {g.risiken > 0 && (
-                    <Badge variant="outline">
-                      {g.risiken} {t("Risiken")}
-                    </Badge>
-                  )}
-                </Group>
-              </Group>
-            </Accordion.Control>
-            {g.text && (
-              <Accordion.Panel>
-                <Text size="sm" style={{ whiteSpace: "pre-line" }}>
-                  {g.text}
-                </Text>
-              </Accordion.Panel>
+        {seiten.eintraege.map((g, i) => (
+          <Fragment key={g.kennung}>
+            {(i === 0 || seiten.eintraege[i - 1].art !== g.art) && (
+              <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="md" py={6}>
+                {t(ABSCHNITT[g.art])}
+              </Text>
             )}
-          </Accordion.Item>
+            <Accordion.Item value={g.kennung}>
+              <Accordion.Control disabled={!g.text}>
+                <Group justify="space-between" wrap="nowrap">
+                  <Group gap="sm" wrap="nowrap">
+                    <Badge
+                      variant="light"
+                      color={FARBE[g.art]}
+                      miw={80}
+                      tt="none"
+                    >
+                      {g.kennung}
+                    </Badge>
+                    <Text fw={500}>{g.titel}</Text>
+                  </Group>
+                  <Group gap="xs" wrap="nowrap">
+                    <Badge variant="outline" color="gray">
+                      {g.anforderungen} {t("Anforderungen")}
+                    </Badge>
+                    {g.quelle && !g.elementar && (
+                      <Badge
+                        variant="outline"
+                        color="grape"
+                        tt="none"
+                        maw={220}
+                        title={g.quelle}
+                      >
+                        {g.quelle}
+                      </Badge>
+                    )}
+                    {g.risiken > 0 && (
+                      <Badge variant="outline">
+                        {g.risiken} {t("Risiken")}
+                      </Badge>
+                    )}
+                  </Group>
+                </Group>
+              </Accordion.Control>
+              {g.text && (
+                <Accordion.Panel>
+                  <Text size="sm" style={{ whiteSpace: "pre-line" }}>
+                    {g.text}
+                  </Text>
+                </Accordion.Panel>
+              )}
+            </Accordion.Item>
+          </Fragment>
         ))}
       </Accordion>
       <Blaettern {...seiten.leiste} />

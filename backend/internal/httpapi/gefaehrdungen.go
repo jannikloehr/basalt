@@ -16,6 +16,7 @@ type Gefaehrdung struct {
 	Titel         string `json:"titel"`
 	Text          string `json:"text,omitempty"`
 	Elementar     bool   `json:"elementar"`
+	Art           string `json:"art"` // elementar, ki (AI threats, next to the elementary ones) or eigen
 	Anforderungen int    `json:"anforderungen"`    // requirements mitigating it
 	Risiken       int    `json:"risiken"`          // assessments in risk analyses (own threats)
 	Quelle        string `json:"quelle,omitempty"` // catalog or own list it comes from
@@ -97,6 +98,7 @@ func (s *Server) listGefaehrdungen(w http.ResponseWriter, r *http.Request) {
 	}
 	sorted := make([]Gefaehrdung, len(out))
 	for _, g := range out {
+		g.Art = risiko.Art(g.Kennung)
 		sorted[pos[g.Kennung]] = g
 	}
 	writeJSON(w, http.StatusOK, sorted)

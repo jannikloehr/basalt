@@ -840,10 +840,27 @@ function NeueGefaehrdung(props: {
   const [art, setArt] = useState("elementar");
   const [g0, setG0] = useState<string | null>(null);
   const [eigen, setEigen] = useState({ kennung: "", titel: "" });
-  const data = Object.entries(props.gefaehrdungen)
+  const eintraege = Object.entries(props.gefaehrdungen)
     .filter(([k]) => !props.vorhanden.includes(k))
     .sort(([a], [b]) => a.localeCompare(b, "de", { numeric: true }))
-    .map(([k, t]) => ({ value: k, label: `${k} ${t}` }));
+    .map(([k, titel]) => ({ value: k, label: `${k} ${titel}` }));
+  // Elementary and AI threats side by side, then further ones.
+  const gruppe = (k: string) =>
+    /^G 0\.\d+$/.test(k)
+      ? t("Elementare Gefährdungen")
+      : /^KI-G[ .]?\d/.test(k)
+        ? t("KI-Gefährdungen")
+        : t("Weitere Gefährdungen");
+  const data = [
+    t("Elementare Gefährdungen"),
+    t("KI-Gefährdungen"),
+    t("Weitere Gefährdungen"),
+  ]
+    .map((g) => ({
+      group: g,
+      items: eintraege.filter((e) => gruppe(e.value) === g),
+    }))
+    .filter((g) => g.items.length > 0);
   return (
     <Modal opened onClose={props.onClose} title={t("Gefährdung hinzufügen")}>
       <Stack>

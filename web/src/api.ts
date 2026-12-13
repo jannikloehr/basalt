@@ -678,6 +678,8 @@ export interface Gefaehrdung {
   titel: string;
   text?: string;
   elementar: boolean;
+  /** elementar, ki (AI threats, listed next to the elementary ones), eigen */
+  art: "elementar" | "ki" | "eigen";
   anforderungen: number;
   risiken: number;
   quelle?: string;

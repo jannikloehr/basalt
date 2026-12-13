@@ -111,8 +111,12 @@ func SortKey(kennung string) string {
 		n, _ := strconv.Atoi(m[1])
 		return fmt.Sprintf("0-%03d", n)
 	}
+	prefix := "2-"
+	if IstKI(kennung) {
+		prefix = "1-" // AI threats right after the elementary ones
+	}
 	// Natural order for own ids too: KI-G 0.2 before KI-G 0.10.
-	return "1-" + reZahl.ReplaceAllStringFunc(strings.ToLower(kennung), func(z string) string {
+	return prefix + reZahl.ReplaceAllStringFunc(strings.ToLower(kennung), func(z string) string {
 		return fmt.Sprintf("%06s", z)
 	})
 }
@@ -125,6 +129,23 @@ func SortKennungen(ks []string) {
 
 // IstElementar reports whether k is an elementary threat (G 0.x).
 func IstElementar(k string) bool { return reGef.MatchString(k) }
+
+var reKI = regexp.MustCompile(`^KI-G[ .]?\d`)
+
+// IstKI reports whether k is an AI-specific threat (KI-G 0.x, KI-G.01 …),
+// e.g. from the A5 catalog: listed next to the elementary threats.
+func IstKI(k string) bool { return reKI.MatchString(k) }
+
+// Art classifies a threat: "elementar", "ki" or "eigen".
+func Art(k string) string {
+	switch {
+	case IstElementar(k):
+		return "elementar"
+	case IstKI(k):
+		return "ki"
+	}
+	return "eigen"
+}
 
 // Elementare are the titles of the elementary threats (IT-Grundschutz-
 // Kompendium, G 0.1–G 0.47); used when the threat catalog is not imported.
