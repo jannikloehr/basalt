@@ -72,24 +72,37 @@ import {
   wechsleMandant,
 } from "../api";
 import { ROLLEN_NAMEN } from "./rollen";
-// Shown without a tenant (or before the initial setup): loaded on demand.
-const MandantenPage = lazy(() =>
-  import("../pages/MandantenPage").then((m) => ({ default: m.MandantenPage })),
+// Shown without a tenant (or before the initial setup): loaded on demand;
+// a chunk replaced by a redeploy reloads the page once (lib/nachladen).
+const MandantenPage = lazy(
+  nachladen(() =>
+    import("../pages/MandantenPage").then((m) => ({
+      default: m.MandantenPage,
+    })),
+  ),
 );
-const EinrichtungPage = lazy(() =>
-  import("../pages/EinrichtungPage").then((m) => ({
-    default: m.EinrichtungPage,
-  })),
+const EinrichtungPage = lazy(
+  nachladen(() =>
+    import("../pages/EinrichtungPage").then((m) => ({
+      default: m.EinrichtungPage,
+    })),
+  ),
 );
-const PlattformPage = lazy(() =>
-  import("../pages/PlattformPage").then((m) => ({ default: m.PlattformPage })),
+const PlattformPage = lazy(
+  nachladen(() =>
+    import("../pages/PlattformPage").then((m) => ({
+      default: m.PlattformPage,
+    })),
+  ),
 );
 import { useApi, useMe } from "../lib/context";
 import { BasaltMark } from "./BasaltMark";
 import { FunktionsSuche } from "./FunktionsSuche";
 import { DarstellungDialog } from "./DarstellungDialog";
 import { lazy, Suspense, useState } from "react";
+import { nachladen } from "../lib/nachladen";
 import { useTranslation } from "react-i18next";
+import { notifications } from "@mantine/notifications";
 import { SPRACHEN, spracheWechseln } from "../i18n";
 
 const ROLE_LABELS = ROLLEN_NAMEN;
@@ -221,7 +234,16 @@ function UserMenu() {
               leftSection={<IconLanguage size={16} />}
               fw={i18n.language === l.code ? 700 : undefined}
               aria-current={i18n.language === l.code ? "true" : undefined}
-              onClick={() => void spracheWechseln(l.code)}
+              onClick={() =>
+                spracheWechseln(l.code).catch(() =>
+                  notifications.show({
+                    color: "red",
+                    message: t(
+                      "Die Sprache konnte nicht geladen werden. Bitte die Seite neu laden.",
+                    ),
+                  }),
+                )
+              }
               lang={l.code}
             >
               {t(l.label)}

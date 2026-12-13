@@ -321,6 +321,9 @@ func (s *Server) deleteVerbund(w http.ResponseWriter, r *http.Request) {
 				return q.DeleteVerbundUmsetzung(ctx, db.DeleteVerbundUmsetzungParams{TenantID: t, VerbundID: v})
 			},
 			func() error {
+				return q.DeleteVerbundBausteinAusschluesse(ctx, db.DeleteVerbundBausteinAusschluesseParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
 				return q.DeleteVerbundAusnahmen(ctx, db.DeleteVerbundAusnahmenParams{TenantID: t, VerbundID: v})
 			},
 			func() error {

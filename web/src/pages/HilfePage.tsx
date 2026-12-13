@@ -11,7 +11,7 @@ import {
   Typography,
 } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { marked } from "marked";
 
 // The user handbook (docs/handbuch/*.md) ships with the app: same source as
@@ -45,10 +45,27 @@ const esc = (s: string) =>
     .replace(/>/g, "&gt;");
 
 // The handbook is trusted repository content, built in at build time.
-// Still, raw HTML in the Markdown is not passed through and link targets
-// are escaped, so the page stays safe whatever the docs contain.
+// Defence in depth on top of the CSP: raw HTML is escaped, link and image
+// targets are restricted (no javascript:) and attributes are escaped.
 const renderer = new marked.Renderer();
 renderer.html = ({ text }) => esc(text);
+// Images: only relative or https sources, alt and title escaped.
+renderer.image = ({ href, title, text }) =>
+  /^(https:\/\/|\.?\/?[\w./-]+$)/.test(href ?? "") &&
+  !/^\s*javascript:/i.test(href ?? "")
+    ? `<img src="${esc(href ?? "")}" alt="${esc(text ?? "")}"${title ? ` title="${esc(title)}"` : ""} loading="lazy">`
+    : esc(text ?? "");
+// Headings get ids, so "#anker" links within the handbook work.
+renderer.heading = function ({ tokens, depth }) {
+  const inhalt = this.parser.parseInline(tokens);
+  const id = inhalt
+    .replace(/<[^>]+>/g, "")
+    .toLowerCase()
+    .replace(/&[a-z]+;/g, "")
+    .replace(/[^a-z0-9äöüß]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `<h${depth} id="${esc(id)}">${inhalt}</h${depth}>`;
+};
 renderer.link = function ({ href, tokens }) {
   const text = this.parser.parseInline(tokens);
   // Links between chapters ("05-modellierung-check.md#x") stay in the app.
@@ -67,6 +84,18 @@ export function HilfePage() {
   const { t } = useTranslation();
   const params = useParams({ strict: false }) as { kapitel?: string };
   const [suche, setSuche] = useState("");
+  const navigate = useNavigate();
+  // Links between chapters stay in the single-page app (no full reload).
+  const klick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const a = (e.target as HTMLElement).closest("a");
+    const href = a?.getAttribute("href") ?? "";
+    if (!a || !href.startsWith("/hilfe/") || e.metaKey || e.ctrlKey) return;
+    e.preventDefault();
+    const [pfad, anker] = href.split("#");
+    void navigate({ to: pfad }).then(() => {
+      if (anker) document.getElementById(anker)?.scrollIntoView();
+    });
+  };
   const aktuell = KAPITEL.find((k) => k.slug === params.kapitel) ?? KAPITEL[0];
   const s = suche.trim().toLowerCase();
   const treffer = s
@@ -122,7 +151,10 @@ export function HilfePage() {
         <Grid.Col span={{ base: 12, md: 8, lg: 9 }}>
           <Card component="article" aria-label={aktuell.titel}>
             <Typography className="handbuch">
-              <div dangerouslySetInnerHTML={{ __html: inhalt }} />
+              <div
+                onClick={klick}
+                dangerouslySetInnerHTML={{ __html: inhalt }}
+              />
             </Typography>
           </Card>
         </Grid.Col>

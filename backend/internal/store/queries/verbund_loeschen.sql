@@ -15,6 +15,8 @@ DELETE FROM risiko WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 DELETE FROM risiko_objekt WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 -- name: DeleteVerbundUmsetzung :exec
 DELETE FROM umsetzung WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+-- name: DeleteVerbundBausteinAusschluesse :exec
+DELETE FROM baustein_ausschluss WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 -- name: DeleteVerbundAusnahmen :exec
 DELETE FROM modellierung_ausnahme WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 -- name: DeleteVerbundKataloge :exec

@@ -271,6 +271,10 @@ func (f *fakeDB) DeleteVerbundRisikoObjekte(context.Context, db.DeleteVerbundRis
 func (f *fakeDB) DeleteVerbundUmsetzung(context.Context, db.DeleteVerbundUmsetzungParams) error {
 	return nil
 }
+func (f *fakeDB) DeleteVerbundBausteinAusschluesse(context.Context, db.DeleteVerbundBausteinAusschluesseParams) error {
+	return nil
+}
+
 func (f *fakeDB) DeleteVerbundAusnahmen(context.Context, db.DeleteVerbundAusnahmenParams) error {
 	return nil
 }

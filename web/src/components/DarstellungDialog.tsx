@@ -10,6 +10,7 @@ import {
   useMantineColorScheme,
 } from "@mantine/core";
 import { useTranslation } from "react-i18next";
+import { notifications } from "@mantine/notifications";
 import {
   GROESSEN,
   SCHRIFTEN,
@@ -51,7 +52,16 @@ export function DarstellungDialog({
           <SegmentedControl
             aria-labelledby="dg-sprache"
             value={i18n.language}
-            onChange={(l) => void spracheWechseln(l as Sprache)}
+            onChange={(l) =>
+              spracheWechseln(l as Sprache).catch(() =>
+                notifications.show({
+                  color: "red",
+                  message: t(
+                    "Die Sprache konnte nicht geladen werden. Bitte die Seite neu laden.",
+                  ),
+                }),
+              )
+            }
             data={SPRACHEN.map((s) => ({ value: s.code, label: s.label }))}
           />
         </Stack>

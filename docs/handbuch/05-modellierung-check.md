@@ -57,8 +57,11 @@ Unten in der Seitenleiste hängst du **Nachweise** an, also Belege für die Umse
 
 Über der Anforderungstabelle eines Zielobjekts bzw. des Verbunds zeigt **Modellierung** die angewendeten Bausteine mit Titel und Fortschritt („12 von 13 erledigt“). Nach BSI 200-2 Kap. 8.3 prüfst du jeden Baustein auf Relevanz:
 
-- **Nicht relevant:** schließt alle Anforderungen des Bausteins für dieses Ziel aus. Die Begründung ist Pflicht und erscheint bei jeder Anforderung, im Check und in den Reports.
-- **Aufnehmen:** wendet einen ausgeschlossenen Baustein wieder an.
+- **Nicht relevant:** Die Entscheidung gilt für den Baustein als Ganzes und wird mit Begründung, Person und Datum gespeichert. Sie schließt alle Anforderungen des Bausteins für dieses Ziel aus, auch solche, die später hinzukommen, etwa bei höherem Schutzbedarf, anderer Vorgehensweise oder nach einem Katalog-Update. Die Begründung erscheint bei jeder Anforderung, im Check, in den Reports und im Änderungsprotokoll.
+- **Aufnehmen:** hebt die Entscheidung auf. Einzeln ausgeschlossene Anforderungen bleiben davon unberührt.
+- **Grenzen:**
+  - ISMS.1 und ORP.1 bis ORP.5 gelten für jeden Verbund und lassen sich nicht ausschließen.
+  - Hast du eine Anforderung eines Bausteins bewusst manuell ergänzt, entfernst du sie zuerst, bevor der Baustein als nicht relevant gelten kann.
 
 Typisch auf dem Verbund: Situative Prozess-Bausteine wie OPS.3.2 „Anbieten von Outsourcing“, CON.11.1 „Geheimschutz VS-NfD“ oder CON.7 „Auslandsreisen“ schließt du aus, wenn sie nicht zutreffen. Welche Bausteine ein Objekt bekommt, legst du über seine Kategorien fest, z. B. „SYS.1.3 Server unter Linux und Unix“.
 

@@ -350,6 +350,15 @@ export interface CheckZiel {
     ausnahmeId: string;
     anforderungId: string;
     begruendung: string;
+    /** Excluded by the decision on this Baustein (taken back there). */
+    baustein?: string;
+  }[];
+  /** Bausteine decided as not relevant for this target (BSI 200-2 8.3). */
+  bausteinAusschluesse: {
+    baustein: string;
+    begruendung: string;
+    von: string;
+    am: string;
   }[];
   statistik: CheckStatistik;
 }

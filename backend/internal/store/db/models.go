@@ -91,6 +91,19 @@ type AuditVorhaben struct {
 	UpdatedAt time.Time   `json:"updatedAt"`
 }
 
+type BausteinAusschluss struct {
+	ID           uuid.UUID   `json:"id"`
+	TenantID     string      `json:"tenantId"`
+	VerbundID    uuid.UUID   `json:"verbundId"`
+	ZielobjektID pgtype.UUID `json:"zielobjektId"`
+	Baustein     string      `json:"baustein"`
+	Begruendung  string      `json:"begruendung"`
+	Version      int32       `json:"version"`
+	CreatedBy    string      `json:"createdBy"`
+	CreatedAt    time.Time   `json:"createdAt"`
+	UpdatedAt    time.Time   `json:"updatedAt"`
+}
+
 type BcmRessource struct {
 	ID           uuid.UUID   `json:"id"`
 	TenantID     string      `json:"tenantId"`

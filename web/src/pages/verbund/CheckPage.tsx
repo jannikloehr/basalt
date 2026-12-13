@@ -932,7 +932,12 @@ function AusschlussZeile({
   writable,
 }: {
   vid: string;
-  x: { ausnahmeId: string; anforderungId: string; begruendung: string };
+  x: {
+    ausnahmeId: string;
+    anforderungId: string;
+    begruendung: string;
+    baustein?: string;
+  };
   m: Modellierung;
   writable: boolean;
 }) {
@@ -958,7 +963,7 @@ function AusschlussZeile({
           {t("Begründung:")} {x.begruendung}
         </Text>
       </div>
-      {writable && (
+      {writable && !x.baustein && (
         <Button
           size="compact-xs"
           variant="subtle"
@@ -967,6 +972,11 @@ function AusschlussZeile({
         >
           {t("wieder aufnehmen")}
         </Button>
+      )}
+      {x.baustein && (
+        <Text size="xs" c="dimmed" ta="right" maw={180}>
+          {t("über die Baustein-Entscheidung oben")}
+        </Text>
       )}
     </Group>
   );

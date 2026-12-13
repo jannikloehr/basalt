@@ -100,6 +100,9 @@ type CheckAusnahme struct {
 	AusnahmeID    uuid.UUID `json:"ausnahmeId"`
 	AnforderungID uuid.UUID `json:"anforderungId"`
 	Begruendung   string    `json:"begruendung"`
+	// Baustein: excluded by the decision on this Baustein (taken back via
+	// the Baustein, not per requirement).
+	Baustein string `json:"baustein,omitempty"`
 }
 
 type CheckStatistik struct {
@@ -133,6 +136,15 @@ type CheckZiel struct {
 	Eintraege      []CheckEintrag  `json:"eintraege"`
 	Ausgeschlossen []CheckAusnahme `json:"ausgeschlossen"`
 	Statistik      CheckStatistik  `json:"statistik"`
+	// BausteinAusschluesse: Bausteine decided as not relevant for this target.
+	BausteinAusschluesse []CheckBausteinAusschluss `json:"bausteinAusschluesse"`
+}
+
+type CheckBausteinAusschluss struct {
+	Baustein    string    `json:"baustein"`
+	Begruendung string    `json:"begruendung"`
+	Von         string    `json:"von"`
+	Am          time.Time `json:"am"`
 }
 
 type CheckAnforderung struct {
@@ -159,18 +171,18 @@ type UmsetzungDTO struct {
 }
 
 type ModellierungResponse struct {
-	Kataloge          []Katalog                      `json:"kataloge"`
-	Ziele             []CheckZiel                    `json:"ziele"`
-	Anforderungen     map[uuid.UUID]CheckAnforderung `json:"anforderungen"`
-	Umsetzung         map[string]UmsetzungDTO        `json:"umsetzung"` // key "<zielobjektId|verbund>:<anforderungId>"
-	OhneObjekt        []string                       `json:"ohneObjekt"`
-	NichtModelliert   []string                       `json:"nichtModelliert"`
-	Statistik         CheckStatistik                 `json:"statistik"`
-	ZusatzKategorien  map[string][]string            `json:"zusatzKategorien"`
+	Kataloge         []Katalog                      `json:"kataloge"`
+	Ziele            []CheckZiel                    `json:"ziele"`
+	Anforderungen    map[uuid.UUID]CheckAnforderung `json:"anforderungen"`
+	Umsetzung        map[string]UmsetzungDTO        `json:"umsetzung"` // key "<zielobjektId|verbund>:<anforderungId>"
+	OhneObjekt       []string                       `json:"ohneObjekt"`
+	NichtModelliert  []string                       `json:"nichtModelliert"`
+	Statistik        CheckStatistik                 `json:"statistik"`
+	ZusatzKategorien map[string][]string            `json:"zusatzKategorien"`
 	// BausteinTitel: Kompendium Bausteine (catalog groups) by id, for the
 	// modelling overview ("CON.1" → "Kryptokonzept").
-	BausteinTitel map[string]string `json:"bausteinTitel"`
-	DefaultKategorien map[string][]string            `json:"defaultKategorien"`
+	BausteinTitel     map[string]string   `json:"bausteinTitel"`
+	DefaultKategorien map[string][]string `json:"defaultKategorien"`
 }
 
 func zielKey(z pgtype.UUID) string {
@@ -252,15 +264,16 @@ func (s *Server) ladeVerbundDaten(r *http.Request, vid uuid.UUID) (*VerbundDaten
 func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundDaten, error) {
 	sc := scope(r)
 	var (
-		verbund   db.Informationsverbund
-		kataloge  []db.Katalog
-		anf       []db.ListModellierungsAnforderungenRow
-		gruppen   []db.KatalogGruppe
-		objekte   []db.Zielobjekt
-		edges     []db.Beziehung
-		sbRows    []db.Schutzbedarf
-		ausnahmen []db.ModellierungAusnahme
-		umsetzung []db.Umsetzung
+		verbund     db.Informationsverbund
+		kataloge    []db.Katalog
+		anf         []db.ListModellierungsAnforderungenRow
+		gruppen     []db.KatalogGruppe
+		objekte     []db.Zielobjekt
+		edges       []db.Beziehung
+		sbRows      []db.Schutzbedarf
+		ausnahmen   []db.ModellierungAusnahme
+		bausteinAus []db.BausteinAusschluss
+		umsetzung   []db.Umsetzung
 	)
 	err := func() error {
 		var err error
@@ -288,6 +301,9 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 			return err
 		}
 		if ausnahmen, err = q.ListAusnahmen(ctx, db.ListAusnahmenParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
+			return err
+		}
+		if bausteinAus, err = q.ListBausteinAusschluesse(ctx, db.ListBausteinAusschluesseParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
 			return err
 		}
 		umsetzung, err = q.ListUmsetzung(ctx, db.ListUmsetzungParams{TenantID: sc.TenantID, VerbundID: vid})
@@ -406,6 +422,32 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 		ausIn = append(ausIn, modellierung.Ausnahme{ZielID: ziel, AnforderungID: a.AnforderungID.String(), Ausgeschlossen: a.Art == "ausgeschlossen"})
 		ausByKey[ziel+":"+a.AnforderungID.String()] = a
 	}
+	// Baustein decisions exclude every requirement of the Baustein for the
+	// target, also requirements that come into scope later. A decision per
+	// requirement (exclusion or manual addition) takes precedence.
+	bausteinVonAnf := map[string]db.BausteinAusschluss{} // ziel:anforderung → decision
+	if len(bausteinAus) > 0 {
+		jeBaustein := map[string][]uuid.UUID{}
+		for _, a := range anf {
+			if b := bausteinVon(a.Kennung); b != "" {
+				jeBaustein[b] = append(jeBaustein[b], a.ID)
+			}
+		}
+		for _, x := range bausteinAus {
+			ziel := modellierung.VerbundZiel
+			if x.ZielobjektID.Valid {
+				ziel = uuid.UUID(x.ZielobjektID.Bytes).String()
+			}
+			for _, aid := range jeBaustein[x.Baustein] {
+				key := ziel + ":" + aid.String()
+				if _, eigen := ausByKey[key]; eigen {
+					continue
+				}
+				ausIn = append(ausIn, modellierung.Ausnahme{ZielID: ziel, AnforderungID: aid.String(), Ausgeschlossen: true})
+				bausteinVonAnf[key] = x
+			}
+		}
+	}
 	m := modellierung.Berechne(in, objIn, ausIn, verbund.Vorgehensweise)
 	resp.OhneObjekt = append(resp.OhneObjekt, m.OhneObjekt...)
 	resp.NichtModelliert = append(resp.NichtModelliert, m.NichtModelliert...)
@@ -422,7 +464,7 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 	}
 
 	build := func(ziel string, zid *uuid.UUID, kats []string) {
-		cz := CheckZiel{ZielobjektID: zid, Kategorien: kats, Eintraege: []CheckEintrag{}, Ausgeschlossen: []CheckAusnahme{}}
+		cz := CheckZiel{ZielobjektID: zid, Kategorien: kats, Eintraege: []CheckEintrag{}, Ausgeschlossen: []CheckAusnahme{}, BausteinAusschluesse: []CheckBausteinAusschluss{}}
 		key := ziel
 		if ziel == modellierung.VerbundZiel {
 			key = "verbund"
@@ -444,8 +486,23 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 			resp.Statistik.add(st)
 		}
 		for _, aid := range m.Ausgeschlossen[ziel] {
+			if x, ok := bausteinVonAnf[ziel+":"+aid]; ok {
+				cz.Ausgeschlossen = append(cz.Ausgeschlossen, CheckAusnahme{AusnahmeID: x.ID, AnforderungID: uuid.MustParse(aid),
+					Begruendung: "Baustein " + x.Baustein + " nicht relevant: " + x.Begruendung, Baustein: x.Baustein})
+				continue
+			}
 			a := ausByKey[ziel+":"+aid]
 			cz.Ausgeschlossen = append(cz.Ausgeschlossen, CheckAusnahme{AusnahmeID: a.ID, AnforderungID: a.AnforderungID, Begruendung: a.Begruendung})
+		}
+		for _, x := range bausteinAus {
+			z := modellierung.VerbundZiel
+			if x.ZielobjektID.Valid {
+				z = uuid.UUID(x.ZielobjektID.Bytes).String()
+			}
+			if z == ziel {
+				cz.BausteinAusschluesse = append(cz.BausteinAusschluesse, CheckBausteinAusschluss{Baustein: x.Baustein, Begruendung: x.Begruendung,
+					Von: x.CreatedBy, Am: x.CreatedAt})
+			}
 		}
 		resp.Ziele = append(resp.Ziele, cz)
 	}

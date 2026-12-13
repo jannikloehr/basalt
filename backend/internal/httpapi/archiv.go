@@ -35,21 +35,24 @@ const (
 )
 
 type Archiv struct {
-	Format        string               `json:"format"`
-	Version       int                  `json:"version"`
-	Erstellt      time.Time            `json:"erstellt"`
-	ErstelltVon   string               `json:"erstelltVon"`
-	Anwendung     string               `json:"anwendung"`
-	Verbund       ArchivVerbund        `json:"verbund"`
-	Kataloge      []ArchivKatalog      `json:"kataloge"`
-	Objekte       []ArchivObjekt       `json:"objekte"`
-	Beziehungen   []ArchivBeziehung    `json:"beziehungen"`
-	Schutzbedarf  []ArchivSchutzbedarf `json:"schutzbedarf"`
-	Ausnahmen     []ArchivAusnahme     `json:"ausnahmen"`
-	Umsetzung     []ArchivUmsetzung    `json:"umsetzung"`
-	Risiken       []ArchivRisiko       `json:"risiken"`
-	RisikoObjekte []ArchivRisikoObjekt `json:"risikoObjekte"`
-	Risikomatrix  *RisikoMatrixDTO     `json:"risikomatrix,omitempty"` // informative, not imported
+	Format       string               `json:"format"`
+	Version      int                  `json:"version"`
+	Erstellt     time.Time            `json:"erstellt"`
+	ErstelltVon  string               `json:"erstelltVon"`
+	Anwendung    string               `json:"anwendung"`
+	Verbund      ArchivVerbund        `json:"verbund"`
+	Kataloge     []ArchivKatalog      `json:"kataloge"`
+	Objekte      []ArchivObjekt       `json:"objekte"`
+	Beziehungen  []ArchivBeziehung    `json:"beziehungen"`
+	Schutzbedarf []ArchivSchutzbedarf `json:"schutzbedarf"`
+	Ausnahmen    []ArchivAusnahme     `json:"ausnahmen"`
+	// Bausteine decided as not relevant (200-2 Kap. 8.3); older archives
+	// have none.
+	BausteinAusschluesse []ArchivBausteinAusschluss `json:"bausteinAusschluesse,omitempty"`
+	Umsetzung            []ArchivUmsetzung          `json:"umsetzung"`
+	Risiken              []ArchivRisiko             `json:"risiken"`
+	RisikoObjekte        []ArchivRisikoObjekt       `json:"risikoObjekte"`
+	Risikomatrix         *RisikoMatrixDTO           `json:"risikomatrix,omitempty"` // informative, not imported
 }
 
 type ArchivVerbund struct {
@@ -125,6 +128,12 @@ type ArchivSchutzbedarf struct {
 	Grundwert   string `json:"grundwert"`
 	Methode     string `json:"methode"`
 	Wert        *int   `json:"wert"`
+	Begruendung string `json:"begruendung"`
+}
+
+type ArchivBausteinAusschluss struct {
+	Zielobjekt  string `json:"zielobjekt,omitempty"` // empty = Verbund
+	Baustein    string `json:"baustein"`
 	Begruendung string `json:"begruendung"`
 }
 
@@ -288,6 +297,13 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		if r, ok := ref[x.AnforderungID]; ok {
 			a.Ausnahmen = append(a.Ausnahmen, ArchivAusnahme{Zielobjekt: uuidStr(x.ZielobjektID), Anforderung: r, Art: x.Art, Begruendung: x.Begruendung})
 		}
+	}
+	bas, err := q.ListBausteinAusschluesse(ctx, db.ListBausteinAusschluesseParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return nil, err
+	}
+	for _, x := range bas {
+		a.BausteinAusschluesse = append(a.BausteinAusschluesse, ArchivBausteinAusschluss{Zielobjekt: uuidStr(x.ZielobjektID), Baustein: x.Baustein, Begruendung: x.Begruendung})
 	}
 	ums, err := q.ListUmsetzung(ctx, db.ListUmsetzungParams{TenantID: sc.TenantID, VerbundID: vid})
 	if err != nil {
@@ -610,6 +626,18 @@ func (im *archivImporter) run() error {
 			return err
 		}
 		im.res.Zaehler["ausnahmen"]++
+	}
+	for _, x := range a.BausteinAusschluesse {
+		zid, ok := im.zid(x.Zielobjekt)
+		if !ok || !reBausteinKennung.MatchString(x.Baustein) || strings.TrimSpace(x.Begruendung) == "" {
+			im.res.Uebersprungen++
+			continue
+		}
+		if _, err := im.q.CreateBausteinAusschluss(ctx, db.CreateBausteinAusschlussParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid,
+			Baustein: x.Baustein, Begruendung: truncateRunes(x.Begruendung, 4000), CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["bausteinAusschluesse"]++
 	}
 	for _, x := range a.Umsetzung {
 		zid, ok1 := im.zid(x.Zielobjekt)

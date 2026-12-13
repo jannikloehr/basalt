@@ -1,5 +1,6 @@
 import { ApiError } from "./api";
 import { spracheBereit } from "./i18n";
+import { nachladenZuruecksetzen } from "./lib/nachladen";
 import { anwenden } from "./lib/darstellung";
 anwenden();
 import "@fontsource-variable/atkinson-hyperlegible-next";
@@ -58,17 +59,23 @@ const queryClient = new QueryClient({
   },
 });
 
-void spracheBereit.then(() =>
-  createRoot(document.getElementById("root")!).render(
-    <StrictMode>
-      <MantineProvider theme={theme} defaultColorScheme="auto">
-        <Notifications position="bottom-right" />
-        <AuthProvider {...oidcConfig}>
-          <QueryClientProvider client={queryClient}>
-            <App />
-          </QueryClientProvider>
-        </AuthProvider>
-      </MantineProvider>
-    </StrictMode>,
-  ),
-);
+// Render even if the English dictionary could not be loaded (German then).
+void spracheBereit
+  .catch(() => undefined)
+  .then(() =>
+    createRoot(document.getElementById("root")!).render(
+      <StrictMode>
+        <MantineProvider theme={theme} defaultColorScheme="auto">
+          <Notifications position="bottom-right" />
+          <AuthProvider {...oidcConfig}>
+            <QueryClientProvider client={queryClient}>
+              <App />
+            </QueryClientProvider>
+          </AuthProvider>
+        </MantineProvider>
+      </StrictMode>,
+    ),
+  );
+
+// The app is running: a later stale chunk may trigger one reload again.
+window.setTimeout(nachladenZuruecksetzen, 10_000);

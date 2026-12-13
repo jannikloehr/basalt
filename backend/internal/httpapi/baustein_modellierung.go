@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -15,12 +16,15 @@ import (
 
 // Modelling on Baustein level (BSI 200-2 Kap. 8.3): every Baustein is
 // checked for relevance; one that does not apply (e.g. OPS.3.2 Anbieten von
-// Outsourcing for a company that offers none) is excluded as a whole with
-// one justification. Stored as one exclusion per requirement, so the
-// Grundschutz-Check, reports and the change log treat it like any other
-// documented exclusion.
+// Outsourcing for a company that offers none) is decided "not relevant" with
+// one justification. The decision is a row of its own (baustein_ausschluss,
+// in the change log) and applies to every requirement of the Baustein when
+// the modelling is computed, also to requirements that come into scope later.
 
-var reBaustein = regexp.MustCompile(`^(.+)\.A\d+$`)
+var (
+	reBaustein        = regexp.MustCompile(`^(.+)\.A\d+$`)
+	reBausteinKennung = regexp.MustCompile(`^[A-Z][A-Za-z0-9.]{1,39}$`) // as the DB check
+)
 
 // bausteinVon returns the Baustein of a Kompendium requirement id
 // ("OPS.3.2.A1" → "OPS.3.2"), "" for ids of other catalogs.
@@ -31,6 +35,11 @@ func bausteinVon(kennung string) string {
 	return ""
 }
 
+// pflichtBausteine apply to every Informationsverbund (process Bausteine of
+// the security management and the organisation); they cannot be decided
+// "not relevant".
+var pflichtBausteine = []string{"ISMS.1", "ORP.1", "ORP.2", "ORP.3", "ORP.4", "ORP.5"}
+
 type bausteinAusschlussInput struct {
 	ZielobjektID *uuid.UUID `json:"zielobjektId"` // nil = Informationsverbund
 	Baustein     string     `json:"baustein"`
@@ -38,7 +47,13 @@ type bausteinAusschlussInput struct {
 	Aufheben     bool       `json:"aufheben"` // true: take the Baustein back in
 }
 
-var errBausteinUnbekannt = errors.New("Der Baustein ist diesem Zielobjekt nicht zugeordnet")
+var (
+	errBausteinUnbekannt = errors.New("Der Baustein ist diesem Ziel nicht zugeordnet")
+	errBausteinPflicht   = errors.New("Dieser Baustein gilt für jeden Informationsverbund (BSI 200-2) und kann nicht als nicht relevant ausgeschlossen werden")
+	errBausteinManuell   = errors.New("Anforderungen dieses Bausteins wurden für dieses Ziel bewusst manuell ergänzt – entferne sie zuerst oder schließe nur einzelne Anforderungen aus")
+	errBausteinDoppelt   = errors.New("Für diesen Baustein gibt es bereits eine Entscheidung")
+	errBausteinFehlt     = errors.New("Für diesen Baustein gibt es keine Entscheidung „nicht relevant“")
+)
 
 // postBausteinAusschluss handles POST /verbuende/{id}/bausteine/ausschluss.
 func (s *Server) postBausteinAusschluss(w http.ResponseWriter, r *http.Request) {
@@ -52,18 +67,40 @@ func (s *Server) postBausteinAusschluss(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	in.Baustein, in.Begruendung = strings.TrimSpace(in.Baustein), strings.TrimSpace(in.Begruendung)
-	if in.Baustein == "" || utf8.RuneCountInString(in.Baustein) > 40 {
-		writeProblem(w, http.StatusUnprocessableEntity, "baustein is required")
+	if !reBausteinKennung.MatchString(in.Baustein) {
+		writeProblem(w, http.StatusUnprocessableEntity, "baustein must be a Baustein id such as OPS.3.2")
 		return
 	}
 	if !in.Aufheben && (in.Begruendung == "" || utf8.RuneCountInString(in.Begruendung) > 4000) {
 		writeProblem(w, http.StatusUnprocessableEntity, "Die Begründung, warum der Baustein nicht zutrifft, ist Pflicht (max. 4000 Zeichen)")
 		return
 	}
+	if !in.Aufheben && slices.Contains(pflichtBausteine, in.Baustein) {
+		writeProblem(w, http.StatusUnprocessableEntity, errBausteinPflicht.Error())
+		return
+	}
 	sc := scope(r)
 	p := principal(r)
 	n := 0
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		if in.Aufheben {
+			k, err := q.DeleteBausteinAusschluss(r.Context(), db.DeleteBausteinAusschlussParams{
+				TenantID: sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(in.ZielobjektID), Baustein: in.Baustein})
+			if err == nil && k == 0 {
+				err = errBausteinFehlt
+			}
+			return err
+		}
+		vorhanden, err := q.ListBausteinAusschluesse(r.Context(), db.ListBausteinAusschluesseParams{TenantID: sc.TenantID, VerbundID: vid})
+		if err != nil {
+			return err
+		}
+		for _, x := range vorhanden {
+			if x.Baustein == in.Baustein && uuidPtr(x.ZielobjektID) != nil == (in.ZielobjektID != nil) &&
+				(in.ZielobjektID == nil || uuid.UUID(x.ZielobjektID.Bytes) == *in.ZielobjektID) {
+				return errBausteinDoppelt
+			}
+		}
 		d, err := ladeVerbundDatenIn(r, q, vid)
 		if err != nil {
 			return err
@@ -76,45 +113,18 @@ func (s *Server) postBausteinAusschluss(w http.ResponseWriter, r *http.Request) 
 		for _, k := range ks {
 			erlaubt[k.ID] = true
 		}
-		gleichesZiel := func(z *uuid.UUID) bool {
-			return (z == nil) == (in.ZielobjektID == nil) && (z == nil || *z == *in.ZielobjektID)
-		}
 		m := d.Modellierung
-		if in.Aufheben {
-			as, err := q.ListAusnahmen(r.Context(), db.ListAusnahmenParams{TenantID: sc.TenantID, VerbundID: vid})
-			if err != nil {
-				return err
-			}
-			for _, a := range as {
-				if a.Art != "ausgeschlossen" || !gleichesZiel(uuidPtr(a.ZielobjektID)) {
-					continue
-				}
-				an, ok := m.Anforderungen[a.AnforderungID]
-				if !ok || bausteinVon(an.Kennung) != in.Baustein || !erlaubt[an.KatalogID] {
-					continue
-				}
-				if _, err := q.DeleteAusnahme(r.Context(), db.DeleteAusnahmeParams{TenantID: sc.TenantID, ID: a.ID}); err != nil {
-					return err
-				}
-				n++
-			}
-			return nil
-		}
 		for _, z := range m.Ziele {
-			if !gleichesZiel(z.ZielobjektID) {
+			if (z.ZielobjektID == nil) != (in.ZielobjektID == nil) || (z.ZielobjektID != nil && *z.ZielobjektID != *in.ZielobjektID) {
 				continue
 			}
 			for _, e := range z.Eintraege {
 				an := m.Anforderungen[e.AnforderungID]
-				// Manually added requirements stay: they were a deliberate choice.
-				if e.Grund == "manuell" || bausteinVon(an.Kennung) != in.Baustein || !erlaubt[an.KatalogID] {
+				if bausteinVon(an.Kennung) != in.Baustein || !erlaubt[an.KatalogID] {
 					continue
 				}
-				if _, err := q.CreateAusnahme(r.Context(), db.CreateAusnahmeParams{
-					TenantID: sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(in.ZielobjektID), AnforderungID: e.AnforderungID,
-					Art: "ausgeschlossen", Begruendung: "Baustein " + in.Baustein + " nicht relevant: " + in.Begruendung, CreatedBy: p.Username,
-				}); err != nil {
-					return err
+				if e.Grund == "manuell" {
+					return errBausteinManuell
 				}
 				n++
 			}
@@ -122,13 +132,21 @@ func (s *Server) postBausteinAusschluss(w http.ResponseWriter, r *http.Request) 
 		if n == 0 {
 			return errBausteinUnbekannt
 		}
-		return nil
+		_, err = q.CreateBausteinAusschluss(r.Context(), db.CreateBausteinAusschlussParams{
+			TenantID: sc.TenantID, VerbundID: vid, ZielobjektID: optUUID(in.ZielobjektID), Baustein: in.Baustein,
+			Begruendung: in.Begruendung, CreatedBy: p.Username,
+		})
+		return err
 	})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
-	case errors.Is(err, errBausteinUnbekannt):
+	case errors.Is(err, errBausteinUnbekannt), errors.Is(err, errBausteinManuell):
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+	case errors.Is(err, errBausteinFehlt):
+		writeProblem(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, errBausteinDoppelt), pgCode(err) == pgUniqueViolation:
+		writeProblem(w, http.StatusConflict, errBausteinDoppelt.Error())
 	case pgCode(err) == pgForeignKeyViolation:
 		writeProblem(w, http.StatusNotFound, "zielobjekt not found")
 	case err != nil:

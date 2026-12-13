@@ -49,10 +49,21 @@ void i18n.use(initReactI18next).init({
 export const spracheBereit: Promise<void> =
   start === "en" ? englischLaden() : Promise.resolve();
 
-/** Switches the language, loading English first if needed. */
+let wechsel = 0;
+/** Switches the language, loading English first if needed. A switch that
+ * was overtaken by a newer one is dropped; a failed load resets so the
+ * next attempt retries. */
 export async function spracheWechseln(l: Sprache): Promise<void> {
-  if (l === "en") await englischLaden();
-  await i18n.changeLanguage(l);
+  const nr = ++wechsel;
+  if (l === "en") {
+    try {
+      await englischLaden();
+    } catch (e) {
+      englisch = null;
+      throw e;
+    }
+  }
+  if (nr === wechsel) await i18n.changeLanguage(l);
 }
 
 document.documentElement.lang = i18n.language;

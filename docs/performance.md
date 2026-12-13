@@ -30,7 +30,7 @@ Diese Seite beschreibt, welche Optimierungen in Basalt eingebaut sind, wie man s
 |---|---|
 | Kompression für JSON, Problem-JSON, CSV, iCal, Text und XML (`middleware.Compress`, Stufe 5) | Modellierung 767 → 136 KB, Risikoanalyse 392 → 67 KB, Gefährdungen 103 → 33 KB |
 | Binär-Downloads (PDF, XLSX, DOCX) nicht erneut komprimiert | keine CPU für schon komprimierte Formate |
-| Portfolio: Mandanten parallel (höchstens 4 gleichzeitig), je Person 20 Abfragen pro Minute | begrenzt die Last bei vielen Kunden |
+| Portfolio: Mandanten parallel (höchstens 4 gleichzeitig), je Person und API-Instanz 20 Abfragen pro Minute (Zähler im Speicher; bei 2 Instanzen also bis zu 40) | begrenzt die Last bei vielen Kunden |
 | Verbindungspool mit `GRC_DB_MAX_CONNS` | an CPU und Datenbank anpassbar |
 
 **Antwortzeiten** im Dev-Stack, jeweils inklusive Datenbank:

@@ -16,12 +16,15 @@ import { useMutation } from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import type { CheckZiel, Modellierung } from "../api";
 import { useApi } from "../lib/context";
-import { tServer } from "../i18n";
+import { locale, tServer } from "../i18n";
 
 /** Baustein of a Kompendium requirement id: "OPS.3.2.A1" → "OPS.3.2". */
 export function bausteinVon(kennung: string): string {
   return /^(.+)\.A\d+$/.exec(kennung)?.[1] ?? "";
 }
+
+/** Apply to every Informationsverbund (BSI 200-2); never "not relevant". */
+const PFLICHT = ["ISMS.1", "ORP.1", "ORP.2", "ORP.3", "ORP.4", "ORP.5"];
 
 interface Zeile {
   baustein: string;
@@ -72,19 +75,18 @@ export function BausteinModellierung({
     if (e.status === "ja" || e.status === "entbehrlich") z.umgesetzt++;
     angewendet.set(b, z);
   }
+  // Decisions are stored per Baustein and shown even when no requirement of
+  // the Baustein is currently in scope.
   const ausgeschlossen = new Map<string, Zeile>();
-  for (const a of ziel.ausgeschlossen) {
-    const b = bausteinVon(m.anforderungen[a.anforderungId]?.kennung ?? "");
-    if (!b || angewendet.has(b)) continue;
-    const z = ausgeschlossen.get(b) ?? {
-      baustein: b,
-      titel: titelVon(b),
-      anzahl: 0,
+  for (const d of ziel.bausteinAusschluesse ?? []) {
+    ausgeschlossen.set(d.baustein, {
+      baustein: d.baustein,
+      titel: titelVon(d.baustein),
+      anzahl: ziel.ausgeschlossen.filter((a) => a.baustein === d.baustein)
+        .length,
       umgesetzt: 0,
-      begruendung: a.begruendung,
-    };
-    z.anzahl++;
-    ausgeschlossen.set(b, z);
+      begruendung: `${d.begruendung} (${d.von}, ${new Date(d.am).toLocaleDateString(locale())})`,
+    });
   }
   const sortiert = (x: Map<string, Zeile>) =>
     [...x.values()].sort((a, b) =>
@@ -150,7 +152,7 @@ export function BausteinModellierung({
                 {t("{{u}} von {{n}} erledigt", { u: z.umgesetzt, n: z.anzahl })}
               </Table.Td>
               <Table.Td w={150} ta="right">
-                {writable && (
+                {writable && !PFLICHT.includes(z.baustein) && (
                   <Button
                     size="compact-xs"
                     variant="subtle"
@@ -214,7 +216,7 @@ export function BausteinModellierung({
         <Stack>
           <Text size="sm">
             {t(
-              "Alle {{n}} Anforderungen dieses Bausteins werden für dieses Ziel ausgeschlossen. Warum trifft der Baustein nicht zu?",
+              "Alle {{n}} Anforderungen dieses Bausteins werden für dieses Ziel ausgeschlossen – auch solche, die später hinzukommen (etwa bei höherem Schutzbedarf oder nach einem Katalog-Update). Warum trifft der Baustein nicht zu?",
               { n: ausschliessen?.anzahl ?? 0 },
             )}
           </Text>

@@ -25,6 +25,20 @@ func (q *Queries) DeleteVerbundAusnahmen(ctx context.Context, arg DeleteVerbundA
 	return err
 }
 
+const deleteVerbundBausteinAusschluesse = `-- name: DeleteVerbundBausteinAusschluesse :exec
+DELETE FROM baustein_ausschluss WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type DeleteVerbundBausteinAusschluesseParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) DeleteVerbundBausteinAusschluesse(ctx context.Context, arg DeleteVerbundBausteinAusschluesseParams) error {
+	_, err := q.db.Exec(ctx, deleteVerbundBausteinAusschluesse, arg.TenantID, arg.VerbundID)
+	return err
+}
+
 const deleteVerbundBcmRessourcen = `-- name: DeleteVerbundBcmRessourcen :exec
 DELETE FROM bcm_ressource WHERE tenant_id = $1 AND verbund_id = $2
 `

@@ -87,5 +87,6 @@
   "Im Handbuch suchen": "Search the handbook",
   "Kapitel": "Chapters",
   "Kein Kapitel enthält diesen Begriff.": "No chapter contains this term.",
-  "Hilfe (Benutzerhandbuch)": "Help (user handbook)"
+  "Hilfe (Benutzerhandbuch)": "Help (user handbook)",
+  "Die Sprache konnte nicht geladen werden. Bitte die Seite neu laden.": "The language could not be loaded. Please reload the page."
 }

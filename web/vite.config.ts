@@ -7,7 +7,9 @@ const env =
   (globalThis as { process?: { env: Record<string, string | undefined> } })
     .process?.env ?? {};
 const handbuch =
-  env.HANDBUCH_DIR ?? new URL("../docs/handbuch", import.meta.url).pathname;
+  env.HANDBUCH_DIR ??
+  // decode: paths with spaces or umlauts are percent-encoded in URLs
+  decodeURIComponent(new URL("../docs/handbuch", import.meta.url).pathname);
 
 export default defineConfig({
   plugins: [react()],

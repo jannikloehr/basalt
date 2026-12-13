@@ -73,3 +73,15 @@ SELECT EXISTS (SELECT 1 FROM anforderung WHERE id = @id AND katalog_id = ANY(@ka
 -- name: AktuellerKatalogNachTyp :one
 SELECT * FROM katalog WHERE tenant_id IS NULL AND typ = @typ AND aktuell
 ORDER BY importiert_am DESC LIMIT 1;
+
+-- name: ListBausteinAusschluesse :many
+SELECT * FROM baustein_ausschluss WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+
+-- name: CreateBausteinAusschluss :one
+INSERT INTO baustein_ausschluss (tenant_id, verbund_id, zielobjekt_id, baustein, begruendung, created_by)
+VALUES (@tenant_id, @verbund_id, sqlc.narg(zielobjekt_id), @baustein, @begruendung, @created_by)
+RETURNING *;
+
+-- name: DeleteBausteinAusschluss :execrows
+DELETE FROM baustein_ausschluss
+WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id AND zielobjekt_id IS NOT DISTINCT FROM sqlc.narg(zielobjekt_id) AND baustein = @baustein;

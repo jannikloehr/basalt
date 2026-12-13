@@ -202,6 +202,46 @@ func (q *Queries) CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) 
 	return i, err
 }
 
+const createBausteinAusschluss = `-- name: CreateBausteinAusschluss :one
+INSERT INTO baustein_ausschluss (tenant_id, verbund_id, zielobjekt_id, baustein, begruendung, created_by)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, tenant_id, verbund_id, zielobjekt_id, baustein, begruendung, version, created_by, created_at, updated_at
+`
+
+type CreateBausteinAusschlussParams struct {
+	TenantID     string      `json:"tenantId"`
+	VerbundID    uuid.UUID   `json:"verbundId"`
+	ZielobjektID pgtype.UUID `json:"zielobjektId"`
+	Baustein     string      `json:"baustein"`
+	Begruendung  string      `json:"begruendung"`
+	CreatedBy    string      `json:"createdBy"`
+}
+
+func (q *Queries) CreateBausteinAusschluss(ctx context.Context, arg CreateBausteinAusschlussParams) (BausteinAusschluss, error) {
+	row := q.db.QueryRow(ctx, createBausteinAusschluss,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.ZielobjektID,
+		arg.Baustein,
+		arg.Begruendung,
+		arg.CreatedBy,
+	)
+	var i BausteinAusschluss
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.ZielobjektID,
+		&i.Baustein,
+		&i.Begruendung,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const deleteAusnahme = `-- name: DeleteAusnahme :execrows
 DELETE FROM modellierung_ausnahme WHERE tenant_id = $1 AND id = $2
 `
@@ -213,6 +253,31 @@ type DeleteAusnahmeParams struct {
 
 func (q *Queries) DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteAusnahme, arg.TenantID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteBausteinAusschluss = `-- name: DeleteBausteinAusschluss :execrows
+DELETE FROM baustein_ausschluss
+WHERE tenant_id = $1 AND verbund_id = $2 AND zielobjekt_id IS NOT DISTINCT FROM $3 AND baustein = $4
+`
+
+type DeleteBausteinAusschlussParams struct {
+	TenantID     string      `json:"tenantId"`
+	VerbundID    uuid.UUID   `json:"verbundId"`
+	ZielobjektID pgtype.UUID `json:"zielobjektId"`
+	Baustein     string      `json:"baustein"`
+}
+
+func (q *Queries) DeleteBausteinAusschluss(ctx context.Context, arg DeleteBausteinAusschlussParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteBausteinAusschluss,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.ZielobjektID,
+		arg.Baustein,
+	)
 	if err != nil {
 		return 0, err
 	}
@@ -304,6 +369,46 @@ func (q *Queries) ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([
 			&i.ZielobjektID,
 			&i.AnforderungID,
 			&i.Art,
+			&i.Begruendung,
+			&i.Version,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBausteinAusschluesse = `-- name: ListBausteinAusschluesse :many
+SELECT id, tenant_id, verbund_id, zielobjekt_id, baustein, begruendung, version, created_by, created_at, updated_at FROM baustein_ausschluss WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type ListBausteinAusschluesseParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) ListBausteinAusschluesse(ctx context.Context, arg ListBausteinAusschluesseParams) ([]BausteinAusschluss, error) {
+	rows, err := q.db.Query(ctx, listBausteinAusschluesse, arg.TenantID, arg.VerbundID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BausteinAusschluss
+	for rows.Next() {
+		var i BausteinAusschluss
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.VerbundID,
+			&i.ZielobjektID,
+			&i.Baustein,
 			&i.Begruendung,
 			&i.Version,
 			&i.CreatedBy,

@@ -5,7 +5,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # User handbook (docs/handbuch) is built into the app as page "Hilfe";
-# passed as extra build context: --build-context docs=../docs
+# passed as extra build context. Manual build from the repository root:
+#   docker build --build-context docs=docs -t grc-web web
 COPY --from=docs handbuch /docs/handbuch
 ENV HANDBUCH_DIR=/docs/handbuch
 RUN npm run build

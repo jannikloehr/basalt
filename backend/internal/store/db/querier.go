@@ -27,6 +27,7 @@ type Querier interface {
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
 	CreateAuditVorhaben(ctx context.Context, arg CreateAuditVorhabenParams) (AuditVorhaben, error)
 	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
+	CreateBausteinAusschluss(ctx context.Context, arg CreateBausteinAusschlussParams) (BausteinAusschluss, error)
 	CreateBeziehung(ctx context.Context, arg CreateBeziehungParams) (Beziehung, error)
 	CreateBranding(ctx context.Context, arg CreateBrandingParams) (Branding, error)
 	CreateEigeneAnforderung(ctx context.Context, arg CreateEigeneAnforderungParams) (uuid.UUID, error)
@@ -41,6 +42,7 @@ type Querier interface {
 	DeleteAuditPruefpunkt(ctx context.Context, arg DeleteAuditPruefpunktParams) (int64, error)
 	DeleteAuditVorhaben(ctx context.Context, arg DeleteAuditVorhabenParams) (int64, error)
 	DeleteAusnahme(ctx context.Context, arg DeleteAusnahmeParams) (int64, error)
+	DeleteBausteinAusschluss(ctx context.Context, arg DeleteBausteinAusschlussParams) (int64, error)
 	DeleteBeziehung(ctx context.Context, arg DeleteBeziehungParams) (int64, error)
 	// The default branding cannot be deleted (choose another default first).
 	DeleteBranding(ctx context.Context, arg DeleteBrandingParams) (int64, error)
@@ -56,6 +58,7 @@ type Querier interface {
 	DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjektParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteVerbundAusnahmen(ctx context.Context, arg DeleteVerbundAusnahmenParams) error
+	DeleteVerbundBausteinAusschluesse(ctx context.Context, arg DeleteVerbundBausteinAusschluesseParams) error
 	DeleteVerbundBcmRessourcen(ctx context.Context, arg DeleteVerbundBcmRessourcenParams) error
 	DeleteVerbundBerechtigungen(ctx context.Context, arg DeleteVerbundBerechtigungenParams) error
 	DeleteVerbundBeziehungen(ctx context.Context, arg DeleteVerbundBeziehungenParams) error
@@ -155,6 +158,7 @@ type Querier interface {
 	ListAuditPruefpunkte(ctx context.Context, arg ListAuditPruefpunkteParams) ([]AuditPruefpunkt, error)
 	ListAuditVorhaben(ctx context.Context, arg ListAuditVorhabenParams) ([]ListAuditVorhabenRow, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
+	ListBausteinAusschluesse(ctx context.Context, arg ListBausteinAusschluesseParams) ([]BausteinAusschluss, error)
 	ListBcmRessourcen(ctx context.Context, arg ListBcmRessourcenParams) ([]BcmRessource, error)
 	ListBenutzer(ctx context.Context, tenantID string) ([]ListBenutzerRow, error)
 	ListBeziehungen(ctx context.Context, arg ListBeziehungenParams) ([]Beziehung, error)
