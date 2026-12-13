@@ -458,3 +458,82 @@
 .mantine-AppShell-navbar .mantine-NavLink-root {
   padding-block: 5px;
 }
+
+/* ---- Modern look (2026-12) ------------------------------------------------
+   Built on the existing tokens; contrast and focus rules above stay intact
+   (high-contrast mode and reduced motion override these effects). */
+
+/* Headings slightly tighter. */
+.mantine-Title-root { letter-spacing: -0.01em; }
+
+/* Header: translucent with blur, separated by a hairline. */
+.mantine-AppShell-header {
+  backdrop-filter: saturate(160%) blur(10px);
+  -webkit-backdrop-filter: saturate(160%) blur(10px);
+}
+[data-mantine-color-scheme="light"] .mantine-AppShell-header {
+  background: rgba(255, 255, 255, 0.82);
+}
+[data-mantine-color-scheme="dark"] .mantine-AppShell-header {
+  background: rgba(32, 39, 46, 0.82);
+}
+
+/* Navigation: active entry as a pill with an accent marker. */
+.mantine-AppShell-navbar .mantine-NavLink-root {
+  border-radius: var(--mantine-radius-md);
+  margin-block: 1px;
+  position: relative;
+  transition: background-color 120ms ease;
+}
+.mantine-AppShell-navbar .mantine-NavLink-root[data-active] {
+  font-weight: 600;
+}
+.mantine-AppShell-navbar .mantine-NavLink-root[data-active]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--mantine-color-brand-6);
+}
+
+/* Cards that act as links or buttons lift slightly on hover. */
+a.mantine-Card-root,
+button > .mantine-Card-root,
+.bestand-zelle {
+  transition: box-shadow 150ms ease, transform 150ms ease, background-color 150ms ease;
+}
+a.mantine-Card-root:hover,
+button:hover > .mantine-Card-root {
+  box-shadow: var(--mantine-shadow-md);
+  transform: translateY(-1px);
+}
+.bestand-zelle:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+/* Tables: quieter header row. */
+.mantine-Table-thead .mantine-Table-th {
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--mantine-color-dimmed);
+  text-transform: uppercase;
+}
+
+/* Collapsible hints get the card radius. */
+.hinweis-klappe { border-radius: var(--mantine-radius-lg); }
+
+/* Respect personal settings: no movement, no blur, solid surfaces. */
+@media (prefers-reduced-motion: reduce) {
+  a.mantine-Card-root:hover, button:hover > .mantine-Card-root { transform: none; }
+}
+[data-bewegung="reduziert"] a.mantine-Card-root:hover,
+[data-bewegung="reduziert"] button:hover > .mantine-Card-root { transform: none; }
+[data-kontrast="hoch"] .mantine-AppShell-header {
+  backdrop-filter: none;
+  background: var(--mantine-color-body);
+}
+[data-kontrast="hoch"] .mantine-Table-thead .mantine-Table-th { color: inherit; }

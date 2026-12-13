@@ -55,16 +55,24 @@ export const theme = createTheme({
     fontFamily: "var(--basalt-font)",
     fontWeight: "700",
     sizes: {
-      h1: { fontSize: "1.875rem", lineHeight: "1.2" },
+      h1: { fontSize: "1.875rem", lineHeight: "1.15" },
       h2: { fontSize: "1.5rem", lineHeight: "1.25" },
       h3: { fontSize: "1.25rem", lineHeight: "1.3" },
       h4: { fontSize: "1.0625rem", lineHeight: "1.35" },
       h5: { fontSize: "1rem", lineHeight: "1.4" },
     },
   },
-  // Radius follows hierarchy: surfaces 6, controls 4.
-  defaultRadius: "sm",
-  radius: { xs: "2px", sm: "4px", md: "6px", lg: "8px", xl: "12px" },
+  // Radius follows hierarchy: surfaces 12, controls 8 (softer, current look).
+  defaultRadius: "md",
+  radius: { xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px" },
+  // Soft, layered shadows instead of hard borders only.
+  shadows: {
+    xs: "0 1px 2px rgba(16, 24, 32, 0.05)",
+    sm: "0 1px 3px rgba(16, 24, 32, 0.07), 0 1px 2px rgba(16, 24, 32, 0.04)",
+    md: "0 4px 12px rgba(16, 24, 32, 0.08), 0 2px 4px rgba(16, 24, 32, 0.04)",
+    lg: "0 12px 28px rgba(16, 24, 32, 0.12), 0 4px 8px rgba(16, 24, 32, 0.05)",
+    xl: "0 20px 40px rgba(16, 24, 32, 0.16)",
+  },
   focusRing: "auto",
   // Filled badges/buttons pick black or white text for at least 4.5:1.
   autoContrast: true,
@@ -74,13 +82,16 @@ export const theme = createTheme({
     Card: {
       defaultProps: {
         withBorder: true,
-        radius: "md",
+        radius: "lg",
         padding: "lg",
-        shadow: "none",
+        shadow: "xs",
       },
     },
-    Paper: { defaultProps: { radius: "md" } },
-    Button: { defaultProps: { radius: "sm" } },
+    Paper: { defaultProps: { radius: "lg" } },
+    Button: {
+      defaultProps: { radius: "md" },
+      styles: { root: { fontWeight: 600 } },
+    },
     Badge: Badge.extend({
       defaultProps: { radius: "sm", tt: "none" },
       styles: { root: { fontWeight: 600, letterSpacing: 0 } },
@@ -96,8 +107,9 @@ export const theme = createTheme({
     // Dialogs scroll natively; the scrollbar is always visible (styles.css).
     Modal: {
       defaultProps: {
-        radius: "md",
-        overlayProps: { backgroundOpacity: 0.45 },
+        radius: "lg",
+        shadow: "xl",
+        overlayProps: { backgroundOpacity: 0.45, blur: 2 },
         yOffset: "3dvh",
         closeButtonProps: schliessen,
       },
