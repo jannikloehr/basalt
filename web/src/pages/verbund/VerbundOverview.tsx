@@ -130,17 +130,11 @@ export function VerbundOverview() {
           </Title>
           <ol className="saeulen">
             {SCHRITTE.map((s, i) => {
-              const stand = ampeln
-                ? erledigt(ampeln[i])
-                  ? "fertig"
-                  : i === aktiv
-                    ? "aktiv"
-                    : "offen"
-                : i < aktiv
-                  ? "fertig"
-                  : i === aktiv
-                    ? "aktiv"
-                    : "offen";
+              // The steps build on each other (BSI 200-2): a later step
+              // counts as done only once all earlier ones are, otherwise an
+              // empty realisation plan would show "erledigt" on day one.
+              const stand =
+                i < aktiv ? "fertig" : i === aktiv ? "aktiv" : "offen";
               return (
                 <li key={t(s.label)} className="saeule" data-stand={stand}>
                   <Link

@@ -79,6 +79,31 @@ func ohneGrundschutz(r *http.Request, q db.Querier, tenantID string, vid uuid.UU
 	return ohneGrundschutzKataloge(len(ks), bsi), bsi, nil
 }
 
+// vorgehensweiseAngleichen makes the approach follow the assigned catalogs
+// (BSI 200-2 only with IT-Grundschutz): "keine" without a BSI catalog,
+// "standard" when a BSI catalog comes in and none was set.
+func vorgehensweiseAngleichen(r *http.Request, q db.Querier, tenantID string, vid uuid.UUID) error {
+	v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: tenantID, ID: vid})
+	if err != nil {
+		return err
+	}
+	ohne, _, err := ohneGrundschutz(r, q, tenantID, vid)
+	if err != nil {
+		return err
+	}
+	ziel := v.Vorgehensweise
+	switch {
+	case ohne:
+		ziel = "keine"
+	case v.Vorgehensweise == "keine":
+		ziel = "standard"
+	}
+	if ziel == v.Vorgehensweise {
+		return nil
+	}
+	return q.SetVorgehensweise(r.Context(), db.SetVorgehensweiseParams{TenantID: tenantID, ID: vid, Vorgehensweise: ziel})
+}
+
 func ohneGrundschutzKataloge(anzahl int, bsi bool) bool { return anzahl > 0 && !bsi }
 
 var errVorgehensweiseFehlt = errors.New("Für IT-Grundschutz-Kataloge ist eine Vorgehensweise (Basis, Standard oder Kern) nötig")

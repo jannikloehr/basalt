@@ -10,7 +10,7 @@ import {
   TextInput,
   Title,
 } from "@mantine/core";
-import { IconPlus, IconSearch } from "@tabler/icons-react";
+import { IconCopy, IconPlus, IconSearch } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
@@ -21,6 +21,7 @@ import { useApi, useMe } from "../lib/context";
 import { zeileOeffnet } from "../lib/a11y";
 import { VerbundForm } from "./VerbundForm";
 import { Fehler } from "../components/Fehler";
+import { AusVorlage } from "../components/AusVorlage";
 
 export function VerbundListPage() {
   const { t } = useTranslation();
@@ -30,6 +31,7 @@ export function VerbundListPage() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState("");
   const [creating, setCreating] = useState(false);
+  const [vorlage, setVorlage] = useState(false);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["verbuende"],
@@ -62,12 +64,21 @@ export function VerbundListPage() {
           {t("Informationsverbünde")}
         </Title>
         {canWrite(me) && (
-          <Button
-            leftSection={<IconPlus size={16} />}
-            onClick={() => setCreating(true)}
-          >
-            {t("Neuer Informationsverbund")}
-          </Button>
+          <Group gap="xs">
+            <Button
+              variant="default"
+              leftSection={<IconCopy size={16} />}
+              onClick={() => setVorlage(true)}
+            >
+              {t("Aus Vorlage")}
+            </Button>
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={() => setCreating(true)}
+            >
+              {t("Neuer Informationsverbund")}
+            </Button>
+          </Group>
         )}
       </Group>
 
@@ -141,6 +152,25 @@ export function VerbundListPage() {
           error={create.error?.message}
           onSubmit={(v) => create.mutate(v)}
         />
+      </Modal>
+      <Modal
+        opened={vorlage}
+        onClose={() => setVorlage(false)}
+        title={t("Informationsverbund aus Vorlage")}
+        size="lg"
+      >
+        {vorlage && (
+          <AusVorlage
+            onAngelegt={(id, name) => {
+              setVorlage(false);
+              notifications.show({
+                color: "green",
+                message: t("„{{name}}“ angelegt", { name }),
+              });
+              void navigate({ to: "/verbuende/$id", params: { id } });
+            }}
+          />
+        )}
       </Modal>
     </Stack>
   );

@@ -463,10 +463,22 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 	}
 	sc := scope(r)
 	sc.Reason = truncate("Import Basalt-Archiv ("+hdr.Filename+")", maxReasonLen)
+	res, err := s.archivEinspielen(r, sc, &a, probelauf)
+	if !s.archivFehlerMelden(w, r, err) {
+		return
+	}
+	s.log.Info("security", "event", "import_basalt", "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
+		"datei", hdr.Filename, "bytes", len(data), "request_id", middleware.GetReqID(r.Context()))
+	writeJSON(w, http.StatusOK, res)
+}
+
+// archivEinspielen creates a new Verbund from an archive in the tenant of sc
+// (one transaction; rolled back for a dry run).
+func (s *Server) archivEinspielen(r *http.Request, sc store.Scope, a *Archiv, probelauf bool) (ArchivImportErgebnis, error) {
 	res := ArchivImportErgebnis{Probelauf: probelauf, Name: a.Verbund.Name, Zaehler: map[string]int{}, Kataloge: []string{}, Warnungen: []string{}}
 	errRollback := errors.New("dry run")
-	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		im := &archivImporter{r: r, q: q, sc: sc, user: principal(r).Username, a: &a, res: &res}
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		im := &archivImporter{r: r, q: q, sc: sc, user: sc.Username, a: a, res: &res}
 		if err := im.run(); err != nil {
 			return err
 		}
@@ -476,21 +488,26 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+	if errors.Is(err, errRollback) {
+		err = nil
+	}
+	return res, err
+}
+
+// archivFehlerMelden answers import errors; false when an answer was written.
+func (s *Server) archivFehlerMelden(w http.ResponseWriter, r *http.Request, err error) bool {
 	var verr archivFehler
 	switch {
+	case err == nil:
+		return true
 	case errors.As(err, &verr):
 		writeProblem(w, http.StatusUnprocessableEntity, verr.Error())
-		return
 	case pgCode(err) == pgCheckViolation || pgCode(err) == pgUniqueViolation || pgCode(err) == pgForeignKeyViolation:
 		writeProblem(w, http.StatusUnprocessableEntity, "Archiv enthält ungültige oder widersprüchliche Daten")
-		return
-	case err != nil && !errors.Is(err, errRollback):
+	default:
 		s.internalError(w, r, err)
-		return
 	}
-	s.log.Info("security", "event", "import_basalt", "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
-		"datei", hdr.Filename, "bytes", len(data), "request_id", middleware.GetReqID(r.Context()))
-	writeJSON(w, http.StatusOK, res)
+	return false
 }
 
 type archivFehler struct{ msg string }
@@ -542,6 +559,9 @@ func (im *archivImporter) run() error {
 	im.vid = v.ID
 	im.res.VerbundID = &v.ID
 	if err := im.kataloge(); err != nil {
+		return err
+	}
+	if err := vorgehensweiseAngleichen(im.r, im.q, im.sc.TenantID, v.ID); err != nil {
 		return err
 	}
 

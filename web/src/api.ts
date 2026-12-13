@@ -610,6 +610,21 @@ export interface ArchivImportErgebnis {
   uebersprungen: number;
 }
 
+export interface VorlagenQuelle {
+  mandant: string;
+  mandantName: string;
+  verbuende: { id: string; name: string; vorgehensweise: string }[];
+}
+
+export interface VorlageInput {
+  quelleMandant: string;
+  quelleVerbundId: string;
+  name: string;
+  schutzbedarf: boolean;
+  details: boolean;
+  probelauf: boolean;
+}
+
 export interface NetzKnoten {
   id: string;
   typ: string;
@@ -1170,6 +1185,10 @@ export function createApi(getToken: () => string | undefined) {
     ) => request<VerbundZugriff>("PUT", `/verbuende/${id}/zugriff`, z),
     createVerbund: (v: VerbundInput) =>
       request<Verbund>("POST", "/verbuende", v),
+    vorlagenQuellen: () =>
+      request<VorlagenQuelle[]>("GET", "/verbuende/vorlagen"),
+    ausVorlage: (v: VorlageInput) =>
+      request<ArchivImportErgebnis>("POST", "/verbuende/aus-vorlage", v),
     updateVerbund: (id: string, v: VerbundInput) =>
       request<Verbund>("PUT", `/verbuende/${id}`, v),
     // The reason travels in a header, not the URL (keeps it out of access logs).

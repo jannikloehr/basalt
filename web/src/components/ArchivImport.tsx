@@ -30,6 +30,7 @@ const ZAEHLER: [string, string][] = [
   ["schutzbedarf", "Schutzbedarfe"],
   ["umsetzung", "Umsetzungsstände"],
   ["ausnahmen", "Modellierungsausnahmen"],
+  ["bausteinAusschluesse", "Baustein-Entscheidungen"],
   ["risiken", "Risiken"],
 ];
 
@@ -134,7 +135,7 @@ export function ArchivImport() {
               {ZAEHLER.map(([k, l]) => (
                 <Card key={k} withBorder p="sm">
                   <Text size="sm" c="dimmed">
-                    {l}
+                    {t(l)}
                   </Text>
                   <Text fz={24} fw={700}>
                     {d.zaehler[k] ?? 0}

@@ -17,9 +17,24 @@ Ein Informationsverbund (IV) ist der Geltungsbereich, für den du Sicherheit nac
 
 Ohne Auswahl entsteht ein IT-Grundschutz-Verbund; Kataloge lassen sich jederzeit unter *Modellierung & Check → Kataloge wählen* ändern.
 
+## Aus Vorlage anlegen (Musterverbund)
+
+**Informationsverbünde → Aus Vorlage**
+
+Wer mehrere Kunden betreut, pflegt einen Musterverbund einmal – etwa „Logistik nach Kompendium“ in einem eigenen Mandanten der Beratung – und legt daraus den Verbund eines neuen Kunden an. Als Vorlage taugt jeder Verbund, den du vollständig lesen darfst, auch aus einem anderen Mandanten, in dem du arbeitest. Im Ziel-Mandanten brauchst du eine bearbeitende Rolle (ISB, Bearbeitung, Beratung oder Administration).
+
+Übernommen werden:
+- Zielobjekte (Typ, Kürzel, Name, Anzahl) und Beziehungen
+- Kataloge und Vorgehensweise; eigene Kataloge werden im Ziel-Mandanten angelegt, wenn es sie dort noch nicht gibt
+- Modellierung: Baustein-Entscheidungen und Ausnahmen mit Begründung
+
+Nicht übernommen werden Umsetzungsstand, Risikoanalyse, Verantwortliche und Kennungen aus Fremdsystemen. Zwei Teile sind wählbar, weil sie Angaben über den Kunden der Vorlage enthalten können: **Schutzbedarf mit Begründungen** sowie **Beschreibungen und Detailangaben** der Zielobjekte. Prüfe nach der Übernahme die Begründungen der Modellierung – sie stammen aus der Vorlage.
+
+Die **Vorschau** zeigt vor dem Anlegen, wie viele Objekte, Beziehungen und Entscheidungen übernommen werden und wie die Kataloge zugeordnet werden. Jede Übernahme steht im Änderungsprotokoll des neuen Verbunds und als Sicherheitsereignis `verbund_aus_vorlage` im Log, mit Quell-Mandant und Quell-Verbund.
+
 ## Übersicht
 
-Bei IT-Grundschutz-Verbünden zeigt die Übersicht das Vorgehen nach 200-2 als Säulenband: Eine volle Säule ist erledigt, eine halb gefüllte in Arbeit, eine schraffierte offen. Jede Säule führt zum jeweiligen Schritt. Darunter steht der **Bestand** an Zielobjekten je Kategorie und an Beziehungen.
+Bei IT-Grundschutz-Verbünden zeigt die Übersicht das Vorgehen nach 200-2 als Säulenband: Eine volle Säule ist erledigt, eine halb gefüllte in Arbeit, eine schraffierte offen. Die Schritte bauen aufeinander auf: Ein Schritt gilt erst als erledigt, wenn alle vorherigen erledigt sind. Jede Säule führt zum jeweiligen Schritt. Darunter steht der **Bestand** an Zielobjekten je Kategorie und an Beziehungen.
 
 ## Stammdaten & Historie
 
