@@ -25,6 +25,13 @@ Bei IT-Grundschutz-Verbünden zeigt die Übersicht das Vorgehen nach 200-2 als S
 
 Name, Vorgehensweise und Beschreibung ändern; jede Änderung erscheint in der Historie und lässt sich dort wiederherstellen.
 
+Die Vorgehensweise folgt den Katalogen. Mit einem IT-Grundschutz-Katalog wählst du Basis-, Standard- oder Kern-Absicherung:
+- **Basis:** nur MUSS-Anforderungen.
+- **Standard und Kern:** alle Basis- und Standard-Anforderungen. Anforderungen für erhöhten Schutzbedarf kommen nur bei Zielobjekten mit entsprechendem Schutzbedarf hinzu.
+- **Kern-Absicherung:** Du grenzt den Verbund bewusst auf die Kronjuwelen und ihre Abhängigkeiten ein.
+
+Ordnest du nur Kataloge anderer Regelwerke zu, wird der Verbund automatisch „Ohne IT-Grundschutz“ geführt. Kommt ein Grundschutz-Katalog hinzu, gilt wieder die Standard-Absicherung.
+
 ## Löschen
 
 *Stammdaten & Historie → Löschen*: Der Dialog zeigt, was mitgelöscht wird (Zielobjekte, Beziehungen, Umsetzungsstände, Risiken). Zur Bestätigung gibst du den Namen ein, optional einen Grund. Jede Löschung steht im Änderungsprotokoll; eigene Kataloge bleiben erhalten. Nur ISB und Administration dürfen löschen.

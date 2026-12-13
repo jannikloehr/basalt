@@ -6,7 +6,7 @@ Basalt schlägt vor, welche Zielobjekte eine Risikoanalyse brauchen: hoher oder 
 
 ## Gefährdungsübersicht
 
-Je Zielobjekt erscheinen die Gefährdungen, auf die sich die modellierten Anforderungen beziehen (Kreuzreferenz des BSI; bei Grundschutz++ über die Zuordnung Kompendium → Grundschutz++), zusammen mit dem Umsetzungsstand dieser Anforderungen. Weitere Gefährdungen fügst du hinzu – aus der Gefährdungsliste (elementare oder eigene Gefährdungen) oder als eigenes Szenario.
+Je Zielobjekt erscheinen die Gefährdungen, auf die sich die modellierten Anforderungen beziehen (Kreuzreferenz des BSI; bei Grundschutz++ über die Zuordnung Kompendium → Grundschutz++), zusammen mit dem Umsetzungsstand dieser Anforderungen. Weitere Gefährdungen fügst du hinzu – aus der Gefährdungsliste, gruppiert nach elementaren, KI- und weiteren Gefährdungen, oder als eigenes Szenario.
 
 ## Bewertung und Behandlung
 

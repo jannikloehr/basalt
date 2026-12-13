@@ -56,3 +56,7 @@ Unten in der Seitenleiste hängst du **Nachweise** an, also Belege für die Umse
 ## Methodik-Check
 
 **Methodik-Check** prüft die Vorgehensweise nach BSI 200-2/200-3 auf Vollständigkeit und Schlüssigkeit – von der Strukturanalyse bis zum Realisierungsplan – und zeigt je Schritt eine Ampel mit Fundstellen (z. B. Zielobjekte ohne Beziehung, MUSS-Anforderungen nicht bewertet, Risiken über der Akzeptanzgrenze ohne Behandlung, Maßnahmen ohne Termin). Er ersetzt keine fachliche Prüfung, zeigt aber Lücken vor einem Audit. Der vollständige Befund steht im Report „Methodik-Check“.
+
+Der Methodik-Check gilt nur für Verbünde nach IT-Grundschutz, also mit Kompendium, Grundschutz++ oder Bausteinen aus verinice. Ein Verbund nur nach ISO 27001, TISAX, NIS2 oder DORA hat kein 200-2-Vorgehen. Dort fehlen Menüpunkt und Prüfung. Bewertet werden nur die Grundschutz-Anforderungen: MUSS-Anforderungen anderer Regelwerke im selben Verbund gelten nicht als Basis-Anforderungen. Geschäftsprozesse und Informationen ohne eigenen Baustein sind kein Befund, weil die Prozess-Bausteine (ISMS, ORP, CON, OPS) für den ganzen Verbund gelten.
+
+Die Übersicht des Verbunds zeigt oben den **nächsten Schritt**: den ersten Schritt des Vorgehens mit Mangel, die wichtigste Prüfung mit der Zahl der Fundstellen und einen direkten Link dorthin.

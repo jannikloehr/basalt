@@ -8,7 +8,12 @@
 
 ## Gefährdungen
 
-*Gefährdungen* ist die Bezugsliste für Kreuzreferenzen und Risikoanalyse – kein Anforderungskatalog. Sie enthält die 47 elementaren Gefährdungen (G 0.x) und eigene Gefährdungen aus importierten Bausteinen, eigenen Gefährdungslisten und Risikoanalysen, jeweils mit Quelle und Zahl der Anforderungen, die sie mindern.
+*Gefährdungen* ist die Bezugsliste für Kreuzreferenzen und Risikoanalyse – kein Anforderungskatalog. Sie enthält drei Abschnitte, jeweils mit Kennung, Quelle und Zahl der Anforderungen, die eine Gefährdung mindern:
+- die 47 **elementaren Gefährdungen** (G 0.x),
+- gleichrangig daneben die **KI-Gefährdungen** (KI-G 0.x, KI-G.01 …, z. B. aus A5 oder dem verinice-Import),
+- **weitere Gefährdungen** aus importierten Bausteinen, eigenen Listen und Risikoanalysen.
+
+Der Filter oben zeigt einen Abschnitt allein.
 
 ## OWASP AISVS (KI-Sicherheit)
 
