@@ -463,7 +463,7 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 	}
 	sc := scope(r)
 	sc.Reason = truncate("Import Basalt-Archiv ("+hdr.Filename+")", maxReasonLen)
-	res, err := s.archivEinspielen(r, sc, &a, probelauf)
+	res, err := s.archivEinspielen(r, sc, &a, probelauf, einspielOptionen{})
 	if !s.archivFehlerMelden(w, r, err) {
 		return
 	}
@@ -474,11 +474,11 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 
 // archivEinspielen creates a new Verbund from an archive in the tenant of sc
 // (one transaction; rolled back for a dry run).
-func (s *Server) archivEinspielen(r *http.Request, sc store.Scope, a *Archiv, probelauf bool) (ArchivImportErgebnis, error) {
+func (s *Server) archivEinspielen(r *http.Request, sc store.Scope, a *Archiv, probelauf bool, opt einspielOptionen) (ArchivImportErgebnis, error) {
 	res := ArchivImportErgebnis{Probelauf: probelauf, Name: a.Verbund.Name, Zaehler: map[string]int{}, Kataloge: []string{}, Warnungen: []string{}}
 	errRollback := errors.New("dry run")
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		im := &archivImporter{r: r, q: q, sc: sc, user: sc.Username, a: a, res: &res}
+		im := &archivImporter{r: r, q: q, sc: sc, user: sc.Username, a: a, res: &res, opt: opt}
 		if err := im.run(); err != nil {
 			return err
 		}
@@ -510,6 +510,16 @@ func (s *Server) archivFehlerMelden(w http.ResponseWriter, r *http.Request, err 
 	return false
 }
 
+// einspielOptionen limit what an import may do beyond creating the Verbund.
+type einspielOptionen struct {
+	// Beschraenkt creates the Verbund visible only to the creator (and the
+	// roles that see every Verbund) – for copies of possibly restricted data.
+	Beschraenkt bool
+	// KeineKataloge refuses archives whose own catalogs do not exist in the
+	// tenant yet (creating catalogs needs a managing role).
+	KeineKataloge bool
+}
+
 type archivFehler struct{ msg string }
 
 func (e archivFehler) Error() string { return e.msg }
@@ -521,6 +531,7 @@ type archivImporter struct {
 	user string
 	a    *Archiv
 	res  *ArchivImportErgebnis
+	opt  einspielOptionen
 	vid  uuid.UUID
 	obj  map[string]uuid.UUID
 	anf  map[AnfRef]uuid.UUID
@@ -558,6 +569,11 @@ func (im *archivImporter) run() error {
 	}
 	im.vid = v.ID
 	im.res.VerbundID = &v.ID
+	if im.opt.Beschraenkt {
+		if err := beschraenkeNeuenVerbund(im.r, im.q, im.sc.TenantID, v.ID); err != nil {
+			return err
+		}
+	}
 	if err := im.kataloge(); err != nil {
 		return err
 	}
@@ -760,6 +776,9 @@ func (im *archivImporter) kataloge() error {
 			if len(ak.Anforderungen) == 0 {
 				im.warn("Eigener Katalog %s ohne Inhalt übersprungen", ak.Kuerzel)
 				continue
+			}
+			if im.opt.KeineKataloge {
+				return archivFehler{"Eigener Katalog „" + ak.Titel + "“ (" + ak.Kuerzel + ") fehlt in diesem Mandanten. Kataloge anlegen dürfen nur ISB, Beratung und Administration."}
 			}
 			k, err := im.katalogAnlegen(ak, tenant)
 			if err != nil {

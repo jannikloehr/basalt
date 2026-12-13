@@ -25,6 +25,15 @@ func TestVerbundAusVorlage(t *testing.T) {
 		ids[k.Kuerzel] = k.ID.String()
 	}
 
+	// Own catalog of acme (exists only there).
+	csv := "Baustein;Baustein-Titel;Kennung;Titel;Text;Modalverb;Niveau;Zielobjekte;Gefährdungen\n" +
+		"LOG.1;Lagerlogistik;LOG.1.A1;Scanner;Text;MUSS;basis;;G 0.18\n"
+	code, kat, kraw := uploadKatalog(t, ts, "alice", "log.csv", []byte(csv), false, map[string]string{"titel": "Logistik-Bausteine", "version": "1"})
+	if code != 200 {
+		t.Fatalf("katalog: %s", kraw)
+	}
+	ids["LOG"] = kat.Katalog.ID.String()
+
 	// Source at acme, maintained by alice.
 	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende",
 		`{"name":"Muster Logistik","beschreibung":"Kunde Acme intern","katalogIds":["`+ids["GSPP"]+`"],"vorgehensweise":"standard"}`)
@@ -66,6 +75,14 @@ func TestVerbundAusVorlage(t *testing.T) {
 		t.Fatalf("source data incomplete: %d umsetzung, %d risiken", len(vorher.Umsetzung), len(vorher.Risiken))
 	}
 
+	if c, b := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+src+"/ausnahmen",
+		`{"zielobjektId":null,"anforderungId":"`+anf+`","art":"ausgeschlossen","begruendung":"Acme reist nicht ins Ausland"}`); c != 201 {
+		t.Fatalf("ausnahme: %d %s", c, b)
+	}
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+src+"/kataloge", `{"katalogIds":["`+ids["GSPP"]+`","`+ids["LOG"]+`"]}`); c != 204 {
+		t.Fatalf("kataloge: %d %s", c, b)
+	}
+
 	// kai (consultant at acme, ISB at globex) sees the source in the list.
 	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/vorlagen", "")
 	qs := mustJSON[[]VorlagenQuelle](t, code, 200, body)
@@ -77,18 +94,27 @@ func TestVerbundAusVorlage(t *testing.T) {
 	req := func(name string, extra string) string {
 		return `{"quelleMandant":"acme","quelleVerbundId":"` + src + `","name":"` + name + `"` + extra + `}`
 	}
+	// An editor (reader at acme) without a managing role cannot create catalogs in the target.
+	code, body = doMandant(t, ts, "ed", "globex", "POST", "/api/v1/verbuende/aus-vorlage", req("Ed Kopie", ""))
+	if code != 422 || !strings.Contains(string(body), "Logistik-Bausteine") {
+		t.Errorf("editor creates catalogs: %d %s", code, body)
+	}
+
 	code, body = doMandant(t, ts, "kai", "globex", "POST", "/api/v1/verbuende/aus-vorlage", req("Globex ISMS", ""))
 	res := mustJSON[ArchivImportErgebnis](t, code, 201, body)
 	neu := export("kai", "globex", res.VerbundID.String())
 	if neu.Verbund.Name != "Globex ISMS" || neu.Verbund.Beschreibung != "" || neu.Verbund.Vorgehensweise != "standard" ||
-		len(neu.Objekte) != 2 || len(neu.Beziehungen) != 1 || len(neu.Kataloge) != 1 {
+		len(neu.Objekte) != 2 || len(neu.Beziehungen) != 1 || len(neu.Kataloge) != 2 {
 		t.Fatalf("copy: %+v", neu.Verbund)
 	}
 	if len(neu.Umsetzung) != 0 || len(neu.Risiken) != 0 || len(neu.RisikoObjekte) != 0 || len(neu.Schutzbedarf) != 0 {
 		t.Errorf("client state copied: %d umsetzung, %d risiken, %d schutzbedarf", len(neu.Umsetzung), len(neu.Risiken), len(neu.Schutzbedarf))
 	}
 	raw, _ := json.Marshal(neu)
-	for _, leak := range []string{"Acme", "Alice", "Bob"} {
+	if len(neu.Ausnahmen) != 1 || neu.Ausnahmen[0].Begruendung != begruendungAusVorlage {
+		t.Errorf("exception: %+v", neu.Ausnahmen)
+	}
+	for _, leak := range []string{"Acme", "acme", "Alice", "Bob"} {
 		if strings.Contains(string(raw), leak) {
 			t.Errorf("%q leaked into the copy: %.400s", leak, raw)
 		}
@@ -102,7 +128,8 @@ func TestVerbundAusVorlage(t *testing.T) {
 	code, body = doMandant(t, ts, "kai", "globex", "POST", "/api/v1/verbuende/aus-vorlage", req("Globex mit Details", `,"schutzbedarf":true,"details":true`))
 	res2 := mustJSON[ArchivImportErgebnis](t, code, 201, body)
 	mit := export("kai", "globex", res2.VerbundID.String())
-	if len(mit.Schutzbedarf) == 0 || mit.Objekte[0].Beschreibung == "" || mit.Objekte[0].Verantwortlich != "" || len(mit.Umsetzung) != 0 {
+	if len(mit.Schutzbedarf) == 0 || mit.Objekte[0].Beschreibung == "" || mit.Objekte[0].Verantwortlich != "" || len(mit.Umsetzung) != 0 ||
+		len(mit.Ausnahmen) != 1 || mit.Ausnahmen[0].Begruendung != "Acme reist nicht ins Ausland" {
 		t.Errorf("opt-in copy: %+v", mit.Objekte)
 	}
 
@@ -113,6 +140,12 @@ func TestVerbundAusVorlage(t *testing.T) {
 	}
 	if _, b := doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende", ""); strings.Contains(string(b), "Probe") {
 		t.Error("dry run created a Verbund")
+	}
+
+	// The audit trail of the copy does not name the source client.
+	_, hist := doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/history", "")
+	if strings.Contains(string(hist), "acme") || strings.Contains(string(hist), "Muster Logistik") {
+		t.Errorf("history names the source: %.300s", hist)
 	}
 
 	// Source unchanged.
@@ -131,6 +164,26 @@ func TestVerbundAusVorlage(t *testing.T) {
 	if c, _ := do(t, ts, "uta", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+src+`","name":"X"}`); c != 403 {
 		t.Errorf("auditor creates a Verbund: %d", c)
 	}
+	// A copy starts restricted: eve may only read "Intern", her copy must
+	// not open it to the tenant (bob reads every open Verbund).
+	do(t, ts, "eve", "GET", "/api/v1/me", "")
+	do(t, ts, "bob", "GET", "/api/v1/me", "")
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Intern","zugriffBeschraenkt":true}`)
+	intern := mustJSON[Verbund](t, code, 201, body).ID.String()
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+intern+"/zielobjekte", `{"typ":"anwendung","name":"Geheimprojekt X","attribute":{}}`)
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+intern+"/zugriff", `{"beschraenkt":true,"personen":[{"username":"eve","zugriff":"lesen"}]}`); c != 200 {
+		t.Fatalf("zugriff: %d %s", c, b)
+	}
+	code, body = do(t, ts, "eve", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+intern+`","name":"Eves Kopie"}`)
+	ek := mustJSON[ArchivImportErgebnis](t, code, 201, body).VerbundID.String()
+	if c, _ := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+ek+"/zielobjekte", ""); c != 404 {
+		t.Errorf("reader sees the copy of a restricted Verbund: %d", c)
+	}
+	code, body = do(t, ts, "eve", "GET", "/api/v1/verbuende/"+ek, "")
+	if v := mustJSON[Verbund](t, code, 200, body); v.MeinZugriff != "bearbeiten" {
+		t.Errorf("creator access: %q", v.MeinZugriff)
+	}
+
 	// A Verbund the person cannot see behaves as if it did not exist.
 	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Geheim","zugriffBeschraenkt":true}`)
 	geheim := mustJSON[Verbund](t, code, 201, body).ID.String()

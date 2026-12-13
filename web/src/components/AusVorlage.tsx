@@ -120,7 +120,7 @@ export function AusVorlage({
       >
         <Text size="sm">
           {t(
-            "Umsetzungsstand, Risikoanalyse, Verantwortliche und Kennungen aus Fremdsystemen bleiben in der Vorlage. Begründungen von Modellierungsentscheidungen werden übernommen – prüfe sie im neuen Verbund.",
+            "Umsetzungsstand, Risikoanalyse, Verantwortliche und Kennungen aus Fremdsystemen bleiben in der Vorlage. Der neue Verbund ist zunächst nur für dich sichtbar – gib ihn unter „Zugriff“ frei.",
           )}
         </Text>
       </Alert>
@@ -133,9 +133,9 @@ export function AusVorlage({
         )}
       />
       <Checkbox
-        label={t("Beschreibungen und Detailangaben der Zielobjekte übernehmen")}
+        label={t("Beschreibungen, Detailangaben und Begründungen übernehmen")}
         description={t(
-          "Können Angaben über den Kunden der Vorlage enthalten, etwa Standorte oder Adressen.",
+          "Können Angaben über den Kunden der Vorlage enthalten, etwa Standorte oder Dienstleister. Ohne diese Option tragen Modellierungsentscheidungen den Hinweis, die Begründung zu prüfen.",
         )}
         checked={details}
         onChange={(e) => (setDetails(e.currentTarget.checked), zuruecksetzen())}

@@ -28,9 +28,11 @@ Wer mehrere Kunden betreut, pflegt einen Musterverbund einmal – etwa „Logist
 - Kataloge und Vorgehensweise; eigene Kataloge werden im Ziel-Mandanten angelegt, wenn es sie dort noch nicht gibt
 - Modellierung: Baustein-Entscheidungen und Ausnahmen mit Begründung
 
-Nicht übernommen werden Umsetzungsstand, Risikoanalyse, Verantwortliche und Kennungen aus Fremdsystemen. Zwei Teile sind wählbar, weil sie Angaben über den Kunden der Vorlage enthalten können: **Schutzbedarf mit Begründungen** sowie **Beschreibungen und Detailangaben** der Zielobjekte. Prüfe nach der Übernahme die Begründungen der Modellierung – sie stammen aus der Vorlage.
+Nicht übernommen werden Umsetzungsstand, Risikoanalyse, Verantwortliche und Kennungen aus Fremdsystemen. Zwei Teile sind wählbar, weil sie Angaben über den Kunden der Vorlage enthalten können: **Schutzbedarf mit Begründungen** sowie **Beschreibungen, Detailangaben und Begründungen** (Zielobjekte, Beziehungen, Modellierungsentscheidungen). Ohne die zweite Option bleiben die Entscheidungen erhalten, ihre Begründung lautet „Aus Vorlage übernommen – Begründung prüfen und anpassen“.
 
-Die **Vorschau** zeigt vor dem Anlegen, wie viele Objekte, Beziehungen und Entscheidungen übernommen werden und wie die Kataloge zugeordnet werden. Jede Übernahme steht im Änderungsprotokoll des neuen Verbunds und als Sicherheitsereignis `verbund_aus_vorlage` im Log, mit Quell-Mandant und Quell-Verbund.
+Der neue Verbund ist zunächst **nur für dich sichtbar** (und für ISB, Administration und Auditoren, die alle Verbünde sehen) – auch wenn die Vorlage offen war. So kann niemand Inhalte, die er nur lesen darf, per Kopie im ganzen Mandanten verbreiten. Gib den Verbund unter *Stammdaten → Zugriff* frei. Verwendet die Vorlage eigene Kataloge, die es im Ziel-Mandanten noch nicht gibt, legt Basalt sie dort an; das dürfen nur ISB, Beratung und Administration.
+
+Die **Vorschau** zeigt vor dem Anlegen, wie viele Objekte, Beziehungen und Entscheidungen übernommen werden und wie die Kataloge zugeordnet werden. Jede Übernahme steht im Änderungsprotokoll des neuen Verbunds (Grund „Neuer Verbund aus Vorlage“, ohne den Quell-Kunden zu nennen) und als Sicherheitsereignis `verbund_aus_vorlage` im Log des Betriebs, mit Quell-Mandant und Quell-Verbund.
 
 ## Übersicht
 

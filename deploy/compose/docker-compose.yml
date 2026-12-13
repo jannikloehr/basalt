@@ -76,7 +76,7 @@ services:
       GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
       # Prometheus metrics: http://localhost:9090/metrics
       GRC_METRICS_ADDR: ":9090"
-    ports: ["8080:8080", "9090:9090"]
+    ports: ["8080:8080", "127.0.0.1:9090:9090"]
     depends_on:
       postgres: { condition: service_healthy }
       keycloak: { condition: service_started }

@@ -47,6 +47,9 @@ type VorlageInput struct {
 
 var errKeinVollzugriff = errors.New("no full access")
 
+const begruendungAusVorlage = "Aus Vorlage übernommen – Begründung prüfen und anpassen"
+
+
 // getVorlagenQuellen lists, per tenant of the person, the Verbünde they may
 // read completely (no framework limits) – only tenants where they have a
 // read role, and only Verbünde visible to them there.
@@ -158,9 +161,18 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	vorlageFiltern(a, in)
-	ziel.Reason = truncate("Neuer Verbund aus Vorlage „"+a.Verbund.Name+"“ (Mandant "+in.QuelleMandant+")", maxReasonLen)
+	// The reason is visible to everyone in the target tenant: it must not
+	// name the source client (that goes to the security log only).
+	ziel.Reason = "Neuer Verbund aus Vorlage"
 	a.Verbund.Name = in.Name
-	res, err := s.archivEinspielen(r, ziel, a, in.Probelauf)
+	// The copy starts restricted to its creator: the source may be a
+	// restricted Verbund, and a person must not share what they can read
+	// with the whole target tenant. They open it up deliberately under
+	// "Zugriff". Own catalogs are created only with a managing role.
+	res, err := s.archivEinspielen(r, ziel, a, in.Probelauf, einspielOptionen{
+		Beschraenkt:   true,
+		KeineKataloge: !p.HasAnyRole(auth.ManageRoles...),
+	})
 	if !s.archivFehlerMelden(w, r, err) {
 		return
 	}
@@ -182,7 +194,8 @@ func (s *Server) vorlageVerweigert(r *http.Request, in VorlageInput, grund strin
 
 // vorlageFiltern removes everything that describes the source client's
 // actual state: implementation, risks, persons, external ids; protection
-// needs and free-text details only on request.
+// needs and free text (descriptions, attributes, justifications) only on
+// request.
 func vorlageFiltern(a *Archiv, in VorlageInput) {
 	a.Umsetzung = nil
 	a.Risiken = nil
@@ -199,6 +212,14 @@ func vorlageFiltern(a *Archiv, in VorlageInput) {
 		a.Verbund.Beschreibung = ""
 		for i := range a.Beziehungen {
 			a.Beziehungen[i].Beschreibung, a.Beziehungen[i].Attribute = "", nil
+		}
+		// Justifications often name the client's specifics ("RZ Köln,
+		// betrieben von …"); the decision itself is the template.
+		for i := range a.Ausnahmen {
+			a.Ausnahmen[i].Begruendung = begruendungAusVorlage
+		}
+		for i := range a.BausteinAusschluesse {
+			a.BausteinAusschluesse[i].Begruendung = begruendungAusVorlage
 		}
 	}
 	if !in.Schutzbedarf {
