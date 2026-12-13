@@ -403,8 +403,9 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
    Nächste Schritte für Beratungen (Abgleich mit verinice, HiScout, Akarion GRC Cloud):
    - **Berater-Bibliothek:** eigene Kataloge, Bausteine, Vorlagen und Brandings einer Beratung mandantenübergreifend bereitstellen (einmal pflegen, in jedem Kundenmandanten nutzen), mit Versionierung
    - **Musterverbünde/Vorlagen** je Branche (z. B. Automotive-TISAX, KRITIS-Wasser) aus der Bibliothek in einen Kunden übernehmen
-   - **Portfolio-Cockpit:** Reifegrad, offene MUSS-Anforderungen, nächste Audits und Fristen (NIS2-Meldungen, TISAX-Assessment) über alle Kunden; Export als Management-Bericht für die Beratung
-   - **Audit-Kalender** über Mandanten mit Erinnerungen (E-Mail/Teams) und iCal-Export
+   - ~~Portfolio-Cockpit~~ umgesetzt (2026-12-13): Kennzahlen je Kunde, Termine und Fristen über alle Kunden, Sprung in den Kunden, iCal-Export; offen: Management-Bericht als PDF, NIS2-/TISAX-Fristen
+   - **Portfolio-Cockpit (Rest):** Reifegrad, offene MUSS-Anforderungen, nächste Audits und Fristen (NIS2-Meldungen, TISAX-Assessment) über alle Kunden; Export als Management-Bericht für die Beratung
+   - **Audit-Kalender** über Mandanten: ~~iCal-Export~~ umgesetzt; offen: Erinnerungen (E-Mail/Teams), abonnierbarer Kalender mit eigenem Token
    - **Zeitlich befristete Zugänge** (z. B. externer Auditor bis Datum X) mit automatischem Entzug und Rezertifizierung der Zugriffe (Access Review je Quartal, Report „Wer darf was“)
    - **SCIM-Provisioning** und Keycloak Organizations als Alternative zu `/tenants/…`-Gruppen
    - ~~Ersteinrichtung mit Betriebsmodell~~ umgesetzt (2026-12-12): Eigenbetrieb (ein Mandant, Realm-Rollen) oder Dienstleister (Mandantenregister, nur registrierte, aktive Mandanten zählen); Assistent mit Einrichtungscode oder per Helm/Umgebung; Betreiber-Seite „Betrieb“ zum Anlegen/Deaktivieren von Kunden und zum Wechsel des Modells

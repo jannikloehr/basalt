@@ -195,6 +195,64 @@ func (q *Queries) InsertAuditPruefpunkt(ctx context.Context, arg InsertAuditPrue
 	return err
 }
 
+const kommendeAudits = `-- name: KommendeAudits :many
+SELECT a.id, a.verbund_id, v.name AS verbund, a.titel, a.art, a.beginn, a.ende, a.auditor, a.status
+FROM audit_vorhaben a
+JOIN informationsverbund v ON v.id = a.verbund_id AND v.tenant_id = a.tenant_id
+WHERE a.tenant_id = $1 AND a.status <> 'abgeschlossen'
+ORDER BY a.beginn NULLS LAST, a.titel
+LIMIT $2
+`
+
+type KommendeAuditsParams struct {
+	TenantID string `json:"tenantId"`
+	Grenze   int32  `json:"grenze"`
+}
+
+type KommendeAuditsRow struct {
+	ID        uuid.UUID   `json:"id"`
+	VerbundID uuid.UUID   `json:"verbundId"`
+	Verbund   string      `json:"verbund"`
+	Titel     string      `json:"titel"`
+	Art       string      `json:"art"`
+	Beginn    pgtype.Date `json:"beginn"`
+	Ende      pgtype.Date `json:"ende"`
+	Auditor   string      `json:"auditor"`
+	Status    string      `json:"status"`
+}
+
+// Audits of the tenant that are not finished, for the portfolio and the
+// calendar export (visible Verbünde only, row level security).
+func (q *Queries) KommendeAudits(ctx context.Context, arg KommendeAuditsParams) ([]KommendeAuditsRow, error) {
+	rows, err := q.db.Query(ctx, kommendeAudits, arg.TenantID, arg.Grenze)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []KommendeAuditsRow
+	for rows.Next() {
+		var i KommendeAuditsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.VerbundID,
+			&i.Verbund,
+			&i.Titel,
+			&i.Art,
+			&i.Beginn,
+			&i.Ende,
+			&i.Auditor,
+			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAnforderungenByIDs = `-- name: ListAnforderungenByIDs :many
 SELECT a.id, a.katalog_id, a.kennung, a.titel, a.modalverb FROM anforderung a WHERE a.id = ANY($1::uuid[])
 `

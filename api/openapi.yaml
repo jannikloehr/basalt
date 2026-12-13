@@ -50,6 +50,14 @@ paths:
       summary: Tenants of the caller with roles and open tasks (no X-Mandant needed)
       responses:
         "200": { description: OK }
+  /portfolio:
+    get:
+      summary: Portfolio across all tenants of the caller (key figures, audits, deadlines); each tenant read with the roles granted there
+      responses: { "200": { description: OK } }
+  /portfolio/kalender.ics:
+    get:
+      summary: Audits and measure deadlines of all tenants as iCalendar (RFC 5545, all-day events)
+      responses: { "200": { description: text/calendar } }
   /gruppen:
     get:
       summary: Groups of the tenant

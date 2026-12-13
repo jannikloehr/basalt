@@ -35,4 +35,12 @@ Name, Vorgehensweise und Beschreibung ändern; jede Änderung erscheint in der H
 
 ## Mehrere Kunden (Mandanten)
 
-Arbeitest du für mehrere Kunden, wählst du den Mandanten oben in der Kopfzeile. Die Seite **Mandanten** zeigt alle deine Kunden mit deiner Rolle dort, der Zahl der Informationsverbünde und deinen offenen Aufgaben. Deine Rolle kann je Kunde verschieden sein, zum Beispiel Berater bei einem Kunden und ISB bei einem anderen.
+Arbeitest du für mehrere Kunden, wählst du den Mandanten oben in der Kopfzeile. Deine Rolle kann je Kunde verschieden sein, zum Beispiel Berater bei einem Kunden und ISB bei einem anderen.
+
+Das **Mandanten-Portfolio** (Navigation *Mandanten*) zeigt alle deine Kunden auf einen Blick:
+- Kennzahlen über alle Kunden: durchschnittlicher Umsetzungsgrad, Risiken über der Akzeptanzgrenze, überfällige Maßnahmen, offene Freigaben
+- je Kunde: deine Rollen, Zahl der Verbünde, Umsetzungsgrad, Risiken, überfällige Maßnahmen, Freigaben und das nächste Audit
+- **Termine und Fristen**: Audits und Maßnahmentermine aller Kunden, wahlweise die nächsten 90 Tage oder alle. Ein Klick wechselt in den Kunden und öffnet das Audit bzw. den Grundschutz-Check.
+- **Termine als Kalender (.ics)**: lädt alle datierten Termine als Kalenderdatei für Outlook, Thunderbird oder Apple Kalender.
+
+Kennzahlen siehst du nur für Kunden, in denen du mindestens Leserechte hast. Jeder Kunde wird getrennt mit deinen dortigen Rechten gelesen, beschränkte Verbünde zählen also nur mit, wenn du sie sehen darfst.

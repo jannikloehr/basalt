@@ -137,6 +137,9 @@ type Querier interface {
 	// catalogue (same short name, same owner: system or tenant).
 	KatalogUpdates(ctx context.Context, arg KatalogUpdatesParams) ([]KatalogUpdatesRow, error)
 	KatalogVerbuende(ctx context.Context, arg KatalogVerbuendeParams) ([]string, error)
+	// Audits of the tenant that are not finished, for the portfolio and the
+	// calendar export (visible Verbünde only, row level security).
+	KommendeAudits(ctx context.Context, arg KommendeAuditsParams) ([]KommendeAuditsRow, error)
 	LatestAuditCheckpoint(ctx context.Context, tenantID string) (AuditCheckpoint, error)
 	// Threats per requirement: stated in the catalog or, for Kompendium
 	// requirements without own data, derived from mapped Grundschutz++ requirements.

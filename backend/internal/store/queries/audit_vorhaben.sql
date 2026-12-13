@@ -47,3 +47,13 @@ DELETE FROM audit_pruefpunkt WHERE tenant_id = @tenant_id AND id = @id;
 
 -- name: ListAnforderungenByIDs :many
 SELECT a.id, a.katalog_id, a.kennung, a.titel, a.modalverb FROM anforderung a WHERE a.id = ANY(@ids::uuid[]);
+
+-- name: KommendeAudits :many
+-- Audits of the tenant that are not finished, for the portfolio and the
+-- calendar export (visible Verbünde only, row level security).
+SELECT a.id, a.verbund_id, v.name AS verbund, a.titel, a.art, a.beginn, a.ende, a.auditor, a.status
+FROM audit_vorhaben a
+JOIN informationsverbund v ON v.id = a.verbund_id AND v.tenant_id = a.tenant_id
+WHERE a.tenant_id = @tenant_id AND a.status <> 'abgeschlossen'
+ORDER BY a.beginn NULLS LAST, a.titel
+LIMIT @grenze;

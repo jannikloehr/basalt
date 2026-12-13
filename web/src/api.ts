@@ -9,9 +9,13 @@ export function aktiverMandant(): string | null {
 
 /** Switches the tenant and reloads, so no data of the previous one stays
  * in caches or open pages. */
-export function wechsleMandant(id: string) {
+/** Switches the tenant and reloads, optionally at a page of the app
+ * (relative path only). */
+export function wechsleMandant(id: string, ziel = "/") {
   localStorage.setItem(MANDANT_KEY, id);
-  window.location.assign("/");
+  window.location.assign(
+    ziel.startsWith("/") && !ziel.startsWith("//") ? ziel : "/",
+  );
 }
 
 export function authHeaders(token: string | undefined): Record<string, string> {
@@ -92,6 +96,42 @@ export interface MandantInfo {
   aufgaben: number;
   ueberfaellig: number;
   aktiv: boolean;
+}
+
+export interface PortfolioTermin {
+  mandant: string;
+  mandantName: string;
+  typ: "audit" | "massnahme";
+  id: string;
+  verbundId: string;
+  verbund: string;
+  titel: string;
+  detail: string;
+  datum: string;
+  ende: string;
+  status: string;
+  ueberfaellig: boolean;
+}
+
+export interface PortfolioMandant {
+  id: string;
+  name: string;
+  rollen: string[];
+  aktiv: boolean;
+  lesbar: boolean;
+  fehler: boolean;
+  verbuende: number;
+  umsetzung: CheckStatistik;
+  risikenOffen: number;
+  ueberfaellig: number;
+  freigaben: number;
+  aufgaben: number;
+  naechstesAudit: PortfolioTermin | null;
+}
+
+export interface Portfolio {
+  mandanten: PortfolioMandant[];
+  termine: PortfolioTermin[];
 }
 
 export interface VerbundInput {
@@ -1099,8 +1139,16 @@ export function createApi(getToken: () => string | undefined) {
       id: string,
       z: {
         beschraenkt: boolean;
-        personen: { username: string; zugriff: string; regelwerke: Regelwerk[] }[];
-        gruppen: { gruppeId: string; zugriff: string; regelwerke: Regelwerk[] }[];
+        personen: {
+          username: string;
+          zugriff: string;
+          regelwerke: Regelwerk[];
+        }[];
+        gruppen: {
+          gruppeId: string;
+          zugriff: string;
+          regelwerke: Regelwerk[];
+        }[];
       },
     ) => request<VerbundZugriff>("PUT", `/verbuende/${id}/zugriff`, z),
     createVerbund: (v: VerbundInput) =>
@@ -1230,6 +1278,13 @@ export function createApi(getToken: () => string | undefined) {
         regelwerke?: Regelwerk[];
       }>("GET", `/verbuende/${vid}/module`),
     mandanten: () => request<MandantInfo[]>("GET", "/mandanten"),
+    portfolio: () => request<Portfolio>("GET", "/portfolio"),
+    portfolioKalender: () =>
+      ladeDatei(
+        getToken(),
+        "/api/v1/portfolio/kalender.ics",
+        "basalt-termine.ics",
+      ),
     einrichtung: () => request<Einrichtung>("GET", "/einrichtung"),
     einrichten: (e: EinrichtungInput) =>
       request<Einrichtung>("POST", "/einrichtung", e),

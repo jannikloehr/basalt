@@ -88,12 +88,29 @@ func addStatus(s *CheckStatistik, status string) {
 }
 
 func (s *Server) getCockpit(w http.ResponseWriter, r *http.Request) {
+	var res CockpitResponse
+	err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
+		var err error
+		res, err = cockpitBerechnen(r, q, cockpitMaxFaellig)
+		return err
+	})
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// cockpitBerechnen computes the key figures of the tenant of r (scope and
+// principal from its context) inside a tenant transaction. maxFaellig
+// limits the list of due measures.
+func cockpitBerechnen(r *http.Request, q db.Querier, maxFaellig int) (CockpitResponse, error) {
 	sc := scope(r)
 	heute := time.Now().Format(time.DateOnly)
 	res := CockpitResponse{Freigaben: []CockpitFreigabe{}, Verbuende: []CockpitVerbund{}, Kataloge: []CockpitAnteil{}, Bereiche: []CockpitAnteil{}, Faellig: []CockpitMassnahme{}}
 	kataloge := map[string]*CockpitAnteil{}
 	bereiche := map[string]*CockpitAnteil{}
-	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+	err := func() error {
 		p := principal(r)
 		fr, err := q.OffeneFreigaben(r.Context(), sc.TenantID)
 		if err != nil {
@@ -172,14 +189,13 @@ func (s *Server) getCockpit(w http.ResponseWriter, r *http.Request) {
 			g.Entbehrlich += cv.Check.Entbehrlich
 		}
 		return nil
-	})
+	}()
 	if err != nil {
-		s.internalError(w, r, err)
-		return
+		return res, err
 	}
 	slices.SortFunc(res.Faellig, func(a, b CockpitMassnahme) int { return strings.Compare(a.Termin, b.Termin) })
-	if len(res.Faellig) > cockpitMaxFaellig {
-		res.Faellig = res.Faellig[:cockpitMaxFaellig]
+	if len(res.Faellig) > maxFaellig {
+		res.Faellig = res.Faellig[:maxFaellig]
 	}
 	for _, k := range kataloge {
 		res.Kataloge = append(res.Kataloge, *k)
@@ -194,5 +210,5 @@ func (s *Server) getCockpit(w http.ResponseWriter, r *http.Request) {
 		res.Bereiche = res.Bereiche[:cockpitMaxBereiche]
 	}
 	slices.SortFunc(res.Bereiche, func(a, b CockpitAnteil) int { return strings.Compare(a.Key, b.Key) })
-	writeJSON(w, http.StatusOK, res)
+	return res, nil
 }
