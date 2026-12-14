@@ -14,8 +14,10 @@ import (
 )
 
 const abschliessenAccessReview = `-- name: AbschliessenAccessReview :one
-UPDATE access_review SET status = 'abgeschlossen', abgeschlossen_von = $1, abgeschlossen_am = now(), version = version + 1
-WHERE tenant_id = $2 AND id = $3 AND status = 'offen'
+UPDATE access_review AS r SET status = 'abgeschlossen', abgeschlossen_von = $1, abgeschlossen_am = now(), version = r.version + 1
+WHERE r.tenant_id = $2 AND r.id = $3 AND r.status = 'offen'
+  AND NOT EXISTS (SELECT 1 FROM access_review_eintrag e
+                  WHERE e.tenant_id = r.tenant_id AND e.review_id = r.id AND e.entscheidung IS NULL)
 RETURNING id, tenant_id, titel, quelle, status, faellig_am, intervall_monate, version, created_by, created_at, abgeschlossen_von, abgeschlossen_am
 `
 
@@ -159,10 +161,13 @@ func (q *Queries) DeleteVerbundBerechtigungPerson(ctx context.Context, arg Delet
 }
 
 const entscheideAccessReviewEintrag = `-- name: EntscheideAccessReviewEintrag :one
-UPDATE access_review_eintrag
+UPDATE access_review_eintrag AS x
 SET entscheidung = $1, kommentar = $2, entzug = $3,
-    entschieden_von = $4, entschieden_am = now(), version = version + 1
-WHERE tenant_id = $5 AND review_id = $6 AND id = $7
+    entschieden_von = $4, entschieden_am = now(), version = x.version + 1
+WHERE x.tenant_id = $5 AND x.review_id = $6 AND x.id = $7
+  -- an executed revocation is final, also against a concurrent decision
+  AND (x.entzug IS NULL OR x.entzug <> 'erledigt')
+  AND EXISTS (SELECT 1 FROM access_review r WHERE r.tenant_id = x.tenant_id AND r.id = x.review_id AND r.status = 'offen')
 RETURNING id, tenant_id, review_id, username, name, art, gegenstand, detail, herkunft, verwaltung, schluessel, entscheidung, kommentar, entzug, entschieden_von, entschieden_am, version
 `
 

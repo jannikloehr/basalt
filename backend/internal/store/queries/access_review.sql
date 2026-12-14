@@ -26,15 +26,20 @@ ORDER BY lower(COALESCE(NULLIF(name, ''), username)), art, gegenstand;
 SELECT * FROM access_review_eintrag WHERE tenant_id = @tenant_id AND review_id = @review_id AND id = @id;
 
 -- name: EntscheideAccessReviewEintrag :one
-UPDATE access_review_eintrag
+UPDATE access_review_eintrag AS x
 SET entscheidung = @entscheidung, kommentar = @kommentar, entzug = sqlc.narg(entzug),
-    entschieden_von = @entschieden_von, entschieden_am = now(), version = version + 1
-WHERE tenant_id = @tenant_id AND review_id = @review_id AND id = @id
+    entschieden_von = @entschieden_von, entschieden_am = now(), version = x.version + 1
+WHERE x.tenant_id = @tenant_id AND x.review_id = @review_id AND x.id = @id
+  -- an executed revocation is final, also against a concurrent decision
+  AND (x.entzug IS NULL OR x.entzug <> 'erledigt')
+  AND EXISTS (SELECT 1 FROM access_review r WHERE r.tenant_id = x.tenant_id AND r.id = x.review_id AND r.status = 'offen')
 RETURNING *;
 
 -- name: AbschliessenAccessReview :one
-UPDATE access_review SET status = 'abgeschlossen', abgeschlossen_von = @abgeschlossen_von, abgeschlossen_am = now(), version = version + 1
-WHERE tenant_id = @tenant_id AND id = @id AND status = 'offen'
+UPDATE access_review AS r SET status = 'abgeschlossen', abgeschlossen_von = @abgeschlossen_von, abgeschlossen_am = now(), version = r.version + 1
+WHERE r.tenant_id = @tenant_id AND r.id = @id AND r.status = 'offen'
+  AND NOT EXISTS (SELECT 1 FROM access_review_eintrag e
+                  WHERE e.tenant_id = r.tenant_id AND e.review_id = r.id AND e.entscheidung IS NULL)
 RETURNING *;
 
 -- name: DeleteVerbundBerechtigungPerson :execrows

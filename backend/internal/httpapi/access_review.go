@@ -369,6 +369,10 @@ func (s *Server) entscheideAccessReview(w http.ResponseWriter, r *http.Request) 
 		saved, err = q.EntscheideAccessReviewEintrag(r.Context(), db.EntscheideAccessReviewEintragParams{
 			Entscheidung: pgtype.Text{String: in.Entscheidung, Valid: true}, Kommentar: in.Kommentar, Entzug: entzug,
 			EntschiedenVon: sc.Username, TenantID: sc.TenantID, ReviewID: rid, ID: eid})
+		if errors.Is(err, pgx.ErrNoRows) {
+			// Concurrent revocation or closing in between: roll back.
+			return errBereitsEntzogen
+		}
 		return err
 	})
 	switch {
@@ -379,7 +383,7 @@ func (s *Server) entscheideAccessReview(w http.ResponseWriter, r *http.Request) 
 	case errors.Is(err, errEigeneRechte):
 		writeProblem(w, http.StatusForbidden, "Eigene Rechte bestätigt oder entzieht eine andere Person (Vier-Augen-Prinzip)")
 	case errors.Is(err, errBereitsEntzogen):
-		writeProblem(w, http.StatusConflict, "Das Recht ist bereits entzogen")
+		writeProblem(w, http.StatusConflict, "Das Recht ist bereits entzogen oder das Review wurde zwischenzeitlich geändert – bitte neu laden")
 	case errors.Is(err, errUeberGruppe):
 		writeProblem(w, http.StatusUnprocessableEntity, "Dieser Zugriff kommt über eine Gruppe – entziehe die Mitgliedschaft in der Gruppe")
 	case err != nil:
@@ -447,7 +451,7 @@ func (s *Server) abschliessenAccessReview(w http.ResponseWriter, r *http.Request
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeProblem(w, http.StatusConflict, "Das Review ist bereits abgeschlossen")
+		writeProblem(w, http.StatusConflict, "Das Review ist bereits abgeschlossen oder hat Einträge ohne Entscheidung")
 		return
 	}
 	if err != nil {
