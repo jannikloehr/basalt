@@ -13,9 +13,10 @@ import (
 
 // Reports are built in German and translated as a whole before rendering:
 // every text of the document (titles, column heads, cells, notes) is looked
-// up in report_en.json. Keys are the German texts; "{}" in a key stands for
-// a variable part (number, name, date), which is carried over and itself
-// looked up. Texts that are not in the dictionary – catalog content, names
+// up in report_en.json. Keys are the German texts; "{n}" in a key stands for
+// a number, "{}" for any variable part (name, date, label), which is carried
+// over and itself looked up. Patterns around counts use "{n}", so that a
+// catalog title like "Einsatz von Druckern" never matches "{n} von {n}". Texts that are not in the dictionary – catalog content, names
 // and descriptions entered by users – stay as they are.
 
 //go:embed report_en.json
@@ -47,25 +48,32 @@ func reportEN() *reportWoerterbuch {
 	return &woerterbuchEN
 }
 
+var platzhalter = regexp.MustCompile(`\{n?\}`)
+
 func neuesWoerterbuch(raw map[string]string) reportWoerterbuch {
 	w := reportWoerterbuch{fest: map[string]string{}, muster: map[string][]reportMuster{}}
 	for de, en := range raw {
-		if !strings.Contains(de, "{}") {
+		if !platzhalter.MatchString(de) {
 			w.fest[de] = en
 			continue
 		}
-		teile := strings.Split(de, "{}")
+		teile := platzhalter.Split(de, -1)
+		arten := platzhalter.FindAllString(de, -1)
 		var b strings.Builder
 		b.WriteString("^")
 		for i, t := range teile {
 			if i > 0 {
-				b.WriteString("(.+?)")
+				if arten[i-1] == "{n}" {
+					b.WriteString(`(\d+(?:[.,]\d+)?)`) // numbers only: never swallows words of catalog titles
+				} else {
+					b.WriteString("(.+?)")
+				}
 			}
 			b.WriteString(regexp.QuoteMeta(t))
 		}
 		b.WriteString("$")
 		w.muster[musterPraefix(teile[0])] = append(w.muster[musterPraefix(teile[0])],
-			reportMuster{re: regexp.MustCompile(b.String()), ziel: strings.Split(en, "{}")})
+			reportMuster{re: regexp.MustCompile(b.String()), ziel: platzhalter.Split(en, -1)})
 	}
 	return w
 }

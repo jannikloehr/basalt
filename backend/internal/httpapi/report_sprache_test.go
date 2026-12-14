@@ -1,6 +1,10 @@
 package httpapi
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/grc-tool/grc-tool/backend/internal/report"
@@ -66,5 +70,61 @@ func TestReportENVollstaendig(t *testing.T) {
 				t.Errorf("placeholders differ: %s", m.re)
 			}
 		}
+	}
+}
+
+// Catalog content stays as it is: no pattern may rewrite a text of the
+// bundled catalogs (e.g. "{n} von {n}" must not hit "Einsatz von Druckern").
+func TestReportENLaesstKatalogtexte(t *testing.T) {
+	w := reportEN()
+	var texte []string
+	var sammeln func(any)
+	sammeln = func(v any) {
+		switch x := v.(type) {
+		case string:
+			texte = append(texte, strings.Split(x, "\n")...)
+		case []any:
+			for _, e := range x {
+				sammeln(e)
+			}
+		case map[string]any:
+			for _, e := range x {
+				sammeln(e)
+			}
+		}
+	}
+	dateien, _ := filepath.Glob("../../catalogs/*/*.json")
+	if len(dateien) == 0 {
+		t.Fatal("no catalogs found")
+	}
+	for _, f := range dateien {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var v any
+		if json.Unmarshal(raw, &v) == nil {
+			sammeln(v)
+		}
+	}
+	geaendert := 0
+	for _, s := range texte {
+		if _, fest := w.fest[s]; fest {
+			continue // a whole label like "Integrität" may be translated
+		}
+		if out, _ := w.text(s); out != s {
+			if geaendert++; geaendert <= 20 {
+				t.Errorf("catalog text changed: %q → %q", s, out)
+			}
+		}
+	}
+	if geaendert > 20 {
+		t.Errorf("… %d catalog texts changed in total", geaendert)
+	}
+	if out, _ := w.text("Regelung des Einsatzes von Druckern"); out != "Regelung des Einsatzes von Druckern" {
+		t.Errorf("von: %q", out)
+	}
+	if out, _ := w.text("3 von 7"); out != "3 of 7" {
+		t.Errorf("count: %q", out)
 	}
 }
