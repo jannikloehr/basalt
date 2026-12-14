@@ -1,7 +1,11 @@
 package store_test
 
 import (
+	"io"
+	"log/slog"
+
 	"context"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 	"sync"
 	"testing"
 
@@ -14,7 +18,7 @@ import (
 func TestMigrationParallel(t *testing.T) {
 	tdb := storetest.NewBis(t, 1)
 	var wg sync.WaitGroup
-	fehler := make(chan error, 4)
+	fehler := make(chan error, 7)
 	for range 4 {
 		wg.Add(1)
 		go func() {
@@ -23,6 +27,16 @@ func TestMigrationParallel(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+	// The shipped catalogs as well: several replicas import at once.
+	var wg2 sync.WaitGroup
+	for range 3 {
+		wg2.Add(1)
+		go func() {
+			defer wg2.Done()
+			fehler <- catalog.ImportBundled(context.Background(), tdb.OwnerURL, slog.New(slog.NewTextHandler(io.Discard, nil)))
+		}()
+	}
+	wg2.Wait()
 	close(fehler)
 	for err := range fehler {
 		if err != nil {

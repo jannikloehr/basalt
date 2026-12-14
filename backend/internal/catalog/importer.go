@@ -188,12 +188,21 @@ var bundledMappings = []struct {
 
 // ImportBundled imports shipped catalogs and mappings if their version is
 // not present yet. It is called by "grc migrate" with the owner role.
+// bundledLock is the advisory lock key held while importing the shipped
+// catalogs ("basalt-k").
+const bundledLock int64 = 0x62617361_6c742d6b
+
 func ImportBundled(ctx context.Context, url string, log *slog.Logger) error {
 	conn, err := pgx.Connect(ctx, url)
 	if err != nil {
 		return err
 	}
 	defer conn.Close(ctx)
+	// Every replica runs this in its init container: one after the other
+	// (released with the session), the later ones find the catalogs current.
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", bundledLock); err != nil {
+		return fmt.Errorf("catalog import lock: %w", err)
+	}
 	for _, b := range bundled {
 		f, err := catalogs.FS.Open(b.file)
 		if err != nil {

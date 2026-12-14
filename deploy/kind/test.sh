@@ -57,7 +57,7 @@ CID=$($KC get clients -r grc -q clientId=grc-web --fields id --format csv --noqu
 $KC update "clients/$CID" -r grc -s directAccessGrantsEnabled=true
 $KC create users -r grc -s username=betrieb -s enabled=true -s email=betrieb@example.org -s emailVerified=true \
   -s firstName=Test -s lastName=Betrieb 2>/dev/null || true
-$KC set-password -r grc --username betrieb --new-password Kind-Test-Pw-2026!x
+$KC set-password -r grc --username betrieb --new-password Kind-Test-Pw-2026!x 2>/dev/null || true  # rerun: password history
 $KC add-roles -r grc --uusername betrieb --rolename grc-admin
 
 schritt "Images (lokal gebaut)"
@@ -69,7 +69,14 @@ schritt "Basalt per Helm"
 openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=basalt.localtest.me" \
   -keyout /tmp/basalt-kind.key -out /tmp/basalt-kind.crt 2>/dev/null
 kubectl -n "$NS" create secret tls basalt-tls --cert=/tmp/basalt-kind.crt --key=/tmp/basalt-kind.key --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+ERSTINSTALLATION=true
+helm status basalt -n "$NS" >/dev/null 2>&1 && ERSTINSTALLATION=false
 helm upgrade --install basalt deploy/helm/grc-tool -n "$NS" -f deploy/kind/values-kind.yaml --set ingress.tlsSecretName=basalt-tls --wait --timeout 10m
+if [ "$ERSTINSTALLATION" = false ]; then
+  # Same image tag: restart so the freshly loaded images run.
+  kubectl -n "$NS" rollout restart deploy/basalt-grc-api deploy/basalt-grc-web >/dev/null
+  kubectl -n "$NS" rollout status deploy/basalt-grc-api --timeout=300s
+fi
 
 schritt "Prüfungen"
 API=https://basalt.localtest.me:8443/api/v1
@@ -77,7 +84,11 @@ API=https://basalt.localtest.me:8443/api/v1
 #    replica found nothing to do (advisory lock).
 kubectl -n "$NS" get pods
 [ "$(kubectl -n "$NS" get deploy basalt-grc-api -o jsonpath='{.status.readyReplicas}')" = 2 ] || fehler "API nicht bereit"
-kubectl -n "$NS" logs -l app.kubernetes.io/component=api -c migrate --tail=-1 | grep -c "successfully migrated" | grep -q 2 || fehler "Migration nicht in beiden Init-Containern erfolgreich"
+NEUSTARTS=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=api -o jsonpath='{range .items[*]}{.status.initContainerStatuses[0].restartCount}{" "}{end}')
+[ "$(echo $NEUSTARTS)" = "0 0" ] || fehler "Init-Container (Migration) neu gestartet: $NEUSTARTS"
+if [ "$ERSTINSTALLATION" = true ]; then
+  kubectl -n "$NS" logs -l app.kubernetes.io/component=api -c migrate --tail=-1 | grep -q "catalog up to date" || fehler "zweite Replik hat Kataloge erneut importiert"
+fi
 # 2. Web over TLS, API without token: 401.
 curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' https://basalt.localtest.me:8443/ | grep -q 200 || fehler "Web nicht erreichbar"
 curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' "$API/me" | grep -q 401 || fehler "API ohne Token nicht 401"
