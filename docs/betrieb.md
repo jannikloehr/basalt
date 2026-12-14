@@ -98,6 +98,7 @@ Optional. Basalt verschickt Text-Mails bei Zuweisungen, bei @Erwähnungen in Kom
 | `GRC_SMTP_USER`, `GRC_SMTP_PASSWORD` bzw. `GRC_SMTP_PASSWORD_FILE` | leer | Anmeldung am Relay (PLAIN, nur über TLS) |
 | `GRC_APP_URL` | leer | öffentliche Adresse der Oberfläche für Links in Mails (Helm setzt `https://<host>`) |
 | `GRC_ERINNERUNG_INTERVALL` | `1h` | wie oft Erinnerungen geprüft werden |
+| `GRC_ZEITZONE` | `Europe/Berlin` | Zeitzone für „heute“ (Fristen, Überfälligkeit, befristete Zugänge) – gilt für die API und die Datenbank-Sitzungen; Helm `api.zeitzone` |
 
 Helm: `mail.host`, `mail.from`, `mail.port`, `mail.tls`, `mail.user`, `mail.existingSecret` (Schlüssel `password`); die NetworkPolicy erlaubt dann ausgehend den SMTP-Port.
 

@@ -51,9 +51,14 @@ func New(ctx context.Context, url string, opts ...PoolOptions) (*Store, error) {
 	if len(opts) > 0 && opts[0].Zeitzone != "" {
 		zone = opts[0].Zeitzone
 	}
-	if _, ok := cfg.ConnConfig.RuntimeParams["timezone"]; !ok {
-		cfg.ConnConfig.RuntimeParams["timezone"] = zone
+	// The configured zone wins over a timezone in the URL (any spelling):
+	// Go and the database must agree on "today".
+	for k := range cfg.ConnConfig.RuntimeParams {
+		if strings.EqualFold(k, "timezone") {
+			delete(cfg.ConnConfig.RuntimeParams, k)
+		}
 	}
+	cfg.ConnConfig.RuntimeParams["timezone"] = zone
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err

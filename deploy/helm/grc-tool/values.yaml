@@ -34,6 +34,9 @@ database:
   statementTimeoutSeconds: 15
 
 api:
+  # Time zone for "today" (deadlines, time-limited access); Go and database.
+  zeitzone: Europe/Berlin
+  terminationGracePeriodSeconds: 45
   replicas: 2
   # CIDRs of the ingress controller / load balancer allowed to set X-Forwarded-For.
   trustedProxies: ""

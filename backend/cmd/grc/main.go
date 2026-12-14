@@ -26,6 +26,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata" // GRC_ZEITZONE works without zoneinfo in the image
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
@@ -46,6 +47,14 @@ func main() {
 	// Base fields on every log line (attributable security logs, OWASP ASVS V7).
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil)).With(
 		"service", "grc-api", "version", version, "instance", envOr("POD_NAME", host))
+	// One "today" for Go and the database (deadlines, time-limited access).
+	zone := envOr("GRC_ZEITZONE", "Europe/Berlin")
+	if loc, err := time.LoadLocation(zone); err == nil {
+		time.Local = loc
+	} else {
+		log.Error("GRC_ZEITZONE invalid, using UTC", "zone", zone, "err", err)
+		time.Local = time.UTC
+	}
 	cmd := "serve"
 	if len(os.Args) > 1 {
 		cmd = os.Args[1]
@@ -238,7 +247,7 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	}
 
 	st, err := store.New(ctx, cfg.DatabaseURL, store.PoolOptions{
-		MaxConns: cfg.DBMaxConns, StatementTimeout: cfg.DBStatementTimeout,
+		MaxConns: cfg.DBMaxConns, StatementTimeout: cfg.DBStatementTimeout, Zeitzone: time.Local.String(),
 	})
 	if err != nil {
 		return err
@@ -326,7 +335,7 @@ func serve(ctx context.Context, log *slog.Logger) error {
 			mailStop()
 			select {
 			case <-mailFertig:
-			case <-time.After(20 * time.Second):
+			case <-time.After(15 * time.Second):
 				log.Warn("mail queue not fully delivered at shutdown")
 			}
 		}

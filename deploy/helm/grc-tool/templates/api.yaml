@@ -22,6 +22,8 @@ spec:
       {{- end }}
     spec:
       serviceAccountName: {{ include "grc.fullname" . }}-api
+      # HTTP drain (15 s) plus mail queue (15 s) plus headroom.
+      terminationGracePeriodSeconds: {{ .Values.api.terminationGracePeriodSeconds | default 45 }}
       {{- include "grc.podSecurity" (dict "uid" 65532) | nindent 6 }}
       initContainers:
         # Schema migrations run with the owner role; the API itself never does.
@@ -53,6 +55,7 @@ spec:
               valueFrom:
                 secretKeyRef: { name: {{ .Values.database.existingSecret }}, key: {{ .Values.database.secretKey }} }
             - { name: GRC_DB_MAX_CONNS, value: {{ .Values.database.maxConns | quote }} }
+            - { name: GRC_ZEITZONE, value: {{ .Values.api.zeitzone | default "Europe/Berlin" | quote }} }
             - { name: GRC_DB_STATEMENT_TIMEOUT_SECONDS, value: {{ .Values.database.statementTimeoutSeconds | quote }} }
             - { name: GRC_OIDC_ISSUER, value: {{ .Values.oidc.issuer | quote }} }
             {{- with .Values.oidc.jwksUrl }}

@@ -199,6 +199,8 @@ type Postausgang struct {
 	Gesendet  atomic.Int64
 	Fehler    atomic.Int64
 	Verworfen atomic.Int64
+	// beendet: the worker has finished; later mails cannot be delivered.
+	beendet atomic.Bool
 }
 
 func NewPostausgang(s Sender, log *slog.Logger) *Postausgang {
@@ -207,6 +209,11 @@ func NewPostausgang(s Sender, log *slog.Logger) *Postausgang {
 
 // Einreihen queues a message; a full queue drops it (logged).
 func (p *Postausgang) Einreihen(n Nachricht) bool {
+	if p.beendet.Load() {
+		p.Verworfen.Add(1)
+		p.log.Warn("mail dropped: shutting down", "art", n.Art)
+		return false
+	}
 	select {
 	case p.schlange <- n:
 		return true
@@ -231,6 +238,7 @@ func (p *Postausgang) Starten(ctx context.Context) <-chan struct{} {
 		for {
 			select {
 			case <-ctx.Done():
+				p.beendet.Store(true)
 				p.leeren()
 				return
 			case n := <-p.schlange:
@@ -279,6 +287,7 @@ func (p *Postausgang) zustellen(ctx context.Context, n Nachricht) {
 			case p.schlange <- n:
 			default:
 				p.Verworfen.Add(1)
+				p.log.Warn("mail dropped at shutdown: queue full", "art", n.Art)
 			}
 			return
 		case <-time.After(time.Duration(versuch+1) * 5 * time.Second):
