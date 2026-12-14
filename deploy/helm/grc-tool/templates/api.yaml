@@ -78,6 +78,12 @@ spec:
             - { name: GRC_METRICS_ADDR, value: ":{{ .Values.api.metrics.port }}" }
             {{- end }}
             - { name: GRC_APP_URL, value: "https://{{ .Values.host }}" }
+            {{- with .Values.api.tracing.endpoint }}
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }} }
+            - { name: OTEL_SERVICE_NAME, value: {{ $.Values.api.tracing.serviceName | quote }} }
+            - { name: OTEL_TRACES_SAMPLER, value: parentbased_traceidratio }
+            - { name: OTEL_TRACES_SAMPLER_ARG, value: {{ $.Values.api.tracing.sampleRatio | quote }} }
+            {{- end }}
             {{- with .Values.mail }}
             {{- if .host }}
             - { name: GRC_SMTP_HOST, value: {{ .host | quote }} }

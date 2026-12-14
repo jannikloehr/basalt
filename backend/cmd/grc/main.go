@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/jannikloehr/basalt/backend/internal/telemetry"
 	"log/slog"
 	"net/http"
 	"os"
@@ -302,6 +303,19 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		api.PDF = &report.Gotenberg{URL: u}
 	}
 	api.Options.AppURL = strings.TrimRight(os.Getenv("GRC_APP_URL"), "/")
+	// Traces via OTLP when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+	stopTracing, err := telemetry.Start(ctx, version)
+	if err != nil {
+		return fmt.Errorf("tracing: %w", err)
+	}
+	defer func() {
+		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = stopTracing(c)
+	}()
+	if api.Options.Tracing = telemetry.Aktiv(); api.Options.Tracing {
+		log.Info("tracing enabled", "endpoint", cmp.Or(os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"), os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")))
+	}
 	mailBeenden := func() {}
 	if host := os.Getenv("GRC_SMTP_HOST"); host != "" {
 		port := 587

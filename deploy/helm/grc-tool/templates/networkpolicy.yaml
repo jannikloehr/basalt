@@ -68,6 +68,12 @@ spec:
     - to: {{- toYaml $np.database | nindent 8 }}
       ports:
         - port: {{ $np.databasePort }}
+    {{- if .Values.api.tracing.endpoint }}
+    # OpenTelemetry collector (OTLP/HTTP).
+    - to: {{- toYaml $np.tracingCollector | nindent 8 }}
+      ports:
+        - port: {{ $np.tracingPort }}
+    {{- end }}
     - to: {{- toYaml $np.keycloak | nindent 8 }}
       ports:
         {{- range $np.keycloakPorts }}

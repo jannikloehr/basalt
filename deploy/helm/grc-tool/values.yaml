@@ -62,6 +62,12 @@ api:
   # Prometheus metrics on a separate port (GRC_METRICS_ADDR), never via the
   # ingress. With networkPolicy.enabled only monitoringNamespaceSelector may
   # scrape it.
+  # Traces via OpenTelemetry (OTLP/HTTP), off when endpoint is empty.
+  # Further OTEL_* settings (headers, TLS) via the collector or a sidecar.
+  tracing:
+    endpoint: ""            # e.g. http://otel-collector.observability:4318
+    serviceName: basalt-api
+    sampleRatio: "0.1"      # share of traces started here (parent decision wins)
   metrics:
     enabled: false
     port: 9090
@@ -148,6 +154,12 @@ networkPolicy:
         matchLabels:
           cnpg.io/cluster: grc-db
   databasePort: 5432
+  # OpenTelemetry collector (only with api.tracing.endpoint).
+  tracingCollector:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: observability
+  tracingPort: 4318
   keycloak:
     - namespaceSelector:
         matchLabels:

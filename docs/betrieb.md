@@ -116,6 +116,7 @@ Helm: `mail.host`, `mail.from`, `mail.port`, `mail.tls`, `mail.user`, `mail.exis
 - Fachliche Änderungen stehen im Audit-Trail der Anwendung (Änderungsprotokoll). Seine Integrität lässt sich über `GET /api/v1/audit/verify` prüfen; das sollte regelmäßig automatisiert geschehen.
 - Health-Endpunkte sind `/healthz` (Liveness) und `/readyz` (Readiness mit DB-Prüfung).
 - Prometheus-Metriken liefert die API auf einem eigenen Port, wenn `GRC_METRICS_ADDR` gesetzt ist (Helm: `api.metrics.enabled: true`, Port `api.metrics.port`, Standard 9090). Der Port ist weder über den Ingress noch über den nginx-Proxy des Web-Images erreichbar; die NetworkPolicy lässt nur den Monitoring-Namespace zu. Die Metriken selbst stehen in [Performance](performance.md#messen).
+- **Traces (OpenTelemetry):** Ist `OTEL_EXPORTER_OTLP_ENDPOINT` gesetzt (Helm: `api.tracing.endpoint`), erzeugt die API einen Span je Anfrage und schickt ihn per OTLP/HTTP an den Collector. Der Name ist das Routenmuster (`GET /api/v1/verbuende/{id}/check`), Inhalte und Personendaten stehen nicht darin. Eingehende `traceparent`-Header werden übernommen. Die Trace-ID steht im Anfrage-Log (`trace_id`), so führen Logs und Traces zusammen. Stichprobe über `api.tracing.sampleRatio` (Standard 10 %). Weitere Einstellungen über die üblichen `OTEL_*`-Variablen. Die NetworkPolicy gibt den Collector frei (`networkPolicy.tracingCollector`, Port 4318).
 
 ## Backup und Wiederherstellung
 

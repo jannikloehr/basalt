@@ -134,5 +134,5 @@ Bis zur Einrichtung beantwortet die API fachliche Anfragen mit 409 „Ersteinric
 
 - **Updates:** `helm upgrade` mit der neuen Chart-Version. Migrationen laufen automatisch und sind rückwärtsverträglich (expand/contract). Vorher ein Backup anlegen.
 - **Backups:** Point-in-Time-Recovery des Managed Service einschalten. Die Wiederherstellung regelmäßig testen, danach `audit/verify` ausführen.
-- **Monitoring:** Prometheus-Metriken auf Port 9090 der API (`api.metrics`), strukturierte JSON-Logs auf stdout.
+- **Monitoring:** Prometheus-Metriken auf Port 9090 der API (`api.metrics`), strukturierte JSON-Logs auf stdout, Traces per OpenTelemetry an einen Collector (`api.tracing.endpoint`, z. B. für Grafana Tempo, Jaeger oder den Tracing-Dienst des Anbieters).
 - **Skalierung:** API und Web sind zustandslos. Replikas erhöhen genügt, Sitzungen hängen am Token. Automatisch skalieren: `api.autoscaling.enabled` bzw. `web.autoscaling.enabled` (HorizontalPodAutoscaler auf CPU, braucht den metrics-server).

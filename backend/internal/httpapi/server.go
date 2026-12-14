@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/trace"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -78,6 +80,8 @@ type Server struct {
 
 // Options configure transport-level protections.
 type Options struct {
+	// Tracing creates an OpenTelemetry span per request (see internal/telemetry).
+	Tracing bool
 	// TrustedProxies may set X-Forwarded-For; everyone else's header is ignored.
 	TrustedProxies []netip.Prefix
 	// RateLimit is the number of API requests per minute per client IP (0 = off).
@@ -119,6 +123,10 @@ func (s *Server) Routes() http.Handler {
 		timeout = 30 * time.Second
 	}
 	r := chi.NewRouter()
+	if s.Options.Tracing {
+		// Outermost, so the request log below sees the span (trace_id).
+		r.Use(otelhttp.NewMiddleware("http.server"))
+	}
 	r.Use(
 		middleware.RequestID,
 		trustedRealIP(s.Options.TrustedProxies),
@@ -432,10 +440,18 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		start := time.Now()
 		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 		next.ServeHTTP(ww, r)
-		s.log.Info("http",
-			"method", r.Method, "path", r.URL.Path, "status", ww.Status(),
+		attrs := []any{"method", r.Method, "path", r.URL.Path, "status", ww.Status(),
 			"duration_ms", time.Since(start).Milliseconds(),
-			"request_id", middleware.GetReqID(r.Context()))
+			"request_id", middleware.GetReqID(r.Context())}
+		if span := trace.SpanFromContext(r.Context()); span.SpanContext().IsValid() {
+			// Span name by route pattern, not by path: IDs would make every
+			// request a span name of its own.
+			if rc := chi.RouteContext(r.Context()); rc != nil && rc.RoutePattern() != "" {
+				span.SetName(r.Method + " " + rc.RoutePattern())
+			}
+			attrs = append(attrs, "trace_id", span.SpanContext().TraceID().String())
+		}
+		s.log.Info("http", attrs...)
 	})
 }
 
