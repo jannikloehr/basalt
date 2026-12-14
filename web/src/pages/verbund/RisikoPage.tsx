@@ -1,4 +1,5 @@
 import { Kommentare } from "../../components/Kommentare";
+import { useSearch } from "@tanstack/react-router";
 import { tServer } from "../../i18n";
 import { useTranslation } from "react-i18next";
 import { RisikoFreigabe } from "../../components/RisikoFreigabe";
@@ -167,6 +168,23 @@ export function RisikoPage() {
     if (liste.length && !liste.some((o) => key(o.zielobjektId) === ziel))
       setZiel(key(liste[0].zielobjektId));
   }, [liste, ziel]);
+
+  // Deep link: open the risk a comment belongs to (once per link).
+  const such = useSearch({ strict: false }) as { risiko?: string };
+  const [verlinkt, setVerlinkt] = useState<string | null>(null);
+  useEffect(() => {
+    if (!d || !such.risiko || verlinkt === such.risiko) return;
+    for (const o of d.objekte) {
+      const g = o.gefaehrdungen.find((x) => x.risiko?.id === such.risiko);
+      if (g) {
+        setAlle(true);
+        setZiel(key(o.zielobjektId));
+        setOffen(g);
+        break;
+      }
+    }
+    setVerlinkt(such.risiko);
+  }, [d, such.risiko, verlinkt]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["verbuende", vid, "risikoanalyse"] });

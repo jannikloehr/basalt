@@ -11,7 +11,8 @@ import {
   Title,
 } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { zeileOeffnet } from "../lib/a11y";
 import { useTranslation } from "react-i18next";
 import { locale } from "../i18n";
 import { StatusBadge } from "../lib/check";
@@ -24,6 +25,7 @@ import { Fehler } from "../components/Fehler";
 export function AufgabenPage() {
   const { t } = useTranslation();
   const api = useApi();
+  const navigate = useNavigate();
   const q = useQuery({ queryKey: ["aufgaben"], queryFn: api.aufgaben });
   if (q.isLoading) return <Loader />;
   if (q.error) return <Fehler error={q.error} />;
@@ -72,7 +74,20 @@ export function AufgabenPage() {
               </Table.Thead>
               <Table.Tbody>
                 {eigene.map((a) => (
-                  <Table.Tr key={a.anforderungId + (a.zielobjektId ?? "")}>
+                  <Table.Tr
+                    key={a.anforderungId + (a.zielobjektId ?? "")}
+                    {...zeileOeffnet(() =>
+                      navigate({
+                        to: "/verbuende/$id/check",
+                        params: { id: vid },
+                        search: {
+                          ziel: a.zielobjektId ?? "verbund",
+                          anforderung: a.anforderungId,
+                        } as never,
+                      }),
+                    )}
+                    tabIndex={-1}
+                  >
                     <Table.Td>
                       <Anchor
                         component={Link}
@@ -86,6 +101,7 @@ export function AufgabenPage() {
                         }
                         fw={600}
                         size="sm"
+                        onClick={(e) => e.stopPropagation()}
                       >
                         <span className="kennung">{a.kennung}</span> {a.titel}
                       </Anchor>{" "}
@@ -151,7 +167,10 @@ function Rueckfragen() {
           search: { objekt: r.zielobjektId },
         };
       case "risiko":
-        return { to: "/verbuende/$id/risiko", search: {} };
+        return {
+          to: "/verbuende/$id/risiko",
+          search: { risiko: r.risikoId ?? undefined },
+        };
       case "pruefpunkt":
         return r.auditId
           ? {
@@ -161,7 +180,8 @@ function Rueckfragen() {
             }
           : { to: "/verbuende/$id/audits", search: {} };
       default:
-        return { to: "/verbuende/$id", search: {} };
+        // Comment on the Verbund itself: its comment section.
+        return { to: "/verbuende/$id", search: {}, hash: "kommentare" };
     }
   };
   return (
@@ -184,6 +204,7 @@ function Rueckfragen() {
                 to={z.to as never}
                 params={{ id: r.verbundId, auditId: z.auditId } as never}
                 search={z.search as never}
+                hash={(z as { hash?: string }).hash}
                 fw={600}
                 size="sm"
               >

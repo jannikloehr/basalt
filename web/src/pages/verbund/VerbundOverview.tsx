@@ -1,4 +1,6 @@
+import { Kommentare } from "../../components/Kommentare";
 import { useTranslation } from "react-i18next";
+import { useEffect } from "react";
 import {
   Button,
   Card,
@@ -39,6 +41,19 @@ export function VerbundOverview() {
     queryKey: ["verbuende", id, "uebersicht"],
     queryFn: () => api.uebersicht(id),
   });
+  // Link "#kommentare" (e.g. from "Rückfragen an mich"): scroll there once
+  // the page has its content (the section is below the fold).
+  useEffect(() => {
+    if (!ov || window.location.hash !== "#kommentare") return;
+    const t = setTimeout(
+      () =>
+        document
+          .getElementById("kommentare")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      150,
+    );
+    return () => clearTimeout(t);
+  }, [ov]);
   const { data: sb } = useQuery({
     queryKey: ["verbuende", id, "schutzbedarf"],
     queryFn: () => api.schutzbedarf(id),
@@ -219,6 +234,16 @@ export function VerbundOverview() {
             </Text>
           </Link>
         </SimpleGrid>
+      </Card>
+      <Card
+        component="section"
+        id="kommentare"
+        aria-labelledby="kommentare-titel"
+      >
+        <Title order={2} size="h4" id="kommentare-titel" mb="sm">
+          {t("Kommentare zum Informationsverbund")}
+        </Title>
+        <Kommentare vid={id} ziel={{ objekt: "verbund" }} />
       </Card>
     </Stack>
   );

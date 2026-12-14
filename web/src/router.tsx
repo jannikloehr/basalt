@@ -244,6 +244,10 @@ const risikoRoute = createRoute({
   getParentRoute: () => verbundRoute,
   path: "risiko",
   component: RisikoPage,
+  // Deep link from "Rückfragen an mich": ?risiko=<risk id> opens it.
+  validateSearch: (s: Record<string, unknown>): { risiko?: string } => ({
+    risiko: typeof s.risiko === "string" ? s.risiko : undefined,
+  }),
 });
 const reportsRoute = createRoute({
   getParentRoute: () => verbundRoute,
