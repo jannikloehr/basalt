@@ -43,6 +43,20 @@ Diese Seite beschreibt, welche Optimierungen in Basalt eingebaut sind, wie man s
 | Risikoanalyse | ~70 ms |
 | Methodik-Check | ~80 ms |
 
+**Lasttest mit 10.000 Zielobjekten** (GSPP, ein Verbund, Dev-Rechner, 14.12.2026; `GRC_LASTTEST=10000 go test ./internal/httpapi -run TestLast -v`):
+
+| Abfrage | Zeit | Antwort (unkomprimiert) |
+|---|---|---|
+| Strukturanalyse | ~40 ms | 3,5 MB |
+| Schutzbedarf | ~60 ms | 6 MB |
+| Modellierung | ~290 ms (vorher 1,3 s) | 54 MB |
+| Methodik-Check | ~730 ms (vorher 2,8 s) | 0,2 MB |
+| Risikoanalyse | ~690 ms (vorher 1,75 s) | 118 MB |
+| Cockpit | ~730 ms (vorher 3,0 s) | – |
+| Report Check XLSX / DOCX | ~4,4 s / ~1,9 s | 13 / 15 MB |
+
+Die Verbesserung kam aus einer quadratischen Suche beim Aufbau der Modellierung (`check.go`). **Bekannte Grenze:** Modellierung und Risikoanalyse liefern den ganzen Verbund in einer Antwort. Ab einigen tausend Objekten wird die Seite im Browser träge, obwohl die Kompression die Übertragung auf etwa ein Zehntel drückt. Für so große Verbünde empfiehlt sich die Gruppierung gleichartiger Objekte (BSI 200-2, Kap. 8.1.4) oder eine serverseitige Seitenaufteilung (offen im PLAN).
+
 ## Stellschrauben für den Betrieb
 
 | Variable | Standard | Hinweis |

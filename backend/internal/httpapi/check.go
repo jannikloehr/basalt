@@ -507,9 +507,9 @@ func ladeVerbundDatenIn(r *http.Request, q db.Querier, vid uuid.UUID) (*VerbundD
 		resp.Ziele = append(resp.Ziele, cz)
 	}
 	build(modellierung.VerbundZiel, nil, []string{})
-	for _, o := range objekte {
+	for i, o := range objekte {
 		id := o.ID
-		build(o.ID.String(), &id, modellierung.Kategorien(objIn[slices.IndexFunc(objIn, func(x modellierung.Objekt) bool { return x.ID == o.ID.String() })]))
+		build(objIn[i].ID, &id, modellierung.Kategorien(objIn[i])) // objIn follows objekte
 	}
 	return &VerbundDaten{Verbund: verbund, Objekte: objekte, Beziehungen: edges, Schutzbedarf: sb, Modellierung: resp}, nil
 }
