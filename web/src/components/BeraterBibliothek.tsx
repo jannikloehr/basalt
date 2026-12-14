@@ -51,7 +51,7 @@ export function BeraterBibliothek() {
         </Group>
         <Text size="sm" c="dimmed">
           {t(
-            "Eigene Kataloge aus deinen anderen Mandanten, in denen du ISB oder Administration bist – einmal pflegen, bei jedem Kunden nutzen. Übernommen wird eine unabhängige Kopie mit Anforderungen und eigenen Gefährdungen; der Quell-Mandant wird hier nicht genannt.",
+            "Eigene Kataloge aus deinen anderen Mandanten, in denen du ISB oder Administration bist – einmal pflegen, bei jedem Kunden nutzen. Übernommen wird eine unabhängige Kopie mit Anforderungen und eigenen Gefährdungen; der Quell-Mandant wird hier nicht genannt. Titel und Texte werden unverändert kopiert: Prüfe vorher, ob sie Angaben über einen anderen Kunden enthalten.",
           )}
         </Text>
         <Table.ScrollContainer minWidth={560}>

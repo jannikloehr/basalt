@@ -440,10 +440,10 @@
   "täglich": "daily",
   "wöchentlich": "weekly",
   "Aus der Berater-Bibliothek": "From the consultancy library",
-  "Eigene Kataloge aus deinen anderen Mandanten, in denen du ISB oder Administration bist – einmal pflegen, bei jedem Kunden nutzen. Übernommen wird eine unabhängige Kopie mit Anforderungen und eigenen Gefährdungen; der Quell-Mandant wird hier nicht genannt.": "Own catalogues from your other tenants where you are ISO or administrator – maintain once, use for every client. An independent copy with requirements and own threats is created; the source tenant is not named here.",
   "Katalog {{k}} übernommen": "Catalogue {{k}} copied",
   "Umfang": "Scope",
   "bereits vorhanden": "already present",
   "{{n}} Anforderungen": "{{n}} requirements",
-  "{{n}} Gefährdungen": "{{n}} threats"
+  "{{n}} Gefährdungen": "{{n}} threats",
+  "Eigene Kataloge aus deinen anderen Mandanten, in denen du ISB oder Administration bist – einmal pflegen, bei jedem Kunden nutzen. Übernommen wird eine unabhängige Kopie mit Anforderungen und eigenen Gefährdungen; der Quell-Mandant wird hier nicht genannt. Titel und Texte werden unverändert kopiert: Prüfe vorher, ob sie Angaben über einen anderen Kunden enthalten.": "Own catalogues from your other tenants where you are ISO or administrator – maintain once, use for every client. An independent copy with requirements and own threats is created; the source tenant is not named here. Titles and texts are copied unchanged: check beforehand whether they contain details about another client."
 }
