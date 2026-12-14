@@ -90,12 +90,13 @@ jobs:
       - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
         with:
           upload: "${{ github.event.repository.private && 'never' || 'always' }}"
+          upload-database: "${{ !github.event.repository.private }}"
           output: sarif
       - name: Fail on findings (private repository)
         if: github.event.repository.private
         run: |
           # Reviewed, non-exploitable findings: .github/codeql/akzeptiert.tsv
-          jq -r '.runs[].results[] | "\(.ruleId)\t\(.locations[0].physicalLocation.artifactLocation.uri)\t\(.locations[0].physicalLocation.region.startLine)\t\(.message.text)"' sarif/*.sarif > funde.tsv
+          jq -r '.runs[].results[] | "\(.ruleId)\t\(.locations[0].physicalLocation.artifactLocation.uri)\t\(.locations[0].physicalLocation.region.startLine)\t\(.message.text | gsub("[\\n\\t]"; " "))"' sarif/*.sarif > funde.tsv
           offen=0
           while IFS=$'\t' read -r regel pfad zeile text; do
             if grep -v '^#' .github/codeql/akzeptiert.tsv | awk -F'\t' -v r="$regel" -v p="$pfad" '$1==r && index(p,$2)==1 {ok=1} END {exit !ok}'; then
