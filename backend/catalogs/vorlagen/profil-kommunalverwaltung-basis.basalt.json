@@ -1,0 +1,570 @@
+{
+  "format": "basalt-archiv",
+  "version": 1,
+  "erstellt": "2023-11-13T00:00:00Z",
+  "erstelltVon": "profil_koba_konvertieren.py",
+  "anwendung": "Basalt",
+  "vorlage": {
+    "titel": "IT-Grundschutz-Profil Basis-Absicherung Kommunalverwaltung",
+    "herausgeber": "Arbeitsgruppe kommunale Basis-Absicherung (AG koBA) der kommunalen Spitzenverbände",
+    "version": "4.0 (2023)",
+    "quelle": "https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/Hilfsmittel/Profile/Basis_Absicherung_Kommunalverwaltung.html",
+    "hinweis": "Basis-Absicherung nach IT-Grundschutz-Kompendium Edition 2023. Übernommen sind die Referenzarchitektur und die Zuordnung der System-Bausteine; die Prozess-Bausteine gelten für den ganzen Verbund. Die Anforderungsauswahl je Baustein steht in der Beschreibung des Zielobjekts, Besonderheiten und Hinweise im Profil selbst. Lizenz: CC BY-SA 3.0 DE, © AG koBA; bearbeitet (nur Struktur) für Basalt."
+  },
+  "verbund": {
+    "name": "Kommunalverwaltung (Profil Basis-Absicherung)",
+    "beschreibung": "Prozess-Bausteine für den ganzen Verbund: ISMS.1, ORP.1, ORP.2, ORP.3, ORP.4, ORP.5, CON.1, CON.2, CON.3, CON.6, CON.9, OPS.1.1.1, OPS.1.1.2, OPS.1.1.3, OPS.1.1.4, OPS.1.1.5, OPS.1.2.4, OPS.1.2.5, OPS.2.2, OPS.2.3, DER.1, DER.2.1, DER.2.2, SYS.4.5, NET.1.1, NET.2.2",
+    "vorgehensweise": "basis"
+  },
+  "kataloge": [
+    {
+      "kuerzel": "ITGS2023",
+      "version": "",
+      "titel": "IT-Grundschutz-Kompendium Edition 2023",
+      "typ": "kompendium",
+      "system": true
+    }
+  ],
+  "objekte": [
+    {
+      "id": "G01",
+      "typ": "gebaeude",
+      "kuerzel": "G01",
+      "name": "Verwaltungsgebäude",
+      "beschreibung": "INF.1: INF.1.A1 – A8, A10; A9\nINF.12: INF.12.A1 – A4",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.1 Allgemeines Gebäude",
+          "INF.12 Verkabelung"
+        ]
+      }
+    },
+    {
+      "id": "G02",
+      "typ": "gebaeude",
+      "kuerzel": "G02",
+      "name": "Außenstelle (z. B. Bauhof, Kindergarten)",
+      "beschreibung": "INF.1: INF.1.A1 – A8, A10; A9\nINF.12: INF.12.A1 – A4",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.1 Allgemeines Gebäude",
+          "INF.12 Verkabelung"
+        ]
+      }
+    },
+    {
+      "id": "R01",
+      "typ": "raum",
+      "kuerzel": "R01",
+      "name": "Büroraum",
+      "beschreibung": "INF.7: INF.7.A1 – A2; A5 – A7",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.7 Büroarbeitsplatz"
+        ]
+      }
+    },
+    {
+      "id": "R02",
+      "typ": "raum",
+      "kuerzel": "R02",
+      "name": "Bürgerbüro (Arbeitsplatz mit Publikumsverkehr)",
+      "beschreibung": "INF.7: INF.7.A1 – A2; A6 – A7\nINF.10: INF.10.A1, A3; A6",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.7 Büroarbeitsplatz",
+          "INF.10 Besprechungs-, Veranstaltungs- und Schulungsräume"
+        ]
+      }
+    },
+    {
+      "id": "R03",
+      "typ": "raum",
+      "kuerzel": "R03",
+      "name": "Besprechungsraum",
+      "beschreibung": "INF.10: INF.10.A1, A3; A6",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.10 Besprechungs-, Veranstaltungs- und Schulungsräume"
+        ]
+      }
+    },
+    {
+      "id": "R04",
+      "typ": "raum",
+      "kuerzel": "R04",
+      "name": "Häuslicher Arbeitsplatz",
+      "beschreibung": "INF.8: INF.8.A1 – A3; A5",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.8 Häuslicher Arbeitsplatz"
+        ]
+      }
+    },
+    {
+      "id": "R05",
+      "typ": "raum",
+      "kuerzel": "R05",
+      "name": "Mobiler Arbeitsplatz",
+      "beschreibung": "INF.9: INF.9.A1 – A4; A5 – A6",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.9 Mobiler Arbeitsplatz"
+        ]
+      }
+    },
+    {
+      "id": "R06",
+      "typ": "raum",
+      "kuerzel": "R06",
+      "name": "Serverraum",
+      "beschreibung": "INF.2: INF.2.A1 – A11, A17, A29",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.2 Rechenzentrum sowie Serverraum"
+        ]
+      }
+    },
+    {
+      "id": "R07",
+      "typ": "raum",
+      "kuerzel": "R07",
+      "name": "Raum für technische Infrastruktur",
+      "beschreibung": "INF.5: INF.5.A1 – A7, A9",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.5 Raum sowie Schrank für technische Infrastruktur"
+        ]
+      }
+    },
+    {
+      "id": "R08",
+      "typ": "raum",
+      "kuerzel": "R08",
+      "name": "Archivraum",
+      "beschreibung": "INF.6: INF.6.A1 – A4",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.6 Datenträgerarchiv"
+        ]
+      }
+    },
+    {
+      "id": "R09",
+      "typ": "raum",
+      "kuerzel": "R09",
+      "name": "Drucker- und Kopierraum",
+      "beschreibung": "INF.10: INF.10.A1, A3; A6 – A7",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.10 Besprechungs-, Veranstaltungs- und Schulungsräume"
+        ]
+      }
+    },
+    {
+      "id": "F01",
+      "typ": "geraet",
+      "kuerzel": "F01",
+      "name": "Dienst-Fahrzeuge",
+      "beschreibung": "INF.11: INF.11.A1 – A3; A10",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "INF.11 Allgemeines Fahrzeug"
+        ]
+      }
+    },
+    {
+      "id": "IT01",
+      "typ": "it_system",
+      "kuerzel": "IT01",
+      "name": "Allgemeiner Server",
+      "beschreibung": "SYS.1.1: SYS.1.1.A1 – A2, A5 – A6, A9 – A10; A15, A21, A25\nSYS.1.2.3: SYS.1.2.3.A1 – A3; A4",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.1.1 Allgemeiner Server",
+          "SYS.1.2.3 Windows Server"
+        ]
+      }
+    },
+    {
+      "id": "IT02",
+      "typ": "it_system",
+      "kuerzel": "IT02",
+      "name": "Terminal-Server",
+      "beschreibung": "SYS.1.1: SYS.1.1.A1 – A2, A5 – A6, A9 – A10; A15, A21, A25\nSYS.1.9: SYS.1.9.A1 – A9; A10 – A13",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.1.1 Allgemeiner Server",
+          "SYS.1.9 Terminal-Server"
+        ]
+      }
+    },
+    {
+      "id": "IT03",
+      "typ": "it_system",
+      "kuerzel": "IT03",
+      "name": "Virtualisierungshost",
+      "beschreibung": "SYS.1.1: SYS.1.1.A1 – A2, A5 – A6, A9 – A10; A15, A21, A25\nSYS.1.5: SYS.1.5.A2 – A6, A7; A12\nSYS.2.5: folgender Bausteine umzusetzen (s. hierzu SYS.2.5 Abs. 1.3 Ab-\nSYS.2.6: folgender Bausteine umzusetzen (s. hierzu SYS.2.6 Abs. 1.3 Ab-",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.1.1 Allgemeiner Server",
+          "SYS.1.5 Virtualisierung",
+          "SYS.2.5 Client-Virtualisierung",
+          "SYS.2.6 Virtual Desktop Infrastructure"
+        ]
+      }
+    },
+    {
+      "id": "IT04",
+      "typ": "it_system",
+      "kuerzel": "IT04",
+      "name": "Netzwerk-Drucker / Multifunktionsgerät",
+      "beschreibung": "SYS.4.1: SYS.4.1.A1, A2, A22; A4, A7, A11, A18; A14",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.4.1 Drucker, Kopierer und Multifunktionsgeräte"
+        ]
+      }
+    },
+    {
+      "id": "IT05",
+      "typ": "it_system",
+      "kuerzel": "IT05",
+      "name": "Arbeitsplatz-PC",
+      "beschreibung": "SYS.2.1: SYS.2.1.A1, A3, A6, A8, A42; A15 – A16, A24, A27; A28\nSYS.2.2.3: SYS.2.2.3.A1 – A2, A4 – A6; A9, A12 – A19",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.2.1 Allgemeiner Client",
+          "SYS.2.2.3 Clients unter Windows"
+        ]
+      }
+    },
+    {
+      "id": "IT06",
+      "typ": "it_system",
+      "kuerzel": "IT06",
+      "name": "Smartphones und Tablets (inkl. „BYOD“ von z. B. Ratsmitgliedern)",
+      "beschreibung": "SYS.3.2.1: SYS.3.2.1.A1 – A8\nSYS.3.3: SYS.3.3.A1-A4",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.3.2.1 Allgemeine Smartphones und Tablets",
+          "SYS.3.3 Mobiltelefon"
+        ]
+      }
+    },
+    {
+      "id": "IT07",
+      "typ": "it_system",
+      "kuerzel": "IT07",
+      "name": "Mobiler Arbeitsplatz-Rechner",
+      "beschreibung": "SYS.2.1: SYS.2.1.A1, A3, A6, A8, A42; A15 – A16, A24, A27; A28\nSYS.2.2.3: SYS.2.2.3.A1 – A2, A4 – A6; A9, A12 – A19\nSYS.3.1: SYS.3.1.A1, A3, A9; A6, A8, A10, A12, A13",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.2.1 Allgemeiner Client",
+          "SYS.2.2.3 Clients unter Windows",
+          "SYS.3.1 Laptop"
+        ]
+      }
+    },
+    {
+      "id": "IT08",
+      "typ": "it_system",
+      "kuerzel": "IT08",
+      "name": "Web-Server",
+      "beschreibung": "SYS.1.1: SYS.1.1.A1 – A2, A5 – A6, A9 – A10; A15, A21, A25",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "SYS.1.1 Allgemeiner Server"
+        ]
+      }
+    },
+    {
+      "id": "N01",
+      "typ": "netz",
+      "kuerzel": "N01",
+      "name": "Server- und Administrationsnetz",
+      "beschreibung": "NET.1.2: NET.1.2.A1 – A2, A6 – A10; A18",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.1.2 Netzmanagement"
+        ]
+      }
+    },
+    {
+      "id": "N02",
+      "typ": "netz",
+      "kuerzel": "N02",
+      "name": "Demilitarisierte Zone (DMZ)",
+      "beschreibung": "NET.1.2: NET.1.2.A1 – A2, A6 – A10; A18",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.1.2 Netzmanagement"
+        ]
+      }
+    },
+    {
+      "id": "N03",
+      "typ": "netz",
+      "kuerzel": "N03",
+      "name": "Netzwerk für reguläre Arbeitsplätze",
+      "beschreibung": "NET.1.2: NET.1.2.A1 – A2, A6 – A10; A18",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.1.2 Netzmanagement"
+        ]
+      }
+    },
+    {
+      "id": "N04",
+      "typ": "netz",
+      "kuerzel": "N04",
+      "name": "WLAN (intern / ggf. öffentlich)",
+      "beschreibung": "NET.2.1: NET.2.1.A1 – A8; A13",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.2.1 WLAN-Betrieb"
+        ]
+      }
+    },
+    {
+      "id": "N05",
+      "typ": "netz",
+      "kuerzel": "N05",
+      "name": "Gebäudeübergreifende Vernetzung",
+      "beschreibung": "NET.3.3: NET.3.3.A1 – A5; A7, A11",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.3.3 VPN"
+        ]
+      }
+    },
+    {
+      "id": "N06",
+      "typ": "netz",
+      "kuerzel": "N06",
+      "name": "Internet-Zugang für die Verwaltung",
+      "beschreibung": "",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": []
+      }
+    },
+    {
+      "id": "N07",
+      "typ": "netz",
+      "kuerzel": "N07",
+      "name": "Autonomer Internet-Zugang (z. B. einer Außenstelle)",
+      "beschreibung": "",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": []
+      }
+    },
+    {
+      "id": "N08",
+      "typ": "it_system",
+      "kuerzel": "N08",
+      "name": "Firewall",
+      "beschreibung": "NET.3.2: NET.3.2.A1 – A4, A6 – A10, A14 – A15; A17 – A18, A20, A22",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.3.2 Firewall"
+        ]
+      }
+    },
+    {
+      "id": "N09",
+      "typ": "it_system",
+      "kuerzel": "N09",
+      "name": "Router / Switch",
+      "beschreibung": "NET.3.1: NET.3.1.A1, A4 – A9",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.3.1 Router und Switches"
+        ]
+      }
+    },
+    {
+      "id": "N10",
+      "typ": "it_system",
+      "kuerzel": "N10",
+      "name": "TK-Anlage (inkl. Fax)",
+      "beschreibung": "NET.4.1: NET.4.1.A1 – A2, A5; A7, A8, A10, A12, A15 – A17; A18\nNET.4.3: NET.4.3.A1 – A3; A8",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.4.1 TK-Anlagen",
+          "NET.4.3 Faxgeräte und Faxserver"
+        ]
+      }
+    },
+    {
+      "id": "N11",
+      "typ": "it_system",
+      "kuerzel": "N11",
+      "name": "VoIP (Voice-over-IP)",
+      "beschreibung": "NET.4.2: NET.4.2.A1, A3 – A5; A8, A11, A13; A16",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "NET.4.2 VoIP"
+        ]
+      }
+    },
+    {
+      "id": "A01",
+      "typ": "anwendung",
+      "kuerzel": "A01",
+      "name": "Webbrowser",
+      "beschreibung": "APP.6: APP.6.A1 – A5\nAPP.1.2: APP.1.2.A1 – A3, A6, A13; A12",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "APP.6 Allgemeine Software",
+          "APP.1.2 Webbrowser"
+        ]
+      }
+    },
+    {
+      "id": "A02",
+      "typ": "anwendung",
+      "kuerzel": "A02",
+      "name": "Benutzenden-Authentifizierung",
+      "beschreibung": "APP.6: APP.6.A1 – A5\nAPP.2.1: APP.2.1.A1 – A3, A5 – A6, A17\nAPP.2.2: APP.2.2.A1, A3, A5 – A7, A16 – A18\nAPP.3.6: APP.3.6.A1 – A4, A6 – A9",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "APP.6 Allgemeine Software",
+          "APP.2.1 Allgemeiner Verzeichnisdienst",
+          "APP.2.2 Active Directory Domain Services",
+          "APP.3.6 DNS-Server"
+        ]
+      }
+    },
+    {
+      "id": "A03",
+      "typ": "anwendung",
+      "kuerzel": "A03",
+      "name": "Dateiablage",
+      "beschreibung": "APP.3.3: APP.3.3.A2, A3, A15; A8",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "APP.3.3 Fileserver"
+        ]
+      }
+    },
+    {
+      "id": "A04",
+      "typ": "anwendung",
+      "kuerzel": "A04",
+      "name": "Bürokommunikation (Groupware und E-Mail)",
+      "beschreibung": "APP.6: APP.6.A1 – A5\nAPP.5.3: APP.5.3.A1 – A4; A5",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "APP.6 Allgemeine Software",
+          "APP.5.3 Allgemeiner E-Mail-Client und -Server"
+        ]
+      }
+    },
+    {
+      "id": "A05",
+      "typ": "anwendung",
+      "kuerzel": "A05",
+      "name": "Office-Produkte",
+      "beschreibung": "APP.6: APP.6.A1 – A5\nAPP.1.1: APP.1.1.A2, A3, A17; A12, A13 und zusätzliche Anforderung",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "APP.6 Allgemeine Software",
+          "APP.1.1 Office-Produkte"
+        ]
+      }
+    },
+    {
+      "id": "A06",
+      "typ": "anwendung",
+      "kuerzel": "A06",
+      "name": "Webanwendungen",
+      "beschreibung": "APP.3.1: APP.3.1.A1, A4, A7, A14\nAPP.3.2: APP.3.1.A1 – A5, A7, A11",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {
+        "kategorien": [
+          "APP.3.1 Webanwendungen und Webservices",
+          "APP.3.2 Webserver"
+        ]
+      }
+    }
+  ],
+  "beziehungen": [],
+  "schutzbedarf": [],
+  "ausnahmen": [],
+  "umsetzung": [],
+  "risiken": [],
+  "risikoObjekte": []
+}

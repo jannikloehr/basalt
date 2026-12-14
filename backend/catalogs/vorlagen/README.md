@@ -6,4 +6,13 @@ Vorlagen aus IT-Grundschutz-Profilen enthalten nur die **Struktur** des Profils:
 
 Format und Felder: [docs/beispiele/README.md](../../../docs/beispiele/README.md).
 
-Hinweis zur Weitergabe: Die IT-Grundschutz-Profile werden vom BSI veröffentlicht, stammen aber meist von Verbänden und Arbeitskreisen und nennen keine Lizenz. Vor einer Veröffentlichung von Basalt mit Profil-Vorlagen ist die Weitergabe mit den Herausgebern zu klären (siehe docs/PLAN.md, Abschnitt 5).
+## Enthaltene Vorlagen
+
+| Datei | Quelle | Lizenz |
+|---|---|---|
+| `beispiel-handwerk.basalt.json` | Beispiel aus `docs/beispiele` | wie Basalt |
+| `profil-kommunalverwaltung-basis.basalt.json` | IT-Grundschutz-Profil „Basis-Absicherung Kommunalverwaltung“, Version 4.0 (13.11.2023), Arbeitsgruppe kommunale Basis-Absicherung (AG koBA) der kommunalen Spitzenverbände, veröffentlicht vom BSI | **CC BY-SA 3.0 DE**, © AG koBA. Bearbeitet: nur Referenzarchitektur und Baustein-Zuordnung übernommen, erzeugt mit `profil_koba_konvertieren.py`. Die Vorlage steht unter derselben Lizenz. |
+
+## Weitere Profile
+
+Die IT-Grundschutz-Profile auf der Seite des BSI stammen von verschiedenen Herausgebern. Vor dem Übernehmen eines Profils die Lizenz im Dokument prüfen (Abschnitt „Formalien“ oder „Urheberrecht“): Nur Profile mit einer Lizenz, die Bearbeitung und Weitergabe erlaubt (z. B. CC BY-SA), kommen hierher. Für andere Profile kann jede Beratung die Vorlage für sich selbst anlegen (*Stammdaten → Vorlage & Herkunft*) – ohne sie mit Basalt weiterzugeben.

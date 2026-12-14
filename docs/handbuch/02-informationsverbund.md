@@ -36,7 +36,7 @@ Der neue Verbund ist zunächst **nur für dich sichtbar** (und für ISB, Adminis
 
 Die Auswahl zeigt drei Arten von Quellen, in dieser Reihenfolge:
 
-1. **Mitgeliefert:** Vorlagen, die mit Basalt kommen (z. B. aus IT-Grundschutz-Profilen übertragen). Sie enthalten keine Kundendaten und werden vollständig übernommen.
+1. **Mitgeliefert:** Vorlagen, die mit Basalt kommen, darunter das IT-Grundschutz-Profil „Basis-Absicherung Kommunalverwaltung“ (Referenzarchitektur mit 37 Zielobjekten und Baustein-Zuordnung nach Kompendium 2023; setzt den importierten Kompendium-Katalog voraus). Sie enthalten keine Kundendaten und werden vollständig übernommen. Abhängigkeiten und Schutzbedarf legt das Profil nicht fest – die ergänzt du nach der Übernahme.
 2. **Gekennzeichnete Vorlagen (★)** deiner Mandanten: In den *Stammdaten* unter **Vorlage & Herkunft** kennzeichnen ISB, Beratung und Administration einen Verbund als Vorlage – mit Titel, Herausgeber, Version, Quelle und Hinweis. Kennzeichne nur Verbünde ohne Kundendaten, etwa einen Musterverbund in einem eigenen Mandanten der Beratung.
 3. **Alle anderen Verbünde**, die du vollständig lesen darfst.
 
