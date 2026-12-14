@@ -66,5 +66,6 @@
   "konform": "conforming",
   "Hinweis/Empfehlung": "Observation",
   "Nebenabweichung": "Minor nonconformity",
-  "Hauptabweichung": "Major nonconformity"
+  "Hauptabweichung": "Major nonconformity",
+  "TISAX-Assessment": "TISAX assessment"
 }

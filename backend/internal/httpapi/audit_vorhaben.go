@@ -29,6 +29,7 @@ var (
 	auditArten = map[string]string{
 		"intern": "Internes Audit", "zertifizierung": "Zertifizierungsaudit", "ueberwachung": "Überwachungsaudit",
 		"rezertifizierung": "Re-Zertifizierungsaudit", "extern": "Externes Audit", "lieferant": "Lieferantenaudit",
+		"tisax": "TISAX-Assessment",
 	}
 	auditStatus = map[string]string{
 		"planung": "Planung", "vorbereitung": "Vorbereitung", "durchfuehrung": "Durchführung", "abgeschlossen": "Abgeschlossen",

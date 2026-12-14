@@ -187,6 +187,15 @@ func TestBenachrichtigungen(t *testing.T) {
 		}
 	}
 
+	// A TISAX assessment starts in 10 days (the run below is 7 days ahead,
+	// so 3 days before it): alice (ISB) is reminded, eve
+	// (editor) is not.
+	beginn := time.Now().AddDate(0, 0, 10).Format(time.DateOnly)
+	if c, b := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/audit-vorhaben",
+		`{"titel":"TISAX AL2","art":"tisax","beginn":"`+beginn+`","ende":"`+beginn+`"}`); c != 201 {
+		t.Fatalf("audit: %d %s", c, b)
+	}
+
 	// Time-limited access to the restricted Verbund ends in 5 days: alice
 	// (manages access) gets the list, eve her own entry, bob nothing.
 	bald := time.Now().AddDate(0, 0, 5)
@@ -207,6 +216,12 @@ func TestBenachrichtigungen(t *testing.T) {
 		case strings.Contains(m[i].An, "eve@"):
 			eveMail = &m[i]
 		}
+	}
+	if aliceMail == nil || !strings.Contains(aliceMail.Text, "TISAX AL2 – Werk 1 (TISAX-Assessment, ab ") {
+		t.Errorf("audit reminder: %+v", aliceMail)
+	}
+	if eveMail != nil && strings.Contains(eveMail.Text, "TISAX AL2") {
+		t.Error("audit reminder for an editor")
 	}
 	if aliceMail == nil || !strings.Contains(aliceMail.Text, "Geheimprojekt – Eve Editor (bis "+bald.Format("02.01.2006")+")") ||
 		!strings.Contains(aliceMail.Betreff, "befristete Zugänge") {

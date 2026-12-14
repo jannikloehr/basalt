@@ -244,6 +244,9 @@ type ErinnerungsInhalt struct {
 	// people who manage access, the own entries for everyone else.
 	Befristungen       []string
 	EigeneBefristungen []string
+	// Audits starting within 14 days (ISB, administration, auditors; only
+	// Verbünde the person may see).
+	Audits []string
 }
 
 func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt time.Time) error {
@@ -317,6 +320,22 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 			if err != nil {
 				return err
 			}
+			if slices.ContainsFunc(e.Rollen, func(r string) bool { return slices.Contains(auth.AuditRoles, r) }) {
+				audits, err := q.KommendeAudits(ctx, db.KommendeAuditsParams{TenantID: tenant, Grenze: 50})
+				if err != nil {
+					return err
+				}
+				for _, x := range audits {
+					if !x.Beginn.Valid {
+						continue
+					}
+					d := x.Beginn.Time.Format(time.DateOnly)
+					if d >= heute && d <= bald {
+						inhalt.Audits = append(inhalt.Audits, fmt.Sprintf("%s – %s (%s, ab %s)", x.Titel, x.Verbund,
+							cmpOr(auditArten[x.Art], x.Art), x.Beginn.Time.Format("02.01.2006")))
+					}
+				}
+			}
 			for _, a := range as {
 				if !a.Termin.Valid {
 					continue
@@ -353,7 +372,7 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 				inhalt.EigeneBefristungen = append(inhalt.EigeneBefristungen, fmt.Sprintf("%s (bis %s)", b.Verbund, bis))
 			}
 		}
-		if len(inhalt.Ueberfaellig)+len(inhalt.Bald)+len(inhalt.Befristungen)+len(inhalt.EigeneBefristungen) == 0 && inhalt.AccessReview == "" {
+		if len(inhalt.Ueberfaellig)+len(inhalt.Bald)+len(inhalt.Befristungen)+len(inhalt.EigeneBefristungen)+len(inhalt.Audits) == 0 && inhalt.AccessReview == "" {
 			return nil
 		}
 		if !s.Mail.Platz() {
@@ -389,6 +408,8 @@ func erinnerungsBetreff(i ErinnerungsInhalt) string {
 		return fmt.Sprintf("Basalt: %d überfällige Aufgabe(n)", len(i.Ueberfaellig))
 	case len(i.Bald) > 0:
 		return fmt.Sprintf("Basalt: %d Aufgabe(n) bald fällig", len(i.Bald))
+	case i.AccessReview == "" && len(i.Audits) > 0 && len(i.Befristungen)+len(i.EigeneBefristungen) == 0:
+		return fmt.Sprintf("Basalt: %d Audit(s) in den nächsten 14 Tagen", len(i.Audits))
 	case i.AccessReview == "" && len(i.EigeneBefristungen) > 0 && len(i.Befristungen) == 0:
 		return "Basalt: dein befristeter Zugriff endet bald"
 	case i.AccessReview == "":
@@ -426,6 +447,12 @@ func (s *Server) erinnerungsText(name string, i ErinnerungsInhalt) string {
 		fmt.Fprintf(&b, "\nDas Access Review (Überprüfung der Zugriffsrechte) ist am %s fällig.\n", d.Format("02.01.2006"))
 		if l := s.appLink("/personen"); l != "" {
 			b.WriteString("Personen & Rechte: " + l + "\n")
+		}
+	}
+	liste("Audits in den nächsten 14 Tagen", i.Audits)
+	if len(i.Audits) > 0 {
+		if l := s.appLink("/"); l != "" {
+			b.WriteString("\nCockpit: " + l + "\n")
 		}
 	}
 	liste("Befristete Zugänge, die in den nächsten 14 Tagen enden", i.Befristungen)

@@ -1091,7 +1091,8 @@ export type AuditArt =
   | "ueberwachung"
   | "rezertifizierung"
   | "extern"
-  | "lieferant";
+  | "lieferant"
+  | "tisax";
 export type AuditStatus =
   "planung" | "vorbereitung" | "durchfuehrung" | "abgeschlossen";
 export type AuditErgebnis =

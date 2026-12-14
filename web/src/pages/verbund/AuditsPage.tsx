@@ -57,6 +57,7 @@ export const AUDIT_ARTEN: { value: AuditVorhaben["art"]; label: string }[] = [
   { value: "rezertifizierung", label: "Re-Zertifizierungsaudit" },
   { value: "extern", label: "Externes Audit" },
   { value: "lieferant", label: "Lieferantenaudit" },
+  { value: "tisax", label: "TISAX-Assessment" },
 ];
 const AUDIT_STATUS: { value: AuditVorhaben["status"]; label: string }[] = [
   { value: "planung", label: "Planung" },

@@ -71,7 +71,7 @@ Benutzermenü → **Darstellung & Barrierefreiheit**. Alle Einstellungen gelten 
 
 ## E-Mail-Benachrichtigungen
 
-*Einstellungen → E-Mail-Benachrichtigungen* (wenn der Betrieb den Mailversand eingerichtet hat). Du bekommst eine Mail, wenn dir jemand eine Anforderung zuweist oder dich in einem Kommentar mit @Name erwähnt, und auf Wunsch täglich oder wöchentlich eine Erinnerung an überfällige und in den nächsten 14 Tagen fällige Aufgaben – als ISB oder Administration auch an ein fälliges Access Review und an befristete Zugänge zu Informationsverbünden, die in den nächsten 14 Tagen enden. Endet dein eigener befristeter Zugriff, steht das ebenfalls in der Erinnerung. Jede Art lässt sich einzeln abschalten. Die Adresse kommt aus deinem Konto; mit *Testnachricht senden* prüfst du, ob Mails ankommen.
+*Einstellungen → E-Mail-Benachrichtigungen* (wenn der Betrieb den Mailversand eingerichtet hat). Du bekommst eine Mail, wenn dir jemand eine Anforderung zuweist oder dich in einem Kommentar mit @Name erwähnt, und auf Wunsch täglich oder wöchentlich eine Erinnerung an überfällige und in den nächsten 14 Tagen fällige Aufgaben – als ISB oder Administration auch an ein fälliges Access Review und an befristete Zugänge zu Informationsverbünden, die in den nächsten 14 Tagen enden. Endet dein eigener befristeter Zugriff, steht das ebenfalls in der Erinnerung. ISB, Administration und Auditoren erinnert sie außerdem an Audits, die in den nächsten 14 Tagen beginnen, auch an TISAX-Assessments. Jede Art lässt sich einzeln abschalten. Die Adresse kommt aus deinem Konto; mit *Testnachricht senden* prüfst du, ob Mails ankommen.
 
 ## Cockpit anpassen
 
