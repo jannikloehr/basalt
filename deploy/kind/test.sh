@@ -85,9 +85,13 @@ API=https://basalt.localtest.me:8443/api/v1
 kubectl -n "$NS" get pods
 [ "$(kubectl -n "$NS" get deploy basalt-grc-api -o jsonpath='{.status.readyReplicas}')" = 2 ] || fehler "API nicht bereit"
 NEUSTARTS=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=api -o jsonpath='{range .items[*]}{.status.initContainerStatuses[0].restartCount}{" "}{end}')
-[ "$(echo $NEUSTARTS)" = "0 0" ] || fehler "Init-Container (Migration) neu gestartet: $NEUSTARTS"
+# Pods still terminating after a rerun's restart are listed too.
+[ -z "$(tr -d ' 0' <<<"$NEUSTARTS")" ] || fehler "Init-Container (Migration) neu gestartet: $NEUSTARTS"
 if [ "$ERSTINSTALLATION" = true ]; then
-  kubectl -n "$NS" logs -l app.kubernetes.io/component=api -c migrate --tail=-1 | grep -q "catalog up to date" || fehler "zweite Replik hat Kataloge erneut importiert"
+  # Read the logs first: grep -q would end the pipe early and pipefail
+  # would count kubectl's SIGPIPE as a failure.
+  MIGRATION=$(kubectl -n "$NS" logs -l app.kubernetes.io/component=api -c migrate --tail=-1)
+  grep -q "catalog up to date" <<<"$MIGRATION" || fehler "zweite Replik hat Kataloge erneut importiert"
 fi
 # 2. Web over TLS, API without token: 401.
 curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' https://basalt.localtest.me:8443/ | grep -q 200 || fehler "Web nicht erreichbar"
