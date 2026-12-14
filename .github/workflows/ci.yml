@@ -77,15 +77,30 @@ jobs:
 
   codeql:
     runs-on: ubuntu-latest
-    permissions: { contents: read, security-events: write }
-    strategy: { matrix: { language: [go, javascript-typescript] } }
+    permissions: { contents: read, actions: read, security-events: write }
+    strategy: { fail-fast: false, matrix: { language: [go, javascript-typescript] } }
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { persist-credentials: false }
       - uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
         with: { languages: "${{ matrix.language }}", queries: security-extended }
       - uses: github/codeql-action/autobuild@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+      # Private repositories without GitHub Advanced Security cannot upload
+      # code scanning results: keep the SARIF as artifact and fail on findings.
       - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+        with:
+          upload: "${{ github.event.repository.private && 'never' || 'always' }}"
+          output: sarif
+      - name: Fail on findings (private repository)
+        if: github.event.repository.private
+        run: |
+          n=$(jq '[.runs[].results[]] | length' sarif/*.sarif)
+          echo "CodeQL findings: $n"
+          jq -r '.runs[].results[] | "\(.ruleId): \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine) \(.message.text)"' sarif/*.sarif | head -50
+          test "$n" -eq 0
+      - if: always() && github.event.repository.private
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: "codeql-${{ matrix.language }}", path: sarif, if-no-files-found: ignore }
 
   dependency-review:
     if: github.event_name == 'pull_request'
