@@ -206,12 +206,14 @@ func NewPostausgang(s Sender, log *slog.Logger) *Postausgang {
 }
 
 // Einreihen queues a message; a full queue drops it (logged).
-func (p *Postausgang) Einreihen(n Nachricht) {
+func (p *Postausgang) Einreihen(n Nachricht) bool {
 	select {
 	case p.schlange <- n:
+		return true
 	default:
 		p.Verworfen.Add(1)
 		p.log.Warn("mail dropped: queue full", "art", n.Art)
+		return false
 	}
 }
 
@@ -220,9 +222,12 @@ func (p *Postausgang) Einreihen(n Nachricht) {
 func (p *Postausgang) Platz() bool { return len(p.schlange) < cap(p.schlange) }
 
 // Starten runs the worker until ctx ends; queued messages are then still
-// delivered for up to 15 seconds (graceful shutdown).
-func (p *Postausgang) Starten(ctx context.Context) {
+// delivered for up to 15 seconds (graceful shutdown). The returned channel
+// closes when the worker has finished; wait for it before exiting.
+func (p *Postausgang) Starten(ctx context.Context) <-chan struct{} {
+	fertig := make(chan struct{})
 	go func() {
+		defer close(fertig)
 		for {
 			select {
 			case <-ctx.Done():
@@ -233,6 +238,7 @@ func (p *Postausgang) Starten(ctx context.Context) {
 			}
 		}
 	}()
+	return fertig
 }
 
 func (p *Postausgang) leeren() {
@@ -268,6 +274,12 @@ func (p *Postausgang) zustellen(ctx context.Context, n Nachricht) {
 		}
 		select {
 		case <-ctx.Done():
+			// Shutting down: hand the message to the final drain.
+			select {
+			case p.schlange <- n:
+			default:
+				p.Verworfen.Add(1)
+			}
 			return
 		case <-time.After(time.Duration(versuch+1) * 5 * time.Second):
 		}

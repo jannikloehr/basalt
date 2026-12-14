@@ -61,6 +61,19 @@ func TestPortfolio(t *testing.T) {
 		!strings.Contains(ics, `Überwachungsaudit\; Teil 1`) {
 		t.Errorf("ics %d:\n%s", code, ics)
 	}
+	// Management report across tenants.
+	code, body = do(t, ts, "kai", "GET", "/api/v1/portfolio/report?format=docx", "")
+	if code != 200 || !docxEnthaelt(t, body, "Mandanten-Portfolio") || !docxEnthaelt(t, body, "Überwachungsaudit") ||
+		!docxEnthaelt(t, body, "globex") || !docxEnthaelt(t, body, "acme") {
+		t.Errorf("portfolio docx: %d", code)
+	}
+	code, body = do(t, ts, "kai", "GET", "/api/v1/portfolio/report?format=csv", "")
+	if code != 200 || !strings.Contains(string(body), "Mandant") {
+		t.Errorf("portfolio csv: %d %.300s", code, body)
+	}
+	if c, _ := do(t, ts, "kai", "GET", "/api/v1/portfolio/report?format=exe", ""); c != 404 {
+		t.Errorf("bad format: %d", c)
+	}
 }
 
 func TestICalendarFaltenUndEnde(t *testing.T) {

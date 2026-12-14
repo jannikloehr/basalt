@@ -49,3 +49,7 @@ WHERE tenant_id = @tenant_id AND email <> '' ORDER BY username LIMIT 5000;
 -- name: MailVersandVermerken :execrows
 INSERT INTO mail_versand (tenant_id, username, art, periode) VALUES (@tenant_id, @username, @art, @periode)
 ON CONFLICT DO NOTHING;
+
+-- name: MailVersandFreigeben :exec
+-- Releases a claimed period when the mail could not be queued.
+DELETE FROM mail_versand WHERE tenant_id = @tenant_id AND username = @username AND art = @art AND periode = @periode;

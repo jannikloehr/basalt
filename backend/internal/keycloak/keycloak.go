@@ -362,8 +362,8 @@ func (p *Provisioner) Mitglieder(ctx context.Context, prefix, mandant string) (m
 }
 
 // RealmRollen lists the holders of realm roles: directly assigned and
-// through a group that carries the role (members of that group, not of
-// its subgroups): role → accounts.
+// through a group that carries the role, including its subgroups:
+// role → accounts.
 func (p *Provisioner) RealmRollen(ctx context.Context, rollen []string) (map[string][]Konto, error) {
 	out := map[string][]Konto{}
 	for _, r := range rollen {
@@ -375,24 +375,65 @@ func (p *Provisioner) RealmRollen(ctx context.Context, rollen []string) (map[str
 			return nil, err
 		}
 		out[r] = append(out[r], ks...)
-		// Roles granted to groups reach their members too.
-		var gs []struct {
-			ID   string `json:"id"`
-			Path string `json:"path"`
-		}
-		if _, err := p.aufruf(ctx, http.MethodGet, "/roles/"+url.PathEscape(r)+"/groups?briefRepresentation=true&max=1000", nil, &gs); err != nil {
+		// Roles granted to groups reach their members and the members of
+		// all subgroups (Keycloak inherits role mappings downwards).
+		gs, err := p.gruppenSeitenweise(ctx, "/roles/"+url.PathEscape(r)+"/groups?briefRepresentation=true")
+		if err != nil {
 			return nil, err
 		}
-		for _, g := range gs {
+		besucht := map[string]bool{}
+		for len(gs) > 0 {
+			g := gs[0]
+			gs = gs[1:]
+			if besucht[g.ID] {
+				continue
+			}
+			besucht[g.ID] = true
+			if len(besucht) > maxGruppen {
+				return nil, ErrZuViele
+			}
 			ms, err := p.seitenweise(ctx, "/groups/"+url.PathEscape(g.ID)+"/members?briefRepresentation=true")
 			if err != nil {
 				return nil, err
 			}
 			for _, k := range ms {
-				k.Ueber = g.Path
+				k.Ueber = g.Path // the group the person is a member of
 				out[r] = append(out[r], k)
 			}
+			if len(out[r]) > maxMitglieder {
+				return nil, ErrZuViele
+			}
+			kinder, err := p.gruppenSeitenweise(ctx, "/groups/"+url.PathEscape(g.ID)+"/children?briefRepresentation=true")
+			if err != nil && !errors.Is(err, errNichtGefunden) {
+				return nil, err
+			}
+			gs = append(gs, kinder...)
 		}
 	}
 	return out, nil
+}
+
+// maxGruppen bounds the groups visited per realm role.
+const maxGruppen = 2000
+
+type gruppeKurz struct {
+	ID   string `json:"id"`
+	Path string `json:"path"`
+}
+
+func (p *Provisioner) gruppenSeitenweise(ctx context.Context, pfad string) ([]gruppeKurz, error) {
+	var out []gruppeKurz
+	for first := 0; ; first += seite {
+		var gs []gruppeKurz
+		if _, err := p.aufruf(ctx, http.MethodGet, fmt.Sprintf("%s&first=%d&max=%d", pfad, first, seite), nil, &gs); err != nil {
+			return nil, err
+		}
+		out = append(out, gs...)
+		if len(gs) < seite {
+			return out, nil
+		}
+		if len(out) >= maxGruppen {
+			return nil, ErrZuViele
+		}
+	}
 }

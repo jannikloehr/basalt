@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -189,13 +188,13 @@ func (s *Server) getVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 		out.Personen = []VerbundPerson{}
 		for _, x := range rows {
 			out.Personen = append(out.Personen, VerbundPerson{Username: x.Username, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke),
-				GueltigBis: datumText(x.GueltigBis), Abgelaufen: abgelaufen(x.GueltigBis)})
+				GueltigBis: datumText(x.GueltigBis), Abgelaufen: x.Abgelaufen})
 		}
 		gs, err := q.ListVerbundGruppenBerechtigungen(r.Context(), db.ListVerbundGruppenBerechtigungenParams{TenantID: sc.TenantID, VerbundID: vid})
 		out.Gruppen = []VerbundGruppe{}
 		for _, x := range gs {
 			out.Gruppen = append(out.Gruppen, VerbundGruppe{GruppeID: x.GruppeID, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke),
-				GueltigBis: datumText(x.GueltigBis), Abgelaufen: abgelaufen(x.GueltigBis)})
+				GueltigBis: datumText(x.GueltigBis), Abgelaufen: x.Abgelaufen})
 		}
 		return err
 	})
@@ -378,13 +377,4 @@ func beschraenkeNeuenVerbund(r *http.Request, q db.Querier, tenant string, vid u
 func hatVerbundZugriff(r *http.Request, q db.Querier, v db.Informationsverbund, username string, rollen []string) (bool, error) {
 	x, err := rechteVon(r, q, v, username, rollen)
 	return x.Zugriff == "alle" || x.Zugriff == "offen" || x.Zugriff == "bearbeiten", err
-}
-
-// abgelaufen: the last day of access lies in the past.
-func abgelaufen(d pgtype.Date) bool {
-	if !d.Valid {
-		return false
-	}
-	heute := time.Now().Format(time.DateOnly)
-	return d.Time.Format(time.DateOnly) < heute
 }

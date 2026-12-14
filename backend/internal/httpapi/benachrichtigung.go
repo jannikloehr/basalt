@@ -341,7 +341,14 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 			return nil
 		}
 		an := (&mail.Address{Name: e.Name, Address: e.Email}).String()
-		s.Mail.Einreihen(basaltmail.Nachricht{An: an, Betreff: erinnerungsBetreff(inhalt), Text: s.erinnerungsText(e.Name, inhalt) + mailFuss, Art: "erinnerung"})
+		if !s.Mail.Einreihen(basaltmail.Nachricht{An: an, Betreff: erinnerungsBetreff(inhalt), Text: s.erinnerungsText(e.Name, inhalt) + mailFuss, Art: "erinnerung"}) {
+			// Queue filled up meanwhile: release the period for the next run.
+			if err := s.tx.InTenant(ctx, sys, func(q db.Querier) error {
+				return q.MailVersandFreigeben(ctx, db.MailVersandFreigebenParams{TenantID: tenant, Username: e.Username, Art: "erinnerung", Periode: periode})
+			}); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

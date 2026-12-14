@@ -174,6 +174,7 @@ func (s *Server) Routes() http.Handler {
 				})))
 			r.Get("/portfolio", s.getPortfolio)
 			r.Get("/portfolio/kalender.ics", s.getPortfolioKalender)
+			r.Get("/portfolio/report", s.getPortfolioReport)
 		})
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/gruppen", s.listGruppen)
 		r.With(s.requireRole(auth.DeleteRoles...)).Post("/gruppen", s.createGruppe)

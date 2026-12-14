@@ -21,5 +21,6 @@
   "{{n}} Tage": "{{n}} days",
   "Ø Umsetzungsgrad": "Avg. implementation",
   "Überfällig": "Overdue",
-  "Es gibt mehr Maßnahmentermine, als hier gezeigt werden. Audits sind vollständig; alle Maßnahmen siehst du im Cockpit des jeweiligen Mandanten.": "There are more measure deadlines than shown here. Audits are complete; see all measures in the cockpit of the respective tenant."
+  "Es gibt mehr Maßnahmentermine, als hier gezeigt werden. Audits sind vollständig; alle Maßnahmen siehst du im Cockpit des jeweiligen Mandanten.": "There are more measure deadlines than shown here. Audits are complete; see all measures in the cockpit of the respective tenant.",
+  "Management-Report": "Management report"
 }

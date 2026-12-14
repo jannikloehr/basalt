@@ -174,7 +174,7 @@ func (s *Server) personenErmitteln(r *http.Request) (*PersonenAntwort, error) {
 				return err
 			}
 			for _, b := range bs {
-				if abgelaufen(b.GueltigBis) {
+				if b.Abgelaufen {
 					continue // grants nothing any more
 				}
 				person(b.Username, b.Name)
@@ -186,7 +186,7 @@ func (s *Server) personenErmitteln(r *http.Request) (*PersonenAntwort, error) {
 				return err
 			}
 			for _, g := range gbs {
-				if abgelaufen(g.GueltigBis) {
+				if g.Abgelaufen {
 					continue
 				}
 				for _, u := range gruppenMitglieder[g.GruppeID] {

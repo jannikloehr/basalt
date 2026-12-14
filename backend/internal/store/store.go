@@ -28,6 +28,9 @@ type Store struct {
 type PoolOptions struct {
 	MaxConns         int32
 	StatementTimeout time.Duration // server-side limit for every statement (0 = none)
+	// Zeitzone of the session (current_date for deadlines and time-limited
+	// access); default Europe/Berlin.
+	Zeitzone string
 }
 
 func New(ctx context.Context, url string, opts ...PoolOptions) (*Store, error) {
@@ -44,6 +47,13 @@ func New(ctx context.Context, url string, opts ...PoolOptions) (*Store, error) {
 		}
 	}
 	cfg.ConnConfig.RuntimeParams["application_name"] = "grc-api"
+	zone := "Europe/Berlin"
+	if len(opts) > 0 && opts[0].Zeitzone != "" {
+		zone = opts[0].Zeitzone
+	}
+	if _, ok := cfg.ConnConfig.RuntimeParams["timezone"]; !ok {
+		cfg.ConnConfig.RuntimeParams["timezone"] = zone
+	}
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err

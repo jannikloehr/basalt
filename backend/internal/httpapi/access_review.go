@@ -286,6 +286,10 @@ func (s *Server) entzugBefehl(e db.AccessReviewEintrag) string {
 		if i := strings.Index(gruppe, "/"); i >= 0 {
 			gruppe = gruppe[i:]
 		}
+		if len(teile) >= 4 && teile[2] == "realmgruppe" {
+			// The key carries the exact path (Herkunft may have notes appended).
+			gruppe = strings.Join(teile[3:], ":")
+		}
 		gruppenBefehl := fmt.Sprintf("U=$(kcadm.sh get users -r %[1]s -q username=%[2]s -q exact=true --fields id --format csv --noquotes)\n"+
 			"G=$(kcadm.sh get group-by-path%[3]s -r %[1]s --fields id --format csv --noquotes)\n"+
 			"kcadm.sh delete users/$U/groups/$G -r %[1]s", realm, user, shellWort(gruppe))

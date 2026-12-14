@@ -78,5 +78,6 @@ Das **Mandanten-Portfolio** (Navigation *Mandanten*) zeigt alle deine Kunden auf
 - je Kunde: deine Rollen, Zahl der Verbünde, Umsetzungsgrad, Risiken, überfällige Maßnahmen, Freigaben und das nächste Audit
 - **Termine und Fristen**: Audits und Maßnahmentermine aller Kunden, wahlweise die nächsten 90 Tage oder alle. Ein Klick wechselt in den Kunden und öffnet das Audit bzw. den Grundschutz-Check.
 - **Termine als Kalender (.ics)**: lädt alle datierten Termine als Kalenderdatei für Outlook, Thunderbird oder Apple Kalender.
+- **Management-Report** (PDF, Word oder Excel): Kennzahlen, eine Zeile je Kunde und alle Termine und Fristen in einem Dokument, etwa für die Geschäftsführung der Beratung. Er ist als „Vertraulich“ eingestuft, weil er mehrere Kunden nebeneinander nennt; gib ihn nicht an einzelne Kunden weiter.
 
 Kennzahlen siehst du nur für Kunden, in denen du mindestens Leserechte hast. Jeder Kunde wird getrennt mit deinen dortigen Rechten gelesen, beschränkte Verbünde zählen also nur mit, wenn du sie sehen darfst.

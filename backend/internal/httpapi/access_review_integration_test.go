@@ -214,9 +214,13 @@ func TestPersonenAusKeycloak(t *testing.T) {
 		case strings.Contains(r.URL.Path, "/ged/members"):
 			fmt.Fprint(w, `[{"username":"neu","firstName":"Nina","lastName":"Neu","enabled":true}]`)
 		case strings.Contains(r.URL.Path, "/gacme/members"):
-			fmt.Fprint(w, `[{"username":"alice","firstName":"Alice","enabled":true},{"username":"gina","firstName":"Gina","enabled":true}]`)
+			fmt.Fprint(w, `[{"username":"alice","firstName":"Alice","enabled":true},{"username":"gina","firstName":"Gina","enabled":true},{"username":"hugo","firstName":"Hugo","enabled":true}]`)
 		case strings.Contains(r.URL.Path, "/gteam/members"):
 			fmt.Fprint(w, `[{"username":"gina","firstName":"Gina","enabled":true}]`)
+		case strings.Contains(r.URL.Path, "/gteam/children"):
+			fmt.Fprint(w, `[{"id":"gsub","path":"/teams/revision/extern"}]`)
+		case strings.Contains(r.URL.Path, "/gsub/members"):
+			fmt.Fprint(w, `[{"username":"hugo","firstName":"Hugo","enabled":true}]`)
 		default:
 			fmt.Fprint(w, `[]`)
 		}
@@ -279,5 +283,17 @@ func TestPersonenAusKeycloak(t *testing.T) {
 	}
 	if !gefunden {
 		t.Errorf("group-granted realm role missing: %+v", pers.Personen)
+	}
+	// Members of subgroups inherit the role.
+	geerbt := false
+	for _, p := range pers.Personen {
+		for _, r := range p.Rechte {
+			if p.Username == "hugo" && r.Gegenstand == "Auditor" && strings.Contains(r.Herkunft, "/teams/revision/extern") {
+				geerbt = true
+			}
+		}
+	}
+	if !geerbt {
+		t.Errorf("subgroup member missing: %+v", pers.Personen)
 	}
 }

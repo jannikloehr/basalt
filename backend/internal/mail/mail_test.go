@@ -146,6 +146,24 @@ func TestSenden(t *testing.T) {
 	if po.Gesendet.Load() != 1 {
 		t.Errorf("queued mail not sent: %d sent, %d failed", po.Gesendet.Load(), po.Fehler.Load())
 	}
+
+	// Shutdown: a queue with mails is drained before the worker ends.
+	po2 := NewPostausgang(s, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	ctx2, cancel2 := context.WithCancel(context.Background())
+	cancel2() // already stopping: everything goes through the final drain
+	for range 3 {
+		if !po2.Einreihen(Nachricht{An: "eva@example.org", Betreff: "x", Text: "t", Art: "zuweisung"}) {
+			t.Fatal("queue rejected a mail")
+		}
+	}
+	select {
+	case <-po2.Starten(ctx2):
+	case <-time.After(5 * time.Second):
+		t.Fatal("worker did not finish")
+	}
+	if po2.Gesendet.Load() != 3 {
+		t.Errorf("drained: %d sent, %d failed", po2.Gesendet.Load(), po2.Fehler.Load())
+	}
 }
 
 func TestKonfiguration(t *testing.T) {

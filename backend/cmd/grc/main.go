@@ -293,6 +293,7 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		api.PDF = &report.Gotenberg{URL: u}
 	}
 	api.Options.AppURL = strings.TrimRight(os.Getenv("GRC_APP_URL"), "/")
+	mailBeenden := func() {}
 	if host := os.Getenv("GRC_SMTP_HOST"); host != "" {
 		port := 587
 		if v := os.Getenv("GRC_SMTP_PORT"); v != "" {
@@ -317,7 +318,18 @@ func serve(ctx context.Context, log *slog.Logger) error {
 			log.Warn("security", "event", "relaxed_config", "setting", "GRC_SMTP_TLS", "detail", "mail without TLS")
 		}
 		api.Mail = mail.NewPostausgang(smtpSender, log)
-		api.Mail.Starten(ctx)
+		// Own context: the worker stops only after the HTTP server has
+		// finished its requests, so mails they queue are still delivered.
+		mailCtx, mailStop := context.WithCancel(context.Background())
+		mailFertig := api.Mail.Starten(mailCtx)
+		mailBeenden = func() {
+			mailStop()
+			select {
+			case <-mailFertig:
+			case <-time.After(20 * time.Second):
+				log.Warn("mail queue not fully delivered at shutdown")
+			}
+		}
 		intervall := time.Hour
 		if v := os.Getenv("GRC_ERINNERUNG_INTERVALL"); v != "" {
 			if intervall, err = time.ParseDuration(v); err != nil {
@@ -382,7 +394,9 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	if metricsSrv != nil {
 		defer metricsSrv.Shutdown(shutdownCtx) //nolint:errcheck // best effort
 	}
-	return srv.Shutdown(shutdownCtx)
+	err = srv.Shutdown(shutdownCtx)
+	mailBeenden()
+	return err
 }
 
 // ersteinrichtung prepares the initial setup. With GRC_BETRIEBSMODUS the

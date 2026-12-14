@@ -160,6 +160,28 @@ func (q *Queries) MailEmpfaenger(ctx context.Context, arg MailEmpfaengerParams) 
 	return i, err
 }
 
+const mailVersandFreigeben = `-- name: MailVersandFreigeben :exec
+DELETE FROM mail_versand WHERE tenant_id = $1 AND username = $2 AND art = $3 AND periode = $4
+`
+
+type MailVersandFreigebenParams struct {
+	TenantID string `json:"tenantId"`
+	Username string `json:"username"`
+	Art      string `json:"art"`
+	Periode  string `json:"periode"`
+}
+
+// Releases a claimed period when the mail could not be queued.
+func (q *Queries) MailVersandFreigeben(ctx context.Context, arg MailVersandFreigebenParams) error {
+	_, err := q.db.Exec(ctx, mailVersandFreigeben,
+		arg.TenantID,
+		arg.Username,
+		arg.Art,
+		arg.Periode,
+	)
+	return err
+}
+
 const mailVersandVermerken = `-- name: MailVersandVermerken :execrows
 INSERT INTO mail_versand (tenant_id, username, art, periode) VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING

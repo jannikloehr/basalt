@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Group,
+  Menu,
   Progress,
   SegmentedControl,
   SimpleGrid,
@@ -16,7 +17,12 @@ import {
   Title,
 } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
-import { IconCalendarDown, IconCheck, IconSearch } from "@tabler/icons-react";
+import {
+  IconCalendarDown,
+  IconCheck,
+  IconFileDownload,
+  IconSearch,
+} from "@tabler/icons-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   wechsleMandant,
@@ -57,6 +63,11 @@ export function MandantenPage() {
   const [alleTermine, setAlleTermine] = useState(false);
   const kalender = useMutation({
     mutationFn: api.portfolioKalender,
+    onError: (e) =>
+      notifications.show({ color: "red", message: (e as Error).message }),
+  });
+  const bericht = useMutation({
+    mutationFn: api.portfolioReport,
     onError: (e) =>
       notifications.show({ color: "red", message: (e as Error).message }),
   });
@@ -116,14 +127,36 @@ export function MandantenPage() {
                 )}
           </Text>
         </div>
-        <Button
-          variant="default"
-          leftSection={<IconCalendarDown size={16} aria-hidden />}
-          loading={kalender.isPending}
-          onClick={() => kalender.mutate()}
-        >
-          {t("Termine als Kalender (.ics)")}
-        </Button>
+        <Group gap="xs">
+          <Menu position="bottom-end">
+            <Menu.Target>
+              <Button
+                variant="default"
+                leftSection={<IconFileDownload size={16} aria-hidden />}
+                loading={bericht.isPending}
+              >
+                {t("Management-Report")}
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item onClick={() => bericht.mutate("pdf")}>PDF</Menu.Item>
+              <Menu.Item onClick={() => bericht.mutate("docx")}>
+                Word (.docx)
+              </Menu.Item>
+              <Menu.Item onClick={() => bericht.mutate("xlsx")}>
+                Excel (.xlsx)
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          <Button
+            variant="default"
+            leftSection={<IconCalendarDown size={16} aria-hidden />}
+            loading={kalender.isPending}
+            onClick={() => kalender.mutate()}
+          >
+            {t("Termine als Kalender (.ics)")}
+          </Button>
+        </Group>
       </Group>
 
       <Card

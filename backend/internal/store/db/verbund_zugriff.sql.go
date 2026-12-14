@@ -273,7 +273,8 @@ func (q *Queries) InsertVerbundGruppenBerechtigung(ctx context.Context, arg Inse
 }
 
 const listVerbundBerechtigungen = `-- name: ListVerbundBerechtigungen :many
-SELECT b.username, b.zugriff, b.regelwerke, COALESCE(u.name, '')::text AS name, b.gueltig_bis
+SELECT b.username, b.zugriff, b.regelwerke, COALESCE(u.name, '')::text AS name, b.gueltig_bis,
+       (b.gueltig_bis IS NOT NULL AND b.gueltig_bis < current_date)::bool AS abgelaufen
 FROM verbund_berechtigung b
 LEFT JOIN benutzer u ON u.tenant_id = b.tenant_id AND u.username = b.username
 WHERE b.tenant_id = $1 AND b.verbund_id = $2
@@ -291,6 +292,7 @@ type ListVerbundBerechtigungenRow struct {
 	Regelwerke []string    `json:"regelwerke"`
 	Name       string      `json:"name"`
 	GueltigBis pgtype.Date `json:"gueltigBis"`
+	Abgelaufen bool        `json:"abgelaufen"`
 }
 
 func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbundBerechtigungenParams) ([]ListVerbundBerechtigungenRow, error) {
@@ -308,6 +310,7 @@ func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbund
 			&i.Regelwerke,
 			&i.Name,
 			&i.GueltigBis,
+			&i.Abgelaufen,
 		); err != nil {
 			return nil, err
 		}
@@ -320,7 +323,8 @@ func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbund
 }
 
 const listVerbundGruppenBerechtigungen = `-- name: ListVerbundGruppenBerechtigungen :many
-SELECT g.gruppe_id, gr.name, g.zugriff, g.regelwerke, g.gueltig_bis
+SELECT g.gruppe_id, gr.name, g.zugriff, g.regelwerke, g.gueltig_bis,
+       (g.gueltig_bis IS NOT NULL AND g.gueltig_bis < current_date)::bool AS abgelaufen
 FROM verbund_gruppe_berechtigung g JOIN gruppe gr ON gr.tenant_id = g.tenant_id AND gr.id = g.gruppe_id
 WHERE g.tenant_id = $1 AND g.verbund_id = $2
 ORDER BY lower(gr.name)
@@ -337,6 +341,7 @@ type ListVerbundGruppenBerechtigungenRow struct {
 	Zugriff    string      `json:"zugriff"`
 	Regelwerke []string    `json:"regelwerke"`
 	GueltigBis pgtype.Date `json:"gueltigBis"`
+	Abgelaufen bool        `json:"abgelaufen"`
 }
 
 func (q *Queries) ListVerbundGruppenBerechtigungen(ctx context.Context, arg ListVerbundGruppenBerechtigungenParams) ([]ListVerbundGruppenBerechtigungenRow, error) {
@@ -354,6 +359,7 @@ func (q *Queries) ListVerbundGruppenBerechtigungen(ctx context.Context, arg List
 			&i.Zugriff,
 			&i.Regelwerke,
 			&i.GueltigBis,
+			&i.Abgelaufen,
 		); err != nil {
 			return nil, err
 		}

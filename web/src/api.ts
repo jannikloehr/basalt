@@ -1515,6 +1515,12 @@ export function createApi(getToken: () => string | undefined) {
         "/api/v1/portfolio/kalender.ics",
         "basalt-termine.ics",
       ),
+    portfolioReport: (format: "pdf" | "docx" | "xlsx") =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/portfolio/report?format=${format}`,
+        `Mandanten-Portfolio.${format}`,
+      ),
     einrichtung: () => request<Einrichtung>("GET", "/einrichtung"),
     einrichten: (e: EinrichtungInput) =>
       request<Einrichtung>("POST", "/einrichtung", e),

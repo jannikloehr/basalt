@@ -1,5 +1,6 @@
 -- name: ListVerbundBerechtigungen :many
-SELECT b.username, b.zugriff, b.regelwerke, COALESCE(u.name, '')::text AS name, b.gueltig_bis
+SELECT b.username, b.zugriff, b.regelwerke, COALESCE(u.name, '')::text AS name, b.gueltig_bis,
+       (b.gueltig_bis IS NOT NULL AND b.gueltig_bis < current_date)::bool AS abgelaufen
 FROM verbund_berechtigung b
 LEFT JOIN benutzer u ON u.tenant_id = b.tenant_id AND u.username = b.username
 WHERE b.tenant_id = @tenant_id AND b.verbund_id = @verbund_id
@@ -31,7 +32,8 @@ WHERE g.tenant_id = @tenant_id AND g.verbund_id = @verbund_id AND m.username = @
   AND (g.gueltig_bis IS NULL OR g.gueltig_bis >= current_date);
 
 -- name: ListVerbundGruppenBerechtigungen :many
-SELECT g.gruppe_id, gr.name, g.zugriff, g.regelwerke, g.gueltig_bis
+SELECT g.gruppe_id, gr.name, g.zugriff, g.regelwerke, g.gueltig_bis,
+       (g.gueltig_bis IS NOT NULL AND g.gueltig_bis < current_date)::bool AS abgelaufen
 FROM verbund_gruppe_berechtigung g JOIN gruppe gr ON gr.tenant_id = g.tenant_id AND gr.id = g.gruppe_id
 WHERE g.tenant_id = @tenant_id AND g.verbund_id = @verbund_id
 ORDER BY lower(gr.name);

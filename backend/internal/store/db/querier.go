@@ -227,6 +227,8 @@ type Querier interface {
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
 	MailEmpfaenger(ctx context.Context, arg MailEmpfaengerParams) (MailEmpfaengerRow, error)
+	// Releases a claimed period when the mail could not be queued.
+	MailVersandFreigeben(ctx context.Context, arg MailVersandFreigebenParams) error
 	MailVersandVermerken(ctx context.Context, arg MailVersandVermerkenParams) (int64, error)
 	// Key figures of a tenant for the consultant's overview (visible rows only).
 	MandantUebersicht(ctx context.Context, arg MandantUebersichtParams) (MandantUebersichtRow, error)
