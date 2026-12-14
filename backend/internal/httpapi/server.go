@@ -19,6 +19,7 @@ import (
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
+	basaltmail "github.com/grc-tool/grc-tool/backend/internal/mail"
 	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
@@ -67,6 +68,8 @@ type Server struct {
 	// Metrics records request metrics (nil = off); served on its own
 	// listener, see Metrics.Handler.
 	Metrics *Metrics
+	// Mail sends notifications (nil = e-mail off).
+	Mail *basaltmail.Postausgang
 }
 
 // Options configure transport-level protections.
@@ -91,6 +94,8 @@ type Options struct {
 	KeycloakRealm string
 	// Keycloak creates the groups of new tenants (nil = script only).
 	Keycloak *keycloak.Provisioner
+	// AppURL is the public address of the web app, for links in e-mails.
+	AppURL string
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
@@ -173,6 +178,8 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/gruppen/{id}/mitglieder", s.listGruppenMitglieder)
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/gruppen/{id}/mitglieder", s.putGruppenMitglieder)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/me/einstellungen", s.getEinstellungen)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/me/mail", s.getMailStatus)
+		r.With(s.requireRole(auth.ReadRoles...), httprate.LimitByIP(5, time.Minute)).Post("/me/testmail", s.postTestmail)
 		r.With(s.requireRole(auth.ReadRoles...)).Put("/me/einstellungen", s.putEinstellungen)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/cockpit", s.getCockpit)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/benutzer", s.listBenutzer)

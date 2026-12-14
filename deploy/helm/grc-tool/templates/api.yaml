@@ -69,6 +69,24 @@ spec:
             {{- if .Values.api.metrics.enabled }}
             - { name: GRC_METRICS_ADDR, value: ":{{ .Values.api.metrics.port }}" }
             {{- end }}
+            - { name: GRC_APP_URL, value: "https://{{ .Values.host }}" }
+            {{- with .Values.mail }}
+            {{- if .host }}
+            - { name: GRC_SMTP_HOST, value: {{ .host | quote }} }
+            - { name: GRC_SMTP_PORT, value: {{ .port | quote }} }
+            - { name: GRC_SMTP_TLS, value: {{ .tls | quote }} }
+            - { name: GRC_SMTP_FROM, value: {{ required "mail.from is required with mail.host" .from | quote }} }
+            - { name: GRC_ERINNERUNG_INTERVALL, value: {{ .reminderInterval | quote }} }
+            {{- with .user }}
+            - { name: GRC_SMTP_USER, value: {{ . | quote }} }
+            {{- end }}
+            {{- with .existingSecret }}
+            - name: GRC_SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: {{ . }}, key: password }
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- with .Values.betrieb }}
             {{- if .modus }}
             - { name: GRC_BETRIEBSMODUS, value: {{ .modus | quote }} }

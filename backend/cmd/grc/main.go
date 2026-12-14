@@ -10,6 +10,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/base32"
@@ -21,6 +22,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -31,6 +33,7 @@ import (
 	"github.com/grc-tool/grc-tool/backend/internal/httpapi"
 	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
 	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
+	"github.com/grc-tool/grc-tool/backend/internal/mail"
 	"github.com/grc-tool/grc-tool/backend/internal/report"
 	"github.com/grc-tool/grc-tool/backend/internal/store"
 )
@@ -288,6 +291,44 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	}
 	if u := os.Getenv("GRC_GOTENBERG_URL"); u != "" {
 		api.PDF = &report.Gotenberg{URL: u}
+	}
+	api.Options.AppURL = strings.TrimRight(os.Getenv("GRC_APP_URL"), "/")
+	if host := os.Getenv("GRC_SMTP_HOST"); host != "" {
+		port := 587
+		if v := os.Getenv("GRC_SMTP_PORT"); v != "" {
+			if port, err = strconv.Atoi(v); err != nil {
+				return fmt.Errorf("GRC_SMTP_PORT: %w", err)
+			}
+		}
+		passwort := os.Getenv("GRC_SMTP_PASSWORD")
+		if f := os.Getenv("GRC_SMTP_PASSWORD_FILE"); f != "" {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				return fmt.Errorf("GRC_SMTP_PASSWORD_FILE: %w", err)
+			}
+			passwort = strings.TrimSpace(string(b))
+		}
+		smtpSender, err := mail.NewSMTP(mail.Config{Host: host, Port: port, User: os.Getenv("GRC_SMTP_USER"), Password: passwort,
+			Absender: os.Getenv("GRC_SMTP_FROM"), TLS: os.Getenv("GRC_SMTP_TLS")})
+		if err != nil {
+			return err
+		}
+		if os.Getenv("GRC_SMTP_TLS") == "none" {
+			log.Warn("security", "event", "relaxed_config", "setting", "GRC_SMTP_TLS", "detail", "mail without TLS")
+		}
+		api.Mail = mail.NewPostausgang(smtpSender, log)
+		api.Mail.Starten(ctx)
+		intervall := time.Hour
+		if v := os.Getenv("GRC_ERINNERUNG_INTERVALL"); v != "" {
+			if intervall, err = time.ParseDuration(v); err != nil {
+				return fmt.Errorf("GRC_ERINNERUNG_INTERVALL: %w", err)
+			}
+		}
+		go api.Erinnerungen(ctx, intervall)
+		log.Info("e-mail notifications enabled", "smtp", host, "tls", cmp.Or(os.Getenv("GRC_SMTP_TLS"), "starttls"))
+		if api.Options.AppURL == "" {
+			log.Warn("GRC_APP_URL not set: e-mails contain no links")
+		}
 	}
 
 	// Metrics on a separate listener (GRC_METRICS_ADDR, off when empty):

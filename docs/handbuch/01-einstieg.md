@@ -69,6 +69,10 @@ Benutzermenü → **Darstellung & Barrierefreiheit**. Alle Einstellungen gelten 
 
 **Tastatur:** Mit der Tabulatortaste erscheint zuerst „Zum Inhalt springen“. Alle Bedienelemente und Tabellenzeilen sind per Tab erreichbar und mit Enter bzw. Leertaste bedienbar; Dialoge schließen mit Escape.
 
+## E-Mail-Benachrichtigungen
+
+*Einstellungen → E-Mail-Benachrichtigungen* (wenn der Betrieb den Mailversand eingerichtet hat). Du bekommst eine Mail, wenn dir jemand eine Anforderung zuweist oder dich in einem Kommentar mit @Name erwähnt, und auf Wunsch täglich oder wöchentlich eine Erinnerung an überfällige und in den nächsten 14 Tagen fällige Aufgaben – als ISB oder Administration auch an ein fälliges Access Review. Jede Art lässt sich einzeln abschalten. Die Adresse kommt aus deinem Konto; mit *Testnachricht senden* prüfst du, ob Mails ankommen.
+
 ## Cockpit anpassen
 
 „Anpassen“ oben rechts im Cockpit schaltet in den Bearbeitungsmodus:

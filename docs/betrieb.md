@@ -85,6 +85,28 @@ Das Helm-Chart setzt diese Matrix als NetworkPolicies um (`networkPolicy.*`). Di
 - `api.trustedProxies` auf die Adressen des Ingress-Controllers setzen. Nur Anfragen von dort dürfen `X-Forwarded-For` setzen; die Angabe wird für Logs und Rate-Limit verwendet.
 - Größenlimits und Timeouts am Ingress spiegeln die Werte der Anwendung: Body ≤ 2 MB (bis auf künftige Upload-Endpunkte), Timeout 60 s.
 
+## E-Mail-Benachrichtigungen
+
+Optional. Basalt verschickt Text-Mails bei Zuweisungen, bei @Erwähnungen in Kommentaren und als Erinnerung an überfällige oder bald fällige Aufgaben sowie an ein fälliges Access Review. Jede Person stellt unter *Einstellungen → E-Mail-Benachrichtigungen* ein, was sie bekommt (Standard: Zuweisung und Erwähnung an, Erinnerung wöchentlich), und kann sich eine Testnachricht schicken.
+
+| Variable | Standard | Bedeutung |
+|---|---|---|
+| `GRC_SMTP_HOST` | leer (aus) | SMTP-Relay der Organisation |
+| `GRC_SMTP_PORT` | 587 | |
+| `GRC_SMTP_TLS` | `starttls` | `starttls`, `tls` (implizit, meist Port 465) oder `none` (nur Entwicklung; Sicherheitsereignis `relaxed_config`) |
+| `GRC_SMTP_FROM` | – (Pflicht) | Absender, z. B. `Basalt <basalt@example.org>` |
+| `GRC_SMTP_USER`, `GRC_SMTP_PASSWORD` bzw. `GRC_SMTP_PASSWORD_FILE` | leer | Anmeldung am Relay (PLAIN, nur über TLS) |
+| `GRC_APP_URL` | leer | öffentliche Adresse der Oberfläche für Links in Mails (Helm setzt `https://<host>`) |
+| `GRC_ERINNERUNG_INTERVALL` | `1h` | wie oft Erinnerungen geprüft werden |
+
+Helm: `mail.host`, `mail.from`, `mail.port`, `mail.tls`, `mail.user`, `mail.existingSecret` (Schlüssel `password`); die NetworkPolicy erlaubt dann ausgehend den SMTP-Port.
+
+- **Adressen** kommen aus dem Identity Provider (Claim `email`) und werden bei jeder Anmeldung aktualisiert. Wer sich seit der Einrichtung nicht angemeldet hat, bekommt erst danach Mails.
+- **Inhalt:** Titel, Verbund und Link, keine Anlagen, kein HTML, kein Tracking; Kopfzeile `Auto-Submitted: auto-generated` gegen Abwesenheitsnotizen.
+- **Zustellung** asynchron über eine Warteschlange mit drei Versuchen; Anfragen warten nie auf den Mailserver. Das Log nennt Art und Ergebnis, nicht Empfänger oder Inhalt.
+- **Erinnerungen** gehen je Person höchstens einmal pro Tag bzw. Woche raus, auch mit mehreren API-Instanzen (Vermerk in `mail_versand`).
+- **Entwicklung:** Compose startet Mailpit; alle Mails landen unter http://localhost:8025.
+
 ## Logging und Monitoring
 
 - Alle Komponenten loggen JSON auf stdout. Sicherheitsrelevante Ereignisse haben `"msg":"security"` und ein Feld `event`: `authn_failed`, `authz_denied`, `rate_limited`, `relaxed_config`, `mfa_required`, `rls_denied`, `verbund_zugriff_geaendert`, `gruppe_mitglieder_geaendert`, `audit_anker`, `verbund_aus_vorlage` (Übernahme eines Verbunds aus einem anderen Mandanten, mit `quelle_mandant`). Eine verweigerte Übernahme erscheint als `authz_denied` mit `reason` „vorlage: …“. Ein Zugriff außerhalb der freigegebenen Regelwerke erscheint als `authz_denied` mit `reason=regelwerk`; ein Wechsel in einen fremden Mandanten als `authn_failed` mit `reason="not a member of the requested tenant"`.

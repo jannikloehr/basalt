@@ -743,6 +743,18 @@ export interface AccessReviewDetail extends AccessReview {
   eintraege: AccessReviewEintrag[];
 }
 
+export interface MailEinstellungen {
+  zuweisung: boolean;
+  erwaehnung: boolean;
+  erinnerung: "aus" | "taeglich" | "woechentlich";
+}
+
+export interface MailStatus {
+  aktiv: boolean;
+  adresse: string;
+  einstellungen: MailEinstellungen;
+}
+
 export interface NetzKnoten {
   id: string;
   typ: string;
@@ -1557,6 +1569,8 @@ export function createApi(getToken: () => string | undefined) {
     rueckfragen: () => request<Rueckfrage[]>("GET", "/rueckfragen"),
     einstellungen: () =>
       request<Record<string, unknown>>("GET", "/me/einstellungen"),
+    mailStatus: () => request<MailStatus>("GET", "/me/mail"),
+    testmail: () => request<{ an: string }>("POST", "/me/testmail"),
     setEinstellungen: (e: Record<string, unknown>) =>
       request<Record<string, unknown>>("PUT", "/me/einstellungen", e),
     katalogUpdates: (vid: string) =>

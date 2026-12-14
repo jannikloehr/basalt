@@ -4,7 +4,7 @@
 #   ingress-controller → web:8080, api:8080
 #   web → api:8080
 #   monitoring → api:9090 (metrics, only with api.metrics.enabled)
-#   api → database, keycloak (JWKS), gotenberg:3000, DNS
+#   api → database, keycloak (JWKS), gotenberg:3000, DNS, SMTP relay (mail.host)
 #   gotenberg → (nothing)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -78,6 +78,11 @@ spec:
             matchLabels: {{- include "grc.selector" (dict "root" . "component" "gotenberg") | nindent 14 }}
       ports:
         - port: 3000
+    {{- if .Values.mail.host }}
+    # SMTP relay (outside the cluster, address not known in advance).
+    - ports:
+        - port: {{ .Values.mail.port }}
+    {{- end }}
     - ports:
         - { port: 53, protocol: UDP }
         - { port: 53, protocol: TCP }

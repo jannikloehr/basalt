@@ -2,6 +2,7 @@
 # App:      http://localhost:8081   (users: alice/Alice-Dev-2026! ISB, eve/Eve-Dev-2026! Bearbeitung, ben/Ben-Dev-2026! Berater, uta/Uta-Dev-2026! Auditorin, bob/Bob-Dev-2026! Lesen, carol/Carol-Dev-2026! anderer Mandant,
 #           demo/Demo-Dev-2026! ISB in acme und globex)
 # Keycloak: http://localhost:8180   (admin/admin)
+# Mailpit:  http://localhost:8025   (alle Mails aus Basalt)
 name: grc-tool
 
 services:
@@ -75,6 +76,13 @@ services:
       GRC_KEYCLOAK_CLIENT_ID: grc-provisioning
       GRC_KEYCLOAK_CLIENT_SECRET: dev-provisioning
       GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
+      # E-mail into Mailpit (development: no TLS, no real delivery).
+      # Mailbox: http://localhost:8025
+      GRC_SMTP_HOST: mailpit
+      GRC_SMTP_PORT: "1025"
+      GRC_SMTP_TLS: none
+      GRC_SMTP_FROM: "Basalt <basalt@grc-tool.local>"
+      GRC_APP_URL: http://localhost:8081
       # Prometheus metrics: http://localhost:9090/metrics
       GRC_METRICS_ADDR: ":9090"
     ports: ["8080:8080", "127.0.0.1:9090:9090"]
@@ -93,6 +101,11 @@ services:
       GRC_API_UPSTREAM: http://api:8080
     ports: ["8081:8080"]
     depends_on: [api]
+
+  # Development mailbox: catches every mail Basalt sends.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
 
   gotenberg:
     image: gotenberg/gotenberg:8

@@ -1,8 +1,8 @@
 -- name: UpsertBenutzer :exec
-INSERT INTO benutzer (tenant_id, username, name, rollen, zuletzt_aktiv)
-VALUES (@tenant_id, @username, @name, @rollen, now())
+INSERT INTO benutzer (tenant_id, username, name, rollen, email, zuletzt_aktiv)
+VALUES (@tenant_id, @username, @name, @rollen, @email, now())
 ON CONFLICT (tenant_id, username) DO UPDATE
-SET name = excluded.name, rollen = excluded.rollen, zuletzt_aktiv = now();
+SET name = excluded.name, rollen = excluded.rollen, email = excluded.email, zuletzt_aktiv = now();
 
 -- name: ListBenutzer :many
 SELECT username, name, rollen, zuletzt_aktiv FROM benutzer
@@ -38,3 +38,14 @@ SELECT einstellungen FROM benutzer WHERE tenant_id = @tenant_id AND username = @
 
 -- name: SetEinstellungen :execrows
 UPDATE benutzer SET einstellungen = @einstellungen WHERE tenant_id = @tenant_id AND username = @username;
+
+-- name: MailEmpfaenger :one
+SELECT username, name, email, rollen, einstellungen FROM benutzer WHERE tenant_id = @tenant_id AND username = @username;
+
+-- name: ListMailEmpfaenger :many
+SELECT username, name, email, rollen, einstellungen FROM benutzer
+WHERE tenant_id = @tenant_id AND email <> '' ORDER BY username LIMIT 5000;
+
+-- name: MailVersandVermerken :execrows
+INSERT INTO mail_versand (tenant_id, username, art, periode) VALUES (@tenant_id, @username, @art, @periode)
+ON CONFLICT DO NOTHING;

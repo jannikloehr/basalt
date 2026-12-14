@@ -1,0 +1,178 @@
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/grc-tool/grc-tool/backend/internal/auth"
+	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	basaltmail "github.com/grc-tool/grc-tool/backend/internal/mail"
+	"github.com/grc-tool/grc-tool/backend/internal/store"
+	"github.com/grc-tool/grc-tool/backend/internal/store/storetest"
+)
+
+type postfach struct {
+	mu   sync.Mutex
+	alle []basaltmail.Nachricht
+}
+
+func (p *postfach) Senden(_ context.Context, n basaltmail.Nachricht) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.alle = append(p.alle, n)
+	return nil
+}
+
+// warten returns the messages once n have arrived (queue is asynchronous).
+func (p *postfach) warten(t *testing.T, n int) []basaltmail.Nachricht {
+	t.Helper()
+	for i := 0; i < 100; i++ {
+		p.mu.Lock()
+		k := len(p.alle)
+		p.mu.Unlock()
+		if k >= n {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	time.Sleep(30 * time.Millisecond) // no extra mails
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return append([]basaltmail.Nachricht(nil), p.alle...)
+}
+
+func TestBenachrichtigungen(t *testing.T) {
+	tdb := storetest.New(t)
+	if err := catalog.ImportBundled(context.Background(), tdb.OwnerURL, slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	st, err := store.New(context.Background(), tdb.AppURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(st.Close)
+	v := fakeVerifier{
+		"alice": {Subject: "sub-alice", Username: "alice", Name: "Alice ISB", Email: "alice@acme.example", TenantID: "acme", Roles: []string{auth.RoleISB}},
+		"eve":   {Subject: "sub-eve", Username: "eve", Name: "Eve Editor", Email: "eve@acme.example", TenantID: "acme", Roles: []string{auth.RoleEditor}},
+		"bob":   {Subject: "sub-bob", Username: "bob", Name: "Bob", Email: "keine adresse", TenantID: "acme", Roles: []string{auth.RoleReader}},
+	}
+	srv := New(st, st, v, testLogger())
+	fach := &postfach{}
+	srv.Mail = basaltmail.NewPostausgang(fach, testLogger())
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	srv.Mail.Starten(ctx)
+	srv.Options.AppURL = "https://basalt.example"
+	ts := httptest.NewServer(srv.Routes())
+	t.Cleanup(ts.Close)
+	for _, u := range []string{"alice", "eve", "bob"} {
+		do(t, ts, u, "GET", "/api/v1/me", "")
+	}
+
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Werk 1"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	ids := map[string]string{}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	for _, k := range mustJSON[struct{ Kataloge []Katalog }](t, code, 200, body).Kataloge {
+		ids[k.Kuerzel] = k.ID.String()
+	}
+	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/kataloge", `{"katalogIds":["`+ids["GSPP"]+`"]}`)
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/modellierung", "")
+	mod := mustJSON[ModellierungResponse](t, code, 200, body)
+	var anf []uuid.UUID
+	for _, z := range mod.Ziele {
+		for _, e := range z.Eintraege {
+			if z.ZielobjektID == nil && len(anf) < 3 {
+				anf = append(anf, e.AnforderungID)
+			}
+		}
+	}
+	eintraege := func(xs []uuid.UUID) string {
+		var b []string
+		for _, x := range xs {
+			b = append(b, `{"zielobjektId":null,"anforderungId":"`+x.String()+`"}`)
+		}
+		return "[" + strings.Join(b, ",") + "]"
+	}
+
+	// Assignment → mail to eve with a link; never to oneself.
+	if c, b := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/umsetzung/zuweisen", `{"benutzer":"eve","eintraege":`+eintraege(anf[:2])+`}`); c != 200 {
+		t.Fatalf("zuweisen: %d %s", c, b)
+	}
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/umsetzung/zuweisen", `{"benutzer":"alice","eintraege":`+eintraege(anf[2:3])+`}`)
+	m := fach.warten(t, 1)
+	if len(m) != 1 || !strings.Contains(m[0].An, "eve@acme.example") || !strings.Contains(m[0].Text, "2 Anforderung(en)") ||
+		!strings.Contains(m[0].Text, "https://basalt.example/aufgaben") || m[0].Art != "zuweisung" {
+		t.Fatalf("zuweisung: %+v", m)
+	}
+
+	// Mention → mail; bob has no valid address → nothing.
+	if c, b := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/kommentare", `{"objekt":"verbund","text":"@eve @bob bitte bis Freitag prüfen"}`); c != 201 {
+		t.Fatalf("kommentar: %d %s", c, b)
+	}
+	m = fach.warten(t, 2)
+	if len(m) != 2 || !strings.Contains(m[1].An, "eve@") || !strings.Contains(m[1].Text, "bitte bis Freitag") {
+		t.Fatalf("erwaehnung: %+v", m)
+	}
+
+	// eve switches assignment mails off.
+	code, body = do(t, ts, "eve", "GET", "/api/v1/me/mail", "")
+	if st := mustJSON[MailStatus](t, code, 200, body); !st.Aktiv || st.Adresse != "eve@acme.example" || !st.Einstellungen.Zuweisung {
+		t.Errorf("status: %+v", st)
+	}
+	einst, _ := json.Marshal(map[string]any{"mail": MailEinstellungen{Zuweisung: false, Erwaehnung: true, Erinnerung: "taeglich"}})
+	if c, b := do(t, ts, "eve", "PUT", "/api/v1/me/einstellungen", string(einst)); c != 200 && c != 204 {
+		t.Fatalf("einstellungen: %d %s", c, b)
+	}
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/umsetzung/zuweisen", `{"benutzer":"eve","eintraege":`+eintraege(anf[2:3])+`}`)
+	if m = fach.warten(t, 3); len(m) != 2 {
+		t.Errorf("mail despite opt-out: %+v", m[len(m)-1])
+	}
+
+	// Reminder: an overdue task of eve, once per day.
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/umsetzung",
+		`{"zielobjektId":null,"anforderungId":"`+anf[0].String()+`","status":"nein","beschreibung":"","verantwortlich":"Eve","termin":"2026-01-01","begruendung":"","geprueftAm":null,"version":1}`); c != 200 {
+		t.Fatalf("termin: %d %s", c, b)
+	}
+	jetzt := time.Now()
+	if err := srv.erinnerungenMandant(context.Background(), "acme", jetzt); err != nil {
+		t.Fatal(err)
+	}
+	if err := srv.erinnerungenMandant(context.Background(), "acme", jetzt); err != nil {
+		t.Fatal(err)
+	}
+	m = fach.warten(t, 3)
+	var erinnerungen []basaltmail.Nachricht
+	for _, x := range m {
+		if x.Art == "erinnerung" {
+			erinnerungen = append(erinnerungen, x)
+		}
+	}
+	if len(erinnerungen) != 1 || !strings.Contains(erinnerungen[0].Betreff, "überfällig") || !strings.Contains(erinnerungen[0].Text, "01.01.2026") ||
+		!strings.Contains(erinnerungen[0].An, "eve@") {
+		t.Errorf("erinnerungen: %+v", erinnerungen)
+	}
+	// alice has no due task and no access review is planned: no reminder.
+	for _, x := range erinnerungen {
+		if strings.Contains(x.An, "alice@") {
+			t.Errorf("reminder without due items: %+v", x)
+		}
+	}
+
+	// Test mail: synchronous; without a valid address 422.
+	if c, _ := do(t, ts, "eve", "POST", "/api/v1/me/testmail", ""); c != 200 {
+		t.Errorf("testmail: %d", c)
+	}
+	if c, _ := do(t, ts, "bob", "POST", "/api/v1/me/testmail", ""); c != 422 {
+		t.Errorf("testmail without address: %d", c)
+	}
+}

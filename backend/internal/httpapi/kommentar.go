@@ -273,6 +273,7 @@ func (s *Server) createKommentar(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		s.internalError(w, r, err)
 	default:
+		s.erwaehnungMelden(r, vid, k.Erwaehnt, k.Text)
 		writeJSON(w, http.StatusCreated, toKommentarDTO(k))
 	}
 }

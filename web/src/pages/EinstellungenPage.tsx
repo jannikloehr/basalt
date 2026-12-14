@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { MailKarte } from "../components/MailKarte";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -131,6 +132,7 @@ export function EinstellungenPage() {
           {t("Corporate Design für alle Reports dieses Mandanten.")}
         </Text>
       </div>
+      <MailKarte />
       {!editable && (
         <Alert color="gray">
           {t("Brandings ändern ISB, Berater und Administration.")}

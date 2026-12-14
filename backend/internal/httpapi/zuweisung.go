@@ -49,7 +49,7 @@ func (s *Server) merkeBenutzer(r *http.Request, p auth.Principal) {
 	rollen := slices.DeleteFunc(slices.Clone(p.Roles), func(x string) bool { return !slices.Contains(auth.ReadRoles, x) })
 	err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
 		if err := q.UpsertBenutzer(r.Context(), db.UpsertBenutzerParams{TenantID: p.TenantID, Username: truncateRunes(p.Username, 200),
-			Name: truncateRunes(p.Name, 200), Rollen: rollen}); err != nil {
+			Name: truncateRunes(p.Name, 200), Rollen: rollen, Email: gueltigeMail(p.Email)}); err != nil {
 			return err
 		}
 		return syncIdpGruppen(r, q, p)
@@ -153,6 +153,7 @@ func (s *Server) zuweisenUmsetzung(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		s.internalError(w, r, err)
 	default:
+		s.zuweisungMelden(r, vid, in.Benutzer, n)
 		writeJSON(w, http.StatusOK, map[string]int{"geaendert": n})
 	}
 }

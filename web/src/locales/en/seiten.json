@@ -426,5 +426,17 @@
   "Die Rechte dieses Mandanten waren bis {{d}} zu überprüfen.": "The rights of this tenant were due for review by {{d}}.",
   "Die Rechte dieses Mandanten wurden noch nie überprüft.": "The rights of this tenant have never been reviewed.",
   "Zu Personen & Rechte": "Go to people & rights",
-  "noch nie": "never"
+  "noch nie": "never",
+  "Der E-Mail-Versand ist in dieser Installation nicht eingerichtet (Betrieb: GRC_SMTP_HOST).": "E-mail is not set up in this installation (operations: GRC_SMTP_HOST).",
+  "E-Mail-Benachrichtigungen": "E-mail notifications",
+  "Erinnerung an überfällige und bald fällige Aufgaben und an das Access Review": "Reminder of overdue and upcoming tasks and of the access review",
+  "Für dein Konto ist keine E-Mail-Adresse hinterlegt. Bitte die Keycloak-Administration, sie einzutragen.": "Your account has no e-mail address. Ask the Keycloak administration to add one.",
+  "Mails gehen an {{a}} (aus deinem Konto im Identity Provider).": "Mails go to {{a}} (from your account in the identity provider).",
+  "Testnachricht an {{an}} verschickt.": "Test message sent to {{an}}.",
+  "Testnachricht senden": "Send test message",
+  "Wenn mich jemand in einem Kommentar erwähnt (@Name)": "When someone mentions me in a comment (@name)",
+  "Wenn mir eine Anforderung zugewiesen wird": "When a requirement is assigned to me",
+  "aus": "off",
+  "täglich": "daily",
+  "wöchentlich": "weekly"
 }

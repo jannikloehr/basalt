@@ -58,6 +58,17 @@ api:
     requests: { cpu: 100m, memory: 64Mi }
     limits: { memory: 256Mi }
 
+# E-mail notifications (assignments, mentions, reminders). Off when host
+# is empty. The password comes from a Secret (key "password").
+mail:
+  host: ""
+  port: 587
+  tls: starttls        # starttls | tls (implicit, usually port 465)
+  from: ""             # e.g. "Basalt <basalt@example.org>"
+  user: ""
+  existingSecret: ""   # Secret with key "password"; empty = no SMTP auth
+  reminderInterval: 1h # how often reminders are checked (each person gets at most one per day/week)
+
 # Deployment model (docs/betrieb.md, "Ersteinrichtung"):
 #   eigenbetrieb   the organisation runs Basalt for itself (one tenant)
 #   dienstleister  a consultancy runs Basalt for several clients

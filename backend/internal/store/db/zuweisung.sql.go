@@ -89,6 +89,100 @@ func (q *Queries) ListBenutzer(ctx context.Context, tenantID string) ([]ListBenu
 	return items, nil
 }
 
+const listMailEmpfaenger = `-- name: ListMailEmpfaenger :many
+SELECT username, name, email, rollen, einstellungen FROM benutzer
+WHERE tenant_id = $1 AND email <> '' ORDER BY username LIMIT 5000
+`
+
+type ListMailEmpfaengerRow struct {
+	Username      string          `json:"username"`
+	Name          string          `json:"name"`
+	Email         string          `json:"email"`
+	Rollen        []string        `json:"rollen"`
+	Einstellungen json.RawMessage `json:"einstellungen"`
+}
+
+func (q *Queries) ListMailEmpfaenger(ctx context.Context, tenantID string) ([]ListMailEmpfaengerRow, error) {
+	rows, err := q.db.Query(ctx, listMailEmpfaenger, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMailEmpfaengerRow
+	for rows.Next() {
+		var i ListMailEmpfaengerRow
+		if err := rows.Scan(
+			&i.Username,
+			&i.Name,
+			&i.Email,
+			&i.Rollen,
+			&i.Einstellungen,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mailEmpfaenger = `-- name: MailEmpfaenger :one
+SELECT username, name, email, rollen, einstellungen FROM benutzer WHERE tenant_id = $1 AND username = $2
+`
+
+type MailEmpfaengerParams struct {
+	TenantID string `json:"tenantId"`
+	Username string `json:"username"`
+}
+
+type MailEmpfaengerRow struct {
+	Username      string          `json:"username"`
+	Name          string          `json:"name"`
+	Email         string          `json:"email"`
+	Rollen        []string        `json:"rollen"`
+	Einstellungen json.RawMessage `json:"einstellungen"`
+}
+
+func (q *Queries) MailEmpfaenger(ctx context.Context, arg MailEmpfaengerParams) (MailEmpfaengerRow, error) {
+	row := q.db.QueryRow(ctx, mailEmpfaenger, arg.TenantID, arg.Username)
+	var i MailEmpfaengerRow
+	err := row.Scan(
+		&i.Username,
+		&i.Name,
+		&i.Email,
+		&i.Rollen,
+		&i.Einstellungen,
+	)
+	return i, err
+}
+
+const mailVersandVermerken = `-- name: MailVersandVermerken :execrows
+INSERT INTO mail_versand (tenant_id, username, art, periode) VALUES ($1, $2, $3, $4)
+ON CONFLICT DO NOTHING
+`
+
+type MailVersandVermerkenParams struct {
+	TenantID string `json:"tenantId"`
+	Username string `json:"username"`
+	Art      string `json:"art"`
+	Periode  string `json:"periode"`
+}
+
+func (q *Queries) MailVersandVermerken(ctx context.Context, arg MailVersandVermerkenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, mailVersandVermerken,
+		arg.TenantID,
+		arg.Username,
+		arg.Art,
+		arg.Periode,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const meineAufgaben = `-- name: MeineAufgaben :many
 SELECT u.verbund_id, v.name AS verbund, u.zielobjekt_id, COALESCE(z.name, '')::text AS zielobjekt,
        COALESCE(z.kuerzel, '')::text AS zielobjekt_kuerzel, u.anforderung_id, a.kennung, a.titel, a.modalverb,
@@ -175,10 +269,10 @@ func (q *Queries) SetEinstellungen(ctx context.Context, arg SetEinstellungenPara
 }
 
 const upsertBenutzer = `-- name: UpsertBenutzer :exec
-INSERT INTO benutzer (tenant_id, username, name, rollen, zuletzt_aktiv)
-VALUES ($1, $2, $3, $4, now())
+INSERT INTO benutzer (tenant_id, username, name, rollen, email, zuletzt_aktiv)
+VALUES ($1, $2, $3, $4, $5, now())
 ON CONFLICT (tenant_id, username) DO UPDATE
-SET name = excluded.name, rollen = excluded.rollen, zuletzt_aktiv = now()
+SET name = excluded.name, rollen = excluded.rollen, email = excluded.email, zuletzt_aktiv = now()
 `
 
 type UpsertBenutzerParams struct {
@@ -186,6 +280,7 @@ type UpsertBenutzerParams struct {
 	Username string   `json:"username"`
 	Name     string   `json:"name"`
 	Rollen   []string `json:"rollen"`
+	Email    string   `json:"email"`
 }
 
 func (q *Queries) UpsertBenutzer(ctx context.Context, arg UpsertBenutzerParams) error {
@@ -194,6 +289,7 @@ func (q *Queries) UpsertBenutzer(ctx context.Context, arg UpsertBenutzerParams) 
 		arg.Username,
 		arg.Name,
 		arg.Rollen,
+		arg.Email,
 	)
 	return err
 }

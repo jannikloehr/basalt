@@ -159,6 +159,7 @@ type Benutzer struct {
 	Rollen        []string        `json:"rollen"`
 	ZuletztAktiv  time.Time       `json:"zuletztAktiv"`
 	Einstellungen json.RawMessage `json:"einstellungen"`
+	Email         string          `json:"email"`
 }
 
 type Beziehung struct {
@@ -338,6 +339,14 @@ type Kommentar struct {
 	Version       int32              `json:"version"`
 	CreatedAt     time.Time          `json:"createdAt"`
 	UpdatedAt     time.Time          `json:"updatedAt"`
+}
+
+type MailVersand struct {
+	TenantID   string    `json:"tenantId"`
+	Username   string    `json:"username"`
+	Art        string    `json:"art"`
+	Periode    string    `json:"periode"`
+	GesendetAm time.Time `json:"gesendetAm"`
 }
 
 type Mandant struct {

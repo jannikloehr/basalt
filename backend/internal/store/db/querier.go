@@ -195,6 +195,7 @@ type Querier interface {
 	ListKataloge(ctx context.Context) ([]Katalog, error)
 	// Comments on one object (root comments and their replies).
 	ListKommentare(ctx context.Context, arg ListKommentareParams) ([]Kommentar, error)
+	ListMailEmpfaenger(ctx context.Context, tenantID string) ([]ListMailEmpfaengerRow, error)
 	ListMandantRegister(ctx context.Context) ([]Mandant, error)
 	// Mappings where this requirement is source or target. The BSI Kompendium
 	// mapping refers to implementation statements of a requirement
@@ -222,6 +223,8 @@ type Querier interface {
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
+	MailEmpfaenger(ctx context.Context, arg MailEmpfaengerParams) (MailEmpfaengerRow, error)
+	MailVersandVermerken(ctx context.Context, arg MailVersandVermerkenParams) (int64, error)
 	// Key figures of a tenant for the consultant's overview (visible rows only).
 	MandantUebersicht(ctx context.Context, arg MandantUebersichtParams) (MandantUebersichtRow, error)
 	MappingStatistik(ctx context.Context) ([]MappingStatistikRow, error)
