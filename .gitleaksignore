@@ -1,0 +1,2 @@
+# Admin password of the throwaway Keycloak in the local kind test cluster (deploy/kind), not a secret.
+6fa43dcc2487fff48226cc01eccbf05a2dd11bf5:deploy/kind/test.sh:generic-api-key:51

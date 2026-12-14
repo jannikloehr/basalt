@@ -22,8 +22,12 @@ type sicheresLog struct {
 	b  bytes.Buffer
 }
 
-func (l *sicheresLog) Write(p []byte) (int, error) { l.mu.Lock(); defer l.mu.Unlock(); return l.b.Write(p) }
-func (l *sicheresLog) String() string              { l.mu.Lock(); defer l.mu.Unlock(); return l.b.String() }
+func (l *sicheresLog) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+func (l *sicheresLog) String() string { l.mu.Lock(); defer l.mu.Unlock(); return l.b.String() }
 
 // A subscribed calendar works without a session, shows only what the
 // person may see, can be revoked, and its secret never reaches the log.
