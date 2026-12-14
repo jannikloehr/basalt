@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { MailKarte } from "../components/MailKarte";
+import { KalenderAboKarte } from "../components/KalenderAboKarte";
 import { BrandingBibliothek } from "../components/BrandingBibliothek";
 import { useEffect, useState } from "react";
 import {
@@ -134,6 +135,7 @@ export function EinstellungenPage() {
         </Text>
       </div>
       <MailKarte />
+      <KalenderAboKarte />
       {!editable && (
         <Alert color="gray">
           {t("Brandings ändern ISB, Berater und Administration.")}

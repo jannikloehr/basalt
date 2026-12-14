@@ -281,6 +281,14 @@ type Instanz struct {
 	UpdatedAt       time.Time   `json:"updatedAt"`
 }
 
+type KalenderAbo struct {
+	TenantID    string             `json:"tenantId"`
+	Username    string             `json:"username"`
+	TokenSha256 []byte             `json:"tokenSha256"`
+	CreatedAt   time.Time          `json:"createdAt"`
+	Zuletzt     pgtype.Timestamptz `json:"zuletzt"`
+}
+
 type Katalog struct {
 	ID                  uuid.UUID       `json:"id"`
 	TenantID            pgtype.Text     `json:"tenantId"`

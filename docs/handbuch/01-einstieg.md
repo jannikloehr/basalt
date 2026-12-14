@@ -73,6 +73,8 @@ Benutzermenü → **Darstellung & Barrierefreiheit**. Alle Einstellungen gelten 
 
 *Einstellungen → E-Mail-Benachrichtigungen* (wenn der Betrieb den Mailversand eingerichtet hat). Du bekommst eine Mail, wenn dir jemand eine Anforderung zuweist oder dich in einem Kommentar mit @Name erwähnt, und auf Wunsch täglich oder wöchentlich eine Erinnerung an überfällige und in den nächsten 14 Tagen fällige Aufgaben – als ISB oder Administration auch an ein fälliges Access Review und an befristete Zugänge zu Informationsverbünden, die in den nächsten 14 Tagen enden. Endet dein eigener befristeter Zugriff, steht das ebenfalls in der Erinnerung. ISB, Administration und Auditoren erinnert sie außerdem an Audits, die in den nächsten 14 Tagen beginnen, auch an TISAX-Assessments. Jede Art lässt sich einzeln abschalten. Die Adresse kommt aus deinem Konto; mit *Testnachricht senden* prüfst du, ob Mails ankommen.
 
+**Kalender abonnieren** (*Einstellungen*): Basalt erzeugt eine geheime Adresse für Outlook, Apple oder Google Kalender. Das Abo enthält deine zugewiesenen Anforderungen mit Termin, als ISB, Administration oder Auditor auch Audits, und zwar nur aus Informationsverbünden, die du sehen darfst. Die Adresse wird einmal angezeigt. Eine neue Adresse ersetzt die alte, *Abo widerrufen* beendet es. Nach 30 Tagen ohne Anmeldung liefert die Adresse nichts mehr.
+
 ## Cockpit anpassen
 
 „Anpassen“ oben rechts im Cockpit schaltet in den Bearbeitungsmodus:

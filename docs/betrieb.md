@@ -118,6 +118,10 @@ Helm: `mail.host`, `mail.from`, `mail.port`, `mail.tls`, `mail.user`, `mail.exis
 - Prometheus-Metriken liefert die API auf einem eigenen Port, wenn `GRC_METRICS_ADDR` gesetzt ist (Helm: `api.metrics.enabled: true`, Port `api.metrics.port`, Standard 9090). Der Port ist weder über den Ingress noch über den nginx-Proxy des Web-Images erreichbar; die NetworkPolicy lässt nur den Monitoring-Namespace zu. Die Metriken selbst stehen in [Performance](performance.md#messen).
 - **Traces (OpenTelemetry):** Ist `OTEL_EXPORTER_OTLP_ENDPOINT` gesetzt (Helm: `api.tracing.endpoint`), erzeugt die API einen Span je Anfrage und schickt ihn per OTLP/HTTP an den Collector. Der Name ist das Routenmuster (`GET /api/v1/verbuende/{id}/check`), Inhalte und Personendaten stehen nicht darin. Eingehende `traceparent`-Header werden übernommen. Die Trace-ID steht im Anfrage-Log (`trace_id`), so führen Logs und Traces zusammen. Stichprobe über `api.tracing.sampleRatio` (Standard 10 %). Weitere Einstellungen über die üblichen `OTEL_*`-Variablen. Die NetworkPolicy gibt den Collector frei (`networkPolicy.tracingCollector`, Port 4318).
 
+## Kalender-Abo
+
+Kalender-Apps rufen `GET /api/v1/kalender/<geheimnis>.ics` ohne Anmeldung ab; die Adresse selbst authentifiziert. Basalt speichert nur den SHA-256 des Geheimnisses, schwärzt es im eigenen Log und begrenzt Abrufe auf 60 je Minute und IP. **Der Ingress-Controller protokolliert die volle URL:** dort den Pfad `/api/v1/kalender/` maskieren oder die Zugriffslogs entsprechend schützen. Abos enden 30 Tage nach der letzten Anmeldung der Person; beim Offboarding entfernt das Löschen des Mandanten sie mit.
+
 ## Backup und Wiederherstellung
 
 - PostgreSQL-Backups (z. B. CNPG Barman nach S3) mit verschlüsseltem Ziel. Die Wiederherstellung regelmäßig testen.

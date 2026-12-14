@@ -29,6 +29,7 @@ type Querier interface {
 	// Verbünde are included.
 	BefristungenBald(ctx context.Context, arg BefristungenBaldParams) ([]BefristungenBaldRow, error)
 	BekannteBenutzer(ctx context.Context, arg BekannteBenutzerParams) ([]string, error)
+	BenutzerFuerKalender(ctx context.Context, arg BenutzerFuerKalenderParams) (BenutzerFuerKalenderRow, error)
 	// Assessed requirements of the Verbund per catalogue (also catalogues no
 	// longer assigned: their assessment stays when the catalogue is replaced).
 	BewertungenNachKatalog(ctx context.Context, arg BewertungenNachKatalogParams) ([]BewertungenNachKatalogRow, error)
@@ -151,6 +152,10 @@ type Querier interface {
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
 	InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbundBerechtigungParams) error
 	InsertVerbundGruppenBerechtigung(ctx context.Context, arg InsertVerbundGruppenBerechtigungParams) error
+	KalenderAboAufloesen(ctx context.Context, tokenSha256 []byte) (KalenderAboAufloesenRow, error)
+	KalenderAboLoeschen(ctx context.Context, arg KalenderAboLoeschenParams) (int64, error)
+	KalenderAboSetzen(ctx context.Context, arg KalenderAboSetzenParams) error
+	KalenderAboStatus(ctx context.Context, arg KalenderAboStatusParams) (KalenderAboStatusRow, error)
 	// Requirement pairs of two versions: both ids set = kept (changed when
 	// title or text differ); only alt = dropped; only neu = new.
 	KatalogDiff(ctx context.Context, arg KatalogDiffParams) ([]KatalogDiffRow, error)

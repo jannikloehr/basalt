@@ -1197,6 +1197,13 @@ async function ladeDatei(
   return name;
 }
 
+export interface KalenderAbo {
+  aktiv: boolean;
+  seit?: string;
+  zuletzt?: string;
+  url?: string; // only right after creating
+}
+
 export interface KatalogUpdateEintrag {
   kennung: string;
   titel: string;
@@ -1588,6 +1595,9 @@ export function createApi(getToken: () => string | undefined) {
       request<Record<string, unknown>>("GET", "/me/einstellungen"),
     mailStatus: () => request<MailStatus>("GET", "/me/mail"),
     testmail: () => request<{ an: string }>("POST", "/me/testmail"),
+    kalenderAbo: () => request<KalenderAbo>("GET", "/me/kalender-abo"),
+    kalenderAboAnlegen: () => request<KalenderAbo>("POST", "/me/kalender-abo"),
+    kalenderAboWiderrufen: () => request<void>("DELETE", "/me/kalender-abo"),
     setEinstellungen: (e: Record<string, unknown>) =>
       request<Record<string, unknown>>("PUT", "/me/einstellungen", e),
     katalogUpdates: (vid: string) =>

@@ -142,7 +142,7 @@ func (s *Server) Routes() http.Handler {
 		r.Use(httprate.Limit(s.Options.RateLimit, time.Minute,
 			httprate.WithKeyFuncs(httprate.KeyByIP),
 			httprate.WithLimitHandler(func(w http.ResponseWriter, r *http.Request) {
-				s.log.Warn("security", "event", "rate_limited", "remote", r.RemoteAddr, "path", r.URL.Path)
+				s.log.Warn("security", "event", "rate_limited", "remote", r.RemoteAddr, "path", redigierterPfad(r.URL.Path))
 				writeProblem(w, http.StatusTooManyRequests, "too many requests")
 			})))
 	}
@@ -155,7 +155,22 @@ func (s *Server) Routes() http.Handler {
 		// are several hundred KB); binary downloads (PDF, XLSX, DOCX) are
 		// already compressed and left alone.
 		r.Use(middleware.Compress(5, "application/json", "application/problem+json", "text/csv", "text/calendar", "text/plain", "application/xml"))
-		r.Use(auth.Middleware(s.verifier, s.resolveBetrieb, s.log, writeProblem))
+		// Token check for everything except the subscribed calendar: calendar
+		// apps send no sign-in token, the secret address authenticates
+		// (kalender_abo.go).
+		mitToken := auth.Middleware(s.verifier, s.resolveBetrieb, s.log, writeProblem)
+		r.Use(func(next http.Handler) http.Handler {
+			geprueft := mitToken(next)
+			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasPrefix(r.URL.Path, kalenderAboPfad) && r.Method == http.MethodGet {
+					next.ServeHTTP(w, r)
+					return
+				}
+				geprueft.ServeHTTP(w, r)
+			})
+		})
+		r.With(httprate.Limit(60, time.Minute, httprate.WithKeyFuncs(httprate.KeyByIP))).
+			Get("/kalender/{datei}", s.getKalenderFeed)
 		r.Get("/me", s.me)
 		if s.inst != nil {
 			r.Get("/einrichtung", s.getEinrichtung)
@@ -192,6 +207,9 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/gruppen/{id}/mitglieder", s.putGruppenMitglieder)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/me/einstellungen", s.getEinstellungen)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/me/mail", s.getMailStatus)
+		r.With(s.requireRole(auth.ReadRoles...)).Get("/me/kalender-abo", s.getKalenderAbo)
+		r.With(s.requireRole(auth.ReadRoles...)).Post("/me/kalender-abo", s.postKalenderAbo)
+		r.With(s.requireRole(auth.ReadRoles...)).Delete("/me/kalender-abo", s.deleteKalenderAbo)
 		r.With(s.requireRole(auth.ReadRoles...), httprate.LimitByIP(5, time.Minute)).Post("/me/testmail", s.postTestmail)
 		r.With(s.requireRole(auth.ReadRoles...)).Put("/me/einstellungen", s.putEinstellungen)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/cockpit", s.getCockpit)
@@ -442,7 +460,7 @@ func (s *Server) logRequests(next http.Handler) http.Handler {
 		start := time.Now()
 		ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 		next.ServeHTTP(ww, r)
-		attrs := []any{"method", r.Method, "path", r.URL.Path, "status", ww.Status(),
+		attrs := []any{"method", r.Method, "path", redigierterPfad(r.URL.Path), "status", ww.Status(),
 			"duration_ms", time.Since(start).Milliseconds(),
 			"request_id", middleware.GetReqID(r.Context())}
 		if span := trace.SpanFromContext(r.Context()); span.SpanContext().IsValid() {
