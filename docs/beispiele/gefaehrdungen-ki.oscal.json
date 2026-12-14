@@ -1,0 +1,34 @@
+{
+  "catalog": {
+    "uuid": "9b8a7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+    "metadata": {
+      "title": "Beispiel: Gefährdungsliste KI",
+      "version": "1.0",
+      "oscal-version": "1.1.2",
+      "last-modified": "2026-12-14T00:00:00Z"
+    },
+    "groups": [
+      {
+        "id": "ki",
+        "class": "threat",
+        "title": "KI-Gefährdungen",
+        "controls": [
+          {
+            "id": "ki-g-3",
+            "class": "threat",
+            "title": "Halluzinierte Auskünfte",
+            "props": [{ "name": "label", "value": "KI-G 3" }],
+            "parts": [{ "id": "ki-g-3_desc", "name": "description", "prose": "Das Modell erzeugt plausibel klingende, aber falsche Angaben, auf die sich Nutzende verlassen." }]
+          },
+          {
+            "id": "ki-g-4",
+            "class": "threat",
+            "title": "Modelldiebstahl",
+            "props": [{ "name": "label", "value": "KI-G 4" }],
+            "parts": [{ "id": "ki-g-4_desc", "name": "description", "prose": "Modellgewichte oder Systemanweisungen werden abgegriffen und außerhalb der Organisation genutzt." }]
+          }
+        ]
+      }
+    ]
+  }
+}

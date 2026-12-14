@@ -19,6 +19,7 @@ Das Benutzerhandbuch ist auch in Basalt selbst enthalten: **Hilfe** unten in der
 | [9 Reports & Export](handbuch/09-reports-export.md) | Reports, Branding, Archiv, OSCAL |
 | [10 Import](handbuch/10-import.md) | verinice, verinice.veo, OSCAL, eigene Kataloge und Gefährdungslisten |
 | [11 Kataloge & Gefährdungen](handbuch/11-kataloge-gefaehrdungen.md) | Kataloge, Zuordnungen, Kreuzreferenzen, Gefährdungen |
+| [Beispieldateien](beispiele/README.md) | eigener Katalog, Gefährdungsliste und Musterverbund als JSON zum Anpassen |
 | [12 Änderungsprotokoll](handbuch/12-aenderungsprotokoll.md) | Nachvollziehbarkeit, Wiederherstellen, Integritätsprüfung |
 | [Rollen](rollen.md) | Wer darf was: ISB, Bearbeitung, Berater, Auditor, Lesen, Administration |
 | [13 Audits](handbuch/13-audits.md) | Audits planen, Stichprobe, Vorbereitungsstand, Feststellungen, Checkliste |

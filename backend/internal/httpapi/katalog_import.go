@@ -101,6 +101,16 @@ func (s *Server) importKatalog(w http.ResponseWriter, r *http.Request) {
 		var c *catalog.Catalog
 		if c, err = catalog.ParseCatalog(bytes.NewReader(trimmed)); err == nil {
 			res = &catalog.TabellenErgebnis{Catalog: c, Warnungen: []string{}}
+			// A pure threat list (OSCAL class "threat") imported as type
+			// gefaehrdungen: its threats are the entries of the list.
+			if c.Requirements == 0 && len(c.Gefaehrdungen) > 0 && r.FormValue("typ") == "gefaehrdungen" {
+				gruppe := &catalog.Group{Kennung: "gefaehrdungen", Titel: cmpOr(c.Title, "Gefährdungen")}
+				for _, g := range c.Gefaehrdungen {
+					gruppe.Controls = append(gruppe.Controls, &catalog.Requirement{Kennung: g.Kennung, Titel: g.Titel, Text: g.Text,
+						Relevanz: map[string]int{}, Props: map[string]string{}})
+				}
+				c.Groups, c.Requirements, c.Gefaehrdungen = []*catalog.Group{gruppe}, len(c.Gefaehrdungen), nil
+			}
 			if c.Requirements == 0 {
 				err = errors.New("catalog: OSCAL-Katalog enthält keine Anforderungen")
 			}

@@ -15,6 +15,22 @@
 
 Der Filter oben zeigt einen Abschnitt allein.
 
+### Eigene Kataloge und Gefährdungen in Reports
+
+Eigene Kataloge und Gefährdungen erscheinen überall wie die mitgelieferten:
+
+| Report | Inhalt aus eigenen Katalogen |
+|---|---|
+| A.3 Modellierung | eigene Bausteine je Zielobjekt (über die Kategorie, z. B. „KI.1 KI-Betrieb“) |
+| A.4 IT-Grundschutz-Check | jede eigene Anforderung mit Umsetzungsstand |
+| A.5 Risikoanalyse | eigene Gefährdungen (z. B. KI-G 1) neben den elementaren, mit Einstufung und Behandlung |
+| A.6 Realisierungsplan | Maßnahmen aus eigenen Anforderungen und aus Risiken mit eigenen Gefährdungen |
+| Kreuzreferenz | eigene Anforderungen × eigene und elementare Gefährdungen |
+
+Der Methodik-Check bewertet nur IT-Grundschutz-Anforderungen; eigene Anforderungen zählen dort nicht als Mangel, erscheinen aber in Check und Reports. Ein Szenario-Test prüft das bei jeder Änderung.
+
+Beispieldateien zum Anpassen (eigener Katalog mit Gefährdungen, Gefährdungsliste, Musterverbund) liegen im Repository unter `docs/beispiele`.
+
 ## OWASP AISVS (KI-Sicherheit)
 
 Der mitgelieferte Katalog **OWASP AI Security Verification Standard 1.01** (CC BY-SA 4.0) enthält 213 überprüfbare Anforderungen an KI-Systeme in 12 Kapiteln: Trainingsdaten, Eingabevalidierung, Modelllebenszyklus, Infrastruktur, Zugriff, Lieferkette, Modellverhalten, Vektordatenbanken, Agenten, MCP, Robustheit, Überwachung. Die Anforderungstexte sind englisch.

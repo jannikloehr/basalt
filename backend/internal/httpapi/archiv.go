@@ -771,7 +771,7 @@ func (im *archivImporter) kataloge() error {
 		}
 		switch {
 		case treffer != nil:
-			if treffer.Version != ak.Version {
+			if treffer.Version != ak.Version && ak.Version != "" {
 				im.warn("Katalog %s: Archiv verwendet Version %s, zugeordnet wird die aktuelle Version %s", ak.Kuerzel, ak.Version, treffer.Version)
 			}
 			im.res.Kataloge = append(im.res.Kataloge, treffer.Titel+" (vorhanden)")

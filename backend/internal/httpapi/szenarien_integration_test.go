@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -385,7 +387,32 @@ func TestSzenarien(t *testing.T) {
 			}
 		}
 		s.risikenBehandeln()
+		// Own KI threat in the risk register too (not only offered).
+		if c, b := do(t, ts, "alice", "PUT", s.api+"/risiken", `{"zielobjektId":"`+bot+`","gefaehrdung":"KI-G 1","haeufigkeit":3,"auswirkung":3,`+
+			`"behandlung":"reduktion","massnahmen":"Eingabefilter","haeufigkeitRest":1,"auswirkungRest":2,"verantwortlich":"KI-Team","termin":"2027-03-31"}`); c != 200 {
+			t.Fatalf("ki-risiko: %d %s", c, b)
+		}
 		s.protokoll("KI-Risikoanalyse erledigt", s.methodik())
+		// Own catalogue and own threats appear in the reports.
+		for rep, want := range map[string][]string{
+			"modellierung":      {"KI.1 KI-Betrieb"},
+			"check":             {"KI.1.A1", "Eingabefilter"},
+			"risikoanalyse":     {"KI-G 1", "Prompt-Injection"},
+			"realisierungsplan": {"KI-G 1"},
+			"kreuzreferenz":     {"KI-G 1"},
+		} {
+			code, body := do(t, ts, "alice", "GET", s.api+"/reports/"+rep+"?format=xlsx", "")
+			if code != 200 {
+				t.Errorf("report %s: %d", rep, code)
+				continue
+			}
+			text := xlsxText(t, body)
+			for _, w := range want {
+				if !strings.Contains(text, w) {
+					t.Errorf("report %s does not contain %q", rep, w)
+				}
+			}
+		}
 	})
 
 	t.Run("Kompendium zu Grundschutz++", func(t *testing.T) {
@@ -464,4 +491,26 @@ func TestSzenarien(t *testing.T) {
 			s.reports()
 		})
 	}
+}
+
+// xlsxText returns all strings of an XLSX file (shared and inline).
+func xlsxText(t *testing.T, data []byte) string {
+	t.Helper()
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	for _, f := range zr.File {
+		if strings.HasPrefix(f.Name, "xl/worksheets/") || f.Name == "xl/sharedStrings.xml" {
+			rc, err := f.Open()
+			if err != nil {
+				t.Fatal(err)
+			}
+			x, _ := io.ReadAll(rc)
+			rc.Close()
+			b.Write(x)
+		}
+	}
+	return b.String()
 }

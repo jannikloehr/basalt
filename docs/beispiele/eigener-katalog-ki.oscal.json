@@ -1,0 +1,80 @@
+{
+  "catalog": {
+    "uuid": "6f1d2c3a-0b4e-4c5d-9a7e-1f2a3b4c5d6e",
+    "metadata": {
+      "title": "Beispiel: KI-Bausteine",
+      "version": "1.0",
+      "oscal-version": "1.1.2",
+      "last-modified": "2026-12-14T00:00:00Z"
+    },
+    "groups": [
+      {
+        "id": "ki-gefaehrdungen",
+        "class": "threat",
+        "title": "KI-Gefährdungen",
+        "controls": [
+          {
+            "id": "ki-g-1",
+            "class": "threat",
+            "title": "Prompt-Injection",
+            "props": [{ "name": "label", "value": "KI-G 1" }],
+            "parts": [{ "id": "ki-g-1_desc", "name": "description", "prose": "Manipulierte Eingaben bringen das Modell dazu, Anweisungen zu umgehen oder vertrauliche Daten preiszugeben." }]
+          },
+          {
+            "id": "ki-g-2",
+            "class": "threat",
+            "title": "Datenvergiftung",
+            "props": [{ "name": "label", "value": "KI-G 2" }],
+            "parts": [{ "id": "ki-g-2_desc", "name": "description", "prose": "Manipulierte Trainings- oder Kontextdaten verfälschen die Ergebnisse des Modells." }]
+          }
+        ]
+      },
+      {
+        "id": "KI.1",
+        "title": "KI-Betrieb",
+        "controls": [
+          {
+            "id": "KI.1.A1",
+            "title": "Eingaben filtern",
+            "props": [
+              { "name": "modal_verb", "value": "MUSS" },
+              { "name": "sec_level", "value": "normal-SdT" },
+              { "name": "threats", "value": "KI-G 1, G 0.28" },
+              { "name": "confidentiality", "value": "1" },
+              { "name": "integrity", "value": "1" }
+            ],
+            "parts": [
+              { "id": "KI.1.A1_stm", "name": "statement", "prose": "Eingaben an das Modell MÜSSEN vor der Verarbeitung auf bekannte Angriffsmuster geprüft werden." },
+              { "id": "KI.1.A1_gdn", "name": "guidance", "prose": "Geeignet sind z. B. Allow-Listen für Werkzeuge, Trennung von System- und Nutzeranweisungen und Ausgabefilter." }
+            ]
+          },
+          {
+            "id": "KI.1.A2",
+            "title": "Herkunft der Trainingsdaten prüfen",
+            "props": [
+              { "name": "modal_verb", "value": "SOLLTE" },
+              { "name": "sec_level", "value": "normal-SdT" },
+              { "name": "threats", "value": "KI-G 2" },
+              { "name": "integrity", "value": "1" }
+            ],
+            "parts": [
+              { "id": "KI.1.A2_stm", "name": "statement", "prose": "Die Herkunft und Integrität von Trainings- und Kontextdaten SOLLTE dokumentiert und geprüft werden." }
+            ]
+          },
+          {
+            "id": "KI.1.A3",
+            "title": "Unabhängige Prüfung des Modells",
+            "props": [
+              { "name": "modal_verb", "value": "SOLLTE" },
+              { "name": "sec_level", "value": "erhöht" },
+              { "name": "threats", "value": "KI-G 1, KI-G 2" }
+            ],
+            "parts": [
+              { "id": "KI.1.A3_stm", "name": "statement", "prose": "Bei erhöhtem Schutzbedarf SOLLTE das Modell vor dem Einsatz von einer unabhängigen Stelle auf Manipulierbarkeit geprüft werden." }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
