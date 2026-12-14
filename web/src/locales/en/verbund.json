@@ -69,5 +69,7 @@
   "Baustein-Entscheidungen": "Module decisions",
   "Umsetzungsstand, Risikoanalyse, Verantwortliche und Kennungen aus Fremdsystemen bleiben in der Vorlage. Der neue Verbund ist zunächst nur für dich sichtbar – gib ihn unter „Zugriff“ frei.": "Implementation status, risk analysis, responsible persons and external IDs stay in the template. At first, only you can see the new information domain – share it under “Access”.",
   "Beschreibungen, Detailangaben und Begründungen übernehmen": "Copy descriptions, details and justifications",
-  "Können Angaben über den Kunden der Vorlage enthalten, etwa Standorte oder Dienstleister. Ohne diese Option tragen Modellierungsentscheidungen den Hinweis, die Begründung zu prüfen.": "May contain information about the template's client, such as sites or service providers. Without this option, modelling decisions carry a note to review the justification."
+  "Können Angaben über den Kunden der Vorlage enthalten, etwa Standorte oder Dienstleister. Ohne diese Option tragen Modellierungsentscheidungen den Hinweis, die Begründung zu prüfen.": "May contain information about the template's client, such as sites or service providers. Without this option, modelling decisions carry a note to review the justification.",
+  "Weitergabe (Export, Vorlage)": "Disclosure (export, template)",
+  "Baustein-Entscheidung": "Module decision"
 }

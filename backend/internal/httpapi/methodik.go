@@ -335,7 +335,9 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 
 	// --- Realisierungsplan (200-2 Kap. 9) ---
 	var ohneVerantw, ohneTermin, ueberfaellig []Fundstelle
-	for _, c := range b.zeilen(func(c checkZeile) bool { return gs[c.a.KatalogID] && (c.e.Status == "nein" || c.e.Status == "teilweise") }) {
+	for _, c := range b.zeilen(func(c checkZeile) bool {
+		return gs[c.a.KatalogID] && (c.e.Status == "nein" || c.e.Status == "teilweise")
+	}) {
 		if c.u.Verantwortlich == "" {
 			ohneVerantw = append(ohneVerantw, cz(c, ""))
 		}

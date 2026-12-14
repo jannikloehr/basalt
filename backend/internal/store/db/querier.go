@@ -37,6 +37,7 @@ type Querier interface {
 	CreateInstanz(ctx context.Context, arg CreateInstanzParams) (int64, error)
 	CreateMandant(ctx context.Context, arg CreateMandantParams) (Mandant, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
+	CreateVerbundWeitergabe(ctx context.Context, arg CreateVerbundWeitergabeParams) error
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
 	DeleteAuditPruefpunkt(ctx context.Context, arg DeleteAuditPruefpunktParams) (int64, error)

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
 )
 
@@ -146,6 +148,28 @@ func TestVerbundAusVorlage(t *testing.T) {
 	_, hist := doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/history", "")
 	if strings.Contains(string(hist), "acme") || strings.Contains(string(hist), "Muster Logistik") {
 		t.Errorf("history names the source: %.300s", hist)
+	}
+
+	// The source tenant records the use as template and the export
+	// (change log), without naming the target tenant.
+	c, err := pgx.Connect(context.Background(), tdb.AdminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(context.Background())
+	var vorlagen, exporte, fremd int
+	if err := c.QueryRow(context.Background(), `SELECT count(*) FILTER (WHERE art = 'vorlage'), count(*) FILTER (WHERE art = 'export'),
+		count(*) FILTER (WHERE anderer_mandant) FROM verbund_weitergabe WHERE tenant_id = 'acme' AND verbund_id = $1`, src).Scan(&vorlagen, &exporte, &fremd); err != nil {
+		t.Fatal(err)
+	}
+	if vorlagen != 2 || fremd != 2 || exporte < 1 {
+		t.Errorf("weitergaben: %d vorlage (%d fremd), %d export", vorlagen, fremd, exporte)
+	}
+	var audit int
+	_ = c.QueryRow(context.Background(), `SELECT count(*) FROM change_event WHERE tenant_id = 'acme' AND entity_type = 'verbund_weitergabe'
+		AND after->>'art' = 'vorlage' AND reason = 'Verbund als Vorlage verwendet' AND after::text NOT LIKE '%globex%'`).Scan(&audit)
+	if audit != 2 {
+		t.Errorf("change log entries for the template use: %d", audit)
 	}
 
 	// Source unchanged.

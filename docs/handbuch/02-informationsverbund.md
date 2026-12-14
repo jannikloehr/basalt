@@ -32,7 +32,7 @@ Nicht übernommen werden Umsetzungsstand, Risikoanalyse, Verantwortliche und Ken
 
 Der neue Verbund ist zunächst **nur für dich sichtbar** (und für ISB, Administration und Auditoren, die alle Verbünde sehen) – auch wenn die Vorlage offen war. So kann niemand Inhalte, die er nur lesen darf, per Kopie im ganzen Mandanten verbreiten. Gib den Verbund unter *Stammdaten → Zugriff* frei. Verwendet die Vorlage eigene Kataloge, die es im Ziel-Mandanten noch nicht gibt, legt Basalt sie dort an; das dürfen nur ISB, Beratung und Administration.
 
-Die **Vorschau** zeigt vor dem Anlegen, wie viele Objekte, Beziehungen und Entscheidungen übernommen werden und wie die Kataloge zugeordnet werden. Jede Übernahme steht im Änderungsprotokoll des neuen Verbunds (Grund „Neuer Verbund aus Vorlage“, ohne den Quell-Kunden zu nennen) und als Sicherheitsereignis `verbund_aus_vorlage` im Log des Betriebs, mit Quell-Mandant und Quell-Verbund.
+Die **Vorschau** zeigt vor dem Anlegen, wie viele Objekte, Beziehungen und Entscheidungen übernommen werden und wie die Kataloge zugeordnet werden. Jede Übernahme steht im Änderungsprotokoll des neuen Verbunds (Grund „Neuer Verbund aus Vorlage“, ohne den Quell-Kunden zu nennen) und als Sicherheitsereignis `verbund_aus_vorlage` im Log des Betriebs, mit Quell-Mandant und Quell-Verbund. Der Quell-Mandant vermerkt jede Verwendung als **Weitergabe** in seinem Änderungsprotokoll (ob in einen anderen Mandanten, mit welchem Umfang, durch wen) – ohne den anderen Kunden zu nennen. Ebenso erscheint dort jeder Export des ganzen Verbunds (Basalt-Archiv, OSCAL).
 
 ## Übersicht
 

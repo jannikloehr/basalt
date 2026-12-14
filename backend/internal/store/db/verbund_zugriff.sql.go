@@ -11,6 +11,34 @@ import (
 	"github.com/google/uuid"
 )
 
+const createVerbundWeitergabe = `-- name: CreateVerbundWeitergabe :exec
+INSERT INTO verbund_weitergabe (tenant_id, verbund_id, verbund_name, art, anderer_mandant, umfang, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+`
+
+type CreateVerbundWeitergabeParams struct {
+	TenantID       string    `json:"tenantId"`
+	VerbundID      uuid.UUID `json:"verbundId"`
+	VerbundName    string    `json:"verbundName"`
+	Art            string    `json:"art"`
+	AndererMandant bool      `json:"andererMandant"`
+	Umfang         string    `json:"umfang"`
+	CreatedBy      string    `json:"createdBy"`
+}
+
+func (q *Queries) CreateVerbundWeitergabe(ctx context.Context, arg CreateVerbundWeitergabeParams) error {
+	_, err := q.db.Exec(ctx, createVerbundWeitergabe,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.VerbundName,
+		arg.Art,
+		arg.AndererMandant,
+		arg.Umfang,
+		arg.CreatedBy,
+	)
+	return err
+}
+
 const deleteVerbundBerechtigungen = `-- name: DeleteVerbundBerechtigungen :exec
 DELETE FROM verbund_berechtigung WHERE tenant_id = $1 AND verbund_id = $2
 `

@@ -521,6 +521,18 @@ type VerbundKatalog struct {
 	ID        uuid.UUID `json:"id"`
 }
 
+type VerbundWeitergabe struct {
+	ID             uuid.UUID `json:"id"`
+	TenantID       string    `json:"tenantId"`
+	VerbundID      uuid.UUID `json:"verbundId"`
+	VerbundName    string    `json:"verbundName"`
+	Art            string    `json:"art"`
+	AndererMandant bool      `json:"andererMandant"`
+	Umfang         string    `json:"umfang"`
+	CreatedBy      string    `json:"createdBy"`
+	CreatedAt      time.Time `json:"createdAt"`
+}
+
 type Zielobjekt struct {
 	ID             uuid.UUID       `json:"id"`
 	TenantID       string          `json:"tenantId"`

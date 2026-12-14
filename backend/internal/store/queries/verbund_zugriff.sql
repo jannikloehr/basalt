@@ -39,3 +39,8 @@ DELETE FROM verbund_gruppe_berechtigung WHERE tenant_id = @tenant_id AND verbund
 -- name: InsertVerbundGruppenBerechtigung :exec
 INSERT INTO verbund_gruppe_berechtigung (tenant_id, verbund_id, gruppe_id, zugriff, regelwerke, created_by)
 VALUES (@tenant_id, @verbund_id, @gruppe_id, @zugriff, @regelwerke::text[], @created_by);
+
+-- name: CreateVerbundWeitergabe :exec
+INSERT INTO verbund_weitergabe (tenant_id, verbund_id, verbund_name, art, anderer_mandant, umfang, created_by)
+VALUES (@tenant_id, @verbund_id, @verbund_name, @art, @anderer_mandant, @umfang, @created_by);
+

@@ -49,7 +49,6 @@ var errKeinVollzugriff = errors.New("no full access")
 
 const begruendungAusVorlage = "Aus Vorlage übernommen – Begründung prüfen und anpassen"
 
-
 // getVorlagenQuellen lists, per tenant of the person, the Verbünde they may
 // read completely (no framework limits) – only tenants where they have a
 // read role, and only Verbünde visible to them there.
@@ -160,6 +159,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	quellName := a.Verbund.Name
 	vorlageFiltern(a, in)
 	// The reason is visible to everyone in the target tenant: it must not
 	// name the source client (that goes to the security log only).
@@ -175,6 +175,9 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	})
 	if !s.archivFehlerMelden(w, r, err) {
 		return
+	}
+	if !in.Probelauf {
+		s.weitergabeVermerken(rq, in, quellName, in.QuelleMandant != ziel.TenantID)
 	}
 	s.log.Info("security", "event", "verbund_aus_vorlage", "sub", ziel.ActorSub, "tenant", ziel.TenantID,
 		"quelle_mandant", in.QuelleMandant, "quelle_verbund", in.QuelleVerbundID, "probelauf", in.Probelauf,
@@ -224,5 +227,28 @@ func vorlageFiltern(a *Archiv, in VorlageInput) {
 	}
 	if !in.Schutzbedarf {
 		a.Schutzbedarf = nil
+	}
+}
+
+// weitergabeVermerken records in the source tenant that its Verbund was
+// used as a template (after the copy succeeded). The target tenant is not
+// named – it is another client; the security log has it.
+func (s *Server) weitergabeVermerken(rq *http.Request, in VorlageInput, name string, anderer bool) {
+	umfang := "struktur"
+	if in.Schutzbedarf {
+		umfang += "+schutzbedarf"
+	}
+	if in.Details {
+		umfang += "+details"
+	}
+	sc := scope(rq)
+	sc.Reason = "Verbund als Vorlage verwendet"
+	err := s.tx.InTenant(rq.Context(), sc, func(q db.Querier) error {
+		return q.CreateVerbundWeitergabe(rq.Context(), db.CreateVerbundWeitergabeParams{TenantID: in.QuelleMandant, VerbundID: in.QuelleVerbundID,
+			VerbundName: truncateRunes(name, 200), Art: "vorlage", AndererMandant: anderer, Umfang: umfang, CreatedBy: sc.Username})
+	})
+	if err != nil {
+		s.log.Error("weitergabe not recorded", "err", err, "tenant", in.QuelleMandant, "verbund", in.QuelleVerbundID,
+			"request_id", middleware.GetReqID(rq.Context()))
 	}
 }

@@ -16,7 +16,7 @@ type Gefaehrdung struct {
 	Titel         string `json:"titel"`
 	Text          string `json:"text,omitempty"`
 	Elementar     bool   `json:"elementar"`
-	Art           string `json:"art"` // elementar, ki (AI threats, next to the elementary ones) or eigen
+	Art           string `json:"art"`              // elementar, ki (AI threats, next to the elementary ones) or eigen
 	Anforderungen int    `json:"anforderungen"`    // requirements mitigating it
 	Risiken       int    `json:"risiken"`          // assessments in risk analyses (own threats)
 	Quelle        string `json:"quelle,omitempty"` // catalog or own list it comes from

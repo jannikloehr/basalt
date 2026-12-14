@@ -353,11 +353,17 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 	}
 	format := r.URL.Query().Get("format")
 	sc := scope(r)
+	sc.Reason = "Export des Informationsverbunds"
 	var body []byte
 	var name, ctype string
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 		a, err := exportArchiv(r, q, vid)
 		if err != nil {
+			return err
+		}
+		// The whole Verbund leaves the tool: record it (change log).
+		if err := q.CreateVerbundWeitergabe(r.Context(), db.CreateVerbundWeitergabeParams{TenantID: sc.TenantID, VerbundID: vid,
+			VerbundName: truncateRunes(a.Verbund.Name, 200), Art: "export", Umfang: cmpOr(format, "basalt"), CreatedBy: sc.Username}); err != nil {
 			return err
 		}
 		datum := a.Erstellt.Format("2006-01-02")

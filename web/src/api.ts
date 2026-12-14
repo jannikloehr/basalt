@@ -1910,4 +1910,6 @@ export const ENTITY_LABELS: Record<string, string> = {
   katalog: "Katalog",
   anforderung: "Anforderung",
   nachweis: "Nachweis",
+  baustein_ausschluss: "Baustein-Entscheidung",
+  verbund_weitergabe: "Weitergabe (Export, Vorlage)",
 };

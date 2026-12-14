@@ -166,6 +166,26 @@
         "grc-admin"
       ],
       "groups": []
+    },
+    {
+      "username": "demo",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Beratung",
+      "email": "demo@beratung.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Dev-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [],
+      "groups": [
+        "/tenants/acme/isb",
+        "/tenants/globex/isb"
+      ]
     }
   ]
 }
