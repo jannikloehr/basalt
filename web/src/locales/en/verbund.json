@@ -93,5 +93,6 @@
   "Vorlage importieren (JSON)": "Import template (JSON)",
   "Vorlagen erscheinen bei „Aus Vorlage“ zuerst – auch für dich in anderen Mandanten. Kennzeichne nur Verbünde ohne Kundendaten.": "Templates are listed first under “From template” – also for you in other tenants. Only mark information domains without client data.",
   "„{{name}}“ als Vorlage importiert.": "“{{name}}” imported as template.",
-  "Kommentare zum Informationsverbund": "Comments on the information domain"
+  "Kommentare zum Informationsverbund": "Comments on the information domain",
+  "Kennzeichnung als Vorlage entfernen? Der Informationsverbund selbst bleibt unverändert erhalten.": "Remove the template marking? The information domain itself stays unchanged."
 }

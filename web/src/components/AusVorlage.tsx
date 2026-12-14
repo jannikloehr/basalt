@@ -19,6 +19,7 @@ import {
   IconUpload,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import {
   canVerwalten,
   type ArchivImportErgebnis,
@@ -115,6 +116,21 @@ export function AusVorlage({
     },
   });
   const zuruecksetzen = () => setVorschau(null);
+  const navigate = useNavigate();
+  // A template of the current tenant can be corrected right here: details
+  // are edited in the Stammdaten, a marking set by mistake is removed (the
+  // Verbund itself stays).
+  const eigeneVorlage =
+    !!meta && !mitgeliefert && mandant === me?.tenantId && canVerwalten(me);
+  const kennzeichnungEntfernen = useMutation({
+    mutationFn: () => api.deleteVorlage(verbundId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["vorlagen"] });
+      qc.invalidateQueries({ queryKey: ["verbuende"] });
+      setQuelle(null);
+      zuruecksetzen();
+    },
+  });
 
   if (error) return <Fehler error={error} />;
 
@@ -150,6 +166,42 @@ export function AusVorlage({
             </Text>
           )}
           {meta.hinweis && <Text size="sm">{meta.hinweis}</Text>}
+          {eigeneVorlage && (
+            <Group gap="xs" mt="xs">
+              <Button
+                size="xs"
+                variant="light"
+                onClick={() =>
+                  navigate({
+                    to: "/verbuende/$id/stammdaten",
+                    params: { id: verbundId },
+                  })
+                }
+              >
+                {t("Angaben bearbeiten")}
+              </Button>
+              <Button
+                size="xs"
+                variant="subtle"
+                color="red"
+                loading={kennzeichnungEntfernen.isPending}
+                onClick={() =>
+                  window.confirm(
+                    t(
+                      "Kennzeichnung als Vorlage entfernen? Der Informationsverbund selbst bleibt unverändert erhalten.",
+                    ),
+                  ) && kennzeichnungEntfernen.mutate()
+                }
+              >
+                {t("Kennzeichnung entfernen")}
+              </Button>
+            </Group>
+          )}
+          {kennzeichnungEntfernen.error && (
+            <Text size="xs" c="red">
+              {kennzeichnungEntfernen.error.message}
+            </Text>
+          )}
         </Alert>
       )}
       {!isLoading && optionen.length === 0 && (
