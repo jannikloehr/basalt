@@ -9,8 +9,11 @@ const walk = (dir) => {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
     if (statSync(p).isDirectory()) walk(p);
-    else if (/\.(js|css|html|svg|json|txt|md)$/.test(f) && statSync(p).size > 1024) {
-      writeFileSync(p + ".gz", gzipSync(readFileSync(p), { level: constants.Z_BEST_COMPRESSION }));
+    else if (/\.(js|css|html|svg|json|txt|md)$/.test(f)) {
+      // Read once and decide on the content read (no check-then-use).
+      const inhalt = readFileSync(p);
+      if (inhalt.length <= 1024) continue;
+      writeFileSync(p + ".gz", gzipSync(inhalt, { level: constants.Z_BEST_COMPRESSION }));
       n++;
     }
   }

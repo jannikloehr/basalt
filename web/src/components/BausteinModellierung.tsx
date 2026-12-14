@@ -57,7 +57,7 @@ export function BausteinModellierung({
 
   const titelVon = (b: string) =>
     (m.bausteinTitel?.[b] ?? "").replace(
-      new RegExp(`^${b.replace(/\./g, "\\.")}\\s+`),
+      new RegExp(`^${b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+`),
       "",
     );
   const angewendet = new Map<string, Zeile>();

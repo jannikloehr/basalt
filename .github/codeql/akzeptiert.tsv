@@ -1,0 +1,5 @@
+# Geprüfte CodeQL-Funde, die nicht ausnutzbar sind. Format: Regel<TAB>Pfad (Präfix)<TAB>Begründung
+# Neue Funde (andere Regel oder andere Datei) lassen die CI weiterhin fehlschlagen.
+go/log-injection	backend/	Einziger Logger ist slog.NewJSONHandler (cmd/grc/main.go): Steuerzeichen und Zeilenumbrüche werden JSON-escaped, falsche Logzeilen lassen sich nicht einschleusen. Geprüft 14.12.2026.
+go/reflected-xss	backend/internal/httpapi/metrics.go	Generischer statusWriter, durch den jede Antwort läuft. Alle API-Antworten tragen Content-Security-Policy default-src 'none' und X-Content-Type-Options nosniff (securityHeaders), Inhalte sind JSON. Geprüft 14.12.2026.
+js/incomplete-multi-character-sanitization	web/src/pages/HilfePage.tsx	Anker-ID der Hilfe: wird danach auf [a-z0-9äöüß-] reduziert und escaped; Quelle ist das mitgelieferte Handbuch. Geprüft 14.12.2026.
