@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -70,5 +71,25 @@ func TestBeraterBibliothek(t *testing.T) {
 	// Unknown or system catalogue id: 404.
 	if c, _ := doMandant(t, ts, "isa", "globex", "POST", "/api/v1/kataloge/aus-mandant", `{"quelleMandant":"acme","katalogId":"`+neu.ID.String()+`"}`); c != 404 {
 		t.Errorf("foreign id: %d", c)
+	}
+
+	// Brandings: the consultancy's corporate design travels the same way.
+	code, body = do(t, ts, "isa", "POST", "/api/v1/brandings", `{"name":"Beratung","organisation":"Beratung GmbH","primaerfarbe":"#2E363E","fusszeile":"","einstufung":"Vertraulich","logo":null}`)
+	br := mustJSON[BrandingDTO](t, code, 201, body)
+	_, body = doMandant(t, ts, "isa", "globex", "GET", "/api/v1/kataloge/bibliothek", "")
+	q := mustJSON[[]BibliothekQuelle](t, 200, 200, body)
+	if len(q) != 1 || !slices.ContainsFunc(q[0].Brandings, func(b BibliothekBranding) bool { return b.Name == "Beratung" && !b.Vorhanden }) {
+		t.Fatalf("brandings: %+v", q)
+	}
+	kopieB := `{"quelleMandant":"acme","brandingId":"` + br.ID.String() + `"}`
+	if c, _ := doMandant(t, ts, "kai", "globex", "POST", "/api/v1/brandings/aus-mandant", kopieB); c != 403 {
+		t.Errorf("consultant without ISB copied a branding: %d", c)
+	}
+	code, body = doMandant(t, ts, "isa", "globex", "POST", "/api/v1/brandings/aus-mandant", kopieB)
+	if b := mustJSON[BrandingDTO](t, code, 201, body); b.Primaerfarbe != "#2E363E" || b.Einstufung != "Vertraulich" {
+		t.Errorf("copied branding: %+v", b)
+	}
+	if c, _ := doMandant(t, ts, "isa", "globex", "POST", "/api/v1/brandings/aus-mandant", kopieB); c != 409 {
+		t.Errorf("duplicate branding: %d", c)
 	}
 }

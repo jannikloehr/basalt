@@ -286,6 +286,7 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/rueckfragen", s.getRueckfragen)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/brandings", s.listBrandings)
 		r.With(s.requireRole(auth.ManageRoles...)).Post("/brandings", s.createBranding)
+		r.With(s.requireRole(auth.ManageRoles...)).Post("/brandings/aus-mandant", s.postBrandingAusMandant)
 		r.With(s.requireRole(auth.ManageRoles...)).Put("/brandings/{id}", s.updateBranding)
 		r.With(s.requireRole(auth.ManageRoles...)).Delete("/brandings/{id}", s.deleteBranding)
 		r.With(s.requireRole(auth.ManageRoles...)).Post("/brandings/{id}/standard", s.setStandardBranding)

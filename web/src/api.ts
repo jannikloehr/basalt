@@ -1806,8 +1806,20 @@ export function createApi(getToken: () => string | undefined) {
             gefaehrdungen: number;
             vorhanden: boolean;
           }[];
+          brandings: {
+            id: string;
+            name: string;
+            primaerfarbe: string;
+            logo: boolean;
+            vorhanden: boolean;
+          }[];
         }[]
       >("GET", "/kataloge/bibliothek"),
+    brandingAusMandant: (quelleMandant: string, brandingId: string) =>
+      request<Branding>("POST", "/brandings/aus-mandant", {
+        quelleMandant,
+        brandingId,
+      }),
     katalogAusMandant: (quelleMandant: string, katalogId: string) =>
       request<Katalog>("POST", "/kataloge/aus-mandant", {
         quelleMandant,

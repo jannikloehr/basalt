@@ -7,5 +7,8 @@
   "Name des Brandings": "Name of the branding",
   "Neues Branding": "New branding",
   "Standard": "Default",
-  "Standard ({{name}})": "Default ({{name}})"
+  "Standard ({{name}})": "Default ({{name}})",
+  "Aus deinen anderen Mandanten": "From your other tenants",
+  "Brandings aus Mandanten, in denen du ISB oder Administration bist, z. B. das Erscheinungsbild deiner Beratung. Übernommen wird eine unabhängige Kopie mit Logo.": "Brandings from tenants where you are ISO or administrator, e.g. your consultancy's corporate design. An independent copy including the logo is created.",
+  "Branding „{{n}}“ übernommen": "Branding “{{n}}” taken over"
 }

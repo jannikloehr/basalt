@@ -1,0 +1,19 @@
+# Local test cluster: Calico instead of kindnet (kindnet does not enforce
+# NetworkPolicies), ingress on localhost:8443/8088.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: basalt
+networking:
+  disableDefaultCNI: true
+  podSubnet: 192.168.0.0/16
+nodes:
+  - role: control-plane
+    kubeadmConfigPatches:
+      - |
+        kind: InitConfiguration
+        nodeRegistration:
+          kubeletExtraArgs:
+            node-labels: "ingress-ready=true"
+    extraPortMappings:
+      - { containerPort: 80, hostPort: 8088, protocol: TCP }
+      - { containerPort: 443, hostPort: 8443, protocol: TCP }

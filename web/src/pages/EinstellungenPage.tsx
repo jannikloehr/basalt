@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { MailKarte } from "../components/MailKarte";
+import { BrandingBibliothek } from "../components/BrandingBibliothek";
 import { useEffect, useState } from "react";
 import {
   Alert,
@@ -332,6 +333,7 @@ export function EinstellungenPage() {
                 </Group>
               )}
             </Stack>
+            {editable && <BrandingBibliothek />}
           </Card>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 6 }}>

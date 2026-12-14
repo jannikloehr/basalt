@@ -39,7 +39,7 @@ export function BeraterBibliothek() {
     },
   });
   if (q.error) return <Fehler kompakt error={q.error} />;
-  if (!q.data || q.data.length === 0) return null;
+  if (!q.data || !q.data.some((m) => m.kataloge.length > 0)) return null;
   return (
     <Card mb="md">
       <Stack gap="sm">

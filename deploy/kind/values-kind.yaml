@@ -1,0 +1,35 @@
+# Helm values for the local kind test (deploy/kind/test.sh).
+host: basalt.localtest.me
+image:
+  registry: basalt.local
+  tag: kind
+  pullPolicy: Never
+oidc:
+  issuer: http://sso.localtest.me:8088/realms/grc
+  jwksUrl: http://keycloak.keycloak.svc:8080/realms/grc/protocol/openid-connect/certs
+  allowInsecureJwks: true
+database:
+  existingSecret: grc-db-app
+  migrateSecret: grc-db-owner
+  caSecret: grc-db-ca
+ingress:
+  className: nginx
+  tlsSecretName: ""
+networkPolicy:
+  enabled: true
+  ingressNamespaceSelector:
+    kubernetes.io/metadata.name: ingress-nginx
+  database:
+    - podSelector:
+        matchLabels:
+          cnpg.io/cluster: grc-db
+  keycloak:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: keycloak
+api:
+  replicas: 2
+  resources:
+    requests: { memory: 64Mi, cpu: 50m }
+web:
+  replicas: 2

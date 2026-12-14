@@ -35,9 +35,20 @@ type BibliothekKatalog struct {
 }
 
 type BibliothekQuelle struct {
-	Mandant     string              `json:"mandant"`
-	MandantName string              `json:"mandantName"`
-	Kataloge    []BibliothekKatalog `json:"kataloge"`
+	Mandant     string               `json:"mandant"`
+	MandantName string               `json:"mandantName"`
+	Kataloge    []BibliothekKatalog  `json:"kataloge"`
+	Brandings   []BibliothekBranding `json:"brandings"`
+}
+
+// BibliothekBranding is a report branding of another tenant that can be
+// copied (e.g. the consultancy's own corporate design).
+type BibliothekBranding struct {
+	ID           uuid.UUID `json:"id"`
+	Name         string    `json:"name"`
+	Primaerfarbe string    `json:"primaerfarbe"`
+	Logo         bool      `json:"logo"`
+	Vorhanden    bool      `json:"vorhanden"` // same name in the selected tenant
 }
 
 // quellPrincipal returns the person's rights in another tenant when they
@@ -55,12 +66,20 @@ func (s *Server) getBibliothek(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	ziel := scope(r)
 	hier := map[string]bool{}
+	hierBranding := map[string]bool{}
 	if err := s.tx.InTenant(r.Context(), ziel, func(q db.Querier) error {
 		ks, err := q.ListKataloge(r.Context())
 		for _, k := range ks {
 			if k.TenantID.Valid {
 				hier[k.Kuerzel+"\x00"+k.Version] = true
 			}
+		}
+		if err != nil {
+			return err
+		}
+		bs, err := q.ListBrandings(r.Context(), ziel.TenantID)
+		for _, b := range bs {
+			hierBranding[strings.ToLower(b.Name)] = true
 		}
 		return err
 	}); err != nil {
@@ -77,7 +96,7 @@ func (s *Server) getBibliothek(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			continue
 		}
-		quelle := BibliothekQuelle{Mandant: m.ID, MandantName: cmpOr(namen[m.ID], m.ID), Kataloge: []BibliothekKatalog{}}
+		quelle := BibliothekQuelle{Mandant: m.ID, MandantName: cmpOr(namen[m.ID], m.ID), Kataloge: []BibliothekKatalog{}, Brandings: []BibliothekBranding{}}
 		err := s.tx.InTenant(r.Context(), scope(rm), func(q db.Querier) error {
 			ks, err := q.ListKataloge(r.Context())
 			if err != nil {
@@ -96,13 +115,25 @@ func (s *Server) getBibliothek(w http.ResponseWriter, r *http.Request) {
 				}
 				quelle.Kataloge = append(quelle.Kataloge, bk)
 			}
+			bs, err := q.ListBrandings(r.Context(), m.ID)
+			if err != nil {
+				return err
+			}
+			for _, b := range bs {
+				logo, _, err := ladeLogo(rm, q, m.ID, b.ID)
+				if err != nil {
+					return err
+				}
+				quelle.Brandings = append(quelle.Brandings, BibliothekBranding{ID: b.ID, Name: b.Name, Primaerfarbe: b.Primaerfarbe,
+					Logo: len(logo) > 0, Vorhanden: hierBranding[strings.ToLower(b.Name)]})
+			}
 			return nil
 		})
 		if err != nil {
 			s.internalError(w, r, err)
 			return
 		}
-		if len(quelle.Kataloge) > 0 {
+		if len(quelle.Kataloge)+len(quelle.Brandings) > 0 {
 			out = append(out, quelle)
 		}
 	}
@@ -237,4 +268,53 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 	s.log.Info("security", "event", "bibliothek_kopie", "sub", ziel.ActorSub, "tenant", ziel.TenantID, "quelle", in.QuelleMandant,
 		"katalog", haupt.Kuerzel, "version", haupt.Version, "request_id", middleware.GetReqID(r.Context()))
 	writeJSON(w, http.StatusCreated, toKatalog(neu))
+}
+
+// postBrandingAusMandant copies a branding (with logo) from another tenant
+// the person manages. The copy is independent (the first branding of a
+// tenant becomes its default, as when created by hand).
+func (s *Server) postBrandingAusMandant(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		QuelleMandant string    `json:"quelleMandant"`
+		BrandingID    uuid.UUID `json:"brandingId"`
+	}
+	if err := decodeJSON(r, &in); err != nil || in.QuelleMandant == "" || in.BrandingID == uuid.Nil {
+		writeProblem(w, http.StatusBadRequest, "quelleMandant and brandingId are required")
+		return
+	}
+	ziel := scope(r)
+	if in.QuelleMandant == ziel.TenantID {
+		writeProblem(w, http.StatusUnprocessableEntity, "Das Branding ist bereits in diesem Mandanten")
+		return
+	}
+	rq, ok := quellPrincipal(r, in.QuelleMandant)
+	if !ok {
+		s.log.Warn("security", "event", "bibliothek_denied", "sub", ziel.ActorSub, "tenant", ziel.TenantID, "quelle", in.QuelleMandant)
+		writeProblem(w, http.StatusForbidden, "Brandings übernimmst du nur aus Mandanten, die du verwaltest (ISB oder Administration)")
+		return
+	}
+	var dto BrandingDTO
+	var logo []byte
+	var mime string
+	err := s.tx.InTenant(r.Context(), scope(rq), func(q db.Querier) error {
+		b, err := q.GetBrandingByID(r.Context(), db.GetBrandingByIDParams{TenantID: in.QuelleMandant, ID: in.BrandingID})
+		if err != nil {
+			return err
+		}
+		dto = brandingDTO(b, nil, "")
+		logo, mime, err = ladeLogo(rq, q, in.QuelleMandant, b.ID)
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeProblem(w, http.StatusNotFound, "Branding im Quell-Mandanten nicht gefunden")
+		return
+	}
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	s.log.Info("security", "event", "bibliothek_kopie", "sub", ziel.ActorSub, "tenant", ziel.TenantID, "quelle", in.QuelleMandant,
+		"branding", dto.Name, "request_id", middleware.GetReqID(r.Context()))
+	dto.ID, dto.Standard, dto.Version = nil, false, 0
+	s.speichereBranding(w, r, nil, dto, logo, mime, false)
 }

@@ -1,0 +1,48 @@
+# PostgreSQL via CloudNativePG with the role layout of docs/betrieb.md.
+apiVersion: v1
+kind: Secret
+metadata: { name: grc-owner-pw, namespace: basalt }
+type: kubernetes.io/basic-auth
+stringData: { username: grc_owner, password: kind-owner-pw }
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: grc-app-pw, namespace: basalt }
+type: kubernetes.io/basic-auth
+stringData: { username: grc_app, password: kind-app-pw }
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: grc-db, namespace: basalt }
+spec:
+  instances: 1
+  storage: { size: 1Gi }
+  resources:
+    requests: { memory: 256Mi, cpu: 100m }
+  bootstrap:
+    initdb:
+      database: grc
+      owner: grc_owner
+      secret: { name: grc-owner-pw }
+  managed:
+    roles:
+      - name: grc_runtime
+        ensure: present
+        login: false
+      - name: grc_app
+        ensure: present
+        login: true
+        inRoles: [grc_runtime]
+        passwordSecret: { name: grc-app-pw }
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: grc-db-app, namespace: basalt }
+stringData:
+  uri: postgres://grc_app:kind-app-pw@grc-db-rw.basalt.svc:5432/grc?sslmode=verify-full&sslrootcert=/etc/grc/db-ca/ca.crt
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: grc-db-owner, namespace: basalt }
+stringData:
+  uri: postgres://grc_owner:kind-owner-pw@grc-db-rw.basalt.svc:5432/grc?sslmode=verify-full&sslrootcert=/etc/grc/db-ca/ca.crt
