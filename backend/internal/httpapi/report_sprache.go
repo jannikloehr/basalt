@@ -178,7 +178,7 @@ func uebersetzeDokument(doc *report.Dokument, sprache string, fehlt func(text st
 		a := &doc.Abschnitte[i]
 		ts(&a.Titel)
 		for j := range a.Absaetze {
-			t(&a.Absaetze[j])
+			ts(&a.Absaetze[j]) // paragraphs are written by the builders, data only inside patterns
 		}
 		for j := range a.Kennzahlen {
 			k := &a.Kennzahlen[j]

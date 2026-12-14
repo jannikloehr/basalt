@@ -124,6 +124,11 @@ func TestReportENLaesstKatalogtexte(t *testing.T) {
 	if out, _ := w.text("Regelung des Einsatzes von Druckern"); out != "Regelung des Einsatzes von Druckern" {
 		t.Errorf("von: %q", out)
 	}
+	// The management summary joins several sentences into one paragraph.
+	fazit := "Der Informationsverbund „Werk“ umfasst 1 Zielobjekte mit 774 zugeordneten Anforderungen. Der Umsetzungsgrad liegt bei 0 %. 774 Anforderungen sind noch nicht bewertet."
+	if out, ok := w.text(fazit); !ok || strings.Contains(out, "Anforderungen") {
+		t.Errorf("fazit: %q", out)
+	}
 	if out, _ := w.text("3 von 7"); out != "3 of 7" {
 		t.Errorf("count: %q", out)
 	}

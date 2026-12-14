@@ -4,4 +4,5 @@ description: Basalt – open-source ISMS for BSI IT-Grundschutz, ISO 27001, NIS2
 type: application
 version: 0.1.0
 appVersion: "0.1.0"
-license: AGPL-3.0-only
+annotations:
+  artifacthub.io/license: AGPL-3.0-only

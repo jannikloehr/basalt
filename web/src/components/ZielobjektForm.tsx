@@ -47,10 +47,10 @@ export function ZielobjektForm({
   );
   const typ = v.typ ? reg.typ(v.typ) : undefined;
   const typData = KATEGORIEN.map((k) => ({
-    group: k.label,
+    group: t(k.label),
     items: reg.objekttypen
-      .filter((t) => t.kategorie === k.key)
-      .map((t) => ({ value: t.key, label: t.label })),
+      .filter((o) => o.kategorie === k.key)
+      .map((o) => ({ value: o.key, label: t(o.label) })),
   })).filter((g) => g.items.length > 0);
 
   return (
@@ -76,7 +76,9 @@ export function ZielobjektForm({
         <SimpleGrid cols={{ base: 1, sm: 3 }}>
           <TextInput
             label={t("Kürzel")}
-            placeholder={typ ? `${typ.prefix}-… (automatisch)` : "automatisch"}
+            placeholder={
+              typ ? `${typ.prefix}-… (${t("automatisch")})` : t("automatisch")
+            }
             maxLength={30}
             readOnly={readOnly}
             value={v.kuerzel}

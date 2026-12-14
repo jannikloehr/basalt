@@ -147,10 +147,10 @@ export function StrukturPage() {
             })
           }
           data={[
-            { value: "alle", label: `Alle (${all.length})` },
+            { value: "alle", label: `${t("Alle")} (${all.length})` },
             ...KATEGORIEN.map((k) => ({
               value: k.key,
-              label: `${k.short} (${counts[k.key] ?? 0})`,
+              label: `${t(k.short)} (${counts[k.key] ?? 0})`,
             })),
           ]}
           style={{ overflowX: "auto" }}
@@ -284,7 +284,7 @@ export function StrukturPage() {
             anzahl: 1,
             verantwortlich: "",
           }}
-          submitLabel="Anlegen"
+          submitLabel={t("Anlegen")}
           pending={create.isPending}
           error={create.error?.message}
           onSubmit={(v) => create.mutate(v)}

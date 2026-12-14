@@ -166,11 +166,12 @@ export function VerbundOverview() {
                         {t(s.description)}
                       </Text>
                       <span className="sr-only">
+                        {" – "}
                         {stand === "fertig"
-                          ? " – erledigt"
+                          ? t("erledigt")
                           : stand === "aktiv"
-                            ? " – in Arbeit"
-                            : " – offen"}
+                            ? t("in Arbeit")
+                            : t("offen")}
                       </span>
                     </span>
                   </Link>

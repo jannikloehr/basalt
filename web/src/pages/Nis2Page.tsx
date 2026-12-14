@@ -110,7 +110,7 @@ export function Nis2Page() {
     <Stack maw={1000}>
       <div>
         <Title order={1} size="h2">
-          NIS2-Betroffenheit
+          {t("NIS2-Betroffenheit")}
         </Title>
         <Text size="sm" c="dimmed">
           {t(
