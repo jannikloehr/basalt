@@ -79,6 +79,7 @@ func TestTisax(t *testing.T) {
 	if res = load(); res.Statistik["abweichung"] != 1 || res.Statistik["offen"] != 1 {
 		t.Errorf("statistik: %v", res.Statistik)
 	}
+	englischPruefen(t, ts, "bob", "/api/v1/verbuende/"+vid+"/reports/tisax?format=docx")
 	code, csv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/tisax?format=csv", "")
 	if code != 200 || !strings.Contains(string(csv), "Richtlinie im Entwurf") {
 		t.Errorf("report: %d %.300s", code, csv)

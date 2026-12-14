@@ -226,6 +226,7 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 // sendeDokument renders doc in format and sends it as a download.
 func (s *Server) sendeDokument(w http.ResponseWriter, r *http.Request, doc *report.Dokument, format, ctype, art, typ string, vid uuid.UUID) {
 	sc := scope(r)
+	uebersetzeDokument(doc, reportSprache(r), reportFehlt)
 	var err error
 	var buf bytes.Buffer
 	switch format {
@@ -397,7 +398,11 @@ func statusBalken(titel string, s CheckStatistik) report.Balken {
 
 func (b *reportBuilder) verbundAbsatz() []string {
 	v := b.d.Verbund
-	out := []string{fmt.Sprintf("Vorgehensweise: %s-Absicherung nach BSI-Standard 200-2.", map[string]string{"basis": "Basis", "standard": "Standard", "kern": "Kern"}[v.Vorgehensweise])}
+	var out []string
+	// Verbünde without a Grundschutz approach (e.g. ISO 27001 only) have none.
+	if vg := map[string]string{"basis": "Basis", "standard": "Standard", "kern": "Kern"}[v.Vorgehensweise]; vg != "" {
+		out = append(out, fmt.Sprintf("Vorgehensweise: %s-Absicherung nach BSI-Standard 200-2.", vg))
+	}
 	if strings.TrimSpace(v.Beschreibung) != "" {
 		out = append(out, "Geltungsbereich: "+v.Beschreibung)
 	}

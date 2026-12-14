@@ -113,6 +113,7 @@ func TestSoa(t *testing.T) {
 	if m := mustJSON[Module](t, code, 200, body); !m.ISO27001 || !m.Grundschutz || m.TISAX {
 		t.Errorf("module: %+v", m)
 	}
+	englischPruefen(t, ts, "bob", "/api/v1/verbuende/"+vid+"/reports/soa?format=docx")
 	code, csv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/soa?format=csv", "")
 	if code != 200 || !strings.Contains(string(csv), "A.7.4") || !strings.Contains(string(csv), "Keine eigenen Räumlichkeiten") {
 		t.Errorf("report: %d %.300s", code, csv)

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/base64"
@@ -9,13 +10,20 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"unicode"
 
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
 	"github.com/grc-tool/grc-tool/backend/internal/report"
 )
+
+var kennungText = regexp.MustCompile(`^(G \d+\.\d+|[A-Z]{1,5}-\d{3}|[A-Z]{2,5})( |$)`)
 
 func TestReportsUndBranding(t *testing.T) {
 	ts, tdb := newDBServer(t)
@@ -98,6 +106,52 @@ func TestReportsUndBranding(t *testing.T) {
 			}
 		}
 	}
+	// English: every heading, column head and key figure label is translated
+	// (cells may hold catalog content and names, which stay as they are).
+	var mu sync.Mutex
+	unuebersetzt := map[string]bool{}
+	reportFehlt = func(s string, struktur bool) {
+		// IDs with names (threats "G 0.1", catalog chapters, target objects)
+		// are data.
+		if struktur && strings.ContainsFunc(s, unicode.IsLetter) && !kennungText.MatchString(s) {
+			mu.Lock()
+			unuebersetzt[s] = true
+			mu.Unlock()
+		}
+	}
+	t.Cleanup(func() { reportFehlt = nil })
+	for _, typ := range verfuegbar {
+		req, _ := http.NewRequest("GET", ts.URL+"/api/v1/verbuende/"+vid+"/reports/"+typ.Key+"?format=docx&sprache=en", nil)
+		req.Header.Set("Authorization", "Bearer bob")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode != 200 {
+			t.Errorf("%s en: %d", typ.Key, res.StatusCode)
+			continue
+		}
+		zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		f, err := zr.Open("word/document.xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, _ := io.ReadAll(f)
+		f.Close()
+		if !strings.Contains(string(doc), "Information domain") || strings.Contains(string(doc), "Erstellt am") {
+			t.Errorf("%s en: frame not English", typ.Key)
+		}
+	}
+	reportFehlt = nil
+	for s := range unuebersetzt {
+		t.Errorf("not translated: %q", s)
+	}
+
 	// The malicious object name must be neutralized in CSV exports.
 	_, csvBody := get("bob", "strukturanalyse", "csv")
 	if !strings.Contains(string(csvBody), "'=cmd") {
@@ -137,4 +191,31 @@ func TestReportsUndBranding(t *testing.T) {
 		}
 	}
 	_ = report.TonRot
+}
+
+// englischPruefen fetches a report in English and fails for every heading,
+// column head or key figure label without translation.
+// daten lists names from the test data that appear in headings.
+func englischPruefen(t *testing.T, ts *httptest.Server, token, pfad string, daten ...string) {
+	t.Helper()
+	var mu sync.Mutex
+	var fehlt []string
+	reportFehlt = func(s string, struktur bool) {
+		if struktur && strings.ContainsFunc(s, unicode.IsLetter) && !kennungText.MatchString(s) && !slices.Contains(daten, s) {
+			mu.Lock()
+			fehlt = append(fehlt, s)
+			mu.Unlock()
+		}
+	}
+	defer func() { reportFehlt = nil }()
+	sep := "?"
+	if strings.Contains(pfad, "?") {
+		sep = "&"
+	}
+	if c, b := do(t, ts, token, "GET", pfad+sep+"sprache=en", ""); c != 200 {
+		t.Errorf("%s en: %d %s", pfad, c, b[:min(len(b), 200)])
+	}
+	for _, s := range fehlt {
+		t.Errorf("%s: not translated: %q", pfad, s)
+	}
 }

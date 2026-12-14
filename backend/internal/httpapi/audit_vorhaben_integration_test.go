@@ -96,6 +96,7 @@ func TestAuditVorhaben(t *testing.T) {
 		}
 	}
 	// Checklist export.
+	englischPruefen(t, ts, "bob", "/api/v1/audit-vorhaben/"+alle.ID.String()+"/checkliste?format=docx", "Zertifizierung")
 	code, body = do(t, ts, "bob", "GET", "/api/v1/audit-vorhaben/"+alle.ID.String()+"/checkliste?format=csv", "")
 	if code != 200 || !strings.Contains(string(body), "Kein Nachweis der Schulung") || !strings.Contains(string(body), "Nebenabweichung") {
 		t.Errorf("csv: %d %.300s", code, body)

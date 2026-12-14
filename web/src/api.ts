@@ -1,5 +1,7 @@
 // Thin typed client for the grc-tool REST API (see api/openapi.yaml).
 
+import i18next from "i18next";
+
 const MANDANT_KEY = "basalt.mandant";
 
 /** Active tenant of people in several tenants (consultants), per browser. */
@@ -22,6 +24,8 @@ export function authHeaders(token: string | undefined): Record<string, string> {
   const h: Record<string, string> = { Authorization: `Bearer ${token ?? ""}` };
   const m = aktiverMandant();
   if (m) h["X-Mandant"] = m;
+  // Reports and other downloads follow the UI language, not the browser's.
+  if (i18next.language) h["Accept-Language"] = i18next.language;
   return h;
 }
 

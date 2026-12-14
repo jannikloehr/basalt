@@ -62,6 +62,7 @@ func TestPortfolio(t *testing.T) {
 		t.Errorf("ics %d:\n%s", code, ics)
 	}
 	// Management report across tenants.
+	englischPruefen(t, ts, "kai", "/api/v1/portfolio/report?format=docx")
 	code, body = do(t, ts, "kai", "GET", "/api/v1/portfolio/report?format=docx", "")
 	if code != 200 || !docxEnthaelt(t, body, "Mandanten-Portfolio") || !docxEnthaelt(t, body, "Überwachungsaudit") ||
 		!docxEnthaelt(t, body, "globex") || !docxEnthaelt(t, body, "acme") {

@@ -188,8 +188,9 @@ func (b *reportBuilder) kreuzreferenz(doc *report.Dokument, nurErforderlich bool
 		uebersicht.Zeilen = append(uebersicht.Zeilen, []report.Zelle{{Text: b.zielName(o.ZielobjektID)}, {Text: fmt.Sprint(len(ids))}, {Text: fmt.Sprint(len(spalten))},
 			{Text: cmp.Or(strings.Join(offen, ", "), "–"), Ton: tonWenn(len(offen) == 0, report.TonRot)}})
 
-		t := report.Tabelle{Titel: b.zielName(o.ZielobjektID), Spalten: append([]string{"Anforderung", "Titel", "Status"}, spalten...),
-			BlattName: blattName(b.zielName(o.ZielobjektID))}
+		// Sheet name from the title: the XLSX writer cleans and shortens it
+		// after translation.
+		t := report.Tabelle{Titel: b.zielName(o.ZielobjektID), Spalten: append([]string{"Anforderung", "Titel", "Status"}, spalten...)}
 		t.Breiten = append([]int{4, 9, 3}, slices.Repeat([]int{1}, len(spalten))...)
 		for _, id := range ids {
 			a := byID[id]
@@ -261,19 +262,6 @@ func nichtLeer(xs ...string) []string {
 		}
 	}
 	return out
-}
-
-func blattName(s string) string {
-	s = strings.Map(func(r rune) rune {
-		if strings.ContainsRune(`[]:*?/\`, r) {
-			return '_'
-		}
-		return r
-	}, s)
-	if r := []rune(s); len(r) > 31 {
-		s = string(r[:31])
-	}
-	return s
 }
 
 // risikoManagement adds the risk situation to the Management Summary.

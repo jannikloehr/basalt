@@ -74,6 +74,7 @@ func TestBcm(t *testing.T) {
 	if !server.Luecke || res.Statistik["luecken"] != 1 || res.Statistik["zeitkritisch"] != 1 {
 		t.Errorf("gap: %+v %v", server, res.Statistik)
 	}
+	englischPruefen(t, ts, "bob", "/api/v1/verbuende/"+vid+"/reports/bia?format=docx")
 	code, csv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/bia?format=csv", "")
 	if code != 200 || !strings.Contains(string(csv), "Lücke") {
 		t.Errorf("report: %d %.300s", code, csv)

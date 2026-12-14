@@ -25,6 +25,11 @@ func (s *Server) getPortfolioReport(w http.ResponseWriter, r *http.Request) {
 	}
 	res := s.portfolio(r)
 	doc := portfolioDokument(res, scope(r).ActorName, time.Now())
+	if reportSprache(r) == "en" {
+		// Fixed texts outside the translated body; a classification the
+		// person entered stays as entered.
+		doc.Verbund, doc.Branding.Einstufung = "all tenants", "Confidential"
+	}
 	if e := strings.TrimSpace(r.URL.Query().Get("einstufung")); e != "" && len([]rune(e)) <= 60 {
 		doc.Branding.Einstufung = e
 	}

@@ -4,6 +4,8 @@
 
 *Reports* bietet nur an, was zu den Katalogen des Verbunds passt. Jeder Report ist als PDF, Word (DOCX), Excel (XLSX) und CSV verfügbar und zeigt den aktuellen Stand.
 
+**Sprache:** Reports kommen in der Sprache, die du oben rechts für die Oberfläche gewählt hast (Deutsch oder Englisch). Übersetzt werden Überschriften, Spalten, Kennzahlen, Statuswerte und erklärende Texte. Katalogtexte (Bausteine, Anforderungen, elementare Gefährdungen) und alles, was ihr selbst eingetragen habt, bleiben in der Sprache, in der sie erfasst wurden. Eine selbst eingegebene Einstufung bleibt unverändert.
+
 | Report | Inhalt |
 |---|---|
 | Management Summary | Umsetzungsgrad, Risiken, Entscheidungsbedarf |
