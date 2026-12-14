@@ -1786,6 +1786,28 @@ export function createApi(getToken: () => string | undefined) {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },
+    katalogBibliothek: () =>
+      request<
+        {
+          mandant: string;
+          mandantName: string;
+          kataloge: {
+            id: string;
+            kuerzel: string;
+            titel: string;
+            version: string;
+            typ: string;
+            anforderungen: number;
+            gefaehrdungen: number;
+            vorhanden: boolean;
+          }[];
+        }[]
+      >("GET", "/kataloge/bibliothek"),
+    katalogAusMandant: (quelleMandant: string, katalogId: string) =>
+      request<Katalog>("POST", "/kataloge/aus-mandant", {
+        quelleMandant,
+        katalogId,
+      }),
     importKatalog: async (
       datei: File,
       felder: Record<string, string>,

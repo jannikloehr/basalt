@@ -17,6 +17,7 @@ import {
   Title,
 } from "@mantine/core";
 import { KatalogImport } from "../components/KatalogImport";
+import { BeraterBibliothek } from "../components/BeraterBibliothek";
 import { ArchivImport } from "../components/ArchivImport";
 import {
   IconAlertTriangle,
@@ -85,6 +86,7 @@ export function ImportPage() {
           <VnaImport quelle="veo" />
         </Tabs.Panel>
         <Tabs.Panel value="katalog">
+          <BeraterBibliothek />
           <KatalogImport />
         </Tabs.Panel>
         <Tabs.Panel value="archiv">

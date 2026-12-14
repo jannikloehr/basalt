@@ -18,6 +18,10 @@ Die *Excel-Vorlage* hat die Spalten Kennung, Titel, Text, Modalverb, Sicherheits
 
 Bringt ein Katalog **eigene Gefährdungen** mit (OSCAL-Klasse `threat` bzw. ein Blatt „Gefährdungen“ in Excel), entsteht dazu eine Gefährdungsliste, die zum Katalog gehört und mit ihm gelöscht wird.
 
+## Berater-Bibliothek
+
+Pflegst du eigene Kataloge (etwa Bausteine deiner Beratung oder eine KI-Gefährdungsliste) in einem Mandanten, kannst du sie in jeden anderen deiner Mandanten übernehmen: *Import → Eigene Bausteine / Kataloge → Aus der Berater-Bibliothek*. Angeboten werden die eigenen Kataloge aus Mandanten, in denen du **ISB oder Administration** bist – mit Berater- oder Leserechten lassen sich die Kataloge eines Kunden nicht zu einem anderen Kunden tragen. Übernommen wird eine unabhängige Kopie mit Gruppen, Anforderungen und den dazugehörigen eigenen Gefährdungen; als Herkunft steht „Berater-Bibliothek“, der Quell-Mandant wird im Ziel nicht genannt. Gibt es Kürzel und Version schon, steht der Katalog als „bereits vorhanden“ da; eine neue Fassung legst du mit einer neuen Version an.
+
 ## Eigene Gefährdungslisten
 
 *Gefährdungen → Eigene Gefährdungsliste importieren*: Excel/CSV mit Kennung, Titel, Text (z. B. KI-spezifische Gefährdungen).

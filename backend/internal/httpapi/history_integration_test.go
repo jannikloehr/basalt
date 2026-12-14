@@ -41,6 +41,9 @@ func newDBServer(t *testing.T) (*httptest.Server, storetest.DB) {
 		// Consultant in two tenants: consultant at acme, ISB at globex.
 		"kai": {Subject: "sub-kai", Username: "kai", Name: "Kai Berater", Groups: []string{"/tenants/acme/berater", "/tenants/globex/isb", "/teams/nis2"},
 			Mandanten: []auth.Mandant{{ID: "acme", Roles: []string{auth.RoleBerater}}, {ID: "globex", Roles: []string{auth.RoleISB}}}},
+		// ISB in both tenants (consultancy library).
+		"isa": {Subject: "sub-isa", Username: "isa", Name: "Isa ISB", TenantID: "acme", Roles: []string{auth.RoleISB}, Groups: []string{"/tenants/acme/isb", "/tenants/globex/isb"},
+			Mandanten: []auth.Mandant{{ID: "acme", Roles: []string{auth.RoleISB}}, {ID: "globex", Roles: []string{auth.RoleISB}}}},
 		// Reader at acme, editor at globex (no managing role anywhere).
 		"ed": {Subject: "sub-ed", Username: "ed", Name: "Ed Editor", Groups: []string{"/tenants/acme/reader", "/tenants/globex/editor"},
 			Mandanten: []auth.Mandant{{ID: "acme", Roles: []string{auth.RoleReader}}, {ID: "globex", Roles: []string{auth.RoleEditor}}}},

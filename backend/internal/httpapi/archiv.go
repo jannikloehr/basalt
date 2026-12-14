@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -869,13 +870,22 @@ func (im *archivImporter) kataloge() error {
 }
 
 func (im *archivImporter) katalogAnlegen(ak ArchivKatalog, tenant pgtype.Text) (db.Katalog, error) {
-	ctx := im.r.Context()
-	if catalog.Kuerzel(ak.Kuerzel) != strings.ToUpper(ak.Kuerzel) || !reKatalogTyp.MatchString(ak.Typ) || ak.Typ == "" || slices.Contains([]string{"grundschutz++", "kompendium", "gefaehrdungen"}, ak.Typ) {
+	if ak.Typ == "gefaehrdungen" {
 		return db.Katalog{}, archivFehler{"ungültiger eigener Katalog " + ak.Kuerzel}
 	}
-	meta, _ := json.Marshal(map[string]string{"herkunft": "Basalt-Archiv"})
+	return katalogSchreiben(im.r.Context(), im.q, im.sc.TenantID, ak, tenant, "Basalt-Archiv")
+}
+
+// katalogSchreiben creates an own catalog with groups and requirements
+// (also a threat list, typ gefaehrdungen) from its archive form.
+func katalogSchreiben(ctx context.Context, q db.Querier, mandant string, ak ArchivKatalog, tenant pgtype.Text, herkunft string) (db.Katalog, error) {
+	if catalog.Kuerzel(ak.Kuerzel) != strings.ToUpper(ak.Kuerzel) || !reKatalogTyp.MatchString(ak.Typ) || ak.Typ == "" || slices.Contains([]string{"grundschutz++", "kompendium"}, ak.Typ) {
+		return db.Katalog{}, archivFehler{"ungültiger eigener Katalog " + ak.Kuerzel}
+	}
+	im := &archivImporter{q: q}
+	meta, _ := json.Marshal(map[string]string{"herkunft": herkunft})
 	k, err := im.q.CreateEigenerKatalog(ctx, db.CreateEigenerKatalogParams{TenantID: tenant, Kuerzel: ak.Kuerzel, Titel: truncateRunes(cmpOr(ak.Titel, ak.Kuerzel), 200),
-		Version: truncateRunes(cmpOr(ak.Version, "1"), 60), Typ: ak.Typ, Quelle: truncateRunes(cmpOr(ak.Quelle, "Basalt-Archiv"), 300), Metadata: meta})
+		Version: truncateRunes(cmpOr(ak.Version, "1"), 60), Typ: ak.Typ, Quelle: truncateRunes(cmpOr(ak.Quelle, herkunft), 300), Metadata: meta})
 	if err != nil {
 		return db.Katalog{}, err
 	}
@@ -912,7 +922,7 @@ func (im *archivImporter) katalogAnlegen(ak ArchivKatalog, tenant pgtype.Text) (
 		}
 		aid[x.Kennung] = id
 	}
-	if err := im.q.SetKatalogAnzahl(ctx, db.SetKatalogAnzahlParams{ID: k.ID, TenantID: im.sc.TenantID}); err != nil {
+	if err := im.q.SetKatalogAnzahl(ctx, db.SetKatalogAnzahlParams{ID: k.ID, TenantID: mandant}); err != nil {
 		return db.Katalog{}, err
 	}
 	return k, nil

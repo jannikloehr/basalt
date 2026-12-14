@@ -302,6 +302,8 @@ func (s *Server) Routes() http.Handler {
 			r.Get("/", s.listKataloge)
 			r.Get("/vorlage", s.getKatalogVorlage)
 			r.With(s.requireRole(auth.ManageRoles...)).Post("/import", s.importKatalog)
+			r.With(s.requireRole(auth.ManageRoles...)).Get("/bibliothek", s.getBibliothek)
+			r.With(s.requireRole(auth.ManageRoles...)).Post("/aus-mandant", s.postKatalogAusMandant)
 			r.Get("/{id}", s.getKatalog)
 			r.Get("/{id}/verwendung", s.getKatalogVerwendung)
 			r.With(s.requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteKatalog)
