@@ -34,6 +34,6 @@ Du kannst mehrere Brandings speichern, z. B. eines je Kunde, wenn du als Beratun
 
 | Format | Zweck |
 |---|---|
-| Basalt-Archiv (JSON) | verlustfreie Sicherung bzw. Umzug in eine andere Basalt-Instanz; Import unter *Import → Archiv* |
+| Basalt-Archiv (JSON) | verlustfreie Sicherung bzw. Umzug in eine andere Basalt-Instanz, mit Nachweisdateien (bis 40 MB zusammen, darüber nur die Angaben zum Nachweis; das Archiv sagt dann, welche fehlen); Import unter *Import → Archiv*. Vorlagen und Musterverbünde nehmen nie Nachweise mit |
 | OSCAL System Security Plan | Austausch mit anderen GRC-Werkzeugen (OSCAL 1.1.3) |
 | OSCAL Plan of Action and Milestones | offene Maßnahmen im OSCAL-Format |

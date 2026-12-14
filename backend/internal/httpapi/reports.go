@@ -144,6 +144,25 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	switch typ {
+	case "check":
+		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+			rows, err := q.ListNachweise(r.Context(), db.ListNachweiseParams{TenantID: sc.TenantID, VerbundID: vid})
+			b.nachweise = map[string][]string{}
+			for _, n := range rows {
+				var ziel *uuid.UUID
+				if n.ZielobjektID.Valid {
+					z := uuid.UUID(n.ZielobjektID.Bytes)
+					ziel = &z
+				}
+				k := nachweisSchluessel(ziel, n.AnforderungID)
+				b.nachweise[k] = append(b.nachweise[k], n.Dateiname)
+			}
+			return err
+		}); !s.handleLadeFehler(w, r, err) {
+			return
+		}
+	}
+	switch typ {
 	case "risikoanalyse", "kreuzreferenz", "realisierungsplan", "management", "methodik":
 		if !mod.Grundschutz {
 			break // risk analysis follows BSI 200-3: not in scope without Grundschutz
@@ -272,6 +291,24 @@ type reportBuilder struct {
 	objekte map[uuid.UUID]db.Zielobjekt
 	ra      *RisikoanalyseResponse // loaded for risk related reports
 	np      *NetzplanResponse      // loaded for A.1
+	// nachweise: file names of the evidence per "<ziel|verbund>:<anforderung>" (A.4).
+	nachweise map[string][]string
+}
+
+func nachweisSchluessel(ziel *uuid.UUID, anf uuid.UUID) string {
+	z := "verbund"
+	if ziel != nil {
+		z = ziel.String()
+	}
+	return z + ":" + anf.String()
+}
+
+// nachweisText lists up to three file names, then "+n".
+func nachweisText(namen []string) string {
+	if len(namen) <= 3 {
+		return strings.Join(namen, "\n")
+	}
+	return strings.Join(namen[:3], "\n") + fmt.Sprintf("\n+%d", len(namen)-3)
 }
 
 // zielSort orders the Verbund first, then objects by type and Kürzel.
@@ -823,8 +860,8 @@ func (b *reportBuilder) zeilen(filter func(checkZeile) bool) []checkZeile {
 
 func (b *reportBuilder) check(doc *report.Dokument) {
 	m := b.d.Modellierung
-	tab := report.Tabelle{Titel: "IT-Grundschutz-Check", Spalten: []string{"Zielobjekt", "Kennung", "Anforderung", "Modalverb", "Status", "Umsetzung", "Verantwortlich", "Termin"},
-		Breiten: []int{5, 3, 7, 2, 3, 9, 4, 3}, BlattName: "Check"}
+	tab := report.Tabelle{Titel: "IT-Grundschutz-Check", Spalten: []string{"Zielobjekt", "Kennung", "Anforderung", "Modalverb", "Status", "Umsetzung", "Nachweise", "Verantwortlich", "Termin"},
+		Breiten: []int{5, 3, 7, 2, 3, 8, 4, 4, 3}, BlattName: "Check"}
 	ungeprueft := 0
 	for _, c := range b.zeilen(nil) {
 		st := statusLabel[c.e.Status]
@@ -844,7 +881,8 @@ func (b *reportBuilder) check(doc *report.Dokument) {
 			ungeprueft++
 		}
 		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: b.zielName(c.ziel)}, {Text: c.a.Kennung}, {Text: c.a.Titel},
-			{Text: c.a.Modalverb}, {Text: label, Ton: st.ton}, {Text: umsetzung}, {Text: c.u.Verantwortlich}, {Text: termin}})
+			{Text: c.a.Modalverb}, {Text: label, Ton: st.ton}, {Text: umsetzung},
+			{Text: nachweisText(b.nachweise[nachweisSchluessel(c.ziel, c.e.AnforderungID)])}, {Text: c.u.Verantwortlich}, {Text: termin}})
 	}
 	s := m.Statistik
 	doc.Abschnitte = []report.Abschnitt{

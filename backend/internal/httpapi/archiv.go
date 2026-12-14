@@ -3,6 +3,8 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -54,6 +56,11 @@ type Archiv struct {
 	Risiken              []ArchivRisiko             `json:"risiken"`
 	RisikoObjekte        []ArchivRisikoObjekt       `json:"risikoObjekte"`
 	Risikomatrix         *RisikoMatrixDTO           `json:"risikomatrix,omitempty"` // informative, not imported
+	// Evidence files; only in a full export, never in templates.
+	Nachweise []ArchivNachweis `json:"nachweise,omitempty"`
+	// Hinweise of the export, e.g. evidence left out because of the size limit.
+	Hinweise []string `json:"hinweise,omitempty"`
+	anfRef   map[uuid.UUID]AnfRef
 	// Vorlage: the Verbund is a template (e.g. from an IT-Grundschutz-Profil).
 	Vorlage *VorlageMeta `json:"vorlage,omitempty"`
 }
@@ -84,6 +91,23 @@ type ArchivVerbund struct {
 	Beschreibung   string `json:"beschreibung"`
 	Vorgehensweise string `json:"vorgehensweise"`
 }
+
+// ArchivNachweis is an evidence file (content base64 in JSON). Without
+// content (size limit of the archive) only the metadata travels.
+type ArchivNachweis struct {
+	Zielobjekt   string    `json:"zielobjekt,omitempty"` // empty = Verbund
+	Anforderung  AnfRef    `json:"anforderung"`
+	Dateiname    string    `json:"dateiname"`
+	Beschreibung string    `json:"beschreibung,omitempty"`
+	SHA256       string    `json:"sha256"`
+	ErstelltVon  string    `json:"erstelltVon,omitempty"`
+	ErstelltAm   time.Time `json:"erstelltAm"`
+	Inhalt       []byte    `json:"inhalt,omitempty"`
+}
+
+// maxNachweiseImArchiv keeps a full export importable (base64 adds a third,
+// the archive limit is maxArchiv).
+const maxNachweiseImArchiv = 40 << 20
 
 type AnfRef struct {
 	Katalog string `json:"katalog"` // Kürzel
@@ -250,6 +274,7 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		return nil, err
 	}
 	ref := map[uuid.UUID]AnfRef{}
+	a.anfRef = ref
 	kennungVon := map[uuid.UUID]string{}
 	for _, x := range anf {
 		ref[x.ID] = AnfRef{Katalog: kuerzel[x.KatalogID], Kennung: x.Kennung}
@@ -398,6 +423,9 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 		datum := a.Erstellt.Format("2006-01-02")
 		switch format {
 		case "", "basalt":
+			if err := nachweiseExportieren(r, q, vid, a); err != nil {
+				return err
+			}
 			body, err = json.MarshalIndent(a, "", "  ")
 			name, ctype = fmt.Sprintf("%s - Basalt-Archiv - %s.json", a.Verbund.Name, datum), "application/json"
 		case "oscal-ssp":
@@ -442,6 +470,37 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 }
 
 var errUnbekanntesFormat = errors.New("unknown format")
+
+// nachweiseExportieren adds the evidence files of the Verbund to a full
+// export. Beyond maxNachweiseImArchiv only the metadata is included, so the
+// archive stays importable; the export says so in Hinweise.
+func nachweiseExportieren(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv) error {
+	sc := scope(r)
+	rows, err := q.ListNachweiseMitInhalt(r.Context(), db.ListNachweiseMitInhaltParams{TenantID: sc.TenantID, VerbundID: vid})
+	if err != nil {
+		return err
+	}
+	summe, ohne := 0, 0
+	for _, n := range rows {
+		ar, ok := a.anfRef[n.AnforderungID]
+		if !ok {
+			continue
+		}
+		x := ArchivNachweis{Zielobjekt: uuidStr(n.ZielobjektID), Anforderung: ar, Dateiname: n.Dateiname, Beschreibung: n.Beschreibung,
+			SHA256: n.Sha256, ErstelltVon: n.CreatedBy, ErstelltAm: n.CreatedAt}
+		if summe+len(n.Inhalt) <= maxNachweiseImArchiv {
+			x.Inhalt = n.Inhalt
+			summe += len(n.Inhalt)
+		} else {
+			ohne++
+		}
+		a.Nachweise = append(a.Nachweise, x)
+	}
+	if ohne > 0 {
+		a.Hinweise = append(a.Hinweise, fmt.Sprintf("%d Nachweis(e) ohne Dateiinhalt: Die Dateien zusammen überschreiten %d MB. Diese Nachweise einzeln herunterladen.", ohne, maxNachweiseImArchiv>>20))
+	}
+	return nil
+}
 
 func cmpOr(a, b string) string {
 	if a != "" {
@@ -761,6 +820,35 @@ func (im *archivImporter) run() error {
 			return err
 		}
 		im.res.Zaehler["umsetzung"]++
+	}
+	for _, x := range a.Nachweise {
+		zid, ok1 := im.zid(x.Zielobjekt)
+		aid, ok2 := im.anf[x.Anforderung]
+		if !ok1 || !ok2 {
+			im.res.Uebersprungen++
+			continue
+		}
+		name := sichererDateiname(x.Dateiname)
+		if len(x.Inhalt) == 0 {
+			im.warn("Nachweis %s ohne Dateiinhalt im Archiv – nicht übernommen", name)
+			continue
+		}
+		sum := sha256.Sum256(x.Inhalt)
+		mime, erlaubt := erlaubterTyp(name, x.Inhalt)
+		if len(x.Inhalt) > maxNachweis || !erlaubt || hex.EncodeToString(sum[:]) != x.SHA256 {
+			im.warn("Nachweis %s nicht übernommen: Prüfsumme, Größe oder Dateityp stimmt nicht", name)
+			continue
+		}
+		row, err := im.q.InsertNachweis(ctx, db.InsertNachweisParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid,
+			AnforderungID: aid, Dateiname: name, Mime: mime, Groesse: int32(len(x.Inhalt)), Sha256: x.SHA256,
+			Beschreibung: truncateRunes(x.Beschreibung, 2000), CreatedBy: im.user})
+		if err != nil {
+			return err
+		}
+		if err := im.q.InsertNachweisDatei(ctx, db.InsertNachweisDateiParams{NachweisID: row.ID, TenantID: im.sc.TenantID, Inhalt: x.Inhalt}); err != nil {
+			return err
+		}
+		im.res.Zaehler["nachweise"]++
 	}
 	for _, x := range a.Risiken {
 		zid, ok := im.zid(x.Zielobjekt)

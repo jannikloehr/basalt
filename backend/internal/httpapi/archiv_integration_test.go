@@ -70,6 +70,27 @@ func TestArchivRundreise(t *testing.T) {
 	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/risiken", `{"zielobjektId":"`+app+`","gefaehrdung":"KI-R1","titel":"Prompt-Injection","haeufigkeit":3,"auswirkung":3,"behandlung":"reduktion","massnahmen":"Filter","anforderungIds":["`+ki+`"],"haeufigkeitRest":1,"auswirkungRest":3}`)
 	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/risikoobjekte/"+srv, `{"erforderlich":true,"begruendung":"Drittstaat"}`)
 
+	// Evidence travels with the full export (content and checksum).
+	{
+		var body bytes.Buffer
+		mw := multipart.NewWriter(&body)
+		_ = mw.WriteField("anforderungId", ki)
+		_ = mw.WriteField("zielobjektId", app)
+		fw, _ := mw.CreateFormFile("datei", "freigabe-protokoll.txt")
+		_, _ = fw.Write([]byte("Freigabe durch die Leitung am 01.12.2026\n"))
+		_ = mw.Close()
+		req, _ := http.NewRequest("POST", ts.URL+"/api/v1/verbuende/"+vid+"/nachweise", &body)
+		req.Header.Set("Content-Type", mw.FormDataContentType())
+		req.Header.Set("Authorization", "Bearer alice")
+		res, err := http.DefaultClient.Do(req)
+		if err != nil || res.StatusCode != 201 {
+			t.Fatalf("nachweis: %v %v", err, res.StatusCode)
+		}
+		res.Body.Close()
+	}
+	if _, csv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/check?format=csv", ""); !strings.Contains(string(csv), "freigabe-protokoll.txt") {
+		t.Error("evidence not listed in report A.4")
+	}
 	code, archiv := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/export?format=basalt", "")
 	var a Archiv
 	if code != 200 || json.Unmarshal(archiv, &a) != nil || len(a.Objekte) != 3 || len(a.Beziehungen) != 2 || len(a.Kataloge) != 2 || len(a.Risiken) != 1 {
@@ -102,6 +123,13 @@ func TestArchivRundreise(t *testing.T) {
 		code, res, raw = uploadArchiv(t, ts, who, archiv, false)
 		if code != 200 || res.VerbundID == nil || res.Uebersprungen != 0 {
 			t.Fatalf("%s import: %d %s", who, code, raw)
+		}
+		if res.Zaehler["nachweise"] != 1 {
+			t.Errorf("%s: evidence not imported: %v", who, res.Zaehler)
+		}
+		_, nb := do(t, ts, who, "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/nachweise", "")
+		if !strings.Contains(string(nb), "freigabe-protokoll.txt") {
+			t.Errorf("%s: evidence list after import: %s", who, nb)
 		}
 		if got := summary(who, res.VerbundID.String()); got != want {
 			t.Errorf("%s round trip differs:\n got %s\nwant %s", who, got, want)

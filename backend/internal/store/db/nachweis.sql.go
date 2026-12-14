@@ -190,6 +190,59 @@ func (q *Queries) ListNachweise(ctx context.Context, arg ListNachweiseParams) ([
 	return items, nil
 }
 
+const listNachweiseMitInhalt = `-- name: ListNachweiseMitInhalt :many
+SELECT n.zielobjekt_id, n.anforderung_id, n.dateiname, n.sha256, n.beschreibung, n.created_by, n.created_at, d.inhalt
+FROM nachweis n JOIN nachweis_datei d ON d.nachweis_id = n.id
+WHERE n.tenant_id = $1 AND n.verbund_id = $2
+ORDER BY n.created_at
+`
+
+type ListNachweiseMitInhaltParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+type ListNachweiseMitInhaltRow struct {
+	ZielobjektID  pgtype.UUID `json:"zielobjektId"`
+	AnforderungID uuid.UUID   `json:"anforderungId"`
+	Dateiname     string      `json:"dateiname"`
+	Sha256        string      `json:"sha256"`
+	Beschreibung  string      `json:"beschreibung"`
+	CreatedBy     string      `json:"createdBy"`
+	CreatedAt     time.Time   `json:"createdAt"`
+	Inhalt        []byte      `json:"inhalt"`
+}
+
+// Full export of a Verbund (Basalt archive) including the file contents.
+func (q *Queries) ListNachweiseMitInhalt(ctx context.Context, arg ListNachweiseMitInhaltParams) ([]ListNachweiseMitInhaltRow, error) {
+	rows, err := q.db.Query(ctx, listNachweiseMitInhalt, arg.TenantID, arg.VerbundID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListNachweiseMitInhaltRow
+	for rows.Next() {
+		var i ListNachweiseMitInhaltRow
+		if err := rows.Scan(
+			&i.ZielobjektID,
+			&i.AnforderungID,
+			&i.Dateiname,
+			&i.Sha256,
+			&i.Beschreibung,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.Inhalt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const nachweisAnzahl = `-- name: NachweisAnzahl :many
 SELECT zielobjekt_id, anforderung_id, count(*)::int AS anzahl
 FROM nachweis WHERE tenant_id = $1 AND verbund_id = $2

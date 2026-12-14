@@ -211,6 +211,8 @@ type Querier interface {
 	// Requirements of the given catalogs with the data the modelling rules need.
 	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)
 	ListNachweise(ctx context.Context, arg ListNachweiseParams) ([]ListNachweiseRow, error)
+	// Full export of a Verbund (Basalt archive) including the file contents.
+	ListNachweiseMitInhalt(ctx context.Context, arg ListNachweiseMitInhaltParams) ([]ListNachweiseMitInhaltRow, error)
 	ListRisiken(ctx context.Context, arg ListRisikenParams) ([]Risiko, error)
 	ListRisikoObjekte(ctx context.Context, arg ListRisikoObjekteParams) ([]RisikoObjekt, error)
 	ListSchutzbedarf(ctx context.Context, arg ListSchutzbedarfParams) ([]Schutzbedarf, error)
