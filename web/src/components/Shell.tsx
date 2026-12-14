@@ -22,6 +22,7 @@ import { useDisclosure } from "@mantine/hooks";
 import {
   IconBooks,
   IconBuilding,
+  IconUserShield,
   IconUsersGroup,
   IconGauge,
   IconBuildingFactory2,
@@ -490,6 +491,11 @@ function VerwaltungNav({
       to: "/import",
       label: t("Import"),
       icon: IconFileImport,
+    },
+    canAudit(me) && {
+      to: "/personen",
+      label: t("Personen & Rechte"),
+      icon: IconUserShield,
     },
     canDelete(me) && {
       to: "/gruppen",

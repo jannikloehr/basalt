@@ -116,6 +116,10 @@ const PlattformPage = lazyRouteComponent(
   () => import("./pages/PlattformPage"),
   "PlattformPage",
 );
+const PersonenPage = lazyRouteComponent(
+  () => import("./pages/PersonenPage"),
+  "PersonenPage",
+);
 const GruppenPage = lazyRouteComponent(
   () => import("./pages/GruppenPage"),
   "GruppenPage",
@@ -281,6 +285,11 @@ const plattformRoute = createRoute({
   path: "/plattform",
   component: PlattformPage,
 });
+const personenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/personen",
+  component: PersonenPage,
+});
 const gruppenRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/gruppen",
@@ -309,6 +318,7 @@ export const router = createRouter({
     importRoute,
     mandantenRoute,
     gruppenRoute,
+    personenRoute,
     plattformRoute,
     hilfeRoute,
     hilfeKapitelRoute,

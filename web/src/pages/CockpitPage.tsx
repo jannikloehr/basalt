@@ -241,6 +241,11 @@ export function CockpitPage() {
     queryFn: () => api.audit({ limit: 8 }),
     enabled: canAudit(me),
   });
+  const reviews = useQuery({
+    queryKey: ["access-reviews"],
+    queryFn: api.accessReviews,
+    enabled: canAudit(me),
+  });
   const [anpassen, setAnpassen] = useState(false);
   if (q.isLoading) return <Loader />;
   if (q.error) return <Fehler error={q.error} />;
@@ -594,8 +599,32 @@ export function CockpitPage() {
       ),
     },
   };
+  const review = reviews.data;
+  const reviewHinweis =
+    review && (review.ueberfaellig || !review.naechsteFaelligkeit);
   return (
     <Stack gap="lg">
+      {reviewHinweis && (
+        <Alert color="orange" variant="light" title={t("Access Review fällig")}>
+          <Group justify="space-between">
+            <Text size="sm">
+              {review.naechsteFaelligkeit
+                ? t(
+                    "Die Rechte dieses Mandanten waren bis {{d}} zu überprüfen.",
+                    {
+                      d: new Date(
+                        review.naechsteFaelligkeit,
+                      ).toLocaleDateString(locale()),
+                    },
+                  )
+                : t("Die Rechte dieses Mandanten wurden noch nie überprüft.")}
+            </Text>
+            <Button component={Link} to="/personen" size="xs" variant="light">
+              {t("Zu Personen & Rechte")}
+            </Button>
+          </Group>
+        </Alert>
+      )}
       <Group justify="space-between" align="flex-start">
         <div>
           <Title order={1} size="h2">

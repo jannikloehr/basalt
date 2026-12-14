@@ -121,7 +121,7 @@ export interface MandantInfo {
 export interface PortfolioTermin {
   mandant: string;
   mandantName: string;
-  typ: "audit" | "massnahme";
+  typ: "audit" | "massnahme" | "access_review";
   id: string;
   verbundId: string;
   verbund: string;
@@ -147,6 +147,8 @@ export interface PortfolioMandant {
   freigaben: number;
   aufgaben: number;
   naechstesAudit: PortfolioTermin | null;
+  /** Next access review (roles that see reviews). */
+  accessReview?: PortfolioTermin;
 }
 
 export interface Portfolio {
@@ -674,6 +676,71 @@ export interface StandUebernahme {
   je: Record<string, number>;
   ohneGrundlage: number;
   beispiele: string[];
+}
+
+export interface PersonRecht {
+  art: "rolle" | "gruppe" | "verbund";
+  gegenstand: string;
+  detail: string;
+  herkunft: string;
+  verwaltung: "keycloak" | "basalt";
+  schluessel: string;
+}
+
+export interface Person {
+  username: string;
+  name: string;
+  zuletztAktiv?: string;
+  nieAngemeldet: boolean;
+  kontoAktiv?: boolean;
+  rechte: PersonRecht[];
+  hinweise: string[];
+}
+
+export interface PersonenAntwort {
+  quelle: "keycloak" | "anmeldung";
+  stand: string;
+  betrieb: string;
+  personen: Person[];
+  offeneVerbuende: string[];
+  hinweise: string[];
+}
+
+export interface AccessReview {
+  id: string;
+  titel: string;
+  quelle: string;
+  status: "offen" | "abgeschlossen";
+  faelligAm?: string;
+  intervallMonate: number;
+  erstelltVon: string;
+  erstelltAm: string;
+  abgeschlossenVon?: string;
+  abgeschlossenAm?: string;
+  anzahl: number;
+  entschieden: number;
+  entzogen: number;
+}
+
+export interface AccessReviewEintrag {
+  id: string;
+  username: string;
+  name: string;
+  art: string;
+  gegenstand: string;
+  detail: string;
+  herkunft: string;
+  verwaltung: "keycloak" | "basalt";
+  entscheidung?: "bestaetigt" | "entziehen";
+  kommentar: string;
+  entzug?: "erledigt" | "angefordert";
+  entschiedenVon?: string;
+  entschiedenAm?: string;
+  befehl?: string;
+}
+
+export interface AccessReviewDetail extends AccessReview {
+  eintraege: AccessReviewEintrag[];
 }
 
 export interface NetzKnoten {
@@ -1243,6 +1310,39 @@ export function createApi(getToken: () => string | undefined) {
         quelle,
         probelauf,
       }),
+    personen: () => request<PersonenAntwort>("GET", "/personen"),
+    accessReviews: () =>
+      request<{
+        reviews: AccessReview[];
+        naechsteFaelligkeit: string | null;
+        ueberfaellig: boolean;
+      }>("GET", "/access-reviews"),
+    accessReview: (id: string) =>
+      request<AccessReviewDetail>("GET", `/access-reviews/${id}`),
+    createAccessReview: (v: {
+      titel: string;
+      faelligAm?: string;
+      intervallMonate: number;
+    }) => request<AccessReviewDetail>("POST", "/access-reviews", v),
+    entscheideAccessReview: (
+      id: string,
+      eid: string,
+      entscheidung: "bestaetigt" | "entziehen",
+      kommentar: string,
+    ) =>
+      request<AccessReviewEintrag>(
+        "PUT",
+        `/access-reviews/${id}/eintraege/${eid}`,
+        { entscheidung, kommentar },
+      ),
+    exportAccessReview: (id: string) =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/access-reviews/${id}/export.csv`,
+        "access-review.csv",
+      ),
+    abschliessenAccessReview: (id: string) =>
+      request<AccessReviewDetail>("POST", `/access-reviews/${id}/abschliessen`),
     vorlagenQuellen: () =>
       request<VorlagenAntwort>("GET", "/verbuende/vorlagen"),
     setVorlage: (id: string, v: VorlageMeta) =>

@@ -158,3 +158,60 @@ func TestSkript(t *testing.T) {
 		t.Error("MFA mappings")
 	}
 }
+
+// Members and realm role holders, read through the Admin API.
+func TestMitgliederUndRealmRollen(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/realms/grc/protocol/openid-connect/token", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `{"access_token":"t","expires_in":300}`)
+	})
+	gruppen := map[string]string{"/tenants/acme": "g0", "/tenants/acme/isb": "g1"}
+	mux.HandleFunc("/admin/realms/grc/group-by-path/", func(w http.ResponseWriter, r *http.Request) {
+		pfad, _ := url.PathUnescape(strings.TrimPrefix(r.URL.EscapedPath(), "/admin/realms/grc/group-by-path"))
+		id, ok := gruppen[pfad]
+		if !ok {
+			w.WriteHeader(404)
+			return
+		}
+		fmt.Fprintf(w, `{"id":%q,"name":"x"}`, id)
+	})
+	mux.HandleFunc("/admin/realms/grc/groups/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer t" {
+			w.WriteHeader(401)
+			return
+		}
+		switch {
+		case strings.Contains(r.URL.Path, "/g0/members"):
+			fmt.Fprint(w, `[{"username":"eva","firstName":"Eva","lastName":"Muster","enabled":true}]`)
+		case strings.Contains(r.URL.Path, "/g1/members"):
+			fmt.Fprint(w, `[{"username":"ida","firstName":"Ida","enabled":false}]`)
+		default:
+			w.WriteHeader(404)
+		}
+	})
+	mux.HandleFunc("/admin/realms/grc/roles/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/isb/users") {
+			fmt.Fprint(w, `[{"username":"olaf","enabled":true}]`)
+			return
+		}
+		fmt.Fprint(w, `[]`)
+	})
+	ts := httptest.NewServer(mux)
+	defer ts.Close()
+	p := &Provisioner{BaseURL: ts.URL, Realm: "grc", ClientID: "c", ClientSecret: "s"}
+
+	m, err := p.Mitglieder(t.Context(), "/tenants/", "acme")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m["/tenants/acme"]) != 1 || m["/tenants/acme"][0].Name != "Eva Muster" || len(m["/tenants/acme/isb"]) != 1 || m["/tenants/acme/isb"][0].Aktiv {
+		t.Errorf("mitglieder: %+v", m)
+	}
+	r, err := p.RealmRollen(t.Context(), Rollen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r["isb"]) != 1 || r["isb"][0].Username != "olaf" || len(r["editor"]) != 0 {
+		t.Errorf("realm: %+v", r)
+	}
+}

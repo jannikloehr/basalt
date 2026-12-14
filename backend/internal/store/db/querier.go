@@ -12,6 +12,7 @@ import (
 )
 
 type Querier interface {
+	AbschliessenAccessReview(ctx context.Context, arg AbschliessenAccessReviewParams) (AccessReview, error)
 	AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogParams) error
 	AktiveMandanten(ctx context.Context) ([]string, error)
 	AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error)
@@ -28,6 +29,8 @@ type Querier interface {
 	// Bulk change of status (last write wins; every row is audited).
 	BulkStatusUmsetzung(ctx context.Context, arg BulkStatusUmsetzungParams) (Umsetzung, error)
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
+	CreateAccessReview(ctx context.Context, arg CreateAccessReviewParams) (AccessReview, error)
+	CreateAccessReviewEintrag(ctx context.Context, arg CreateAccessReviewEintragParams) error
 	CreateAuditVorhaben(ctx context.Context, arg CreateAuditVorhabenParams) (AuditVorhaben, error)
 	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
 	CreateBausteinAusschluss(ctx context.Context, arg CreateBausteinAusschlussParams) (BausteinAusschluss, error)
@@ -54,6 +57,7 @@ type Querier interface {
 	DeleteBrandingLogo(ctx context.Context, arg DeleteBrandingLogoParams) error
 	DeleteEigenerKatalog(ctx context.Context, arg DeleteEigenerKatalogParams) (int64, error)
 	DeleteGruppe(ctx context.Context, arg DeleteGruppeParams) (int64, error)
+	DeleteGruppenMitgliedManuell(ctx context.Context, arg DeleteGruppenMitgliedManuellParams) (int64, error)
 	DeleteIdpMitglied(ctx context.Context, arg DeleteIdpMitgliedParams) error
 	DeleteKommentar(ctx context.Context, arg DeleteKommentarParams) (int64, error)
 	DeleteManuelleMitglieder(ctx context.Context, arg DeleteManuelleMitgliederParams) error
@@ -65,6 +69,7 @@ type Querier interface {
 	DeleteVerbundAusnahmen(ctx context.Context, arg DeleteVerbundAusnahmenParams) error
 	DeleteVerbundBausteinAusschluesse(ctx context.Context, arg DeleteVerbundBausteinAusschluesseParams) error
 	DeleteVerbundBcmRessourcen(ctx context.Context, arg DeleteVerbundBcmRessourcenParams) error
+	DeleteVerbundBerechtigungPerson(ctx context.Context, arg DeleteVerbundBerechtigungPersonParams) (int64, error)
 	DeleteVerbundBerechtigungen(ctx context.Context, arg DeleteVerbundBerechtigungenParams) error
 	DeleteVerbundBeziehungen(ctx context.Context, arg DeleteVerbundBeziehungenParams) error
 	DeleteVerbundBia(ctx context.Context, arg DeleteVerbundBiaParams) error
@@ -88,6 +93,7 @@ type Querier interface {
 	EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error
 	EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error)
 	EntferneVerbundKatalog(ctx context.Context, arg EntferneVerbundKatalogParams) error
+	EntscheideAccessReviewEintrag(ctx context.Context, arg EntscheideAccessReviewEintragParams) (AccessReviewEintrag, error)
 	// Approval or rejection of an accepted risk (four-eyes check in the handler).
 	FreigabeRisiko(ctx context.Context, arg FreigabeRisikoParams) (Risiko, error)
 	FuegeVerbundKatalogHinzu(ctx context.Context, arg FuegeVerbundKatalogHinzuParams) error
@@ -95,6 +101,8 @@ type Querier interface {
 	GefaehrdungsKennungen(ctx context.Context) ([]string, error)
 	// How many requirements (system and own catalogs, current versions) mitigate each threat.
 	GefaehrdungsVerwendung(ctx context.Context) ([]GefaehrdungsVerwendungRow, error)
+	GetAccessReview(ctx context.Context, arg GetAccessReviewParams) (AccessReview, error)
+	GetAccessReviewEintrag(ctx context.Context, arg GetAccessReviewEintragParams) (AccessReviewEintrag, error)
 	GetAnforderung(ctx context.Context, id uuid.UUID) (GetAnforderungRow, error)
 	GetAuditKopf(ctx context.Context, tenantID string) (AuditKopf, error)
 	GetAuditPruefpunkt(ctx context.Context, arg GetAuditPruefpunktParams) (AuditPruefpunkt, error)
@@ -155,6 +163,8 @@ type Querier interface {
 	// calendar export (visible Verbünde only, row level security).
 	KommendeAudits(ctx context.Context, arg KommendeAuditsParams) ([]KommendeAuditsRow, error)
 	LatestAuditCheckpoint(ctx context.Context, tenantID string) (AuditCheckpoint, error)
+	ListAccessReviewEintraege(ctx context.Context, arg ListAccessReviewEintraegeParams) ([]AccessReviewEintrag, error)
+	ListAccessReviews(ctx context.Context, tenantID string) ([]ListAccessReviewsRow, error)
 	// Threats per requirement: stated in the catalog or, for Kompendium
 	// requirements without own data, derived from mapped Grundschutz++ requirements.
 	ListAnforderungGefaehrdungen(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungGefaehrdungenRow, error)

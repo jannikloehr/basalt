@@ -288,3 +288,67 @@ func (p *Provisioner) MandantGruppen(ctx context.Context, prefix, mandant string
 	}
 	return e, nil
 }
+
+// Konto is a Keycloak account as seen by the access overview.
+type Konto struct {
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Aktiv    bool   `json:"aktiv"`
+}
+
+type kontoJSON struct {
+	Username  string `json:"username"`
+	FirstName string `json:"firstName"`
+	LastName  string `json:"lastName"`
+	Enabled   bool   `json:"enabled"`
+}
+
+func (k kontoJSON) konto() Konto {
+	return Konto{Username: k.Username, Name: strings.TrimSpace(k.FirstName + " " + k.LastName), Aktiv: k.Enabled}
+}
+
+// maxMitglieder bounds one listing (Admin API paging).
+const maxMitglieder = 2000
+
+// Mitglieder lists the members of a tenant's groups, live from Keycloak:
+// group path → accounts (the tenant group itself and its role subgroups).
+// Missing groups are skipped.
+func (p *Provisioner) Mitglieder(ctx context.Context, prefix, mandant string) (map[string][]Konto, error) {
+	out := map[string][]Konto{}
+	for _, pfad := range Pfade(prefix, mandant) {
+		var g gruppe
+		if _, err := p.aufruf(ctx, http.MethodGet, "/group-by-path"+pfadURL(pfad), nil, &g); err != nil {
+			if errors.Is(err, errNichtGefunden) {
+				continue
+			}
+			return nil, err
+		}
+		var ks []kontoJSON
+		if _, err := p.aufruf(ctx, http.MethodGet, "/groups/"+url.PathEscape(g.ID)+"/members?briefRepresentation=true&max="+fmt.Sprint(maxMitglieder), nil, &ks); err != nil {
+			return nil, err
+		}
+		for _, k := range ks {
+			out[pfad] = append(out[pfad], k.konto())
+		}
+	}
+	return out, nil
+}
+
+// RealmRollen lists the direct holders of realm roles: role → accounts.
+// (Roles granted through a group are covered by Mitglieder.)
+func (p *Provisioner) RealmRollen(ctx context.Context, rollen []string) (map[string][]Konto, error) {
+	out := map[string][]Konto{}
+	for _, r := range rollen {
+		var ks []kontoJSON
+		if _, err := p.aufruf(ctx, http.MethodGet, "/roles/"+url.PathEscape(r)+"/users?briefRepresentation=true&max="+fmt.Sprint(maxMitglieder), nil, &ks); err != nil {
+			if errors.Is(err, errNichtGefunden) {
+				continue
+			}
+			return nil, err
+		}
+		for _, k := range ks {
+			out[r] = append(out[r], k.konto())
+		}
+	}
+	return out, nil
+}

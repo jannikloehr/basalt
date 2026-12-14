@@ -44,13 +44,15 @@ type PortfolioMandant struct {
 	Freigaben      int              `json:"freigaben"`
 	Aufgaben       int              `json:"aufgaben"` // assigned to the person
 	NaechstesAudit *PortfolioTermin `json:"naechstesAudit"`
+	// AccessReview: next due date of the access review (roles that see it).
+	AccessReview *PortfolioTermin `json:"accessReview,omitempty"`
 }
 
 // PortfolioTermin is an audit or a measure deadline of a tenant.
 type PortfolioTermin struct {
 	Mandant      string    `json:"mandant"`
 	MandantName  string    `json:"mandantName"`
-	Typ          string    `json:"typ"` // audit | massnahme
+	Typ          string    `json:"typ"` // audit | massnahme | access_review
 	ID           string    `json:"id"`  // stable, also the iCal UID
 	VerbundID    uuid.UUID `json:"verbundId"`
 	Verbund      string    `json:"verbund"`
@@ -159,6 +161,30 @@ func (s *Server) portfolio(r *http.Request) PortfolioResponse {
 						VerbundID: f.VerbundID, Verbund: f.Verbund, Titel: strings.TrimSpace(f.Kennung + " " + f.Titel),
 						Detail: detail, Datum: f.Termin, Status: f.Status, Ueberfaellig: f.Ueberfaellig})
 				}
+				if pm.HasAnyRole(auth.AuditRoles...) {
+					rows, err := q.ListAccessReviews(r.Context(), m.ID)
+					if err != nil {
+						return err
+					}
+					var rs []AccessReview
+					for _, x := range rows {
+						a := toAccessReview(db.AccessReview{ID: x.ID, Status: x.Status, FaelligAm: x.FaelligAm, IntervallMonate: x.IntervallMonate, AbgeschlossenAm: x.AbgeschlossenAm})
+						rs = append(rs, a)
+					}
+					d := naechsteFaelligkeit(rs)
+					t := PortfolioTermin{Mandant: m.ID, Typ: "access_review", ID: "ar-" + m.ID, Titel: "Access Review", Status: "geplant"}
+					switch {
+					case d != nil:
+						t.Datum = *d
+						t.Ueberfaellig = *d < heute
+					case len(rs) == 0:
+						t.Status = "noch nie durchgeführt"
+					}
+					pf.AccessReview = &t
+					if t.Datum != "" {
+						ts = append(ts, t)
+					}
+				}
 				as, err := q.KommendeAudits(r.Context(), db.KommendeAuditsParams{TenantID: m.ID, Grenze: portfolioAuditsJeMandant})
 				if err != nil {
 					return err
@@ -259,9 +285,12 @@ func ICalendar(ts []PortfolioTermin, jetzt time.Time) string {
 			bis = e
 		}
 		titel := t.Titel
-		if t.Typ == "massnahme" {
+		switch t.Typ {
+		case "massnahme":
 			titel = "Frist: " + titel
-		} else {
+		case "access_review":
+			titel = "Fällig: " + titel
+		default:
 			titel = "Audit: " + titel
 		}
 		zeile("BEGIN:VEVENT")
@@ -270,13 +299,16 @@ func ICalendar(ts []PortfolioTermin, jetzt time.Time) string {
 		zeile("DTSTART;VALUE=DATE:" + von.Format("20060102"))
 		zeile("DTEND;VALUE=DATE:" + bis.AddDate(0, 0, 1).Format("20060102"))
 		zeile("SUMMARY:" + icalText(titel+" ("+t.MandantName+")"))
-		beschr := "Mandant: " + t.MandantName + "\nVerbund: " + t.Verbund
+		beschr := "Mandant: " + t.MandantName
+		if t.Verbund != "" {
+			beschr += "\nVerbund: " + t.Verbund
+		}
 		if t.Detail != "" {
 			beschr += "\n" + t.Detail
 		}
 		beschr += "\nStatus: " + t.Status
 		zeile("DESCRIPTION:" + icalText(beschr))
-		zeile("CATEGORIES:" + icalText(map[string]string{"audit": "Audit", "massnahme": "Frist"}[t.Typ]))
+		zeile("CATEGORIES:" + icalText(map[string]string{"audit": "Audit", "massnahme": "Frist", "access_review": "Access Review"}[t.Typ]))
 		zeile("TRANSP:TRANSPARENT")
 		zeile("END:VEVENT")
 	}

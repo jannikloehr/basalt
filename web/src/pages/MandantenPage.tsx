@@ -34,6 +34,7 @@ import { AUDIT_ARTEN } from "./verbund/AuditsPage";
 const VORSCHAU_TAGE = 90;
 
 function zielVon(t: PortfolioTermin) {
+  if (t.typ === "access_review") return "/personen";
   return t.typ === "audit"
     ? `/verbuende/${t.verbundId}/audits/${t.id.replace(/^a-/, "")}`
     : `/verbuende/${t.verbundId}/check`;
@@ -288,6 +289,22 @@ export function MandantenPage() {
                               –
                             </Text>
                           )}
+                          {m.accessReview && (
+                            <Text
+                              size="xs"
+                              c={
+                                m.accessReview.ueberfaellig ||
+                                !m.accessReview.datum
+                                  ? "red"
+                                  : "dimmed"
+                              }
+                            >
+                              {t("Access Review")}:{" "}
+                              {m.accessReview.datum
+                                ? datumFmt(m.accessReview.datum)
+                                : t("noch nie")}
+                            </Text>
+                          )}
                         </Table.Td>
                       </>
                     )}
@@ -387,11 +404,19 @@ export function MandantenPage() {
                         <Badge
                           size="sm"
                           variant="light"
-                          color={x.typ === "audit" ? "grape" : "blue"}
+                          color={
+                            x.typ === "audit"
+                              ? "grape"
+                              : x.typ === "access_review"
+                                ? "teal"
+                                : "blue"
+                          }
                         >
                           {x.typ === "audit"
                             ? artLabel(x.detail)
-                            : t("Maßnahme")}
+                            : x.typ === "access_review"
+                              ? t("Access Review")
+                              : t("Maßnahme")}
                         </Badge>
                       </Table.Td>
                       <Table.Td>

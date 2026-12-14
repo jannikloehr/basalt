@@ -12,6 +12,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccessReview struct {
+	ID               uuid.UUID          `json:"id"`
+	TenantID         string             `json:"tenantId"`
+	Titel            string             `json:"titel"`
+	Quelle           string             `json:"quelle"`
+	Status           string             `json:"status"`
+	FaelligAm        pgtype.Date        `json:"faelligAm"`
+	IntervallMonate  int32              `json:"intervallMonate"`
+	Version          int32              `json:"version"`
+	CreatedBy        string             `json:"createdBy"`
+	CreatedAt        time.Time          `json:"createdAt"`
+	AbgeschlossenVon string             `json:"abgeschlossenVon"`
+	AbgeschlossenAm  pgtype.Timestamptz `json:"abgeschlossenAm"`
+}
+
+type AccessReviewEintrag struct {
+	ID             uuid.UUID          `json:"id"`
+	TenantID       string             `json:"tenantId"`
+	ReviewID       uuid.UUID          `json:"reviewId"`
+	Username       string             `json:"username"`
+	Name           string             `json:"name"`
+	Art            string             `json:"art"`
+	Gegenstand     string             `json:"gegenstand"`
+	Detail         string             `json:"detail"`
+	Herkunft       string             `json:"herkunft"`
+	Verwaltung     string             `json:"verwaltung"`
+	Schluessel     string             `json:"schluessel"`
+	Entscheidung   pgtype.Text        `json:"entscheidung"`
+	Kommentar      string             `json:"kommentar"`
+	Entzug         pgtype.Text        `json:"entzug"`
+	EntschiedenVon string             `json:"entschiedenVon"`
+	EntschiedenAm  pgtype.Timestamptz `json:"entschiedenAm"`
+	Version        int32              `json:"version"`
+}
+
 type Anforderung struct {
 	ID                   uuid.UUID       `json:"id"`
 	KatalogID            uuid.UUID       `json:"katalogId"`

@@ -302,6 +302,18 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/nis2", s.getNis2)
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/nis2", s.putNis2)
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/risikomatrix", s.putRisikoMatrix)
+		// Personen & Rechte and access reviews: read by ISB, administration and
+		// auditors; reviews are conducted by ISB and administration.
+		r.With(s.requireRole(auth.AuditRoles...)).Get("/personen", s.getPersonen)
+		r.Route("/access-reviews", func(r chi.Router) {
+			r.Use(s.requireRole(auth.AuditRoles...))
+			r.Get("/", s.listAccessReviews)
+			r.Get("/{rid}", s.getAccessReview)
+			r.Get("/{rid}/export.csv", s.exportAccessReview)
+			r.With(s.requireRole(reviewRollen...)).Post("/", s.createAccessReview)
+			r.With(s.requireRole(reviewRollen...)).Put("/{rid}/eintraege/{eid}", s.entscheideAccessReview)
+			r.With(s.requireRole(reviewRollen...)).Post("/{rid}/abschliessen", s.abschliessenAccessReview)
+		})
 		r.Route("/audit", func(r chi.Router) {
 			r.Use(s.requireRole(auth.AuditRoles...))
 			r.Get("/", s.listAudit)

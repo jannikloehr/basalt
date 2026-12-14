@@ -17,6 +17,20 @@ Basalt kennt sechs Rollen. Du vergibst sie in Keycloak als Realm-Rollen. Eine Pe
 
 Keycloak-Namen: `isb`, `editor`, `berater`, `auditor`, `reader`, `grc-admin`.
 
+## Wo wird was verwaltet?
+
+| Was | Wo | Wer |
+|---|---|---|
+| Konto, Passwort, zweiter Faktor | Keycloak | Keycloak-Administration |
+| **Rolle** im Mandanten | Keycloak: Gruppe `/tenants/<Mandant>/<Rolle>` (empfohlen) oder Realm-Rolle | Keycloak-Administration |
+| Personengruppen (z. B. „TISAX-Team“) | Basalt: *Verwaltung → Gruppen* (von Hand oder aus einer IdP-Gruppe) | ISB, Administration |
+| Zugriff auf einen Informationsverbund | Basalt: *Stammdaten → Zugriff* des Verbunds | ISB, Administration |
+| Überblick „wer darf was“ und Access Reviews | Basalt: *Verwaltung → Personen & Rechte* | lesen: ISB, Administration, Auditor; prüfen: ISB, Administration |
+
+**Administration und Betrieb sind zwei Dinge.** Die Realm-Rolle `grc-admin` macht eine Person zur Administration *ihrer* Mandanten. Wer sie als Realm-Rolle hat, ist zugleich **Betreiber** der ganzen Instanz (Ersteinrichtung, Mandantenregister unter *Betrieb*). Für Kunden-Admins deshalb nur die Untergruppe `/tenants/<Mandant>/grc-admin` vergeben, nie die Realm-Rolle.
+
+**Realm-Rollen im Dienstleister-Betrieb vermeiden.** Eine Realm-Rolle gilt in *jedem* Mandanten, dem die Person angehört. *Personen & Rechte* markiert solche Fälle („Realm-Rolle im Dienstleister-Betrieb“).
+
 ## Warum so
 
 - **Bearbeitung** (`editor`): Fachverantwortliche dokumentieren ihre Umsetzung und Nachweise. Ihnen werden Anforderungen zugewiesen („Meine Aufgaben“).
@@ -79,3 +93,9 @@ Die Rolle kann je Mandant verschieden sein. In Keycloak gilt:
 Realm-Rollen gelten in **jedem** Mandanten der Person. Für Beratungen deshalb keine Realm-Rollen vergeben, sondern nur die Rollen-Untergruppen. Erlaubte Untergruppen sind `grc-admin`, `isb`, `editor`, `berater`, `auditor` und `reader`. Die Untergruppen `isb`, `grc-admin` und `berater` tragen im mitgelieferten Realm die Rolle `mfa-pflicht`, damit Keycloak auch dort den zweiten Faktor verlangt.
 
 Technisch wählt der Header `X-Mandant` den Mandanten einer Anfrage. Ohne Header gilt bei genau einem Mandanten dieser; bei mehreren antwortet die API mit 400, außer `/me` und `/mandanten`. Ein Mandant, dem die Person nicht angehört, ergibt 403 und das Sicherheitsereignis `authn_failed`. Jeder Mandant wird in einer eigenen Transaktion mit den dort geltenden Rollen gelesen; die Trennung über Zeilenrechte bleibt dieselbe.
+
+## Personen & Rechte und Access Reviews
+
+*Verwaltung → Personen & Rechte* zeigt je Person alle Rollen, Gruppen und Verbund-Zugriffe des Mandanten mit ihrer Herkunft (Keycloak oder Basalt). Mit eingerichtetem Keycloak-Service-Account (`GRC_KEYCLOAK_ADMIN_URL`, siehe Betriebshandbuch) liest Basalt die Konten live aus Keycloak – auch solche, die sich nie angemeldet haben. Ohne ihn zeigt die Seite den Stand der letzten Anmeldung und sagt das.
+
+Ein **Access Review** friert diese Rechte ein. ISB oder Administration bestätigen oder entziehen jedes Recht; eigene Rechte prüft eine andere Person. Rechte, die Basalt verwaltet (Verbund-Zugriff einer Person, von Hand gepflegte Gruppenmitgliedschaft), entzieht Basalt sofort. Rechte in Keycloak werden als „Entzug angefordert“ vermerkt, mit dem passenden `kcadm.sh`-Befehl. Abgeschlossene Reviews bestimmen mit ihrem Intervall die nächste Fälligkeit; sie erscheint im Cockpit, in der Mandanten-Übersicht und im iCal-Export. Der CSV-Export dient als Nachweis der regelmäßigen Überprüfung von Zugangsrechten.
