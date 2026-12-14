@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.0.2] – 2026-12-14
+
+- Release: Helm-Chart wird signiert (cosign fehlte die Anmeldung an der Registry). 1.0.1 hat Images, aber ein unsigniertes Chart.
+
 ## [1.0.1] – 2026-12-14
 
 - Release: Build-Attestation von GitHub nur bei öffentlichen Repositories; Provenance, SBOM und cosign-Signatur wie bisher. 1.0.0 wurde deshalb nicht vollständig veröffentlicht (kein Helm-Chart).
