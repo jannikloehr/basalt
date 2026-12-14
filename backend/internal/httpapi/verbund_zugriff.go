@@ -4,9 +4,11 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
@@ -36,6 +38,9 @@ type VerbundPerson struct {
 	Name       string   `json:"name"`
 	Zugriff    string   `json:"zugriff"`    // lesen | bearbeiten
 	Regelwerke []string `json:"regelwerke"` // empty = all
+	// GueltigBis: last day of access (inclusive); nil = unlimited.
+	GueltigBis *string `json:"gueltigBis"`
+	Abgelaufen bool    `json:"abgelaufen"`
 }
 
 type VerbundGruppe struct {
@@ -43,6 +48,8 @@ type VerbundGruppe struct {
 	Name       string    `json:"name"`
 	Zugriff    string    `json:"zugriff"`
 	Regelwerke []string  `json:"regelwerke"`
+	GueltigBis *string   `json:"gueltigBis"`
+	Abgelaufen bool      `json:"abgelaufen"`
 }
 
 type VerbundZugriff struct {
@@ -150,12 +157,14 @@ func (s *Server) getVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Personen = []VerbundPerson{}
 		for _, x := range rows {
-			out.Personen = append(out.Personen, VerbundPerson{Username: x.Username, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke)})
+			out.Personen = append(out.Personen, VerbundPerson{Username: x.Username, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke),
+				GueltigBis: datumText(x.GueltigBis), Abgelaufen: abgelaufen(x.GueltigBis)})
 		}
 		gs, err := q.ListVerbundGruppenBerechtigungen(r.Context(), db.ListVerbundGruppenBerechtigungenParams{TenantID: sc.TenantID, VerbundID: vid})
 		out.Gruppen = []VerbundGruppe{}
 		for _, x := range gs {
-			out.Gruppen = append(out.Gruppen, VerbundGruppe{GruppeID: x.GruppeID, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke)})
+			out.Gruppen = append(out.Gruppen, VerbundGruppe{GruppeID: x.GruppeID, Name: x.Name, Zugriff: x.Zugriff, Regelwerke: nonNil(x.Regelwerke),
+				GueltigBis: datumText(x.GueltigBis), Abgelaufen: abgelaufen(x.GueltigBis)})
 		}
 		return err
 	})
@@ -204,6 +213,7 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 	type eintrag struct {
 		Zugriff    string   `json:"zugriff"`
 		Regelwerke []string `json:"regelwerke"`
+		GueltigBis *string  `json:"gueltigBis"`
 	}
 	var in struct {
 		Beschraenkt bool `json:"beschraenkt"`
@@ -224,17 +234,31 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, "at most 500 people and 200 groups per Verbund")
 		return
 	}
-	for _, p := range in.Personen {
+	personenBis := make([]pgtype.Date, len(in.Personen))
+	for i, p := range in.Personen {
 		if msg := pruefeEintrag(p.Zugriff, p.Regelwerke); msg != "" {
 			writeProblem(w, http.StatusUnprocessableEntity, msg)
 			return
 		}
+		d, err := parseDate(p.GueltigBis)
+		if err != nil {
+			writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		personenBis[i] = d
 	}
-	for _, g := range in.Gruppen {
+	gruppenBis := make([]pgtype.Date, len(in.Gruppen))
+	for i, g := range in.Gruppen {
 		if msg := pruefeEintrag(g.Zugriff, g.Regelwerke); msg != "" {
 			writeProblem(w, http.StatusUnprocessableEntity, msg)
 			return
 		}
+		d, err := parseDate(g.GueltigBis)
+		if err != nil {
+			writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		gruppenBis[i] = d
 	}
 	sc := scope(r)
 	sc.Reason = changeReason(r)
@@ -249,7 +273,7 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 		if err := q.DeleteVerbundGruppenBerechtigungen(r.Context(), db.DeleteVerbundGruppenBerechtigungenParams{TenantID: sc.TenantID, VerbundID: vid}); err != nil {
 			return err
 		}
-		for _, p := range in.Personen {
+		for i, p := range in.Personen {
 			if _, err := q.GetBenutzer(r.Context(), db.GetBenutzerParams{TenantID: sc.TenantID, Username: p.Username}); err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					return errUnbekannterBenutzer
@@ -257,11 +281,11 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if err := q.InsertVerbundBerechtigung(r.Context(), db.InsertVerbundBerechtigungParams{TenantID: sc.TenantID, VerbundID: vid,
-				Username: p.Username, Zugriff: p.Zugriff, Regelwerke: nonNil(p.Regelwerke), CreatedBy: ich}); err != nil {
+				Username: p.Username, Zugriff: p.Zugriff, Regelwerke: nonNil(p.Regelwerke), GueltigBis: personenBis[i], CreatedBy: ich}); err != nil {
 				return err
 			}
 		}
-		for _, g := range in.Gruppen {
+		for i, g := range in.Gruppen {
 			if _, err := q.GetGruppe(r.Context(), db.GetGruppeParams{TenantID: sc.TenantID, ID: g.GruppeID}); err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					return errUnbekannteGruppe
@@ -269,7 +293,7 @@ func (s *Server) putVerbundZugriff(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			if err := q.InsertVerbundGruppenBerechtigung(r.Context(), db.InsertVerbundGruppenBerechtigungParams{TenantID: sc.TenantID, VerbundID: vid,
-				GruppeID: g.GruppeID, Zugriff: g.Zugriff, Regelwerke: nonNil(g.Regelwerke), CreatedBy: ich}); err != nil {
+				GruppeID: g.GruppeID, Zugriff: g.Zugriff, Regelwerke: nonNil(g.Regelwerke), GueltigBis: gruppenBis[i], CreatedBy: ich}); err != nil {
 				if pgCode(err) == "23505" {
 					return errDoppelteGruppe
 				}
@@ -323,4 +347,13 @@ func beschraenkeNeuenVerbund(r *http.Request, q db.Querier, tenant string, vid u
 func hatVerbundZugriff(r *http.Request, q db.Querier, v db.Informationsverbund, username string, rollen []string) (bool, error) {
 	x, err := rechteVon(r, q, v, username, rollen)
 	return x.Zugriff == "alle" || x.Zugriff == "offen" || x.Zugriff == "bearbeiten", err
+}
+
+// abgelaufen: the last day of access lies in the past.
+func abgelaufen(d pgtype.Date) bool {
+	if !d.Valid {
+		return false
+	}
+	heute := time.Now().Format(time.DateOnly)
+	return d.Time.Format(time.DateOnly) < heute
 }

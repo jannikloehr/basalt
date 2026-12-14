@@ -22,5 +22,9 @@
   "Risikokategorie für {{h}} × {{a}}": "Risk category for {{h}} × {{a}}",
   "Häufigkeit": "Frequency",
   "Auswirkung": "Impact",
-  "Risikokategorie": "Risk category"
+  "Risikokategorie": "Risk category",
+  "Gültig bis": "Valid until",
+  "Zugriff von {{p}} gültig bis": "Access of {{p}} valid until",
+  "abgelaufen": "expired",
+  "Regelwerke leer = alles im Verbund. Sonst sieht die Person nur Anforderungen, Seiten und Reports dieser Regelwerke (z. B. nur TISAX). Mehrere Einträge einer Person (direkt und über Gruppen) zählen zusammen; bearbeiten gilt nur für die Regelwerke des Eintrags mit „bearbeiten“. „Gültig bis“ befristet den Zugriff einschließlich dieses Tages (z. B. für externe Prüfer); danach gewährt der Eintrag nichts mehr.": "Frameworks empty = everything in the Verbund. Otherwise the person only sees requirements, pages and reports of these frameworks (e.g. TISAX only). Several entries of one person (direct and through groups) add up; edit applies only to the frameworks of the entry with “edit”. “Valid until” limits access up to and including that day (e.g. for external auditors); afterwards the entry grants nothing."
 }

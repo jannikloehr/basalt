@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/grc-tool/grc-tool/backend/internal/catalog"
 )
@@ -100,6 +101,27 @@ func TestVerbundZugriff(t *testing.T) {
 	_, b := do(t, ts, "eve", "GET", "/api/v1/aufgaben", "")
 	if strings.Contains(string(b), "Kunde A") || sichtbar("eve") {
 		t.Error("removed person still sees the Verbund")
+	}
+	// Time-limited access: expired entries stay listed but grant nothing.
+	gestern := time.Now().AddDate(0, 0, -1).Format(time.DateOnly)
+	morgen := time.Now().AddDate(0, 0, 1).Format(time.DateOnly)
+	code, body = do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/zugriff",
+		`{"beschraenkt":true,"personen":[{"username":"ben","zugriff":"lesen","gueltigBis":"`+gestern+`"},{"username":"eve","zugriff":"bearbeiten","gueltigBis":"`+morgen+`"}]}`)
+	z := mustJSON[VerbundZugriff](t, code, 200, body)
+	for _, p := range z.Personen {
+		if p.Abgelaufen != (p.Username == "ben") || p.GueltigBis == nil {
+			t.Errorf("expiry flags: %+v", p)
+		}
+	}
+	if sichtbar("ben") || !sichtbar("eve") {
+		t.Error("expired access still grants visibility, or future date blocks it")
+	}
+	code, body = do(t, ts, "eve", "GET", "/api/v1/verbuende/"+vid, "")
+	if x := mustJSON[Verbund](t, code, 200, body); x.MeinZugriff != "bearbeiten" {
+		t.Errorf("eve until tomorrow: %q", x.MeinZugriff)
+	}
+	if c, _ := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/zugriff", `{"beschraenkt":true,"personen":[{"username":"ben","zugriff":"lesen","gueltigBis":"31.12.2027"}]}`); c != 422 {
+		t.Errorf("bad date: %d", c)
 	}
 	// Lifting the restriction opens it for the tenant again.
 	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/zugriff", `{"beschraenkt":false,"personen":[]}`)

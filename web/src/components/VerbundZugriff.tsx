@@ -11,7 +11,9 @@ import {
   Stack,
   Switch,
   Table,
+  Badge,
   Text,
+  TextInput,
   Title,
 } from "@mantine/core";
 import { IconTrash, IconUser, IconUsersGroup } from "@tabler/icons-react";
@@ -29,7 +31,12 @@ type Eintrag = {
   key: string;
   zugriff: Zugriff;
   regelwerke: Regelwerk[];
+  /** Last day of access (YYYY-MM-DD); null = unlimited. */
+  gueltigBis: string | null;
 };
+
+const heute = () => new Date().toLocaleDateString("sv-SE"); // local YYYY-MM-DD
+const abgelaufen = (bis: string | null) => !!bis && bis < heute();
 
 /** Who may see and edit this Verbund (ISB/administration maintain it):
  * people and groups, each optionally limited to frameworks. */
@@ -59,11 +66,13 @@ export function ZugriffKarte({
             key: `p:${p.username}`,
             zugriff: p.zugriff,
             regelwerke: p.regelwerke,
+            gueltigBis: p.gueltigBis,
           })),
           ...q.data.gruppen.map((g) => ({
             key: `g:${g.gruppeId}`,
             zugriff: g.zugriff,
             regelwerke: g.regelwerke,
+            gueltigBis: g.gueltigBis,
           })),
         ]
       : [];
@@ -82,6 +91,7 @@ export function ZugriffKarte({
             username: e.key.slice(2),
             zugriff: e.zugriff,
             regelwerke: e.regelwerke,
+            gueltigBis: e.gueltigBis,
           })),
         gruppen: eintraege
           .filter((e) => e.key.startsWith("g:"))
@@ -89,6 +99,7 @@ export function ZugriffKarte({
             gruppeId: e.key.slice(2),
             zugriff: e.zugriff,
             regelwerke: e.regelwerke,
+            gueltigBis: e.gueltigBis,
           })),
       }),
     onSuccess: (z) => {
@@ -158,6 +169,7 @@ export function ZugriffKarte({
                     <Table.Th>{t("Person oder Gruppe")}</Table.Th>
                     <Table.Th>{t("Zugriff")}</Table.Th>
                     <Table.Th>{t("Regelwerke")}</Table.Th>
+                    <Table.Th>{t("Gültig bis")}</Table.Th>
                     <Table.Th w={40} />
                   </Table.Tr>
                 </Table.Thead>
@@ -219,6 +231,27 @@ export function ZugriffKarte({
                           clearable
                         />
                       </Table.Td>
+                      <Table.Td miw={150}>
+                        <TextInput
+                          size="xs"
+                          type="date"
+                          disabled={!editable}
+                          value={e.gueltigBis ?? ""}
+                          onChange={(ev) =>
+                            aendern(e.key, {
+                              gueltigBis: ev.currentTarget.value || null,
+                            })
+                          }
+                          aria-label={t("Zugriff von {{p}} gültig bis", {
+                            p: anzeige(e.key),
+                          })}
+                        />
+                        {abgelaufen(e.gueltigBis) && (
+                          <Badge size="xs" color="gray" mt={4}>
+                            {t("abgelaufen")}
+                          </Badge>
+                        )}
+                      </Table.Td>
                       <Table.Td>
                         {editable && (
                           <ActionIcon
@@ -241,7 +274,7 @@ export function ZugriffKarte({
                   ))}
                   {eintraege.length === 0 && (
                     <Table.Tr>
-                      <Table.Td colSpan={4}>
+                      <Table.Td colSpan={5}>
                         <Text size="sm" c="dimmed">
                           {t(
                             "Noch niemand eingetragen – nur ISB, Administration und Auditoren sehen den Verbund.",
@@ -255,7 +288,7 @@ export function ZugriffKarte({
             </Table.ScrollContainer>
             <Text size="xs" c="dimmed">
               {t(
-                "Regelwerke leer = alles im Verbund. Sonst sieht die Person nur Anforderungen, Seiten und Reports dieser Regelwerke (z. B. nur TISAX). Mehrere Einträge einer Person (direkt und über Gruppen) zählen zusammen; bearbeiten gilt nur für die Regelwerke des Eintrags mit „bearbeiten“.",
+                "Regelwerke leer = alles im Verbund. Sonst sieht die Person nur Anforderungen, Seiten und Reports dieser Regelwerke (z. B. nur TISAX). Mehrere Einträge einer Person (direkt und über Gruppen) zählen zusammen; bearbeiten gilt nur für die Regelwerke des Eintrags mit „bearbeiten“. „Gültig bis“ befristet den Zugriff einschließlich dieses Tages (z. B. für externe Prüfer); danach gewährt der Eintrag nichts mehr.",
               )}
             </Text>
             {editable && (
@@ -279,7 +312,12 @@ export function ZugriffKarte({
                     if (!neu) return;
                     setEintraege((l) => [
                       ...l,
-                      { key: neu, zugriff: "bearbeiten", regelwerke: [] },
+                      {
+                        key: neu,
+                        zugriff: "bearbeiten",
+                        regelwerke: [],
+                        gueltigBis: null,
+                      },
                     ]);
                     setNeu(null);
                   }}

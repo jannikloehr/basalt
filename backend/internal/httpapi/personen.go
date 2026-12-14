@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
@@ -173,8 +174,11 @@ func (s *Server) personenErmitteln(r *http.Request) (*PersonenAntwort, error) {
 				return err
 			}
 			for _, b := range bs {
+				if abgelaufen(b.GueltigBis) {
+					continue // grants nothing any more
+				}
 				person(b.Username, b.Name)
-				recht(b.Username, PersonRecht{Art: "verbund", Gegenstand: "Verbund " + v.Name, Detail: zugriffText(b.Zugriff, b.Regelwerke),
+				recht(b.Username, PersonRecht{Art: "verbund", Gegenstand: "Verbund " + v.Name, Detail: zugriffText(b.Zugriff, b.Regelwerke) + bisText(b.GueltigBis),
 					Herkunft: "Basalt: Zugriff des Verbunds", Verwaltung: "basalt", Schluessel: "verbund:" + v.ID.String()})
 			}
 			gbs, err := q.ListVerbundGruppenBerechtigungen(ctx, db.ListVerbundGruppenBerechtigungenParams{TenantID: sc.TenantID, VerbundID: v.ID})
@@ -182,8 +186,11 @@ func (s *Server) personenErmitteln(r *http.Request) (*PersonenAntwort, error) {
 				return err
 			}
 			for _, g := range gbs {
+				if abgelaufen(g.GueltigBis) {
+					continue
+				}
 				for _, u := range gruppenMitglieder[g.GruppeID] {
-					recht(u, PersonRecht{Art: "verbund", Gegenstand: "Verbund " + v.Name, Detail: zugriffText(g.Zugriff, g.Regelwerke),
+					recht(u, PersonRecht{Art: "verbund", Gegenstand: "Verbund " + v.Name, Detail: zugriffText(g.Zugriff, g.Regelwerke) + bisText(g.GueltigBis),
 						Herkunft: "über Gruppe " + gruppenName[g.GruppeID], Verwaltung: "basalt",
 						Schluessel: "verbund:" + v.ID.String() + ":gruppe:" + g.GruppeID.String()})
 				}
@@ -295,4 +302,11 @@ func (s *Server) personenAusKeycloak(ctx context.Context, kc *keycloak.Provision
 		}
 	}
 	return nil
+}
+
+func bisText(d pgtype.Date) string {
+	if !d.Valid {
+		return ""
+	}
+	return ", bis " + d.Time.Format("02.01.2006")
 }

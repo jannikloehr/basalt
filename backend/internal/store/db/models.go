@@ -533,27 +533,29 @@ type Umsetzung struct {
 }
 
 type VerbundBerechtigung struct {
-	TenantID   string    `json:"tenantId"`
-	VerbundID  uuid.UUID `json:"verbundId"`
-	Username   string    `json:"username"`
-	Zugriff    string    `json:"zugriff"`
-	ID         uuid.UUID `json:"id"`
-	CreatedBy  string    `json:"createdBy"`
-	CreatedAt  time.Time `json:"createdAt"`
-	Version    int32     `json:"version"`
-	Regelwerke []string  `json:"regelwerke"`
+	TenantID   string      `json:"tenantId"`
+	VerbundID  uuid.UUID   `json:"verbundId"`
+	Username   string      `json:"username"`
+	Zugriff    string      `json:"zugriff"`
+	ID         uuid.UUID   `json:"id"`
+	CreatedBy  string      `json:"createdBy"`
+	CreatedAt  time.Time   `json:"createdAt"`
+	Version    int32       `json:"version"`
+	Regelwerke []string    `json:"regelwerke"`
+	GueltigBis pgtype.Date `json:"gueltigBis"`
 }
 
 type VerbundGruppeBerechtigung struct {
-	TenantID   string    `json:"tenantId"`
-	VerbundID  uuid.UUID `json:"verbundId"`
-	GruppeID   uuid.UUID `json:"gruppeId"`
-	Zugriff    string    `json:"zugriff"`
-	Regelwerke []string  `json:"regelwerke"`
-	ID         uuid.UUID `json:"id"`
-	CreatedBy  string    `json:"createdBy"`
-	CreatedAt  time.Time `json:"createdAt"`
-	Version    int32     `json:"version"`
+	TenantID   string      `json:"tenantId"`
+	VerbundID  uuid.UUID   `json:"verbundId"`
+	GruppeID   uuid.UUID   `json:"gruppeId"`
+	Zugriff    string      `json:"zugriff"`
+	Regelwerke []string    `json:"regelwerke"`
+	ID         uuid.UUID   `json:"id"`
+	CreatedBy  string      `json:"createdBy"`
+	CreatedAt  time.Time   `json:"createdAt"`
+	Version    int32       `json:"version"`
+	GueltigBis pgtype.Date `json:"gueltigBis"`
 }
 
 type VerbundHerkunft struct {

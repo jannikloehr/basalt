@@ -82,12 +82,16 @@ export interface VerbundZugriff {
     name: string;
     zugriff: "lesen" | "bearbeiten";
     regelwerke: Regelwerk[];
+    gueltigBis: string | null;
+    abgelaufen: boolean;
   }[];
   gruppen: {
     gruppeId: string;
     name: string;
     zugriff: "lesen" | "bearbeiten";
     regelwerke: Regelwerk[];
+    gueltigBis: string | null;
+    abgelaufen: boolean;
   }[];
   meinZugriff: string;
   meineRegelwerke: Regelwerk[] | null;
@@ -1305,11 +1309,13 @@ export function createApi(getToken: () => string | undefined) {
           username: string;
           zugriff: string;
           regelwerke: Regelwerk[];
+          gueltigBis: string | null;
         }[];
         gruppen: {
           gruppeId: string;
           zugriff: string;
           regelwerke: Regelwerk[];
+          gueltigBis: string | null;
         }[];
       },
     ) => request<VerbundZugriff>("PUT", `/verbuende/${id}/zugriff`, z),

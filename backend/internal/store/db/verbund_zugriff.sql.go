@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createVerbundHerkunft = `-- name: CreateVerbundHerkunft :exec
@@ -170,19 +171,21 @@ func (q *Queries) GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlagePa
 }
 
 const insertVerbundBerechtigung = `-- name: InsertVerbundBerechtigung :exec
-INSERT INTO verbund_berechtigung (tenant_id, verbund_id, username, zugriff, regelwerke, created_by)
-VALUES ($1, $2, $3, $4, $5::text[], $6)
+INSERT INTO verbund_berechtigung (tenant_id, verbund_id, username, zugriff, regelwerke, gueltig_bis, created_by)
+VALUES ($1, $2, $3, $4, $5::text[], $6, $7)
 ON CONFLICT (tenant_id, verbund_id, username) DO UPDATE SET zugriff = excluded.zugriff, regelwerke = excluded.regelwerke,
+    gueltig_bis = excluded.gueltig_bis,
     version = verbund_berechtigung.version + 1
 `
 
 type InsertVerbundBerechtigungParams struct {
-	TenantID   string    `json:"tenantId"`
-	VerbundID  uuid.UUID `json:"verbundId"`
-	Username   string    `json:"username"`
-	Zugriff    string    `json:"zugriff"`
-	Regelwerke []string  `json:"regelwerke"`
-	CreatedBy  string    `json:"createdBy"`
+	TenantID   string      `json:"tenantId"`
+	VerbundID  uuid.UUID   `json:"verbundId"`
+	Username   string      `json:"username"`
+	Zugriff    string      `json:"zugriff"`
+	Regelwerke []string    `json:"regelwerke"`
+	GueltigBis pgtype.Date `json:"gueltigBis"`
+	CreatedBy  string      `json:"createdBy"`
 }
 
 func (q *Queries) InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbundBerechtigungParams) error {
@@ -192,23 +195,25 @@ func (q *Queries) InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbu
 		arg.Username,
 		arg.Zugriff,
 		arg.Regelwerke,
+		arg.GueltigBis,
 		arg.CreatedBy,
 	)
 	return err
 }
 
 const insertVerbundGruppenBerechtigung = `-- name: InsertVerbundGruppenBerechtigung :exec
-INSERT INTO verbund_gruppe_berechtigung (tenant_id, verbund_id, gruppe_id, zugriff, regelwerke, created_by)
-VALUES ($1, $2, $3, $4, $5::text[], $6)
+INSERT INTO verbund_gruppe_berechtigung (tenant_id, verbund_id, gruppe_id, zugriff, regelwerke, gueltig_bis, created_by)
+VALUES ($1, $2, $3, $4, $5::text[], $6, $7)
 `
 
 type InsertVerbundGruppenBerechtigungParams struct {
-	TenantID   string    `json:"tenantId"`
-	VerbundID  uuid.UUID `json:"verbundId"`
-	GruppeID   uuid.UUID `json:"gruppeId"`
-	Zugriff    string    `json:"zugriff"`
-	Regelwerke []string  `json:"regelwerke"`
-	CreatedBy  string    `json:"createdBy"`
+	TenantID   string      `json:"tenantId"`
+	VerbundID  uuid.UUID   `json:"verbundId"`
+	GruppeID   uuid.UUID   `json:"gruppeId"`
+	Zugriff    string      `json:"zugriff"`
+	Regelwerke []string    `json:"regelwerke"`
+	GueltigBis pgtype.Date `json:"gueltigBis"`
+	CreatedBy  string      `json:"createdBy"`
 }
 
 func (q *Queries) InsertVerbundGruppenBerechtigung(ctx context.Context, arg InsertVerbundGruppenBerechtigungParams) error {
@@ -218,13 +223,14 @@ func (q *Queries) InsertVerbundGruppenBerechtigung(ctx context.Context, arg Inse
 		arg.GruppeID,
 		arg.Zugriff,
 		arg.Regelwerke,
+		arg.GueltigBis,
 		arg.CreatedBy,
 	)
 	return err
 }
 
 const listVerbundBerechtigungen = `-- name: ListVerbundBerechtigungen :many
-SELECT b.username, b.zugriff, b.regelwerke, COALESCE(u.name, '')::text AS name
+SELECT b.username, b.zugriff, b.regelwerke, COALESCE(u.name, '')::text AS name, b.gueltig_bis
 FROM verbund_berechtigung b
 LEFT JOIN benutzer u ON u.tenant_id = b.tenant_id AND u.username = b.username
 WHERE b.tenant_id = $1 AND b.verbund_id = $2
@@ -237,10 +243,11 @@ type ListVerbundBerechtigungenParams struct {
 }
 
 type ListVerbundBerechtigungenRow struct {
-	Username   string   `json:"username"`
-	Zugriff    string   `json:"zugriff"`
-	Regelwerke []string `json:"regelwerke"`
-	Name       string   `json:"name"`
+	Username   string      `json:"username"`
+	Zugriff    string      `json:"zugriff"`
+	Regelwerke []string    `json:"regelwerke"`
+	Name       string      `json:"name"`
+	GueltigBis pgtype.Date `json:"gueltigBis"`
 }
 
 func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbundBerechtigungenParams) ([]ListVerbundBerechtigungenRow, error) {
@@ -257,6 +264,7 @@ func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbund
 			&i.Zugriff,
 			&i.Regelwerke,
 			&i.Name,
+			&i.GueltigBis,
 		); err != nil {
 			return nil, err
 		}
@@ -269,7 +277,7 @@ func (q *Queries) ListVerbundBerechtigungen(ctx context.Context, arg ListVerbund
 }
 
 const listVerbundGruppenBerechtigungen = `-- name: ListVerbundGruppenBerechtigungen :many
-SELECT g.gruppe_id, gr.name, g.zugriff, g.regelwerke
+SELECT g.gruppe_id, gr.name, g.zugriff, g.regelwerke, g.gueltig_bis
 FROM verbund_gruppe_berechtigung g JOIN gruppe gr ON gr.tenant_id = g.tenant_id AND gr.id = g.gruppe_id
 WHERE g.tenant_id = $1 AND g.verbund_id = $2
 ORDER BY lower(gr.name)
@@ -281,10 +289,11 @@ type ListVerbundGruppenBerechtigungenParams struct {
 }
 
 type ListVerbundGruppenBerechtigungenRow struct {
-	GruppeID   uuid.UUID `json:"gruppeId"`
-	Name       string    `json:"name"`
-	Zugriff    string    `json:"zugriff"`
-	Regelwerke []string  `json:"regelwerke"`
+	GruppeID   uuid.UUID   `json:"gruppeId"`
+	Name       string      `json:"name"`
+	Zugriff    string      `json:"zugriff"`
+	Regelwerke []string    `json:"regelwerke"`
+	GueltigBis pgtype.Date `json:"gueltigBis"`
 }
 
 func (q *Queries) ListVerbundGruppenBerechtigungen(ctx context.Context, arg ListVerbundGruppenBerechtigungenParams) ([]ListVerbundGruppenBerechtigungenRow, error) {
@@ -301,6 +310,7 @@ func (q *Queries) ListVerbundGruppenBerechtigungen(ctx context.Context, arg List
 			&i.Name,
 			&i.Zugriff,
 			&i.Regelwerke,
+			&i.GueltigBis,
 		); err != nil {
 			return nil, err
 		}
@@ -416,10 +426,12 @@ func (q *Queries) UpsertVerbundVorlage(ctx context.Context, arg UpsertVerbundVor
 const verbundRechteVon = `-- name: VerbundRechteVon :many
 SELECT b.zugriff, b.regelwerke FROM verbund_berechtigung b
 WHERE b.tenant_id = $1 AND b.verbund_id = $2 AND b.username = $3
+  AND (b.gueltig_bis IS NULL OR b.gueltig_bis >= current_date)
 UNION ALL
 SELECT g.zugriff, g.regelwerke FROM verbund_gruppe_berechtigung g
 JOIN gruppe_mitglied m ON m.tenant_id = g.tenant_id AND m.gruppe_id = g.gruppe_id
 WHERE g.tenant_id = $1 AND g.verbund_id = $2 AND m.username = $3
+  AND (g.gueltig_bis IS NULL OR g.gueltig_bis >= current_date)
 `
 
 type VerbundRechteVonParams struct {
