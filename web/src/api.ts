@@ -53,6 +53,26 @@ export interface Verbund {
   meinZugriff?: "alle" | "bearbeiten" | "lesen" | "offen";
   /** Frameworks the person may see (single Verbund only); absent = all. */
   meineRegelwerke?: Regelwerk[];
+  /** Marked as template (single Verbund only). */
+  vorlage?: VorlageMeta;
+  /** Template it was built from (single Verbund only). */
+  herkunft?: Herkunft;
+}
+
+export interface VorlageMeta {
+  titel: string;
+  herausgeber?: string;
+  version?: string;
+  quelle?: string;
+  hinweis?: string;
+}
+
+export interface Herkunft {
+  art: "mitgeliefert" | "mandant" | "anderer_mandant";
+  titel: string;
+  herausgeber?: string;
+  version?: string;
+  quelle?: string;
 }
 
 export interface VerbundZugriff {
@@ -608,15 +628,32 @@ export interface ArchivImportErgebnis {
   kataloge: string[];
   warnungen: string[];
   uebersprungen: number;
+  vorlage?: boolean;
 }
 
 export interface VorlagenQuelle {
   mandant: string;
   mandantName: string;
-  verbuende: { id: string; name: string; vorgehensweise: string }[];
+  verbuende: {
+    id: string;
+    name: string;
+    vorgehensweise: string;
+    vorlage?: VorlageMeta;
+  }[];
+}
+
+export interface VorlagenAntwort {
+  mitgeliefert: {
+    schluessel: string;
+    vorlage: VorlageMeta;
+    vorgehensweise: string;
+    objekte: number;
+  }[];
+  mandanten: VorlagenQuelle[];
 }
 
 export interface VorlageInput {
+  mitgeliefert?: string;
   quelleMandant: string;
   quelleVerbundId: string;
   name: string;
@@ -1207,7 +1244,11 @@ export function createApi(getToken: () => string | undefined) {
         probelauf,
       }),
     vorlagenQuellen: () =>
-      request<VorlagenQuelle[]>("GET", "/verbuende/vorlagen"),
+      request<VorlagenAntwort>("GET", "/verbuende/vorlagen"),
+    setVorlage: (id: string, v: VorlageMeta) =>
+      request<VorlageMeta>("PUT", `/verbuende/${id}/vorlage`, v),
+    deleteVorlage: (id: string) =>
+      request<void>("DELETE", `/verbuende/${id}/vorlage`),
     ausVorlage: (v: VorlageInput) =>
       request<ArchivImportErgebnis>("POST", "/verbuende/aus-vorlage", v),
     updateVerbund: (id: string, v: VerbundInput) =>

@@ -76,5 +76,21 @@
   "Bewertungen aus dem bisherigen Katalog": "Assessments from the previous catalogue",
   "Umsetzungsstand übernehmen": "Take over implementation status",
   "Vorbelegt werden: {{ja}} „ja“, {{teilweise}} „teilweise“, {{nein}} „nein“.": "Pre-filled: {{ja}} “yes”, {{teilweise}} “partially”, {{nein}} “no”.",
-  "„ja“ nur bei gleichwertiger Zuordnung; bei Teilüberdeckung höchstens „teilweise“. Vorhandene Bewertungen bleiben unverändert. Jeder Wert trägt die Quelle in der Begründung.": "“Yes” only for equivalent mappings; partial coverage gives at most “partially”. Existing assessments stay unchanged. Every value carries its source in the justification."
+  "„ja“ nur bei gleichwertiger Zuordnung; bei Teilüberdeckung höchstens „teilweise“. Vorhandene Bewertungen bleiben unverändert. Jeder Wert trägt die Quelle in der Begründung.": "“Yes” only for equivalent mappings; partial coverage gives at most “partially”. Existing assessments stay unchanged. Every value carries its source in the justification.",
+  "Abweichungen von der Vorlage dokumentierst du in der Modellierung (Ausnahmen, Baustein-Entscheidungen).": "Document deviations from the template in the modelling (exceptions, module decisions).",
+  "Als Vorlage kennzeichnen": "Mark as template",
+  "Angaben bearbeiten": "Edit details",
+  "Basiert auf": "Based on",
+  "Dieser Verbund ist eine Vorlage": "This information domain is a template",
+  "Herausgeber": "Publisher",
+  "Hinweis zur Anwendung": "Usage note",
+  "Importiert, aber die Datei enthält keinen Vorlagen-Block – als normaler Verbund angelegt.": "Imported, but the file has no template block – created as a regular information domain.",
+  "Kennzeichnung entfernen": "Remove marking",
+  "Mitgeliefert": "Shipped",
+  "Quelle (Link oder Fundstelle)": "Source (link or reference)",
+  "Titel der Vorlage": "Template title",
+  "Vorlage & Herkunft": "Template & origin",
+  "Vorlage importieren (JSON)": "Import template (JSON)",
+  "Vorlagen erscheinen bei „Aus Vorlage“ zuerst – auch für dich in anderen Mandanten. Kennzeichne nur Verbünde ohne Kundendaten.": "Templates are listed first under “From template” – also for you in other tenants. Only mark information domains without client data.",
+  "„{{name}}“ als Vorlage importiert.": "“{{name}}” imported as template."
 }

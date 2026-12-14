@@ -40,6 +40,7 @@ type Querier interface {
 	CreateInstanz(ctx context.Context, arg CreateInstanzParams) (int64, error)
 	CreateMandant(ctx context.Context, arg CreateMandantParams) (Mandant, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
+	CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHerkunftParams) error
 	CreateVerbundWeitergabe(ctx context.Context, arg CreateVerbundWeitergabeParams) error
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
@@ -79,6 +80,7 @@ type Querier interface {
 	// Every row deletion is recorded by the audit triggers.
 	DeleteVerbundTisax(ctx context.Context, arg DeleteVerbundTisaxParams) error
 	DeleteVerbundUmsetzung(ctx context.Context, arg DeleteVerbundUmsetzungParams) error
+	DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVorlageParams) (int64, error)
 	DeleteVerbundZielobjekte(ctx context.Context, arg DeleteVerbundZielobjekteParams) error
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
 	// Own threats assessed in risk analyses of the tenant.
@@ -115,6 +117,8 @@ type Querier interface {
 	GetRisikoEinstellung(ctx context.Context, tenantID string) (RisikoEinstellung, error)
 	GetStandardBranding(ctx context.Context, tenantID string) (Branding, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
+	GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunftParams) (VerbundHerkunft, error)
+	GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlageParams) (VerbundVorlage, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
 	// Groups that follow the identity provider, with the person's membership.
 	IdpGruppen(ctx context.Context, arg IdpGruppenParams) ([]IdpGruppenRow, error)
@@ -204,6 +208,7 @@ type Querier interface {
 	ListVerbundBerechtigungen(ctx context.Context, arg ListVerbundBerechtigungenParams) ([]ListVerbundBerechtigungenRow, error)
 	ListVerbundGruppenBerechtigungen(ctx context.Context, arg ListVerbundGruppenBerechtigungenParams) ([]ListVerbundGruppenBerechtigungenRow, error)
 	ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalogeParams) ([]Katalog, error)
+	ListVerbundVorlagen(ctx context.Context, tenantID string) ([]VerbundVorlage, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
@@ -279,6 +284,7 @@ type Querier interface {
 	UpsertRisikoObjekt(ctx context.Context, arg UpsertRisikoObjektParams) (RisikoObjekt, error)
 	// Optimistic locking: a new row needs version 0, an existing one its current version.
 	UpsertSchutzbedarf(ctx context.Context, arg UpsertSchutzbedarfParams) (Schutzbedarf, error)
+	UpsertVerbundVorlage(ctx context.Context, arg UpsertVerbundVorlageParams) (VerbundVorlage, error)
 	// Branding chosen by the Verbund, otherwise the default branding.
 	VerbundBranding(ctx context.Context, arg VerbundBrandingParams) (Branding, error)
 	// What the Verbund documented per requirement of a catalogue version.

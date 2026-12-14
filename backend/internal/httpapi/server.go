@@ -189,6 +189,8 @@ func (s *Server) Routes() http.Handler {
 			// New Verbund from a Verbund of any tenant of the person (Musterverbund).
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/aus-vorlage", s.postAusVorlage)
 			r.With(s.requireRole(auth.WriteRoles...)).Get("/vorlagen", s.getVorlagenQuellen)
+			r.With(s.requireRole(auth.ManageRoles...), s.requireVollzugriff).Put("/{id}/vorlage", s.putVerbundVorlage)
+			r.With(s.requireRole(auth.ManageRoles...), s.requireVollzugriff).Delete("/{id}/vorlage", s.deleteVerbundVorlage)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}", s.getVerbund)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}", s.updateVerbund)
 			r.With(s.requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteVerbund)

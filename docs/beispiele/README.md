@@ -43,4 +43,6 @@ Das Format, das *Export → Basalt-Archiv* erzeugt. Für eine eigene Vorlage am 
 - `schutzbedarf`: Werte 2 = normal, 3 = hoch, 4 = sehr hoch, je Grundwert mit Begründung; vererbt wird nach dem Maximumprinzip.
 - `vorgehensweise`: `basis`, `standard` oder `kern`; ohne IT-Grundschutz-Katalog setzt Basalt „keine“.
 
-Aus einem importierten Musterverbund legst du Kundenverbünde mit *Informationsverbünde → Aus Vorlage* an.
+- `vorlage` (optional): `titel`, `herausgeber`, `version`, `quelle`, `hinweis`. Mit diesem Block wird die Datei beim Import zur gekennzeichneten Vorlage und erscheint unter *Aus Vorlage* zuerst.
+
+Aus einem importierten Musterverbund legst du Kundenverbünde mit *Informationsverbünde → Aus Vorlage* an; dort lässt sich die Datei auch direkt über *Vorlage importieren (JSON)* hochladen. Mitgelieferte Vorlagen liegen in `backend/catalogs/vorlagen`.

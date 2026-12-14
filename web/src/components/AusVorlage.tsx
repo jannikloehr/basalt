@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  FileButton,
   Group,
   List,
   Select,
@@ -12,9 +13,17 @@ import {
   Text,
   TextInput,
 } from "@mantine/core";
-import { IconAlertTriangle, IconInfoCircle } from "@tabler/icons-react";
+import {
+  IconAlertTriangle,
+  IconInfoCircle,
+  IconUpload,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ArchivImportErgebnis, VorlageInput } from "../api";
+import {
+  canVerwalten,
+  type ArchivImportErgebnis,
+  type VorlageInput,
+} from "../api";
 import { useApi, useMe } from "../lib/context";
 import { Fehler } from "./Fehler";
 
@@ -44,27 +53,54 @@ export function AusVorlage({
   const [schutzbedarf, setSchutzbedarf] = useState(false);
   const [details, setDetails] = useState(false);
   const [vorschau, setVorschau] = useState<ArchivImportErgebnis | null>(null);
+  const [importiert, setImportiert] = useState<string | null>(null);
 
-  const optionen = useMemo(
-    () =>
-      (quellen ?? []).map((q) => ({
+  const optionen = useMemo(() => {
+    const gruppen = [];
+    if (quellen?.mitgeliefert.length)
+      gruppen.push({
+        group: t("Mitgeliefert"),
+        items: quellen.mitgeliefert.map((m) => ({
+          value: `mit|${m.schluessel}`,
+          label: m.vorlage.version
+            ? `${m.vorlage.titel} (${m.vorlage.version})`
+            : m.vorlage.titel,
+        })),
+      });
+    for (const q of quellen?.mandanten ?? [])
+      gruppen.push({
         group: q.mandantName,
         items: q.verbuende.map((v) => ({
           value: `${q.mandant}|${v.id}`,
-          label: v.name,
+          label: v.vorlage ? `★ ${v.vorlage.titel} – ${v.name}` : v.name,
         })),
-      })),
-    [quellen],
-  );
+      });
+    return gruppen;
+  }, [quellen, t]);
   const [mandant, verbundId] = (quelle ?? "|").split("|");
-  const fremd = !!quelle && mandant !== me?.tenantId;
+  const mitgeliefert = mandant === "mit";
+  const fremd = !!quelle && !mitgeliefert && mandant !== me?.tenantId;
+  const meta = mitgeliefert
+    ? quellen?.mitgeliefert.find((m) => m.schluessel === verbundId)?.vorlage
+    : quellen?.mandanten
+        .find((q) => q.mandant === mandant)
+        ?.verbuende.find((v) => v.id === verbundId)?.vorlage;
   const eingabe = (probelauf: boolean): VorlageInput => ({
-    quelleMandant: mandant,
-    quelleVerbundId: verbundId,
+    mitgeliefert: mitgeliefert ? verbundId : undefined,
+    quelleMandant: mitgeliefert ? "" : mandant,
+    quelleVerbundId: mitgeliefert ? "" : verbundId,
     name: name.trim(),
     schutzbedarf,
     details,
     probelauf,
+  });
+  const importieren = useMutation({
+    mutationFn: (f: File) => api.importArchiv(f, false),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ["vorlagen"] });
+      qc.invalidateQueries({ queryKey: ["verbuende"] });
+      setImportiert(r.vorlage ? r.name : "");
+    },
   });
   const pruefen = useMutation({
     mutationFn: () => api.ausVorlage(eingabe(true)),
@@ -81,14 +117,6 @@ export function AusVorlage({
   const zuruecksetzen = () => setVorschau(null);
 
   if (error) return <Fehler error={error} />;
-  if (!isLoading && optionen.length === 0)
-    return (
-      <Text c="dimmed">
-        {t(
-          "Es gibt keinen Informationsverbund, den du vollständig lesen darfst und als Vorlage nutzen könntest.",
-        )}
-      </Text>
-    );
 
   return (
     <Stack>
@@ -106,6 +134,65 @@ export function AusVorlage({
         searchable
         required
       />
+      {meta && (
+        <Alert variant="light" color="teal" title={meta.titel}>
+          <Text size="sm">
+            {[
+              meta.herausgeber,
+              meta.version && `${t("Version")} ${meta.version}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </Text>
+          {meta.quelle && (
+            <Text size="sm" c="dimmed">
+              {meta.quelle}
+            </Text>
+          )}
+          {meta.hinweis && <Text size="sm">{meta.hinweis}</Text>}
+        </Alert>
+      )}
+      {!isLoading && optionen.length === 0 && (
+        <Text c="dimmed" size="sm">
+          {t(
+            "Es gibt keinen Informationsverbund, den du vollständig lesen darfst und als Vorlage nutzen könntest.",
+          )}
+        </Text>
+      )}
+      {canVerwalten(me) && (
+        <Group gap="xs">
+          <FileButton
+            accept=".json,application/json"
+            onChange={(f) => f && importieren.mutate(f)}
+          >
+            {(props) => (
+              <Button
+                {...props}
+                size="xs"
+                variant="subtle"
+                leftSection={<IconUpload size={14} />}
+                loading={importieren.isPending}
+              >
+                {t("Vorlage importieren (JSON)")}
+              </Button>
+            )}
+          </FileButton>
+          {importieren.error && (
+            <Text size="xs" c="red">
+              {importieren.error.message}
+            </Text>
+          )}
+          {importiert !== null && (
+            <Text size="xs" c={importiert ? "teal" : "orange"}>
+              {importiert
+                ? t("„{{name}}“ als Vorlage importiert.", { name: importiert })
+                : t(
+                    "Importiert, aber die Datei enthält keinen Vorlagen-Block – als normaler Verbund angelegt.",
+                  )}
+            </Text>
+          )}
+        </Group>
+      )}
       <TextInput
         label={t("Name des neuen Verbunds")}
         value={name}
@@ -124,22 +211,31 @@ export function AusVorlage({
           )}
         </Text>
       </Alert>
-      <Checkbox
-        label={t("Schutzbedarf mit Begründungen übernehmen")}
-        checked={schutzbedarf}
-        onChange={(e) => (
-          setSchutzbedarf(e.currentTarget.checked),
-          zuruecksetzen()
-        )}
-      />
-      <Checkbox
-        label={t("Beschreibungen, Detailangaben und Begründungen übernehmen")}
-        description={t(
-          "Können Angaben über den Kunden der Vorlage enthalten, etwa Standorte oder Dienstleister. Ohne diese Option tragen Modellierungsentscheidungen den Hinweis, die Begründung zu prüfen.",
-        )}
-        checked={details}
-        onChange={(e) => (setDetails(e.currentTarget.checked), zuruecksetzen())}
-      />
+      {!mitgeliefert && (
+        <>
+          <Checkbox
+            label={t("Schutzbedarf mit Begründungen übernehmen")}
+            checked={schutzbedarf}
+            onChange={(e) => (
+              setSchutzbedarf(e.currentTarget.checked),
+              zuruecksetzen()
+            )}
+          />
+          <Checkbox
+            label={t(
+              "Beschreibungen, Detailangaben und Begründungen übernehmen",
+            )}
+            description={t(
+              "Können Angaben über den Kunden der Vorlage enthalten, etwa Standorte oder Dienstleister. Ohne diese Option tragen Modellierungsentscheidungen den Hinweis, die Begründung zu prüfen.",
+            )}
+            checked={details}
+            onChange={(e) => (
+              setDetails(e.currentTarget.checked),
+              zuruecksetzen()
+            )}
+          />
+        </>
+      )}
       {fremd && (schutzbedarf || details) && (
         <Alert color="yellow" icon={<IconAlertTriangle />}>
           {t(

@@ -35,6 +35,10 @@ type Verbund struct {
 	// MeineRegelwerke (single Verbund only): frameworks the caller may see;
 	// absent = all.
 	MeineRegelwerke []string `json:"meineRegelwerke,omitempty"`
+	// Vorlage (single Verbund only): marked as template.
+	Vorlage *VorlageMeta `json:"vorlage,omitempty"`
+	// Herkunft (single Verbund only): the template it was built from.
+	Herkunft *Herkunft `json:"herkunft,omitempty"`
 }
 
 func toVerbund(v db.Informationsverbund) Verbund {
@@ -226,12 +230,26 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 	}
 	var v db.Informationsverbund
 	var ich Rechte
+	var vorlage *VorlageMeta
+	var herkunft *Herkunft
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		if v, err = q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: p.TenantID, ID: id}); err != nil {
 			return err
 		}
-		ich, err = meineRechte(r, q, v)
-		return err
+		if ich, err = meineRechte(r, q, v); err != nil {
+			return err
+		}
+		if vl, err := q.GetVerbundVorlage(r.Context(), db.GetVerbundVorlageParams{TenantID: p.TenantID, VerbundID: id}); err == nil {
+			vorlage = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if h, err := q.GetVerbundHerkunft(r.Context(), db.GetVerbundHerkunftParams{TenantID: p.TenantID, VerbundID: id}); err == nil {
+			herkunft = &Herkunft{Art: h.Art, Titel: h.Titel, Herausgeber: h.Herausgeber, Version: h.ProfilVersion, Quelle: h.Quelle}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		return nil
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
@@ -243,6 +261,7 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 	}
 	out := toVerbund(v)
 	out.MeinZugriff, out.MeineRegelwerke = ich.Zugriff, ich.Regelwerke
+	out.Vorlage, out.Herkunft = vorlage, herkunft
 	writeJSON(w, http.StatusOK, out)
 }
 

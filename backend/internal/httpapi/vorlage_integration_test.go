@@ -87,8 +87,8 @@ func TestVerbundAusVorlage(t *testing.T) {
 
 	// kai (consultant at acme, ISB at globex) sees the source in the list.
 	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/vorlagen", "")
-	qs := mustJSON[[]VorlagenQuelle](t, code, 200, body)
-	if !strings.Contains(string(body), "Muster Logistik") {
+	qs := mustJSON[VorlagenAntwort](t, code, 200, body)
+	if !strings.Contains(string(body), "Muster Logistik") || len(qs.Mitgeliefert) == 0 {
 		t.Fatalf("vorlagen: %+v", qs)
 	}
 
@@ -241,6 +241,51 @@ func TestVerbundAusVorlage(t *testing.T) {
 	}
 	if c, _ := do(t, ts, "alice", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","name":"X"}`); c != 400 {
 		t.Errorf("missing source: %d", c)
+	}
+
+	// Mark as template (managing role), the copy names it as its basis.
+	if c, _ := do(t, ts, "eve", "PUT", "/api/v1/verbuende/"+src+"/vorlage", `{"titel":"X"}`); c != 403 {
+		t.Errorf("editor marks template: %d", c)
+	}
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+src+"/vorlage",
+		`{"titel":"Profil Spedition","herausgeber":"Beratung Muster","version":"2.1","quelle":"intern"}`); c != 200 {
+		t.Fatalf("vorlage: %d %s", c, b)
+	}
+	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/vorlagen", "")
+	qs = mustJSON[VorlagenAntwort](t, code, 200, body)
+	for _, m := range qs.Mandanten {
+		if m.Mandant == "acme" && (m.Verbuende[0].Vorlage == nil || m.Verbuende[0].Vorlage.Titel != "Profil Spedition") {
+			t.Errorf("marked template not first: %+v", m.Verbuende[0])
+		}
+	}
+	code, body = doMandant(t, ts, "kai", "globex", "POST", "/api/v1/verbuende/aus-vorlage", req("Globex aus Profil", ""))
+	ausProfil := mustJSON[ArchivImportErgebnis](t, code, 201, body)
+	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/"+ausProfil.VerbundID.String(), "")
+	if v := mustJSON[Verbund](t, code, 200, body); v.Herkunft == nil || v.Herkunft.Titel != "Profil Spedition" || v.Herkunft.Version != "2.1" ||
+		v.Herkunft.Art != "anderer_mandant" || v.Vorlage != nil {
+		t.Errorf("herkunft: %+v vorlage %+v", v.Herkunft, v.Vorlage)
+	}
+	// Export and re-import keep the template marking.
+	_, arch := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+src+"/export?format=basalt", "")
+	if c, res, raw := uploadArchiv(t, ts, "alice", arch, false); c != 200 || !res.Vorlage {
+		t.Errorf("re-import template: %d %s", c, raw)
+	}
+	if c, _ := do(t, ts, "alice", "DELETE", "/api/v1/verbuende/"+src+"/vorlage", ""); c != 204 {
+		t.Errorf("unmark: %d", c)
+	}
+
+	// Shipped template.
+	code, body = do(t, ts, "eve", "POST", "/api/v1/verbuende/aus-vorlage", `{"mitgeliefert":"`+qs.Mitgeliefert[0].Schluessel+`","name":"Tischlerei Holz"}`)
+	geliefert := mustJSON[ArchivImportErgebnis](t, code, 201, body)
+	if geliefert.Zaehler["objekte"] != 8 || geliefert.Zaehler["schutzbedarf"] != 3 {
+		t.Errorf("shipped template: %+v", geliefert.Zaehler)
+	}
+	code, body = do(t, ts, "eve", "GET", "/api/v1/verbuende/"+geliefert.VerbundID.String(), "")
+	if v := mustJSON[Verbund](t, code, 200, body); v.Herkunft == nil || v.Herkunft.Art != "mitgeliefert" || v.MeinZugriff != "bearbeiten" {
+		t.Errorf("shipped template herkunft: %+v zugriff %q", v.Herkunft, v.MeinZugriff)
+	}
+	if c, _ := do(t, ts, "eve", "POST", "/api/v1/verbuende/aus-vorlage", `{"mitgeliefert":"../../etc/passwd","name":"X"}`); c != 404 {
+		t.Errorf("path traversal: %d", c)
 	}
 
 	// The approach follows the catalogs also in a copy: NIS2 only → "keine".

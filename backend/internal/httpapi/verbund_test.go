@@ -297,3 +297,10 @@ func (f *fakeDB) DeleteVerbundNachweise(context.Context, db.DeleteVerbundNachwei
 	return nil
 }
 func (f *fakeDB) UpsertBenutzer(context.Context, db.UpsertBenutzerParams) error { return nil }
+
+func (f *fakeDB) GetVerbundVorlage(context.Context, db.GetVerbundVorlageParams) (db.VerbundVorlage, error) {
+	return db.VerbundVorlage{}, pgx.ErrNoRows
+}
+func (f *fakeDB) GetVerbundHerkunft(context.Context, db.GetVerbundHerkunftParams) (db.VerbundHerkunft, error) {
+	return db.VerbundHerkunft{}, pgx.ErrNoRows
+}

@@ -1,0 +1,179 @@
+{
+  "format": "basalt-archiv",
+  "version": 1,
+  "erstellt": "2026-12-14T00:00:00Z",
+  "erstelltVon": "Beispiel",
+  "anwendung": "Basalt",
+  "verbund": {
+    "name": "Musterverbund Handwerksbetrieb",
+    "beschreibung": "Beispiel für einen kleinen Betrieb: Büro, Werkstatt, Auftragsverwaltung. Vorlage zum Anpassen, keine BSI-Profilinhalte.",
+    "vorgehensweise": "basis"
+  },
+  "kataloge": [
+    {
+      "kuerzel": "GSPP",
+      "version": "",
+      "titel": "Grundschutz++",
+      "typ": "grundschutz++",
+      "system": true
+    }
+  ],
+  "objekte": [
+    {
+      "id": "gp-auftrag",
+      "typ": "geschaeftsprozess",
+      "kuerzel": "GP1",
+      "name": "Auftragsabwicklung",
+      "beschreibung": "Angebot, Auftrag, Rechnung",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {}
+    },
+    {
+      "id": "info-kunden",
+      "typ": "information",
+      "kuerzel": "I1",
+      "name": "Kundendaten",
+      "beschreibung": "Adressen, Aufträge, Zahlungsdaten",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {}
+    },
+    {
+      "id": "app-warenwirtschaft",
+      "typ": "anwendung",
+      "kuerzel": "A1",
+      "name": "Warenwirtschaft",
+      "beschreibung": "Branchensoftware für Aufträge und Rechnungen",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {}
+    },
+    {
+      "id": "app-office",
+      "typ": "anwendung",
+      "kuerzel": "A2",
+      "name": "Bürosoftware und E-Mail",
+      "beschreibung": "",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {}
+    },
+    {
+      "id": "sys-server",
+      "typ": "it_system",
+      "kuerzel": "S1",
+      "name": "Server im Büro",
+      "beschreibung": "",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {}
+    },
+    {
+      "id": "sys-clients",
+      "typ": "it_system",
+      "kuerzel": "C1",
+      "name": "Arbeitsplatzrechner",
+      "beschreibung": "gleichartig konfiguriert",
+      "anzahl": 4,
+      "verantwortlich": "",
+      "attribute": {}
+    },
+    {
+      "id": "netz-lan",
+      "typ": "netz",
+      "kuerzel": "N1",
+      "name": "Büronetz",
+      "beschreibung": "",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {}
+    },
+    {
+      "id": "raum-buero",
+      "typ": "raum",
+      "kuerzel": "R1",
+      "name": "Büro mit Serverschrank",
+      "beschreibung": "",
+      "anzahl": 1,
+      "verantwortlich": "",
+      "attribute": {}
+    }
+  ],
+  "beziehungen": [
+    {
+      "quelle": "gp-auftrag",
+      "ziel": "app-warenwirtschaft",
+      "typ": "nutzt"
+    },
+    {
+      "quelle": "gp-auftrag",
+      "ziel": "app-office",
+      "typ": "nutzt"
+    },
+    {
+      "quelle": "gp-auftrag",
+      "ziel": "info-kunden",
+      "typ": "nutzt"
+    },
+    {
+      "quelle": "app-warenwirtschaft",
+      "ziel": "sys-server",
+      "typ": "laeuft_auf"
+    },
+    {
+      "quelle": "app-office",
+      "ziel": "sys-clients",
+      "typ": "laeuft_auf"
+    },
+    {
+      "quelle": "sys-server",
+      "ziel": "netz-lan",
+      "typ": "angebunden_an"
+    },
+    {
+      "quelle": "sys-clients",
+      "ziel": "netz-lan",
+      "typ": "angebunden_an"
+    },
+    {
+      "quelle": "sys-server",
+      "ziel": "raum-buero",
+      "typ": "befindet_sich_in"
+    }
+  ],
+  "schutzbedarf": [
+    {
+      "zielobjekt": "gp-auftrag",
+      "grundwert": "vertraulichkeit",
+      "methode": "manuell",
+      "wert": 2,
+      "begruendung": "Kundendaten ohne besondere Kategorien"
+    },
+    {
+      "zielobjekt": "gp-auftrag",
+      "grundwert": "integritaet",
+      "methode": "manuell",
+      "wert": 2,
+      "begruendung": "Fehlerhafte Rechnungen sind korrigierbar"
+    },
+    {
+      "zielobjekt": "gp-auftrag",
+      "grundwert": "verfuegbarkeit",
+      "methode": "manuell",
+      "wert": 3,
+      "begruendung": "Ohne Auftragsabwicklung steht der Betrieb nach einem Tag still"
+    }
+  ],
+  "ausnahmen": [],
+  "umsetzung": [],
+  "risiken": [],
+  "risikoObjekte": [],
+  "vorlage": {
+    "titel": "Beispielvorlage Handwerksbetrieb",
+    "herausgeber": "Basalt",
+    "version": "1.0",
+    "quelle": "docs/beispiele/musterverbund-handwerk.basalt.json",
+    "hinweis": "Beispiel für Aufbau und Import von Vorlagen. Kein IT-Grundschutz-Profil des BSI; vor dem Einsatz an den Betrieb anpassen."
+  }
+}

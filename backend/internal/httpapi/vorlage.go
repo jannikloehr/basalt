@@ -1,8 +1,12 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io/fs"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -11,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/grc-tool/grc-tool/backend/catalogs"
 	"github.com/grc-tool/grc-tool/backend/internal/auth"
 	"github.com/grc-tool/grc-tool/backend/internal/store/db"
 )
@@ -23,6 +28,20 @@ import (
 // copied – structure, modelling, catalogs – and nothing that describes the
 // source client's actual state.
 
+// VorlagenAntwort lists shipped templates and, per tenant of the person,
+// the Verbünde usable as template (marked templates first).
+type VorlagenAntwort struct {
+	Mitgeliefert []MitgelieferteVorlage `json:"mitgeliefert"`
+	Mandanten    []VorlagenQuelle       `json:"mandanten"`
+}
+
+type MitgelieferteVorlage struct {
+	Schluessel     string      `json:"schluessel"`
+	Vorlage        VorlageMeta `json:"vorlage"`
+	Vorgehensweise string      `json:"vorgehensweise"`
+	Objekte        int         `json:"objekte"`
+}
+
 type VorlagenQuelle struct {
 	Mandant     string           `json:"mandant"`
 	MandantName string           `json:"mandantName"`
@@ -30,12 +49,15 @@ type VorlagenQuelle struct {
 }
 
 type VorlageVerbund struct {
-	ID             uuid.UUID `json:"id"`
-	Name           string    `json:"name"`
-	Vorgehensweise string    `json:"vorgehensweise"`
+	ID             uuid.UUID    `json:"id"`
+	Name           string       `json:"name"`
+	Vorgehensweise string       `json:"vorgehensweise"`
+	Vorlage        *VorlageMeta `json:"vorlage,omitempty"` // marked as template
 }
 
 type VorlageInput struct {
+	// Mitgeliefert: key of a shipped template (instead of a tenant source).
+	Mitgeliefert    string    `json:"mitgeliefert"`
 	QuelleMandant   string    `json:"quelleMandant"`
 	QuelleVerbundID uuid.UUID `json:"quelleVerbundId"`
 	Name            string    `json:"name"`
@@ -75,13 +97,21 @@ func (s *Server) getVorlagenQuellen(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
+			vls, err := dq.ListVerbundVorlagen(r.Context(), m.ID)
+			if err != nil {
+				return err
+			}
+			meta := map[uuid.UUID]*VorlageMeta{}
+			for _, vl := range vls {
+				meta[vl.VerbundID] = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
+			}
 			for _, v := range vs {
 				ich, err := meineRechte(rm, dq, v)
 				if err != nil {
 					return err
 				}
 				if ich.Erlaubt("") {
-					q.Verbuende = append(q.Verbuende, VorlageVerbund{ID: v.ID, Name: v.Name, Vorgehensweise: v.Vorgehensweise})
+					q.Verbuende = append(q.Verbuende, VorlageVerbund{ID: v.ID, Name: v.Name, Vorgehensweise: v.Vorgehensweise, Vorlage: meta[v.ID]})
 				}
 			}
 			return nil
@@ -92,6 +122,12 @@ func (s *Server) getVorlagenQuellen(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(q.Verbuende) > 0 {
 			slices.SortFunc(q.Verbuende, func(a, b VorlageVerbund) int {
+				if (a.Vorlage != nil) != (b.Vorlage != nil) {
+					if a.Vorlage != nil {
+						return -1
+					}
+					return 1
+				}
 				return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 			})
 			out = append(out, q)
@@ -100,7 +136,16 @@ func (s *Server) getVorlagenQuellen(w http.ResponseWriter, r *http.Request) {
 	slices.SortFunc(out, func(a, b VorlagenQuelle) int {
 		return strings.Compare(strings.ToLower(a.MandantName), strings.ToLower(b.MandantName))
 	})
-	writeJSON(w, http.StatusOK, out)
+	mit := []MitgelieferteVorlage{}
+	for _, k := range mitgelieferteSchluessel() {
+		a, err := mitgelieferteVorlage(k)
+		if err != nil {
+			s.log.Error("shipped template unreadable", "vorlage", k, "err", err)
+			continue
+		}
+		mit = append(mit, MitgelieferteVorlage{Schluessel: k, Vorlage: *a.Vorlage, Vorgehensweise: a.Verbund.Vorgehensweise, Objekte: len(a.Objekte)})
+	}
+	writeJSON(w, http.StatusOK, VorlagenAntwort{Mitgeliefert: mit, Mandanten: out})
 }
 
 // postAusVorlage handles POST /verbuende/aus-vorlage: a new Verbund in the
@@ -112,12 +157,17 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Name = strings.TrimSpace(in.Name)
-	if in.QuelleMandant == "" || in.QuelleVerbundID == uuid.Nil || in.Name == "" || utf8.RuneCountInString(in.Name) > 200 {
-		writeProblem(w, http.StatusBadRequest, "quelleMandant, quelleVerbundId and name (max. 200 characters) are required")
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 200 ||
+		(in.Mitgeliefert == "" && (in.QuelleMandant == "" || in.QuelleVerbundID == uuid.Nil)) {
+		writeProblem(w, http.StatusBadRequest, "name (max. 200 characters) and either mitgeliefert or quelleMandant and quelleVerbundId are required")
 		return
 	}
 	p := principal(r)
 	ziel := scope(r)
+	if in.Mitgeliefert != "" {
+		s.ausMitgelieferterVorlage(w, r, in)
+		return
+	}
 
 	// Source: the person's own rights in the source tenant.
 	pq, err := p.Select(in.QuelleMandant)
@@ -160,6 +210,15 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	quellName := a.Verbund.Name
+	herkunft := &Herkunft{Art: "mandant", Titel: quellName}
+	if in.QuelleMandant != ziel.TenantID {
+		// Never the other client's Verbund name in this tenant.
+		herkunft = &Herkunft{Art: "anderer_mandant", Titel: "Verbund aus einem anderen Mandanten"}
+	}
+	if vl := a.Vorlage; vl != nil {
+		herkunft.Titel, herkunft.Herausgeber, herkunft.Version, herkunft.Quelle = vl.Titel, vl.Herausgeber, vl.Version, vl.Quelle
+	}
+	a.Vorlage = nil // the copy is a Verbund, not a template
 	vorlageFiltern(a, in)
 	// The reason is visible to everyone in the target tenant: it must not
 	// name the source client (that goes to the security log only).
@@ -172,6 +231,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	res, err := s.archivEinspielen(r, ziel, a, in.Probelauf, einspielOptionen{
 		Beschraenkt:   true,
 		KeineKataloge: !p.HasAnyRole(auth.ManageRoles...),
+		Herkunft:      herkunft,
 	})
 	if !s.archivFehlerMelden(w, r, err) {
 		return
@@ -251,4 +311,118 @@ func (s *Server) weitergabeVermerken(rq *http.Request, in VorlageInput, name str
 		s.log.Error("weitergabe not recorded", "err", err, "tenant", in.QuelleMandant, "verbund", in.QuelleVerbundID,
 			"request_id", middleware.GetReqID(rq.Context()))
 	}
+}
+
+// --- Mitgelieferte Vorlagen (backend/catalogs/vorlagen) --------------------
+
+func mitgelieferteSchluessel() []string {
+	es, _ := fs.ReadDir(catalogs.Vorlagen, "vorlagen")
+	var out []string
+	for _, e := range es {
+		if n := e.Name(); strings.HasSuffix(n, ".basalt.json") {
+			out = append(out, strings.TrimSuffix(n, ".basalt.json"))
+		}
+	}
+	return out
+}
+
+var reVorlageSchluessel = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,80}$`)
+
+// mitgelieferteVorlage parses a shipped template afresh (callers modify it).
+func mitgelieferteVorlage(k string) (*Archiv, error) {
+	if !reVorlageSchluessel.MatchString(k) {
+		return nil, fs.ErrNotExist
+	}
+	b, err := fs.ReadFile(catalogs.Vorlagen, "vorlagen/"+k+".basalt.json")
+	if err != nil {
+		return nil, err
+	}
+	var a Archiv
+	if err := json.Unmarshal(b, &a); err != nil {
+		return nil, err
+	}
+	if a.Format != archivFormat || a.Vorlage == nil {
+		return nil, fmt.Errorf("vorlage %s: no Basalt-Archiv with vorlage block", k)
+	}
+	return &a, nil
+}
+
+func (s *Server) ausMitgelieferterVorlage(w http.ResponseWriter, r *http.Request, in VorlageInput) {
+	a, err := mitgelieferteVorlage(in.Mitgeliefert)
+	if err != nil {
+		writeProblem(w, http.StatusNotFound, "Vorlage nicht gefunden")
+		return
+	}
+	p := principal(r)
+	ziel := scope(r)
+	ziel.Reason = truncate("Neuer Verbund aus Vorlage „"+a.Vorlage.Titel+"“", maxReasonLen)
+	herkunft := &Herkunft{Art: "mitgeliefert", Titel: a.Vorlage.Titel, Herausgeber: a.Vorlage.Herausgeber, Version: a.Vorlage.Version, Quelle: a.Vorlage.Quelle}
+	a.Vorlage = nil
+	a.Verbund.Name = in.Name
+	// Shipped templates hold no client data: everything is taken over.
+	res, err := s.archivEinspielen(r, ziel, a, in.Probelauf, einspielOptionen{
+		Beschraenkt: !p.HasAnyRole(auth.AlleVerbuendeRoles...), KeineKataloge: !p.HasAnyRole(auth.ManageRoles...), Herkunft: herkunft,
+	})
+	if !s.archivFehlerMelden(w, r, err) {
+		return
+	}
+	status := http.StatusCreated
+	if in.Probelauf {
+		status = http.StatusOK
+	}
+	writeJSON(w, status, res)
+}
+
+// --- Verbund als Vorlage kennzeichnen ---------------------------------------
+
+func (s *Server) putVerbundVorlage(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	var in VorlageMeta
+	if err := decodeJSON(r, &in); err != nil {
+		writeProblem(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := in.normalisieren(); err != nil {
+		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
+		return
+	}
+	sc := scope(r)
+	sc.Reason = "Als Vorlage gekennzeichnet"
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		if _, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
+			return err
+		}
+		_, err := q.UpsertVerbundVorlage(r.Context(), db.UpsertVerbundVorlageParams{TenantID: sc.TenantID, VerbundID: vid, Titel: in.Titel,
+			Herausgeber: in.Herausgeber, ProfilVersion: in.Version, Quelle: in.Quelle, Hinweis: in.Hinweis, CreatedBy: sc.Username})
+		return err
+	})
+	if !s.handleLadeFehler(w, r, err) {
+		return
+	}
+	writeJSON(w, http.StatusOK, in)
+}
+
+func (s *Server) deleteVerbundVorlage(w http.ResponseWriter, r *http.Request) {
+	vid, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	sc := scope(r)
+	sc.Reason = "Vorlagen-Kennzeichnung entfernt"
+	var n int64
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
+		n, err = q.DeleteVerbundVorlage(r.Context(), db.DeleteVerbundVorlageParams{TenantID: sc.TenantID, VerbundID: vid})
+		return err
+	})
+	if !s.handleLadeFehler(w, r, err) {
+		return
+	}
+	if n == 0 {
+		writeProblem(w, http.StatusNotFound, "kein als Vorlage gekennzeichneter Verbund")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

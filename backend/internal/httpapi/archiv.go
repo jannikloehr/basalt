@@ -53,6 +53,29 @@ type Archiv struct {
 	Risiken              []ArchivRisiko             `json:"risiken"`
 	RisikoObjekte        []ArchivRisikoObjekt       `json:"risikoObjekte"`
 	Risikomatrix         *RisikoMatrixDTO           `json:"risikomatrix,omitempty"` // informative, not imported
+	// Vorlage: the Verbund is a template (e.g. from an IT-Grundschutz-Profil).
+	Vorlage *VorlageMeta `json:"vorlage,omitempty"`
+}
+
+// VorlageMeta describes a template and where it comes from.
+type VorlageMeta struct {
+	Titel       string `json:"titel"`
+	Herausgeber string `json:"herausgeber,omitempty"`
+	Version     string `json:"version,omitempty"`
+	Quelle      string `json:"quelle,omitempty"` // URL or citation
+	Hinweis     string `json:"hinweis,omitempty"`
+}
+
+func (m *VorlageMeta) normalisieren() error {
+	m.Titel = truncateRunes(strings.TrimSpace(m.Titel), 200)
+	m.Herausgeber = truncateRunes(strings.TrimSpace(m.Herausgeber), 200)
+	m.Version = truncateRunes(strings.TrimSpace(m.Version), 60)
+	m.Quelle = truncateRunes(strings.TrimSpace(m.Quelle), 500)
+	m.Hinweis = truncateRunes(strings.TrimSpace(m.Hinweis), 2000)
+	if m.Titel == "" {
+		return errors.New("Titel der Vorlage fehlt")
+	}
+	return nil
 }
 
 type ArchivVerbund struct {
@@ -199,6 +222,11 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		Verbund:  ArchivVerbund{Name: v.Name, Beschreibung: v.Beschreibung, Vorgehensweise: v.Vorgehensweise},
 		Kataloge: []ArchivKatalog{}, Objekte: []ArchivObjekt{}, Beziehungen: []ArchivBeziehung{}, Schutzbedarf: []ArchivSchutzbedarf{},
 		Ausnahmen: []ArchivAusnahme{}, Umsetzung: []ArchivUmsetzung{}, Risiken: []ArchivRisiko{}, RisikoObjekte: []ArchivRisikoObjekt{}}
+	if vl, err := q.GetVerbundVorlage(ctx, db.GetVerbundVorlageParams{TenantID: sc.TenantID, VerbundID: vid}); err == nil {
+		a.Vorlage = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
 
 	ks, err := q.ListVerbundKataloge(ctx, db.ListVerbundKatalogeParams{TenantID: sc.TenantID, VerbundID: vid})
 	if err != nil {
@@ -431,6 +459,7 @@ type ArchivImportErgebnis struct {
 	Kataloge      []string       `json:"kataloge"` // how catalogs were resolved
 	Warnungen     []string       `json:"warnungen"`
 	Uebersprungen int            `json:"uebersprungen"`
+	Vorlage       bool           `json:"vorlage,omitempty"` // archive was a template: marked as such
 }
 
 // importArchiv handles POST /import/basalt?probelauf=true|false (multipart "datei").
@@ -524,6 +553,17 @@ type einspielOptionen struct {
 	// KeineKataloge refuses archives whose own catalogs do not exist in the
 	// tenant yet (creating catalogs needs a managing role).
 	KeineKataloge bool
+	// Herkunft records the template the Verbund is built from.
+	Herkunft *Herkunft
+}
+
+// Herkunft of a Verbund: the template it was built from.
+type Herkunft struct {
+	Art         string `json:"art"` // mitgeliefert | mandant | anderer_mandant
+	Titel       string `json:"titel"`
+	Herausgeber string `json:"herausgeber,omitempty"`
+	Version     string `json:"version,omitempty"`
+	Quelle      string `json:"quelle,omitempty"`
 }
 
 type archivFehler struct{ msg string }
@@ -585,6 +625,22 @@ func (im *archivImporter) run() error {
 	}
 	if err := vorgehensweiseAngleichen(im.r, im.q, im.sc.TenantID, v.ID); err != nil {
 		return err
+	}
+	if vl := a.Vorlage; vl != nil {
+		if err := vl.normalisieren(); err != nil {
+			return archivFehler{err.Error()}
+		}
+		if _, err := im.q.UpsertVerbundVorlage(im.r.Context(), db.UpsertVerbundVorlageParams{TenantID: im.sc.TenantID, VerbundID: v.ID,
+			Titel: vl.Titel, Herausgeber: vl.Herausgeber, ProfilVersion: vl.Version, Quelle: vl.Quelle, Hinweis: vl.Hinweis, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Vorlage = true
+	}
+	if h := im.opt.Herkunft; h != nil {
+		if err := im.q.CreateVerbundHerkunft(im.r.Context(), db.CreateVerbundHerkunftParams{TenantID: im.sc.TenantID, VerbundID: v.ID,
+			Art: h.Art, Titel: h.Titel, Herausgeber: h.Herausgeber, ProfilVersion: h.Version, Quelle: h.Quelle, CreatedBy: im.user}); err != nil {
+			return err
+		}
 	}
 
 	im.obj, im.typ = map[string]uuid.UUID{}, map[string]string{}

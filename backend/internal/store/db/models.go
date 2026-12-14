@@ -512,6 +512,19 @@ type VerbundGruppeBerechtigung struct {
 	Version    int32     `json:"version"`
 }
 
+type VerbundHerkunft struct {
+	TenantID      string    `json:"tenantId"`
+	VerbundID     uuid.UUID `json:"verbundId"`
+	Art           string    `json:"art"`
+	Titel         string    `json:"titel"`
+	Herausgeber   string    `json:"herausgeber"`
+	ProfilVersion string    `json:"profilVersion"`
+	Quelle        string    `json:"quelle"`
+	ID            uuid.UUID `json:"id"`
+	CreatedBy     string    `json:"createdBy"`
+	CreatedAt     time.Time `json:"createdAt"`
+}
+
 type VerbundKatalog struct {
 	TenantID  string    `json:"tenantId"`
 	VerbundID uuid.UUID `json:"verbundId"`
@@ -519,6 +532,19 @@ type VerbundKatalog struct {
 	CreatedBy string    `json:"createdBy"`
 	CreatedAt time.Time `json:"createdAt"`
 	ID        uuid.UUID `json:"id"`
+}
+
+type VerbundVorlage struct {
+	TenantID      string    `json:"tenantId"`
+	VerbundID     uuid.UUID `json:"verbundId"`
+	Titel         string    `json:"titel"`
+	Herausgeber   string    `json:"herausgeber"`
+	ProfilVersion string    `json:"profilVersion"`
+	Quelle        string    `json:"quelle"`
+	Hinweis       string    `json:"hinweis"`
+	ID            uuid.UUID `json:"id"`
+	CreatedBy     string    `json:"createdBy"`
+	CreatedAt     time.Time `json:"createdAt"`
 }
 
 type VerbundWeitergabe struct {

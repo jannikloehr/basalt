@@ -44,3 +44,28 @@ VALUES (@tenant_id, @verbund_id, @gruppe_id, @zugriff, @regelwerke::text[], @cre
 INSERT INTO verbund_weitergabe (tenant_id, verbund_id, verbund_name, art, anderer_mandant, umfang, created_by)
 VALUES (@tenant_id, @verbund_id, @verbund_name, @art, @anderer_mandant, @umfang, @created_by);
 
+
+-- name: GetVerbundVorlage :one
+SELECT * FROM verbund_vorlage WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+
+-- name: ListVerbundVorlagen :many
+SELECT * FROM verbund_vorlage WHERE tenant_id = @tenant_id;
+
+-- name: UpsertVerbundVorlage :one
+INSERT INTO verbund_vorlage (tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, created_by)
+VALUES (@tenant_id, @verbund_id, @titel, @herausgeber, @profil_version, @quelle, @hinweis, @created_by)
+ON CONFLICT (tenant_id, verbund_id) DO UPDATE
+SET titel = excluded.titel, herausgeber = excluded.herausgeber, profil_version = excluded.profil_version,
+    quelle = excluded.quelle, hinweis = excluded.hinweis
+RETURNING *;
+
+-- name: DeleteVerbundVorlage :execrows
+DELETE FROM verbund_vorlage WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+
+-- name: GetVerbundHerkunft :one
+SELECT * FROM verbund_herkunft WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+
+-- name: CreateVerbundHerkunft :exec
+INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, created_by)
+VALUES (@tenant_id, @verbund_id, @art, @titel, @herausgeber, @profil_version, @quelle, @created_by)
+ON CONFLICT (tenant_id, verbund_id) DO NOTHING;

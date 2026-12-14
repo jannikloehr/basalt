@@ -1,5 +1,6 @@
 import { KatalogUpdates } from "../../components/KatalogUpdates";
 import { ZugriffKarte } from "../../components/VerbundZugriff";
+import { VorlageKarte } from "../../components/VorlageKarte";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
@@ -24,6 +25,7 @@ import { notifications } from "@mantine/notifications";
 import {
   ApiError,
   canDelete,
+  canVerwalten,
   canWrite,
   type ChangeEvent,
   type VerbundInput,
@@ -143,6 +145,12 @@ export function StammdatenPage() {
         </Card>
         <KatalogUpdates vid={id} editable={canWrite(me)} />
         <ZugriffKarte vid={id} editable={canDelete(me)} />
+        <VorlageKarte
+          vid={id}
+          vorlage={v.vorlage}
+          herkunft={v.herkunft}
+          editable={canVerwalten(me)}
+        />
         <BrandingWahl
           vid={id}
           brandingId={v.brandingId ?? null}

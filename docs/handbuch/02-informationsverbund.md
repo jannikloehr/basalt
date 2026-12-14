@@ -32,6 +32,18 @@ Nicht übernommen werden Umsetzungsstand, Risikoanalyse, Verantwortliche und Ken
 
 Der neue Verbund ist zunächst **nur für dich sichtbar** (und für ISB, Administration und Auditoren, die alle Verbünde sehen) – auch wenn die Vorlage offen war. So kann niemand Inhalte, die er nur lesen darf, per Kopie im ganzen Mandanten verbreiten. Gib den Verbund unter *Stammdaten → Zugriff* frei. Verwendet die Vorlage eigene Kataloge, die es im Ziel-Mandanten noch nicht gibt, legt Basalt sie dort an; das dürfen nur ISB, Beratung und Administration.
 
+### Vorlagen und IT-Grundschutz-Profile
+
+Die Auswahl zeigt drei Arten von Quellen, in dieser Reihenfolge:
+
+1. **Mitgeliefert:** Vorlagen, die mit Basalt kommen (z. B. aus IT-Grundschutz-Profilen übertragen). Sie enthalten keine Kundendaten und werden vollständig übernommen.
+2. **Gekennzeichnete Vorlagen (★)** deiner Mandanten: In den *Stammdaten* unter **Vorlage & Herkunft** kennzeichnen ISB, Beratung und Administration einen Verbund als Vorlage – mit Titel, Herausgeber, Version, Quelle und Hinweis. Kennzeichne nur Verbünde ohne Kundendaten, etwa einen Musterverbund in einem eigenen Mandanten der Beratung.
+3. **Alle anderen Verbünde**, die du vollständig lesen darfst.
+
+**Vorlage importieren (JSON):** Im Dialog lädst du eine Vorlagen-Datei hoch – ein Basalt-Archiv mit einem Block `vorlage` (Aufbau: `docs/beispiele/README.md`). Sie wird als gekennzeichnete Vorlage im aktuellen Mandanten angelegt. Eine exportierte Vorlage behält ihre Kennzeichnung beim erneuten Import.
+
+**Herkunft:** Jeder aus einer Vorlage angelegte Verbund zeigt in den Stammdaten „Basiert auf …“ mit Version, Herausgeber und Quelle – so, wie BSI 200-2 es für die Anwendung eines IT-Grundschutz-Profils verlangt. Abweichungen dokumentierst du in der Modellierung als Ausnahme oder Baustein-Entscheidung. Stammt die Vorlage aus einem anderen Mandanten und ist nicht gekennzeichnet, steht dort nur „Verbund aus einem anderen Mandanten“, damit kein Kundenname im Ziel-Mandanten erscheint.
+
 Die **Vorschau** zeigt vor dem Anlegen, wie viele Objekte, Beziehungen und Entscheidungen übernommen werden und wie die Kataloge zugeordnet werden. Jede Übernahme steht im Änderungsprotokoll des neuen Verbunds (Grund „Neuer Verbund aus Vorlage“, ohne den Quell-Kunden zu nennen) und als Sicherheitsereignis `verbund_aus_vorlage` im Log des Betriebs, mit Quell-Mandant und Quell-Verbund. Der Quell-Mandant vermerkt jede Verwendung als **Weitergabe** in seinem Änderungsprotokoll (ob in einen anderen Mandanten, mit welchem Umfang, durch wen) – ohne den anderen Kunden zu nennen. Ebenso erscheint dort jeder Export des ganzen Verbunds (Basalt-Archiv, OSCAL).
 
 ## Übersicht

@@ -11,6 +11,37 @@ import (
 	"github.com/google/uuid"
 )
 
+const createVerbundHerkunft = `-- name: CreateVerbundHerkunft :exec
+INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (tenant_id, verbund_id) DO NOTHING
+`
+
+type CreateVerbundHerkunftParams struct {
+	TenantID      string    `json:"tenantId"`
+	VerbundID     uuid.UUID `json:"verbundId"`
+	Art           string    `json:"art"`
+	Titel         string    `json:"titel"`
+	Herausgeber   string    `json:"herausgeber"`
+	ProfilVersion string    `json:"profilVersion"`
+	Quelle        string    `json:"quelle"`
+	CreatedBy     string    `json:"createdBy"`
+}
+
+func (q *Queries) CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHerkunftParams) error {
+	_, err := q.db.Exec(ctx, createVerbundHerkunft,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.Art,
+		arg.Titel,
+		arg.Herausgeber,
+		arg.ProfilVersion,
+		arg.Quelle,
+		arg.CreatedBy,
+	)
+	return err
+}
+
 const createVerbundWeitergabe = `-- name: CreateVerbundWeitergabe :exec
 INSERT INTO verbund_weitergabe (tenant_id, verbund_id, verbund_name, art, anderer_mandant, umfang, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -65,6 +96,77 @@ type DeleteVerbundGruppenBerechtigungenParams struct {
 func (q *Queries) DeleteVerbundGruppenBerechtigungen(ctx context.Context, arg DeleteVerbundGruppenBerechtigungenParams) error {
 	_, err := q.db.Exec(ctx, deleteVerbundGruppenBerechtigungen, arg.TenantID, arg.VerbundID)
 	return err
+}
+
+const deleteVerbundVorlage = `-- name: DeleteVerbundVorlage :execrows
+DELETE FROM verbund_vorlage WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type DeleteVerbundVorlageParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVorlageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteVerbundVorlage, arg.TenantID, arg.VerbundID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getVerbundHerkunft = `-- name: GetVerbundHerkunft :one
+SELECT tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, id, created_by, created_at FROM verbund_herkunft WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type GetVerbundHerkunftParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunftParams) (VerbundHerkunft, error) {
+	row := q.db.QueryRow(ctx, getVerbundHerkunft, arg.TenantID, arg.VerbundID)
+	var i VerbundHerkunft
+	err := row.Scan(
+		&i.TenantID,
+		&i.VerbundID,
+		&i.Art,
+		&i.Titel,
+		&i.Herausgeber,
+		&i.ProfilVersion,
+		&i.Quelle,
+		&i.ID,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getVerbundVorlage = `-- name: GetVerbundVorlage :one
+SELECT tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at FROM verbund_vorlage WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type GetVerbundVorlageParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlageParams) (VerbundVorlage, error) {
+	row := q.db.QueryRow(ctx, getVerbundVorlage, arg.TenantID, arg.VerbundID)
+	var i VerbundVorlage
+	err := row.Scan(
+		&i.TenantID,
+		&i.VerbundID,
+		&i.Titel,
+		&i.Herausgeber,
+		&i.ProfilVersion,
+		&i.Quelle,
+		&i.Hinweis,
+		&i.ID,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const insertVerbundBerechtigung = `-- name: InsertVerbundBerechtigung :exec
@@ -210,6 +312,41 @@ func (q *Queries) ListVerbundGruppenBerechtigungen(ctx context.Context, arg List
 	return items, nil
 }
 
+const listVerbundVorlagen = `-- name: ListVerbundVorlagen :many
+SELECT tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at FROM verbund_vorlage WHERE tenant_id = $1
+`
+
+func (q *Queries) ListVerbundVorlagen(ctx context.Context, tenantID string) ([]VerbundVorlage, error) {
+	rows, err := q.db.Query(ctx, listVerbundVorlagen, tenantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []VerbundVorlage
+	for rows.Next() {
+		var i VerbundVorlage
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.VerbundID,
+			&i.Titel,
+			&i.Herausgeber,
+			&i.ProfilVersion,
+			&i.Quelle,
+			&i.Hinweis,
+			&i.ID,
+			&i.CreatedBy,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setVerbundBeschraenkt = `-- name: SetVerbundBeschraenkt :execrows
 UPDATE informationsverbund SET zugriff_beschraenkt = $1, version = version + 1, updated_at = now()
 WHERE tenant_id = $2 AND id = $3
@@ -227,6 +364,53 @@ func (q *Queries) SetVerbundBeschraenkt(ctx context.Context, arg SetVerbundBesch
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const upsertVerbundVorlage = `-- name: UpsertVerbundVorlage :one
+INSERT INTO verbund_vorlage (tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (tenant_id, verbund_id) DO UPDATE
+SET titel = excluded.titel, herausgeber = excluded.herausgeber, profil_version = excluded.profil_version,
+    quelle = excluded.quelle, hinweis = excluded.hinweis
+RETURNING tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at
+`
+
+type UpsertVerbundVorlageParams struct {
+	TenantID      string    `json:"tenantId"`
+	VerbundID     uuid.UUID `json:"verbundId"`
+	Titel         string    `json:"titel"`
+	Herausgeber   string    `json:"herausgeber"`
+	ProfilVersion string    `json:"profilVersion"`
+	Quelle        string    `json:"quelle"`
+	Hinweis       string    `json:"hinweis"`
+	CreatedBy     string    `json:"createdBy"`
+}
+
+func (q *Queries) UpsertVerbundVorlage(ctx context.Context, arg UpsertVerbundVorlageParams) (VerbundVorlage, error) {
+	row := q.db.QueryRow(ctx, upsertVerbundVorlage,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.Titel,
+		arg.Herausgeber,
+		arg.ProfilVersion,
+		arg.Quelle,
+		arg.Hinweis,
+		arg.CreatedBy,
+	)
+	var i VerbundVorlage
+	err := row.Scan(
+		&i.TenantID,
+		&i.VerbundID,
+		&i.Titel,
+		&i.Herausgeber,
+		&i.ProfilVersion,
+		&i.Quelle,
+		&i.Hinweis,
+		&i.ID,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const verbundRechteVon = `-- name: VerbundRechteVon :many
