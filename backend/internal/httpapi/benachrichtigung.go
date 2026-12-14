@@ -326,6 +326,9 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 		if len(inhalt.Ueberfaellig)+len(inhalt.Bald) == 0 && inhalt.AccessReview == "" {
 			return nil
 		}
+		if !s.Mail.Platz() {
+			return nil // queue full: try again in the next run, period not claimed
+		}
 		// Claim the period first: with several replicas only one sends.
 		var neu int64
 		if err := s.tx.InTenant(ctx, sys, func(q db.Querier) (err error) {

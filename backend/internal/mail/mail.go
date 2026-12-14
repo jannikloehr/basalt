@@ -215,18 +215,49 @@ func (p *Postausgang) Einreihen(n Nachricht) {
 	}
 }
 
-// Starten runs the worker until ctx ends.
+// Platz reports whether a message can be queued now (reminders claim
+// their period only when the mail will really be sent).
+func (p *Postausgang) Platz() bool { return len(p.schlange) < cap(p.schlange) }
+
+// Starten runs the worker until ctx ends; queued messages are then still
+// delivered for up to 15 seconds (graceful shutdown).
 func (p *Postausgang) Starten(ctx context.Context) {
 	go func() {
 		for {
 			select {
 			case <-ctx.Done():
+				p.leeren()
 				return
 			case n := <-p.schlange:
 				p.zustellen(ctx, n)
 			}
 		}
 	}()
+}
+
+func (p *Postausgang) leeren() {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	for {
+		select {
+		case n := <-p.schlange:
+			if err := p.sender.Senden(ctx, n); err != nil {
+				p.Fehler.Add(1)
+				p.log.Error("mail not delivered at shutdown", "art", n.Art, "err", ohneAdressen(err.Error()))
+			} else {
+				p.Gesendet.Add(1)
+			}
+		default:
+			return
+		}
+		if ctx.Err() != nil {
+			if k := len(p.schlange); k > 0 {
+				p.Verworfen.Add(int64(k))
+				p.log.Warn("mails not delivered at shutdown", "anzahl", k)
+			}
+			return
+		}
+	}
 }
 
 func (p *Postausgang) zustellen(ctx context.Context, n Nachricht) {

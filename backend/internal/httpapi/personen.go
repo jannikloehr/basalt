@@ -276,6 +276,9 @@ func (s *Server) personenAusKeycloak(ctx context.Context, kc *keycloak.Provision
 			}
 			aktiv(k)
 			herkunft := "Keycloak: Realm-Rolle " + rolle
+			if k.Ueber != "" {
+				herkunft += " über Gruppe " + k.Ueber
+			}
 			if !eigenbetrieb {
 				herkunft += " (gilt in allen Mandanten der Person)"
 				x := person(k.Username, k.Name)
@@ -283,8 +286,12 @@ func (s *Server) personenAusKeycloak(ctx context.Context, kc *keycloak.Provision
 					x.Hinweise = append(x.Hinweise, "Realm-Rolle im Dienstleister-Betrieb")
 				}
 			}
+			schluessel := "rolle:" + rolle + ":realm"
+			if k.Ueber != "" {
+				schluessel = "rolle:" + rolle + ":realmgruppe:" + k.Ueber
+			}
 			recht(k.Username, PersonRecht{Art: "rolle", Gegenstand: rollenName[rolle], Herkunft: herkunft,
-				Verwaltung: "keycloak", Schluessel: "rolle:" + rolle + ":realm"})
+				Verwaltung: "keycloak", Schluessel: schluessel})
 		}
 	}
 	return nil

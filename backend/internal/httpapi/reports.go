@@ -820,6 +820,7 @@ func (b *reportBuilder) check(doc *report.Dokument) {
 	m := b.d.Modellierung
 	tab := report.Tabelle{Titel: "IT-Grundschutz-Check", Spalten: []string{"Zielobjekt", "Kennung", "Anforderung", "Modalverb", "Status", "Umsetzung", "Verantwortlich", "Termin"},
 		Breiten: []int{5, 3, 7, 2, 3, 9, 4, 3}, BlattName: "Check"}
+	ungeprueft := 0
 	for _, c := range b.zeilen(nil) {
 		st := statusLabel[c.e.Status]
 		termin := ""
@@ -830,8 +831,15 @@ func (b *reportBuilder) check(doc *report.Dokument) {
 		if c.u.Begruendung != "" {
 			umsetzung = strings.TrimSpace(umsetzung + "\nBegründung: " + c.u.Begruendung)
 		}
+		label := st.label
+		if c.hatU && c.u.UpdateHinweis != "" && c.e.Status != "offen" {
+			// Taken over from another catalogue or text changed by a
+			// catalogue update: not yet reviewed – say so in the evidence.
+			label += " (ungeprüft)"
+			ungeprueft++
+		}
 		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: b.zielName(c.ziel)}, {Text: c.a.Kennung}, {Text: c.a.Titel},
-			{Text: c.a.Modalverb}, {Text: st.label, Ton: st.ton}, {Text: umsetzung}, {Text: c.u.Verantwortlich}, {Text: termin}})
+			{Text: c.a.Modalverb}, {Text: label, Ton: st.ton}, {Text: umsetzung}, {Text: c.u.Verantwortlich}, {Text: termin}})
 	}
 	s := m.Statistik
 	doc.Abschnitte = []report.Abschnitt{
@@ -840,6 +848,8 @@ func (b *reportBuilder) check(doc *report.Dokument) {
 			{Titel: "Zugeordnete Anforderungen", Wert: fmt.Sprint(s.Gesamt)},
 			{Titel: "Nicht umgesetzt", Wert: fmt.Sprint(s.Nein), Ton: tonWenn(s.Nein > 0, report.TonRot)},
 			{Titel: "Noch nicht bewertet", Wert: fmt.Sprint(s.Offen), Ton: report.TonGrau},
+			{Titel: "Übernommen, ungeprüft", Wert: fmt.Sprint(ungeprueft), Ton: tonWenn(ungeprueft > 0, report.TonGelb),
+				Hinweis: "aus anderem Katalog oder nach Katalog-Update; erst nach Prüfung belastbar"},
 		}, Balken: []report.Balken{statusBalken("Gesamt", s)}},
 		{Titel: "Umsetzungsstand je Anforderung", Tabellen: []report.Tabelle{tab}, Seitenumbruch: true},
 	}

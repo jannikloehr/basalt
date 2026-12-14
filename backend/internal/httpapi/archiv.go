@@ -531,6 +531,11 @@ func (s *Server) archivEinspielen(r *http.Request, sc store.Scope, a *Archiv, pr
 
 // archivFehlerMelden answers import errors; false when an answer was written.
 func (s *Server) archivFehlerMelden(w http.ResponseWriter, r *http.Request, err error) bool {
+	return s.einspielFehlerMelden(w, r, err, "Archiv")
+}
+
+// einspielFehlerMelden names the source ("Archiv", "Vorlage") in the answer.
+func (s *Server) einspielFehlerMelden(w http.ResponseWriter, r *http.Request, err error, quelle string) bool {
 	var verr archivFehler
 	switch {
 	case err == nil:
@@ -538,7 +543,7 @@ func (s *Server) archivFehlerMelden(w http.ResponseWriter, r *http.Request, err 
 	case errors.As(err, &verr):
 		writeProblem(w, http.StatusUnprocessableEntity, verr.Error())
 	case pgCode(err) == pgCheckViolation || pgCode(err) == pgUniqueViolation || pgCode(err) == pgForeignKeyViolation:
-		writeProblem(w, http.StatusUnprocessableEntity, "Archiv enthält ungültige oder widersprüchliche Daten")
+		writeProblem(w, http.StatusUnprocessableEntity, quelle+" enthält ungültige oder widersprüchliche Daten")
 	default:
 		s.internalError(w, r, err)
 	}

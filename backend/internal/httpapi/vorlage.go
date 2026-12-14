@@ -235,7 +235,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 		KeineKataloge: !p.HasAnyRole(auth.ManageRoles...),
 		Herkunft:      herkunft,
 	})
-	if !s.archivFehlerMelden(w, r, err) {
+	if !s.einspielFehlerMelden(w, r, err, "Vorlage") {
 		return
 	}
 	if !in.Probelauf {
@@ -365,7 +365,7 @@ func (s *Server) ausMitgelieferterVorlage(w http.ResponseWriter, r *http.Request
 	res, err := s.archivEinspielen(r, ziel, a, in.Probelauf, einspielOptionen{
 		Beschraenkt: !p.HasAnyRole(auth.AlleVerbuendeRoles...), KeineKataloge: !p.HasAnyRole(auth.ManageRoles...), Herkunft: herkunft,
 	})
-	if !s.archivFehlerMelden(w, r, err) {
+	if !s.einspielFehlerMelden(w, r, err, "Vorlage") {
 		return
 	}
 	status := http.StatusCreated

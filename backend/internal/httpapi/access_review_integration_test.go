@@ -214,15 +214,22 @@ func TestPersonenAusKeycloak(t *testing.T) {
 		case strings.Contains(r.URL.Path, "/ged/members"):
 			fmt.Fprint(w, `[{"username":"neu","firstName":"Nina","lastName":"Neu","enabled":true}]`)
 		case strings.Contains(r.URL.Path, "/gacme/members"):
-			fmt.Fprint(w, `[{"username":"alice","firstName":"Alice","enabled":true}]`)
+			fmt.Fprint(w, `[{"username":"alice","firstName":"Alice","enabled":true},{"username":"gina","firstName":"Gina","enabled":true}]`)
+		case strings.Contains(r.URL.Path, "/gteam/members"):
+			fmt.Fprint(w, `[{"username":"gina","firstName":"Gina","enabled":true}]`)
+		default:
+			fmt.Fprint(w, `[]`)
 		}
 	})
 	mux.HandleFunc("/admin/realms/grc/roles/", func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/isb/users") {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/isb/users"):
 			fmt.Fprint(w, `[{"username":"alice","enabled":true},{"username":"fremd","enabled":true}]`)
-			return
+		case strings.HasSuffix(r.URL.Path, "/auditor/groups"):
+			fmt.Fprint(w, `[{"id":"gteam","path":"/teams/revision"}]`)
+		default:
+			fmt.Fprint(w, `[]`)
 		}
-		fmt.Fprint(w, `[]`)
 	})
 	kc := httptest.NewServer(mux)
 	defer kc.Close()
@@ -260,5 +267,17 @@ func TestPersonenAusKeycloak(t *testing.T) {
 	}
 	if alice == nil || !slices.Contains(alice.Hinweise, "Realm-Rolle im Dienstleister-Betrieb") {
 		t.Errorf("realm role warning: %+v", alice)
+	}
+	// Realm role through a group (outside /tenants/…).
+	gefunden := false
+	for _, p := range pers.Personen {
+		for _, r := range p.Rechte {
+			if p.Username == "gina" && r.Gegenstand == "Auditor" && strings.Contains(r.Herkunft, "über Gruppe /teams/revision") {
+				gefunden = true
+			}
+		}
+	}
+	if !gefunden {
+		t.Errorf("group-granted realm role missing: %+v", pers.Personen)
 	}
 }

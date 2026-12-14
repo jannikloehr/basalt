@@ -292,7 +292,7 @@ func (s *Server) entzugBefehl(e db.AccessReviewEintrag) string {
 		switch {
 		case len(teile) == 3 && teile[2] == "realm":
 			return realmBefehl
-		case len(teile) == 3 && teile[2] == "gruppe":
+		case len(teile) == 3 && teile[2] == "gruppe", len(teile) >= 4 && teile[2] == "realmgruppe":
 			return gruppenBefehl
 		default:
 			return "# Rolle aus Realm-Rolle oder Mandanten-Untergruppe – je nach Vergabe:\n" + realmBefehl

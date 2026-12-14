@@ -294,6 +294,8 @@ type Konto struct {
 	Username string `json:"username"`
 	Name     string `json:"name"`
 	Aktiv    bool   `json:"aktiv"`
+	// Ueber: the group that grants a realm role ("" = assigned directly).
+	Ueber string `json:"ueber,omitempty"`
 }
 
 type kontoJSON struct {
@@ -359,8 +361,9 @@ func (p *Provisioner) Mitglieder(ctx context.Context, prefix, mandant string) (m
 	return out, nil
 }
 
-// RealmRollen lists the direct holders of realm roles: role → accounts.
-// (Roles granted through a group are covered by Mitglieder.)
+// RealmRollen lists the holders of realm roles: directly assigned and
+// through a group that carries the role (members of that group, not of
+// its subgroups): role → accounts.
 func (p *Provisioner) RealmRollen(ctx context.Context, rollen []string) (map[string][]Konto, error) {
 	out := map[string][]Konto{}
 	for _, r := range rollen {
@@ -372,6 +375,24 @@ func (p *Provisioner) RealmRollen(ctx context.Context, rollen []string) (map[str
 			return nil, err
 		}
 		out[r] = append(out[r], ks...)
+		// Roles granted to groups reach their members too.
+		var gs []struct {
+			ID   string `json:"id"`
+			Path string `json:"path"`
+		}
+		if _, err := p.aufruf(ctx, http.MethodGet, "/roles/"+url.PathEscape(r)+"/groups?briefRepresentation=true&max=1000", nil, &gs); err != nil {
+			return nil, err
+		}
+		for _, g := range gs {
+			ms, err := p.seitenweise(ctx, "/groups/"+url.PathEscape(g.ID)+"/members?briefRepresentation=true")
+			if err != nil {
+				return nil, err
+			}
+			for _, k := range ms {
+				k.Ueber = g.Path
+				out[r] = append(out[r], k)
+			}
+		}
 	}
 	return out, nil
 }
