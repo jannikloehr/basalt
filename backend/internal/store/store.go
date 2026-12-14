@@ -137,6 +137,9 @@ func (s *Store) Instanzweit(ctx context.Context, sc Scope, fn func(q db.Querier)
 	})
 }
 
+// migrationLock is the advisory lock key held while migrating ("basalt-m").
+const migrationLock int64 = 0x62617361_6c742d6d
+
 // Migrate applies all pending migrations.
 func Migrate(ctx context.Context, url string) error {
 	return migrateFS(ctx, url, migrations.FS)
@@ -159,6 +162,18 @@ func migrateFSTo(ctx context.Context, url string, fsys embed.FS, version int64) 
 	}
 	sqlDB := stdlib.OpenDB(*cfg)
 	defer sqlDB.Close()
+	// Several API pods start at the same time (init container per replica):
+	// a session-level advisory lock serializes the migration runs, the
+	// later ones then find nothing left to do.
+	lockConn, err := sqlDB.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer lockConn.Close()
+	if _, err := lockConn.ExecContext(ctx, "SELECT pg_advisory_lock($1)", migrationLock); err != nil {
+		return fmt.Errorf("store: migration lock: %w", err)
+	}
+	defer lockConn.ExecContext(context.WithoutCancel(ctx), "SELECT pg_advisory_unlock($1)", migrationLock) //nolint:errcheck // released with the session anyway
 	goose.SetBaseFS(fsys)
 	if err := goose.SetDialect("postgres"); err != nil {
 		return err

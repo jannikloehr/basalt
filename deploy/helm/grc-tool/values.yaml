@@ -42,6 +42,12 @@ api:
   zeitzone: Europe/Berlin
   terminationGracePeriodSeconds: 45
   replicas: 2
+  # HorizontalPodAutoscaler (needs metrics-server); replaces "replicas".
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
   # CIDRs of the ingress controller / load balancer allowed to set X-Forwarded-For.
   trustedProxies: ""
   rateLimitPerMinute: 600
@@ -100,6 +106,12 @@ betrieb:
 
 web:
   replicas: 2
+  # HorizontalPodAutoscaler (needs metrics-server); replaces "replicas".
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
   idleTimeoutMinutes: 30
   # Links in the app (only http/https URLs are accepted)
   privacyUrl: ""

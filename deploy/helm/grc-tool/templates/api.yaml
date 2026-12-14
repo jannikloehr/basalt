@@ -7,7 +7,9 @@ metadata:
   labels: {{- include "grc.labels" . | nindent 4 }}
     app.kubernetes.io/component: api
 spec:
+  {{- if not .Values.api.autoscaling.enabled }}
   replicas: {{ .Values.api.replicas }}
+  {{- end }}
   selector:
     matchLabels: {{- include "grc.selector" $c | nindent 6 }}
   template:

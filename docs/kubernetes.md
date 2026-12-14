@@ -16,7 +16,7 @@ Die betrieblichen Details (Rollenmodell der Datenbank, Keycloak-Härtung, Ingres
 | Ingress-Controller, Zertifikate | **du** | z. B. ingress-nginx bzw. der des Anbieters, cert-manager |
 | SMTP (optional) | **du** | für E-Mail-Benachrichtigungen |
 
-Basalt speichert alles in PostgreSQL, auch hochgeladene Nachweise. Es braucht weder Persistent Volumes noch Objektspeicher noch einen Message Broker. Hintergrundaufgaben (Erinnerungen, Verankerung des Änderungsprotokolls) laufen in der API. Bei mehreren Replikas verhindern Sperren in der Datenbank, dass etwas doppelt passiert.
+Basalt speichert alles in PostgreSQL, auch hochgeladene Nachweise. Es braucht weder Persistent Volumes noch Objektspeicher noch einen Message Broker. Hintergrundaufgaben laufen in der API. Bei mehreren Replikas geht trotzdem nichts doppelt raus: Jede Erinnerung wird über einen Eintrag in der Datenbank genau einmal beansprucht, Migrationen laufen nacheinander (Advisory Lock), und die Verankerung des Änderungsprotokolls schreibt auf jeder Replik dieselben Kettenköpfe ins Log.
 
 ## 1. Datenbank
 
@@ -135,4 +135,4 @@ Bis zur Einrichtung beantwortet die API fachliche Anfragen mit 409 „Ersteinric
 - **Updates:** `helm upgrade` mit der neuen Chart-Version. Migrationen laufen automatisch und sind rückwärtsverträglich (expand/contract). Vorher ein Backup anlegen.
 - **Backups:** Point-in-Time-Recovery des Managed Service einschalten. Die Wiederherstellung regelmäßig testen, danach `audit/verify` ausführen.
 - **Monitoring:** Prometheus-Metriken auf Port 9090 der API (`api.metrics`), strukturierte JSON-Logs auf stdout.
-- **Skalierung:** API und Web sind zustandslos. Replikas erhöhen genügt, Sitzungen hängen am Token.
+- **Skalierung:** API und Web sind zustandslos. Replikas erhöhen genügt, Sitzungen hängen am Token. Automatisch skalieren: `api.autoscaling.enabled` bzw. `web.autoscaling.enabled` (HorizontalPodAutoscaler auf CPU, braucht den metrics-server).
