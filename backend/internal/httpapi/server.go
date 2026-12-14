@@ -201,6 +201,9 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/beziehungen", s.createBeziehung)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/schutzbedarf", s.getSchutzbedarf)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/modellierung", s.getModellierung)
+			// Assessments of a replaced catalogue as proposals for the new one.
+			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/stand-uebernehmen", s.getStandQuellen)
+			r.With(s.requireRole(auth.WriteRoles...), s.requireVollzugriff).Post("/{id}/stand-uebernehmen", s.postStandUebernehmen)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}/kataloge", s.putVerbundKataloge)
 			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("grundschutz")).Get("/{id}/risikoanalyse", s.getRisikoanalyse)
 			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("grundschutz")).Get("/{id}/methodik", s.getMethodik)

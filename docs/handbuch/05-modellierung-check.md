@@ -4,6 +4,16 @@
 
 *Modellierung & Check → Kataloge wählen.* Mehrere Kataloge lassen sich kombinieren, z. B. Grundschutz++ mit AIC4 oder A5. Die Auswahl bestimmt auch, welche Bereiche (ISO 27001, TISAX) und Reports angeboten werden.
 
+### Katalog wechseln (z. B. Kompendium → Grundschutz++)
+
+Wechselst du die Kataloge eines Verbunds, bleiben die Bewertungen des bisherigen Katalogs gespeichert, werden aber nicht mehr angezeigt. Die Check-Seite bietet dann **„Bewertungen aus dem bisherigen Katalog“** an: Über die veröffentlichte BSI-Zuordnung (Kompendium Edition 2023 → Grundschutz++, derzeit ein Teilmapping im Entwurfsstand) belegt Basalt offene Anforderungen des neuen Katalogs vor:
+
+- **„ja“** nur, wenn alle zugeordneten Anforderungen umgesetzt sind und die Zuordnung gleichwertig ist (*equal-to*, *equivalent-to*)
+- **„teilweise“** bei Teilüberdeckung (*subset-of*, *superset-of*, *intersects-with*) oder wenn nur ein Teil umgesetzt ist
+- **„nein“**, wenn keine der zugeordneten Anforderungen umgesetzt ist
+
+Vorhandene Bewertungen werden nie überschrieben. Jeder vorbelegte Wert nennt in der Begründung seine Quelle („Aus ITGS2023 übernommen (APP.1.1.A2: ja; teilweise überdeckt) – bitte prüfen“). Eine Vorschau zeigt vorher, was vorbelegt wird. Anforderungen ohne Zuordnung bleiben offen und sind wie gewohnt im Check zu bewerten.
+
 ## Modellierung
 
 Basalt ordnet Anforderungen **automatisch** zu: über die Kategorie des Zielobjekts (z. B. Webserver, Active Directory) und, bei Grundschutz++, über Schutzbedarf und Sicherheitsniveau. Kategorien eines Zielobjekts ergänzt du in dessen Seitenleiste. Hinweise oben auf der Seite zeigen

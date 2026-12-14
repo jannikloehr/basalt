@@ -85,3 +85,16 @@ RETURNING *;
 -- name: DeleteBausteinAusschluss :execrows
 DELETE FROM baustein_ausschluss
 WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id AND zielobjekt_id IS NOT DISTINCT FROM sqlc.narg(zielobjekt_id) AND baustein = @baustein;
+
+-- name: BewertungenNachKatalog :many
+-- Assessed requirements of the Verbund per catalogue (also catalogues no
+-- longer assigned: their assessment stays when the catalogue is replaced).
+SELECT u.zielobjekt_id, u.status, a.kennung, k.kuerzel
+FROM umsetzung u
+JOIN anforderung a ON a.id = u.anforderung_id
+JOIN katalog k ON k.id = a.katalog_id
+WHERE u.tenant_id = @tenant_id AND u.verbund_id = @verbund_id AND u.status <> 'offen';
+
+-- name: MappingsZwischen :many
+SELECT quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung FROM katalog_mapping
+WHERE quelle_katalog = ANY(@quellen::text[]) AND ziel_katalog = ANY(@ziele::text[]);

@@ -105,6 +105,53 @@ func (q *Queries) AnforderungInKatalogen(ctx context.Context, arg AnforderungInK
 	return exists, err
 }
 
+const bewertungenNachKatalog = `-- name: BewertungenNachKatalog :many
+SELECT u.zielobjekt_id, u.status, a.kennung, k.kuerzel
+FROM umsetzung u
+JOIN anforderung a ON a.id = u.anforderung_id
+JOIN katalog k ON k.id = a.katalog_id
+WHERE u.tenant_id = $1 AND u.verbund_id = $2 AND u.status <> 'offen'
+`
+
+type BewertungenNachKatalogParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+type BewertungenNachKatalogRow struct {
+	ZielobjektID pgtype.UUID `json:"zielobjektId"`
+	Status       string      `json:"status"`
+	Kennung      string      `json:"kennung"`
+	Kuerzel      string      `json:"kuerzel"`
+}
+
+// Assessed requirements of the Verbund per catalogue (also catalogues no
+// longer assigned: their assessment stays when the catalogue is replaced).
+func (q *Queries) BewertungenNachKatalog(ctx context.Context, arg BewertungenNachKatalogParams) ([]BewertungenNachKatalogRow, error) {
+	rows, err := q.db.Query(ctx, bewertungenNachKatalog, arg.TenantID, arg.VerbundID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BewertungenNachKatalogRow
+	for rows.Next() {
+		var i BewertungenNachKatalogRow
+		if err := rows.Scan(
+			&i.ZielobjektID,
+			&i.Status,
+			&i.Kennung,
+			&i.Kuerzel,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const bulkStatusUmsetzung = `-- name: BulkStatusUmsetzung :one
 INSERT INTO umsetzung (tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, begruendung, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -594,6 +641,50 @@ func (q *Queries) ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalo
 			&i.Metadata,
 			&i.ImportiertAm,
 			&i.ZuKatalogID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mappingsZwischen = `-- name: MappingsZwischen :many
+SELECT quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung FROM katalog_mapping
+WHERE quelle_katalog = ANY($1::text[]) AND ziel_katalog = ANY($2::text[])
+`
+
+type MappingsZwischenParams struct {
+	Quellen []string `json:"quellen"`
+	Ziele   []string `json:"ziele"`
+}
+
+type MappingsZwischenRow struct {
+	QuelleKatalog string `json:"quelleKatalog"`
+	QuelleKennung string `json:"quelleKennung"`
+	ZielKatalog   string `json:"zielKatalog"`
+	ZielKennung   string `json:"zielKennung"`
+	Beziehung     string `json:"beziehung"`
+}
+
+func (q *Queries) MappingsZwischen(ctx context.Context, arg MappingsZwischenParams) ([]MappingsZwischenRow, error) {
+	rows, err := q.db.Query(ctx, mappingsZwischen, arg.Quellen, arg.Ziele)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MappingsZwischenRow
+	for rows.Next() {
+		var i MappingsZwischenRow
+		if err := rows.Scan(
+			&i.QuelleKatalog,
+			&i.QuelleKennung,
+			&i.ZielKatalog,
+			&i.ZielKennung,
+			&i.Beziehung,
 		); err != nil {
 			return nil, err
 		}

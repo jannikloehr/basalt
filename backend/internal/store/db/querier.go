@@ -22,6 +22,9 @@ type Querier interface {
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
 	BekannteBenutzer(ctx context.Context, arg BekannteBenutzerParams) ([]string, error)
+	// Assessed requirements of the Verbund per catalogue (also catalogues no
+	// longer assigned: their assessment stays when the catalogue is replaced).
+	BewertungenNachKatalog(ctx context.Context, arg BewertungenNachKatalogParams) ([]BewertungenNachKatalogRow, error)
 	// Bulk change of status (last write wins; every row is audited).
 	BulkStatusUmsetzung(ctx context.Context, arg BulkStatusUmsetzungParams) (Umsetzung, error)
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
@@ -207,6 +210,7 @@ type Querier interface {
 	// Key figures of a tenant for the consultant's overview (visible rows only).
 	MandantUebersicht(ctx context.Context, arg MandantUebersichtParams) (MandantUebersichtRow, error)
 	MappingStatistik(ctx context.Context) ([]MappingStatistikRow, error)
+	MappingsZwischen(ctx context.Context, arg MappingsZwischenParams) ([]MappingsZwischenRow, error)
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
 	// Open requirements assigned to a person, across all Verbünde of the tenant.
 	MeineAufgaben(ctx context.Context, arg MeineAufgabenParams) ([]MeineAufgabenRow, error)

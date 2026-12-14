@@ -282,7 +282,7 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 	check := schritt("check", "IT-Grundschutz-Check", "BSI 200-2, Kap. 8.4",
 		pruefung("muss_nein", "MUSS-Anforderungen nicht umgesetzt", "Basis-Anforderungen sind vorrangig umzusetzen oder die Abweichung ist im Risiko zu betrachten.", AmpelRot, mussNein),
 		pruefung("muss_offen", "MUSS-Anforderungen nicht bewertet", "Für jede MUSS-Anforderung ist der Umsetzungsstand zu erheben.", AmpelGelb, mussOffen),
-		pruefung("unbearbeitet", "Weitere Anforderungen nicht bewertet", "Der Check ist vollständig, wenn alle zugeordneten Anforderungen bewertet sind.", AmpelInfo, unbearbeitet),
+		pruefung("unbearbeitet", "Weitere Anforderungen nicht bewertet", "Der Check ist vollständig, wenn alle zugeordneten Anforderungen bewertet sind – auch die, die durch höheren Schutzbedarf oder neue Bausteine hinzukommen.", AmpelGelb, unbearbeitet),
 	)
 
 	// --- Risikoanalyse (200-3) ---

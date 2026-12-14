@@ -71,5 +71,10 @@
   "Beschreibungen, Detailangaben und Begründungen übernehmen": "Copy descriptions, details and justifications",
   "Können Angaben über den Kunden der Vorlage enthalten, etwa Standorte oder Dienstleister. Ohne diese Option tragen Modellierungsentscheidungen den Hinweis, die Begründung zu prüfen.": "May contain information about the template's client, such as sites or service providers. Without this option, modelling decisions carry a note to review the justification.",
   "Weitergabe (Export, Vorlage)": "Disclosure (export, template)",
-  "Baustein-Entscheidung": "Module decision"
+  "Baustein-Entscheidung": "Module decision",
+  "Aus {{kuerzel}} liegen {{bewertet}} Bewertungen vor. Über die BSI-Zuordnung lassen sich {{vorschlaege}} offene Anforderungen vorbelegen – als Vorschlag mit Quellenangabe, den du prüfst.": "{{kuerzel}} has {{bewertet}} assessments. Using the BSI mapping, {{vorschlaege}} open requirements can be pre-filled – as a proposal with its source, for you to review.",
+  "Bewertungen aus dem bisherigen Katalog": "Assessments from the previous catalogue",
+  "Umsetzungsstand übernehmen": "Take over implementation status",
+  "Vorbelegt werden: {{ja}} „ja“, {{teilweise}} „teilweise“, {{nein}} „nein“.": "Pre-filled: {{ja}} “yes”, {{teilweise}} “partially”, {{nein}} “no”.",
+  "„ja“ nur bei gleichwertiger Zuordnung; bei Teilüberdeckung höchstens „teilweise“. Vorhandene Bewertungen bleiben unverändert. Jeder Wert trägt die Quelle in der Begründung.": "“Yes” only for equivalent mappings; partial coverage gives at most “partially”. Existing assessments stay unchanged. Every value carries its source in the justification."
 }

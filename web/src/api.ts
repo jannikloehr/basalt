@@ -625,6 +625,20 @@ export interface VorlageInput {
   probelauf: boolean;
 }
 
+export interface StandQuelle {
+  kuerzel: string;
+  bewertet: number;
+  vorschlaege: number;
+}
+
+export interface StandUebernahme {
+  quelle: string;
+  probelauf: boolean;
+  je: Record<string, number>;
+  ohneGrundlage: number;
+  beispiele: string[];
+}
+
 export interface NetzKnoten {
   id: string;
   typ: string;
@@ -1185,6 +1199,13 @@ export function createApi(getToken: () => string | undefined) {
     ) => request<VerbundZugriff>("PUT", `/verbuende/${id}/zugriff`, z),
     createVerbund: (v: VerbundInput) =>
       request<Verbund>("POST", "/verbuende", v),
+    standQuellen: (id: string) =>
+      request<StandQuelle[]>("GET", `/verbuende/${id}/stand-uebernehmen`),
+    standUebernehmen: (id: string, quelle: string, probelauf: boolean) =>
+      request<StandUebernahme>("POST", `/verbuende/${id}/stand-uebernehmen`, {
+        quelle,
+        probelauf,
+      }),
     vorlagenQuellen: () =>
       request<VorlagenQuelle[]>("GET", "/verbuende/vorlagen"),
     ausVorlage: (v: VorlageInput) =>

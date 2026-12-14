@@ -67,6 +67,7 @@ import {
 } from "../../components/Kommentare";
 import { Blaettern, useSeiten } from "../../components/Blaettern";
 import { BausteinModellierung } from "../../components/BausteinModellierung";
+import { StandUebernehmenHinweis } from "../../components/StandUebernehmen";
 import { Fehler } from "../../components/Fehler";
 
 const zielKey = (id: string | null) => id ?? "verbund";
@@ -310,6 +311,7 @@ export function CheckPage() {
   return (
     <Stack>
       <KatalogUpdateHinweis vid={vid} />
+      <StandUebernehmenHinweis vid={vid} writable={writable} />
       <Group justify="space-between" align="flex-start">
         <div>
           <Title order={2} size="h3">
