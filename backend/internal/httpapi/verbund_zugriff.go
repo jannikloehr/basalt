@@ -98,6 +98,11 @@ func rechteVon(r *http.Request, q db.Querier, v db.Informationsverbund, username
 	if err != nil {
 		return Rechte{}, err
 	}
+	return rechteAus(rows), nil
+}
+
+// rechteAus combines the access entries of one person for one Verbund.
+func rechteAus(rows []db.VerbundRechteVonRow) Rechte {
 	out := Rechte{Regelwerke: []string{}, Schreiben: []string{}}
 	lesenAlle, schreibenAlle := false, false
 	add := func(set *[]string, rws []string) {
@@ -123,6 +128,32 @@ func rechteVon(r *http.Request, q db.Querier, v db.Informationsverbund, username
 	}
 	if schreibenAlle {
 		out.Schreiben = nil
+	}
+	return out
+}
+
+// rechteFuerListe computes the caller's access to many Verbünde with one
+// query instead of one per restricted Verbund.
+func rechteFuerListe(r *http.Request, q db.Querier, tenant string, vs []db.Informationsverbund) (map[uuid.UUID]Rechte, error) {
+	p := principal(r)
+	out := make(map[uuid.UUID]Rechte, len(vs))
+	var eintraege map[uuid.UUID][]db.VerbundRechteVonRow
+	for _, v := range vs {
+		if !v.ZugriffBeschraenkt || slices.ContainsFunc(p.Roles, func(x string) bool { return slices.Contains(auth.AlleVerbuendeRoles, x) }) {
+			out[v.ID], _ = rechteVon(r, q, v, p.Username, p.Roles) // no query on these paths
+			continue
+		}
+		if eintraege == nil {
+			rows, err := q.AlleVerbundRechteVon(r.Context(), db.AlleVerbundRechteVonParams{TenantID: tenant, Username: p.Username})
+			if err != nil {
+				return nil, err
+			}
+			eintraege = map[uuid.UUID][]db.VerbundRechteVonRow{}
+			for _, x := range rows {
+				eintraege[x.VerbundID] = append(eintraege[x.VerbundID], db.VerbundRechteVonRow{Zugriff: x.Zugriff, Regelwerke: x.Regelwerke})
+			}
+		}
+		out[v.ID] = rechteAus(eintraege[v.ID])
 	}
 	return out, nil
 }

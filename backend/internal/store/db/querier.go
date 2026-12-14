@@ -17,6 +17,8 @@ type Querier interface {
 	AktiveMandanten(ctx context.Context) ([]string, error)
 	AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error)
 	AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error)
+	// Access entries of one person for all Verbünde of a tenant (lists).
+	AlleVerbundRechteVon(ctx context.Context, arg AlleVerbundRechteVonParams) ([]AlleVerbundRechteVonRow, error)
 	AnforderungInKatalogen(ctx context.Context, arg AnforderungInKatalogenParams) (bool, error)
 	// Labels for the change log (requirements are visible per RLS).
 	AnforderungsNamen(ctx context.Context, ids []uuid.UUID) ([]AnforderungsNamenRow, error)

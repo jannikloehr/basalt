@@ -72,3 +72,14 @@ SELECT * FROM verbund_herkunft WHERE tenant_id = @tenant_id AND verbund_id = @ve
 INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, created_by)
 VALUES (@tenant_id, @verbund_id, @art, @titel, @herausgeber, @profil_version, @quelle, @created_by)
 ON CONFLICT (tenant_id, verbund_id) DO NOTHING;
+
+-- name: AlleVerbundRechteVon :many
+-- Access entries of one person for all Verbünde of a tenant (lists).
+SELECT b.verbund_id, b.zugriff, b.regelwerke FROM verbund_berechtigung b
+WHERE b.tenant_id = @tenant_id AND b.username = @username
+  AND (b.gueltig_bis IS NULL OR b.gueltig_bis >= current_date)
+UNION ALL
+SELECT g.verbund_id, g.zugriff, g.regelwerke FROM verbund_gruppe_berechtigung g
+JOIN gruppe_mitglied m ON m.tenant_id = g.tenant_id AND m.gruppe_id = g.gruppe_id
+WHERE g.tenant_id = @tenant_id AND m.username = @username
+  AND (g.gueltig_bis IS NULL OR g.gueltig_bis >= current_date);

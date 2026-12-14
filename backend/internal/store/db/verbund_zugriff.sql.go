@@ -12,6 +12,49 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const alleVerbundRechteVon = `-- name: AlleVerbundRechteVon :many
+SELECT b.verbund_id, b.zugriff, b.regelwerke FROM verbund_berechtigung b
+WHERE b.tenant_id = $1 AND b.username = $2
+  AND (b.gueltig_bis IS NULL OR b.gueltig_bis >= current_date)
+UNION ALL
+SELECT g.verbund_id, g.zugriff, g.regelwerke FROM verbund_gruppe_berechtigung g
+JOIN gruppe_mitglied m ON m.tenant_id = g.tenant_id AND m.gruppe_id = g.gruppe_id
+WHERE g.tenant_id = $1 AND m.username = $2
+  AND (g.gueltig_bis IS NULL OR g.gueltig_bis >= current_date)
+`
+
+type AlleVerbundRechteVonParams struct {
+	TenantID string `json:"tenantId"`
+	Username string `json:"username"`
+}
+
+type AlleVerbundRechteVonRow struct {
+	VerbundID  uuid.UUID `json:"verbundId"`
+	Zugriff    string    `json:"zugriff"`
+	Regelwerke []string  `json:"regelwerke"`
+}
+
+// Access entries of one person for all Verbünde of a tenant (lists).
+func (q *Queries) AlleVerbundRechteVon(ctx context.Context, arg AlleVerbundRechteVonParams) ([]AlleVerbundRechteVonRow, error) {
+	rows, err := q.db.Query(ctx, alleVerbundRechteVon, arg.TenantID, arg.Username)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AlleVerbundRechteVonRow
+	for rows.Next() {
+		var i AlleVerbundRechteVonRow
+		if err := rows.Scan(&i.VerbundID, &i.Zugriff, &i.Regelwerke); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createVerbundHerkunft = `-- name: CreateVerbundHerkunft :exec
 INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

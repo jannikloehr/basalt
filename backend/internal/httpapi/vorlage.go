@@ -105,12 +105,12 @@ func (s *Server) getVorlagenQuellen(w http.ResponseWriter, r *http.Request) {
 			for _, vl := range vls {
 				meta[vl.VerbundID] = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
 			}
+			rechte, err := rechteFuerListe(rm, dq, m.ID, vs)
+			if err != nil {
+				return err
+			}
 			for _, v := range vs {
-				ich, err := meineRechte(rm, dq, v)
-				if err != nil {
-					return err
-				}
-				if ich.Erlaubt("") {
+				if rechte[v.ID].Erlaubt("") {
 					q.Verbuende = append(q.Verbuende, VorlageVerbund{ID: v.ID, Name: v.Name, Vorgehensweise: v.Vorgehensweise, Vorlage: meta[v.ID]})
 				}
 			}
