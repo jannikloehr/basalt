@@ -28,6 +28,7 @@ networkPolicy:
         matchLabels:
           kubernetes.io/metadata.name: keycloak
 api:
+  trustedProxies: "192.168.0.0/16"   # pod network of kind-config.yaml
   replicas: 2
   resources:
     requests: { memory: 64Mi, cpu: 50m }

@@ -88,6 +88,7 @@ Schritt für Schritt für AKS, EKS, GKE, STACKIT, IONOS & Co.: [docs/kubernetes.
 helm install grc deploy/helm/grc-tool \
   --set host=grc.example.com \
   --set oidc.issuer=https://sso.example.com/realms/grc \
+  --set api.trustedProxies=10.0.0.0/8 \
   --set database.existingSecret=grc-db-app \
   --set database.migrateSecret=grc-db-owner \
   --set database.caSecret=grc-db-ca

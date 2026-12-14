@@ -82,7 +82,7 @@ Das Helm-Chart setzt diese Matrix als NetworkPolicies um (`networkPolicy.*`). Di
 ## Ingress und TLS
 
 - TLS ab Version 1.2, bevorzugt 1.3. Zulässige Cipher Suites stehen in der Krypto-Freigabeliste des Betreibers. Zertifikate z. B. über cert-manager.
-- `api.trustedProxies` auf die Adressen des Ingress-Controllers setzen. Nur Anfragen von dort dürfen `X-Forwarded-For` setzen; die Angabe wird für Logs und Rate-Limit verwendet.
+- `api.trustedProxies` auf die Adressen des Ingress-Controllers setzen (Pflicht bei aktivem Ingress, sonst bricht `helm install` ab). Nur Anfragen von dort dürfen `X-Forwarded-For` setzen; die Angabe wird für Logs und Rate-Limit verwendet.
 - Größenlimits und Timeouts am Ingress spiegeln die Werte der Anwendung: Body ≤ 2 MB (bis auf künftige Upload-Endpunkte), Timeout 60 s.
 
 ## E-Mail-Benachrichtigungen

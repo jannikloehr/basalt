@@ -1,5 +1,6 @@
 {{- $c := dict "root" . "component" "api" }}
 {{- if not .Values.oidc.issuer }}{{ fail "oidc.issuer is required" }}{{ end }}
+{{- if and .Values.ingress.enabled (not .Values.api.trustedProxies) }}{{ fail "api.trustedProxies is required with ingress.enabled: the CIDRs of the ingress controller pods. Without it every request seems to come from the ingress and all users share one rate limit." }}{{ end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

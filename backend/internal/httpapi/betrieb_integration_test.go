@@ -51,8 +51,12 @@ func TestErsteinrichtungEigenbetrieb(t *testing.T) {
 		t.Errorf("me before setup: %+v", me)
 	}
 	e := jsonVon[Einrichtung](t, 200)(do(t, ts, "ida", "GET", "/api/v1/einrichtung", ""))
-	if e.Betrieb != "" || e.Betreiber || !e.CodeErforderlich {
-		t.Errorf("einrichtung: %+v", e)
+	// Non-operators only learn that the setup is pending.
+	if e != (Einrichtung{}) {
+		t.Errorf("einrichtung for non-operator: %+v", e)
+	}
+	if e := jsonVon[Einrichtung](t, 200)(do(t, ts, "op", "GET", "/api/v1/einrichtung", "")); !e.Betreiber || !e.CodeErforderlich {
+		t.Errorf("einrichtung for operator: %+v", e)
 	}
 
 	setup := `{"code":"GEHEIM","betrieb":"eigenbetrieb","organisation":"Muster GmbH","mandant":{"id":"muster","name":"Muster GmbH"}}`

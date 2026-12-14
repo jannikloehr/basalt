@@ -82,7 +82,7 @@ database:
   migrateSecret: grc-db-owner
   caSecret: grc-db-ca
 api:
-  trustedProxies: "10.0.0.0/8"     # Adressen des Ingress-Controllers
+  trustedProxies: "10.0.0.0/8"     # Pflicht: Pod-Netz des Ingress-Controllers (z. B. AKS 10.244.0.0/16)
 ingress:
   className: nginx                  # bzw. die Klasse des Anbieters
   annotations:

@@ -48,7 +48,9 @@ api:
     minReplicas: 2
     maxReplicas: 6
     targetCPUUtilizationPercentage: 70
-  # CIDRs of the ingress controller / load balancer allowed to set X-Forwarded-For.
+  # CIDRs of the ingress controller / load balancer allowed to set
+  # X-Forwarded-For, usually the pod network. Required with ingress.enabled:
+  # otherwise all users share one rate limit (the ingress address).
   trustedProxies: ""
   rateLimitPerMinute: 600
   # Changes by grc-admin/isb require a second factor (amr claim, Keycloak flow

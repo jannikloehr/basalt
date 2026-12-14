@@ -119,6 +119,11 @@ func (s *Server) getEinrichtung(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	if !p.Betreiber {
+		// Others only learn whether the setup is done; organisation, tenant
+		// and setup options are for the operator.
+		out = Einrichtung{Betrieb: out.Betrieb}
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 

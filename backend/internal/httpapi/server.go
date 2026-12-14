@@ -169,7 +169,9 @@ func (s *Server) Routes() http.Handler {
 				geprueft.ServeHTTP(w, r)
 			})
 		})
-		r.With(httprate.Limit(60, time.Minute, httprate.WithKeyFuncs(httprate.KeyByIP))).
+		// Per subscription address, so one calendar app cannot exhaust the
+		// limit of others behind the same proxy.
+		r.With(httprate.Limit(60, time.Minute, httprate.WithKeyFuncs(httprate.KeyByIP, httprate.KeyByEndpoint))).
 			Get("/kalender/{datei}", s.getKalenderFeed)
 		r.Get("/me", s.me)
 		if s.inst != nil {
