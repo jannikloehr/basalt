@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/jannikloehr/basalt/backend/internal/catalog"
@@ -472,4 +474,78 @@ func katalogGefaehrdungen(ctx context.Context, q db.Querier, tenantID string, k 
 		return nil, err
 	}
 	return out, nil
+}
+
+// exportKatalog handles GET /kataloge/{id}/export: an own catalogue in the
+// layout of the import template (XLSX). Shipped catalogues are not exported:
+// their content is subject to the publisher's licence.
+func (s *Server) exportKatalog(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	sc := scope(r)
+	var ak ArchivKatalog
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		k, err := q.GetKatalog(r.Context(), id)
+		if err != nil {
+			return err
+		}
+		if !k.TenantID.Valid || k.TenantID.String != sc.TenantID {
+			return errNurEigeneKataloge
+		}
+		ak, err = katalogInhalt(r.Context(), q, k)
+		return err
+	})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		writeProblem(w, http.StatusNotFound, "Katalog nicht gefunden")
+		return
+	case errors.Is(err, errNurEigeneKataloge):
+		writeProblem(w, http.StatusUnprocessableEntity, "Exportieren lassen sich nur eigene Kataloge; mitgelieferte stehen unter der Lizenz ihres Herausgebers")
+		return
+	case err != nil:
+		s.internalError(w, r, err)
+		return
+	}
+	titel := map[string]string{}
+	for _, g := range ak.Gruppen {
+		titel[g.Kennung] = g.Titel
+	}
+	gesehen := map[string]bool{}
+	var zeilen [][]string
+	for _, a := range ak.Anforderungen {
+		bt := ""
+		if !gesehen[a.Gruppe] {
+			bt, gesehen[a.Gruppe] = titel[a.Gruppe], true
+		}
+		zeilen = append(zeilen, []string{a.Gruppe, bt, a.Kennung, a.Titel, a.Text, a.Erlaeuterung, a.Modalverb, a.Sicherheitsniveau,
+			strings.Join(a.ZielobjektKategorien, ", "), strings.Join(a.Gefaehrdungen, ", "), grundwerteText(a.Relevanz), strings.Join(a.Tags, ", ")})
+	}
+	var b bytes.Buffer
+	if err := catalog.TabelleExport(&b, zeilen); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	name := fmt.Sprintf("%s %s.xlsx", ak.Kuerzel, ak.Version)
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", asciiName(name), url.PathEscape(name)))
+	_, _ = w.Write(b.Bytes())
+}
+
+var errNurEigeneKataloge = errors.New("only own catalogues")
+
+// grundwerteText turns the relevance map back into "V, I, A".
+func grundwerteText(raw json.RawMessage) string {
+	var m map[string]int
+	if json.Unmarshal(raw, &m) != nil {
+		return ""
+	}
+	var out []string
+	for _, g := range []struct{ key, kurz string }{{"vertraulichkeit", "V"}, {"integritaet", "I"}, {"verfuegbarkeit", "A"}} {
+		if m[g.key] > 0 {
+			out = append(out, g.kurz)
+		}
+	}
+	return strings.Join(out, ", ")
 }

@@ -25,5 +25,6 @@
   "{{count}} Anforderungen_one": "{{count}} requirement",
   "{{count}} Anforderungen_other": "{{count}} requirements",
   "{{count}} Treffer_one": "{{count}} result",
-  "{{count}} Treffer_other": "{{count}} results"
+  "{{count}} Treffer_other": "{{count}} results",
+  "Als Excel exportieren": "Export as Excel"
 }

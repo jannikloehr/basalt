@@ -264,8 +264,19 @@ export function KatalogBrowserPage() {
           <Title order={1} size="h2">
             {k.data.titel}
           </Title>
-          {!k.data.system && canDelete(me) && (
-            <KatalogLoeschen id={id} titel={k.data.titel} />
+          {!k.data.system && (
+            <Group gap="xs">
+              {/* Own catalogue as XLSX in the import layout: edit and import
+                  again with a new version. */}
+              <Button
+                variant="default"
+                size="xs"
+                onClick={() => void api.katalogExport(id, k.data.kuerzel)}
+              >
+                {t("Als Excel exportieren")}
+              </Button>
+              {canDelete(me) && <KatalogLoeschen id={id} titel={k.data.titel} />}
+            </Group>
           )}
         </Group>
       </Stack>

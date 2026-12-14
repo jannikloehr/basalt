@@ -33,6 +33,12 @@ var spalten = map[string][]string{
 	"tags":          {"tags", "schlagworte", "stichworte"},
 }
 
+var vorlageBeispiel = [][]string{
+	{"KI.1", "Betrieb von KI-Assistenzsystemen", "KI.1.A1", "Festlegung zulässiger Einsatzzwecke", "Die zulässigen Einsatzzwecke des KI-Systems MÜSSEN dokumentiert und freigegeben sein.", "", "MUSS", "basis", "Anwendung", "G 0.18, G 0.29", "V, I", "KI"},
+	{"KI.1", "", "KI.1.A2", "Schutz vor Prompt-Injection", "Eingaben aus nicht vertrauenswürdigen Quellen SOLLTEN gefiltert und vom Systemkontext getrennt werden.", "Ergebnis der Risikoanalyse vom …", "SOLLTE", "standard", "Anwendung, Webserver", "G 0.28, G 0.46", "V, I", "KI, Risikoanalyse"},
+	{"KI.1", "", "KI.1.A3", "Protokollierung von Modellausgaben", "Ausgaben mit Außenwirkung SOLLTEN nachvollziehbar protokolliert werden.", "", "SOLLTE", "erhöht", "", "G 0.27", "I", ""},
+}
+
 // Spaltenreihenfolge of the template.
 var VorlageSpalten = []struct{ Key, Name, Hinweis string }{
 	{"baustein", "Baustein", "Kennung des Bausteins bzw. der Domäne, z. B. AIC4-DQ oder KI.1"},
@@ -356,6 +362,17 @@ func Kuerzel(s string) string {
 
 // Vorlage writes the XLSX template with an example and explanations.
 func Vorlage(w io.Writer) error {
+	return tabelleSchreiben(w, vorlageBeispiel)
+}
+
+// TabelleExport writes an own catalogue in the column layout of the import
+// template (one row per requirement), so it can be edited and imported
+// again under the same code with a new version.
+func TabelleExport(w io.Writer, zeilen [][]string) error {
+	return tabelleSchreiben(w, zeilen)
+}
+
+func tabelleSchreiben(w io.Writer, beispiel [][]string) error {
 	f := excelize.NewFile()
 	defer f.Close()
 	const sheet = "Anforderungen"
@@ -365,11 +382,6 @@ func Vorlage(w io.Writer) error {
 	head, _ := f.NewStyle(&excelize.Style{Font: &excelize.Font{Bold: true, Color: "FFFFFF"},
 		Fill: excelize.Fill{Type: "pattern", Pattern: 1, Color: []string{"2F5D50"}}, Alignment: &excelize.Alignment{WrapText: true, Vertical: "top"}})
 	wrap, _ := f.NewStyle(&excelize.Style{Alignment: &excelize.Alignment{WrapText: true, Vertical: "top"}})
-	beispiel := [][]string{
-		{"KI.1", "Betrieb von KI-Assistenzsystemen", "KI.1.A1", "Festlegung zulässiger Einsatzzwecke", "Die zulässigen Einsatzzwecke des KI-Systems MÜSSEN dokumentiert und freigegeben sein.", "", "MUSS", "basis", "Anwendung", "G 0.18, G 0.29", "V, I", "KI"},
-		{"KI.1", "", "KI.1.A2", "Schutz vor Prompt-Injection", "Eingaben aus nicht vertrauenswürdigen Quellen SOLLTEN gefiltert und vom Systemkontext getrennt werden.", "Ergebnis der Risikoanalyse vom …", "SOLLTE", "standard", "Anwendung, Webserver", "G 0.28, G 0.46", "V, I", "KI, Risikoanalyse"},
-		{"KI.1", "", "KI.1.A3", "Protokollierung von Modellausgaben", "Ausgaben mit Außenwirkung SOLLTEN nachvollziehbar protokolliert werden.", "", "SOLLTE", "erhöht", "", "G 0.27", "I", ""},
-	}
 	for i, c := range VorlageSpalten {
 		cellName, _ := excelize.CoordinatesToCellName(i+1, 1)
 		_ = f.SetCellStr(sheet, cellName, c.Name)
@@ -387,18 +399,18 @@ func Vorlage(w io.Writer) error {
 	}
 	last, _ := excelize.CoordinatesToCellName(len(VorlageSpalten), 1)
 	_ = f.SetCellStyle(sheet, "A1", last, head)
-	lastRow, _ := excelize.CoordinatesToCellName(len(VorlageSpalten), 500)
+	lastRow, _ := excelize.CoordinatesToCellName(len(VorlageSpalten), max(500, len(beispiel)+1))
 	_ = f.SetCellStyle(sheet, "A2", lastRow, wrap)
 	_ = f.SetPanes(sheet, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
 	_ = f.AddDataValidation(sheet, func() *excelize.DataValidation {
 		dv := excelize.NewDataValidation(true)
-		dv.Sqref = "G2:G500"
+		dv.Sqref = fmt.Sprintf("G2:G%d", max(500, len(beispiel)+1))
 		_ = dv.SetDropList([]string{"MUSS", "SOLLTE", "KANN"})
 		return dv
 	}())
 	_ = f.AddDataValidation(sheet, func() *excelize.DataValidation {
 		dv := excelize.NewDataValidation(true)
-		dv.Sqref = "H2:H500"
+		dv.Sqref = fmt.Sprintf("H2:H%d", max(500, len(beispiel)+1))
 		_ = dv.SetDropList([]string{"basis", "standard", "erhöht"})
 		return dv
 	}())

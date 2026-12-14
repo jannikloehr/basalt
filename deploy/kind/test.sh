@@ -57,7 +57,7 @@ CID=$($KC get clients -r grc -q clientId=grc-web --fields id --format csv --noqu
 $KC update "clients/$CID" -r grc -s directAccessGrantsEnabled=true
 $KC create users -r grc -s username=betrieb -s enabled=true -s email=betrieb@example.org -s emailVerified=true \
   -s firstName=Test -s lastName=Betrieb 2>/dev/null || true
-$KC set-password -r grc --username betrieb --new-password kind-test-pw
+$KC set-password -r grc --username betrieb --new-password Kind-Test-Pw-2026!x
 $KC add-roles -r grc --uusername betrieb --rolename grc-admin
 
 schritt "Images (lokal gebaut)"
@@ -82,7 +82,7 @@ kubectl -n "$NS" logs -l app.kubernetes.io/component=api -c migrate --tail=-1 | 
 curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' https://basalt.localtest.me:8443/ | grep -q 200 || fehler "Web nicht erreichbar"
 curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' "$API/me" | grep -q 401 || fehler "API ohne Token nicht 401"
 # 3. With a token from Keycloak: signed in, setup pending (409).
-TOKEN=$(curl -s -d grant_type=password -d client_id=grc-web -d username=betrieb -d password=kind-test-pw \
+TOKEN=$(curl -s -d grant_type=password -d client_id=grc-web -d username=betrieb -d password=Kind-Test-Pw-2026!x \
   http://sso.localtest.me:8088/realms/grc/protocol/openid-connect/token | jq -r .access_token)
 [ -n "$TOKEN" ] && [ "$TOKEN" != null ] || fehler "kein Token von Keycloak"
 curl -s --cacert /tmp/basalt-kind.crt -H "Authorization: Bearer $TOKEN" "$API/me" | jq -e '.username == "betrieb"' >/dev/null || fehler "/me mit Token"
@@ -93,5 +93,5 @@ if kubectl -n "$NS" exec deploy/basalt-grc-gotenberg -- timeout 5 bash -c 'echo 
 fi
 echo
 echo "OK: Installation, Migration, TLS zur Datenbank, OIDC und NetworkPolicies funktionieren."
-echo "Browser: https://basalt.localtest.me:8443 (selbst signiert), Anmeldung betrieb / kind-test-pw"
+echo "Browser: https://basalt.localtest.me:8443 (selbst signiert), Anmeldung betrieb / Kind-Test-Pw-2026!x"
 [ "$KEEP" = --keep ] || { schritt "Aufräumen"; kind delete cluster --name basalt; }

@@ -1820,6 +1820,8 @@ export function createApi(getToken: () => string | undefined) {
         quelleMandant,
         brandingId,
       }),
+    katalogExport: (id: string, kuerzel: string) =>
+      ladeDatei(getToken(), `/api/v1/kataloge/${id}/export`, `${kuerzel}.xlsx`),
     katalogAusMandant: (quelleMandant: string, katalogId: string) =>
       request<Katalog>("POST", "/kataloge/aus-mandant", {
         quelleMandant,

@@ -315,6 +315,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ManageRoles...)).Post("/aus-mandant", s.postKatalogAusMandant)
 			r.Get("/{id}", s.getKatalog)
 			r.Get("/{id}/verwendung", s.getKatalogVerwendung)
+			r.Get("/{id}/export", s.exportKatalog)
 			r.With(s.requireRole(auth.DeleteRoles...)).Delete("/{id}", s.deleteKatalog)
 			r.Get("/{id}/anforderungen", s.listAnforderungen)
 		})
