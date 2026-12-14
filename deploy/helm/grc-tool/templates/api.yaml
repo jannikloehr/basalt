@@ -22,6 +22,9 @@ spec:
       {{- end }}
     spec:
       serviceAccountName: {{ include "grc.fullname" . }}-api
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
       # HTTP drain (15 s) plus mail queue (15 s) plus headroom.
       terminationGracePeriodSeconds: {{ .Values.api.terminationGracePeriodSeconds | default 45 }}
       {{- include "grc.podSecurity" (dict "uid" 65532) | nindent 6 }}

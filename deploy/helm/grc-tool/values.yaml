@@ -8,6 +8,10 @@ image:
   apiDigest: ""
   webDigest: ""
   pullPolicy: IfNotPresent
+  # Images from a private registry (e.g. a private GitHub repository on
+  # GHCR): Secret of type kubernetes.io/dockerconfigjson in the namespace,
+  # e.g. [{name: ghcr-pull}]. See docs/betrieb.md.
+  pullSecrets: []
 
 oidc:
   # Issuer as seen by browsers, e.g. https://sso.example.com/realms/grc

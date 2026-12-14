@@ -15,6 +15,9 @@ spec:
         app.kubernetes.io/component: web
     spec:
       serviceAccountName: {{ include "grc.fullname" . }}-web
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
       {{- include "grc.podSecurity" (dict "uid" 101) | nindent 6 }}
       containers:
         - name: web
