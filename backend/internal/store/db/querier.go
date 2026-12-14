@@ -221,6 +221,7 @@ type Querier interface {
 	ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalogeParams) ([]Katalog, error)
 	ListVerbundVorlagen(ctx context.Context, tenantID string) ([]VerbundVorlage, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
+	LockAccessReview(ctx context.Context, arg LockAccessReviewParams) (AccessReview, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
 	LockZielobjekt(ctx context.Context, arg LockZielobjektParams) (Zielobjekt, error)
 	MailEmpfaenger(ctx context.Context, arg MailEmpfaengerParams) (MailEmpfaengerRow, error)
@@ -264,7 +265,8 @@ type Querier interface {
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
 	// Proposal from another catalogue: only for requirements not assessed yet;
 	// the hint marks it as unreviewed until someone saves the requirement.
-	UmsetzungVorschlagen(ctx context.Context, arg UmsetzungVorschlagenParams) error
+	// Notes and hints already on an open row are kept (proposal appended).
+	UmsetzungVorschlagen(ctx context.Context, arg UmsetzungVorschlagenParams) (int64, error)
 	UpdateAuditPruefpunkt(ctx context.Context, arg UpdateAuditPruefpunktParams) (AuditPruefpunkt, error)
 	UpdateAuditVorhaben(ctx context.Context, arg UpdateAuditVorhabenParams) (AuditVorhaben, error)
 	UpdateAusnahmeKatalog(ctx context.Context, arg UpdateAusnahmeKatalogParams) (int64, error)

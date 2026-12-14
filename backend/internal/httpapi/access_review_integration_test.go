@@ -122,9 +122,16 @@ func TestAccessReview(t *testing.T) {
 			}
 		}
 	}
-	// Keycloak role: requested, with a command.
-	c, x := entscheide("alice", eintrag("ben", "rolle"), "entziehen", "Beratung beendet")
-	if c != 200 || x.Entzug != "angefordert" || !strings.Contains(x.Befehl, "kcadm.sh") || !strings.Contains(x.Befehl, "'ben'") {
+	// Another reviewer cannot silently replace alice's decision.
+	if c, _ := entscheide("frank", eintrag("ben", "rolle"), "bestaetigt", ""); c != 200 {
+		t.Fatalf("frank decides ben: %d", c)
+	}
+	if c, _ := entscheide("alice", eintrag("ben", "rolle"), "entziehen", "anders gesehen"); c != 409 {
+		t.Errorf("overwrite other reviewer: %d", c)
+	}
+	// Keycloak role: requested, with a command (uta's role, still open).
+	c, x := entscheide("alice", eintrag("uta", "rolle"), "entziehen", "Beratung beendet")
+	if c != 200 || x.Entzug != "angefordert" || !strings.Contains(x.Befehl, "kcadm.sh") || !strings.Contains(x.Befehl, "'uta'") {
 		t.Errorf("keycloak revoke: %d %+v", c, x)
 	}
 
@@ -158,7 +165,7 @@ func TestAccessReview(t *testing.T) {
 	if done := mustJSON[AccessReviewDetail](t, code, 200, body); done.Status != "abgeschlossen" || done.Entzogen != 3 {
 		t.Errorf("closed: %+v", done.AccessReview)
 	}
-	if c, _ := entscheide("alice", eintrag("uta", "rolle"), "entziehen", "zu spät"); c != 409 {
+	if c, _ := entscheide("alice", eintrag("eve", "rolle"), "entziehen", "zu spät"); c != 409 {
 		t.Errorf("decide after close: %d", c)
 	}
 	code, body = do(t, ts, "uta", "GET", "/api/v1/access-reviews", "")

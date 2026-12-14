@@ -90,7 +90,7 @@ func (q *Queries) ListBenutzer(ctx context.Context, tenantID string) ([]ListBenu
 }
 
 const listMailEmpfaenger = `-- name: ListMailEmpfaenger :many
-SELECT username, name, email, rollen, einstellungen FROM benutzer
+SELECT username, name, email, rollen, einstellungen, zuletzt_aktiv FROM benutzer
 WHERE tenant_id = $1 AND email <> '' ORDER BY username LIMIT 5000
 `
 
@@ -100,6 +100,7 @@ type ListMailEmpfaengerRow struct {
 	Email         string          `json:"email"`
 	Rollen        []string        `json:"rollen"`
 	Einstellungen json.RawMessage `json:"einstellungen"`
+	ZuletztAktiv  time.Time       `json:"zuletztAktiv"`
 }
 
 func (q *Queries) ListMailEmpfaenger(ctx context.Context, tenantID string) ([]ListMailEmpfaengerRow, error) {
@@ -117,6 +118,7 @@ func (q *Queries) ListMailEmpfaenger(ctx context.Context, tenantID string) ([]Li
 			&i.Email,
 			&i.Rollen,
 			&i.Einstellungen,
+			&i.ZuletztAktiv,
 		); err != nil {
 			return nil, err
 		}

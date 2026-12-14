@@ -261,8 +261,9 @@ func TestVerbundAusVorlage(t *testing.T) {
 	code, body = doMandant(t, ts, "kai", "globex", "POST", "/api/v1/verbuende/aus-vorlage", req("Globex aus Profil", ""))
 	ausProfil := mustJSON[ArchivImportErgebnis](t, code, 201, body)
 	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/"+ausProfil.VerbundID.String(), "")
-	if v := mustJSON[Verbund](t, code, 200, body); v.Herkunft == nil || v.Herkunft.Titel != "Profil Spedition" || v.Herkunft.Version != "2.1" ||
-		v.Herkunft.Art != "anderer_mandant" || v.Vorlage != nil {
+	// From another tenant: neutral, no free text of the other client.
+	if v := mustJSON[Verbund](t, code, 200, body); v.Herkunft == nil || v.Herkunft.Titel != "Verbund aus einem anderen Mandanten" ||
+		v.Herkunft.Herausgeber != "" || v.Herkunft.Art != "anderer_mandant" || v.Vorlage != nil {
 		t.Errorf("herkunft: %+v vorlage %+v", v.Herkunft, v.Vorlage)
 	}
 	// Export and re-import keep the template marking.

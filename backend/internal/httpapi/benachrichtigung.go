@@ -67,6 +67,15 @@ func gueltigeMail(s string) string {
 	return s
 }
 
+// verifizierteMail: only addresses the identity provider confirmed
+// (otherwise a person could redirect notifications to any address).
+func verifizierteMail(p auth.Principal) string {
+	if !p.EmailVerified {
+		return ""
+	}
+	return gueltigeMail(p.Email)
+}
+
 func (s *Server) appLink(pfad string) string {
 	if s.Options.AppURL == "" {
 		return ""
@@ -122,7 +131,7 @@ func (s *Server) zuweisungMelden(r *http.Request, vid uuid.UUID, an string, anza
 }
 
 // erwaehnungMelden: after a comment that mentions people.
-func (s *Server) erwaehnungMelden(r *http.Request, vid uuid.UUID, erwaehnt []string, kommentar string) {
+func (s *Server) erwaehnungMelden(r *http.Request, vid uuid.UUID, erwaehnt []string) {
 	p := principal(r)
 	if s.Mail == nil || len(erwaehnt) == 0 {
 		return
@@ -133,20 +142,41 @@ func (s *Server) erwaehnungMelden(r *http.Request, vid uuid.UUID, erwaehnt []str
 		name = v.Name
 		return err
 	})
-	auszug := truncateRunes(strings.TrimSpace(kommentar), 300)
-	if len([]rune(kommentar)) > 300 {
-		auszug += " …"
-	}
+	// No comment text in the mail (the app stays the place of record).
 	wer := cmpOr(p.Name, p.Username)
-	text := fmt.Sprintf("%s hat dich im Informationsverbund „%s“ erwähnt:\n\n%s", wer, name, auszug)
+	text := fmt.Sprintf("%s hat dich im Informationsverbund „%s“ in einem Kommentar erwähnt.", wer, name)
 	if l := s.appLink("/aufgaben"); l != "" {
 		text += "\n\nRückfragen an dich: " + l
 	}
 	for _, u := range erwaehnt {
-		if !strings.EqualFold(u, p.Username) {
+		if !strings.EqualFold(u, p.Username) && s.erwaehnungFrei(p.TenantID, u, vid) {
 			s.benachrichtigen(context.WithoutCancel(r.Context()), p.TenantID, u, "erwaehnung", wer+" hat dich in Basalt erwähnt", text)
 		}
 	}
+}
+
+// erwaehnungFrei throttles mention mails: at most one per person and
+// Verbund within 15 minutes (a discussion does not become a mail flood).
+func (s *Server) erwaehnungFrei(tenant, username string, vid uuid.UUID) bool {
+	key := tenant + "|" + strings.ToLower(username) + "|" + vid.String()
+	jetzt := time.Now()
+	s.erwaehnungMu.Lock()
+	defer s.erwaehnungMu.Unlock()
+	if s.erwaehnungZuletzt == nil {
+		s.erwaehnungZuletzt = map[string]time.Time{}
+	}
+	if t, ok := s.erwaehnungZuletzt[key]; ok && jetzt.Sub(t) < 15*time.Minute {
+		return false
+	}
+	if len(s.erwaehnungZuletzt) > 10000 {
+		for k, t := range s.erwaehnungZuletzt {
+			if jetzt.Sub(t) >= 15*time.Minute {
+				delete(s.erwaehnungZuletzt, k)
+			}
+		}
+	}
+	s.erwaehnungZuletzt[key] = jetzt
+	return true
 }
 
 // --- Erinnerungen (background job) ----------------------------------------
@@ -235,9 +265,23 @@ func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt t
 	if err != nil {
 		return err
 	}
+	for _, e := range emp {
+		// People who left (no sign-in for 90 days) get no reminders.
+		if jetzt.Sub(e.ZuletztAktiv) > inaktivNach {
+			continue
+		}
+		if err := s.erinnerungPerson(ctx, tenant, e, reviewFaellig, jetzt); err != nil {
+			s.log.Error("reminder failed", "tenant", tenant, "err", err)
+		}
+	}
+	return nil
+}
+
+func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListMailEmpfaengerRow, reviewFaellig *string, jetzt time.Time) error {
+	sys := store.Scope{TenantID: tenant, ActorSub: "system:erinnerung", ActorName: "Erinnerungen"}
 	heute := jetzt.Format(time.DateOnly)
 	bald := jetzt.AddDate(0, 0, 14).Format(time.DateOnly)
-	for _, e := range emp {
+	{
 		einst := mailEinstellungen(e.Einstellungen)
 		periode := ""
 		switch einst.Erinnerung {
@@ -247,7 +291,7 @@ func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt t
 			y, w := jetzt.ISOWeek()
 			periode = fmt.Sprintf("%d-W%02d", y, w)
 		default:
-			continue
+			return nil
 		}
 		inhalt := ErinnerungsInhalt{}
 		person := store.Scope{TenantID: tenant, ActorSub: "system:erinnerung", ActorName: "Erinnerungen", Username: e.Username,
@@ -280,7 +324,7 @@ func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt t
 			inhalt.AccessReview = *reviewFaellig
 		}
 		if len(inhalt.Ueberfaellig)+len(inhalt.Bald) == 0 && inhalt.AccessReview == "" {
-			continue
+			return nil
 		}
 		// Claim the period first: with several replicas only one sends.
 		var neu int64
@@ -291,7 +335,7 @@ func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt t
 			return err
 		}
 		if neu == 0 {
-			continue
+			return nil
 		}
 		an := (&mail.Address{Name: e.Name, Address: e.Email}).String()
 		s.Mail.Einreihen(basaltmail.Nachricht{An: an, Betreff: erinnerungsBetreff(inhalt), Text: s.erinnerungsText(e.Name, inhalt) + mailFuss, Art: "erinnerung"})
@@ -353,7 +397,7 @@ type MailStatus struct {
 
 func (s *Server) getMailStatus(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
-	out := MailStatus{Aktiv: s.Mail != nil, Adresse: gueltigeMail(p.Email), Einstellungen: standardMail()}
+	out := MailStatus{Aktiv: s.Mail != nil, Adresse: verifizierteMail(p), Einstellungen: standardMail()}
 	_ = s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
 		raw, err := q.GetEinstellungen(r.Context(), db.GetEinstellungenParams{TenantID: p.TenantID, Username: p.Username})
 		if err == nil {
@@ -371,9 +415,9 @@ func (s *Server) postTestmail(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusConflict, "E-Mail-Versand ist nicht eingerichtet (GRC_SMTP_HOST)")
 		return
 	}
-	adr := gueltigeMail(p.Email)
+	adr := verifizierteMail(p)
 	if adr == "" {
-		writeProblem(w, http.StatusUnprocessableEntity, "Für dein Konto ist im Identity Provider keine gültige E-Mail-Adresse hinterlegt")
+		writeProblem(w, http.StatusUnprocessableEntity, "Für dein Konto ist im Identity Provider keine bestätigte E-Mail-Adresse hinterlegt")
 		return
 	}
 	n := basaltmail.Nachricht{An: (&mail.Address{Name: p.Name, Address: adr}).String(), Betreff: "Basalt: Testnachricht",

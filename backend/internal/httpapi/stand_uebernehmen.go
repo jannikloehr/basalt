@@ -139,13 +139,20 @@ func standVorschlaege(r *http.Request, q db.Querier, vid uuid.UUID, quelle strin
 				gesehen := map[string]bool{}
 				for _, sq := range srcs {
 					s, ok := stand[qk][schluessel{zs, sq.kennung}]
-					if !ok || gesehen[sq.kennung] {
+					// "entbehrlich" says nothing about the new requirement
+					// (not applicable is no implementation): no proposal.
+					if !ok || s == "entbehrlich" {
+						continue
+					}
+					// Every mapping entry counts for the coverage, also
+					// several statements of one source requirement.
+					gleich = gleich && (sq.beziehung == "equal-to" || sq.beziehung == "equivalent-to")
+					if gesehen[sq.kennung] {
 						continue
 					}
 					gesehen[sq.kennung] = true
 					st = append(st, s)
 					teile = append(teile, sq.kennung+": "+s)
-					gleich = gleich && (sq.beziehung == "equal-to" || sq.beziehung == "equivalent-to")
 				}
 				if len(st) == 0 {
 					ohne[qk]++
@@ -259,10 +266,14 @@ func (s *Server) postStandUebernehmen(w http.ResponseWriter, r *http.Request) {
 			if v.ziel != nil {
 				zid = pgtype.UUID{Bytes: *v.ziel, Valid: true}
 			}
-			if err := q.UmsetzungVorschlagen(r.Context(), db.UmsetzungVorschlagenParams{TenantID: sc.TenantID, VerbundID: vid,
+			n, err := q.UmsetzungVorschlagen(r.Context(), db.UmsetzungVorschlagenParams{TenantID: sc.TenantID, VerbundID: vid,
 				ZielobjektID: zid, AnforderungID: v.anforderung, Status: v.status, Begruendung: v.begruendung,
-				Hinweis: "Aus " + in.Quelle + " übernommen – prüfen und speichern", CreatedBy: sc.Username}); err != nil {
+				Hinweis: "Aus " + in.Quelle + " übernommen – prüfen und speichern", CreatedBy: sc.Username})
+			if err != nil {
 				return err
+			}
+			if n == 0 {
+				res.Je[v.status]-- // changed meanwhile: not proposed
 			}
 		}
 		if in.Probelauf {

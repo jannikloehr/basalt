@@ -43,7 +43,7 @@ UPDATE benutzer SET einstellungen = @einstellungen WHERE tenant_id = @tenant_id 
 SELECT username, name, email, rollen, einstellungen FROM benutzer WHERE tenant_id = @tenant_id AND username = @username;
 
 -- name: ListMailEmpfaenger :many
-SELECT username, name, email, rollen, einstellungen FROM benutzer
+SELECT username, name, email, rollen, einstellungen, zuletzt_aktiv FROM benutzer
 WHERE tenant_id = @tenant_id AND email <> '' ORDER BY username LIMIT 5000;
 
 -- name: MailVersandVermerken :execrows

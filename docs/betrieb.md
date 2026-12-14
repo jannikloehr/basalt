@@ -101,8 +101,9 @@ Optional. Basalt verschickt Text-Mails bei Zuweisungen, bei @Erwähnungen in Kom
 
 Helm: `mail.host`, `mail.from`, `mail.port`, `mail.tls`, `mail.user`, `mail.existingSecret` (Schlüssel `password`); die NetworkPolicy erlaubt dann ausgehend den SMTP-Port.
 
-- **Adressen** kommen aus dem Identity Provider (Claim `email`) und werden bei jeder Anmeldung aktualisiert. Wer sich seit der Einrichtung nicht angemeldet hat, bekommt erst danach Mails.
-- **Inhalt:** Titel, Verbund und Link, keine Anlagen, kein HTML, kein Tracking; Kopfzeile `Auto-Submitted: auto-generated` gegen Abwesenheitsnotizen.
+- **Adressen** kommen aus dem Identity Provider (Claim `email`) und werden bei jeder Anmeldung aktualisiert – nur wenn er sie als bestätigt meldet (`email_verified`). Sonst könnte jemand Benachrichtigungen an eine beliebige Adresse umleiten. Wer sich seit der Einrichtung nicht angemeldet hat, bekommt erst danach Mails; wer sich 90 Tage nicht angemeldet hat, bekommt keine Erinnerungen mehr.
+- **Erwähnungen** erreichen nur Personen, die den Verbund sehen dürfen; die Mail nennt Verbund und Autor, nicht den Kommentartext. Je Person und Verbund geht höchstens eine Erwähnungs-Mail in 15 Minuten raus.
+- **Inhalt:** Titel, Verbund und Link, keine Kommentartexte, keine Anlagen, kein HTML, kein Tracking; Kopfzeile `Auto-Submitted: auto-generated` gegen Abwesenheitsnotizen.
 - **Zustellung** asynchron über eine Warteschlange mit drei Versuchen; Anfragen warten nie auf den Mailserver. Das Log nennt Art und Ergebnis, nicht Empfänger oder Inhalt.
 - **Erinnerungen** gehen je Person höchstens einmal pro Tag bzw. Woche raus, auch mit mehreren API-Instanzen (Vermerk in `mail_versand`).
 - **Entwicklung:** Compose startet Mailpit; alle Mails landen unter http://localhost:8025.

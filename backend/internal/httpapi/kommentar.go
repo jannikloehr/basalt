@@ -255,7 +255,25 @@ func (s *Server) createKommentar(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				return err
 			}
-			erwaehnt = bekannt
+			// Only people who may see this Verbund: a mention must not
+			// reveal a restricted Verbund (in "Rückfragen" or by mail).
+			v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid})
+			if err != nil {
+				return err
+			}
+			for _, u := range bekannt {
+				b, err := q.GetBenutzer(r.Context(), db.GetBenutzerParams{TenantID: sc.TenantID, Username: u})
+				if err != nil {
+					return err
+				}
+				x, err := rechteVon(r, q, v, u, b.Rollen)
+				if err != nil {
+					return err
+				}
+				if x.Zugriff != "" {
+					erwaehnt = append(erwaehnt, u)
+				}
+			}
 		}
 		var err error
 		k, err = q.InsertKommentar(r.Context(), db.InsertKommentarParams{TenantID: sc.TenantID, VerbundID: vid, Objekt: z.Objekt,
@@ -273,7 +291,7 @@ func (s *Server) createKommentar(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		s.internalError(w, r, err)
 	default:
-		s.erwaehnungMelden(r, vid, k.Erwaehnt, k.Text)
+		s.erwaehnungMelden(r, vid, k.Erwaehnt)
 		writeJSON(w, http.StatusCreated, toKommentarDTO(k))
 	}
 }

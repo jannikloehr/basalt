@@ -387,3 +387,32 @@ func (q *Queries) ListAccessReviews(ctx context.Context, tenantID string) ([]Lis
 	}
 	return items, nil
 }
+
+const lockAccessReview = `-- name: LockAccessReview :one
+SELECT id, tenant_id, titel, quelle, status, faellig_am, intervall_monate, version, created_by, created_at, abgeschlossen_von, abgeschlossen_am FROM access_review WHERE tenant_id = $1 AND id = $2 FOR UPDATE
+`
+
+type LockAccessReviewParams struct {
+	TenantID string    `json:"tenantId"`
+	ID       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) LockAccessReview(ctx context.Context, arg LockAccessReviewParams) (AccessReview, error) {
+	row := q.db.QueryRow(ctx, lockAccessReview, arg.TenantID, arg.ID)
+	var i AccessReview
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Titel,
+		&i.Quelle,
+		&i.Status,
+		&i.FaelligAm,
+		&i.IntervallMonate,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.AbgeschlossenVon,
+		&i.AbgeschlossenAm,
+	)
+	return i, err
+}

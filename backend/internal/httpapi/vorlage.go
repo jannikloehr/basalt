@@ -215,7 +215,9 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 		// Never the other client's Verbund name in this tenant.
 		herkunft = &Herkunft{Art: "anderer_mandant", Titel: "Verbund aus einem anderen Mandanten"}
 	}
-	if vl := a.Vorlage; vl != nil {
+	// Template details are free text of the source tenant: only within the
+	// same tenant (another client's names must not appear here).
+	if vl := a.Vorlage; vl != nil && herkunft.Art == "mandant" {
 		herkunft.Titel, herkunft.Herausgeber, herkunft.Version, herkunft.Quelle = vl.Titel, vl.Herausgeber, vl.Version, vl.Quelle
 	}
 	a.Vorlage = nil // the copy is a Verbund, not a template

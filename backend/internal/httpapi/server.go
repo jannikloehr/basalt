@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -70,6 +71,9 @@ type Server struct {
 	Metrics *Metrics
 	// Mail sends notifications (nil = e-mail off).
 	Mail *basaltmail.Postausgang
+
+	erwaehnungMu      sync.Mutex
+	erwaehnungZuletzt map[string]time.Time // throttle of mention mails
 }
 
 // Options configure transport-level protections.

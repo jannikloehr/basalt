@@ -307,8 +307,35 @@ func (k kontoJSON) konto() Konto {
 	return Konto{Username: k.Username, Name: strings.TrimSpace(k.FirstName + " " + k.LastName), Aktiv: k.Enabled}
 }
 
-// maxMitglieder bounds one listing (Admin API paging).
-const maxMitglieder = 2000
+// seite is the page size of Admin API listings; maxMitglieder bounds the
+// total so a misconfigured realm cannot exhaust memory.
+const (
+	seite         = 500
+	maxMitglieder = 20000
+)
+
+// ErrZuViele: a listing exceeded maxMitglieder (results would be partial).
+var ErrZuViele = errors.New("keycloak: too many accounts for one listing")
+
+// seitenweise reads a paged Admin API listing completely.
+func (p *Provisioner) seitenweise(ctx context.Context, pfad string) ([]Konto, error) {
+	var out []Konto
+	for first := 0; ; first += seite {
+		var ks []kontoJSON
+		if _, err := p.aufruf(ctx, http.MethodGet, fmt.Sprintf("%s&first=%d&max=%d", pfad, first, seite), nil, &ks); err != nil {
+			return nil, err
+		}
+		for _, k := range ks {
+			out = append(out, k.konto())
+		}
+		if len(ks) < seite {
+			return out, nil
+		}
+		if len(out) >= maxMitglieder {
+			return nil, ErrZuViele
+		}
+	}
+}
 
 // Mitglieder lists the members of a tenant's groups, live from Keycloak:
 // group path → accounts (the tenant group itself and its role subgroups).
@@ -323,13 +350,11 @@ func (p *Provisioner) Mitglieder(ctx context.Context, prefix, mandant string) (m
 			}
 			return nil, err
 		}
-		var ks []kontoJSON
-		if _, err := p.aufruf(ctx, http.MethodGet, "/groups/"+url.PathEscape(g.ID)+"/members?briefRepresentation=true&max="+fmt.Sprint(maxMitglieder), nil, &ks); err != nil {
+		ks, err := p.seitenweise(ctx, "/groups/"+url.PathEscape(g.ID)+"/members?briefRepresentation=true")
+		if err != nil {
 			return nil, err
 		}
-		for _, k := range ks {
-			out[pfad] = append(out[pfad], k.konto())
-		}
+		out[pfad] = append(out[pfad], ks...)
 	}
 	return out, nil
 }
@@ -339,16 +364,14 @@ func (p *Provisioner) Mitglieder(ctx context.Context, prefix, mandant string) (m
 func (p *Provisioner) RealmRollen(ctx context.Context, rollen []string) (map[string][]Konto, error) {
 	out := map[string][]Konto{}
 	for _, r := range rollen {
-		var ks []kontoJSON
-		if _, err := p.aufruf(ctx, http.MethodGet, "/roles/"+url.PathEscape(r)+"/users?briefRepresentation=true&max="+fmt.Sprint(maxMitglieder), nil, &ks); err != nil {
-			if errors.Is(err, errNichtGefunden) {
-				continue
-			}
+		ks, err := p.seitenweise(ctx, "/roles/"+url.PathEscape(r)+"/users?briefRepresentation=true")
+		if errors.Is(err, errNichtGefunden) {
+			continue
+		}
+		if err != nil {
 			return nil, err
 		}
-		for _, k := range ks {
-			out[r] = append(out[r], k.konto())
-		}
+		out[r] = append(out[r], ks...)
 	}
 	return out, nil
 }

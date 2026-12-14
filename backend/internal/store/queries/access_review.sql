@@ -47,3 +47,6 @@ DELETE FROM verbund_berechtigung WHERE tenant_id = @tenant_id AND verbund_id = @
 
 -- name: DeleteGruppenMitgliedManuell :execrows
 DELETE FROM gruppe_mitglied WHERE tenant_id = @tenant_id AND gruppe_id = @gruppe_id AND username = @username AND quelle = 'manuell';
+
+-- name: LockAccessReview :one
+SELECT * FROM access_review WHERE tenant_id = @tenant_id AND id = @id FOR UPDATE;

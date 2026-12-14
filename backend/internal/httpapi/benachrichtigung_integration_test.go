@@ -61,9 +61,9 @@ func TestBenachrichtigungen(t *testing.T) {
 	}
 	t.Cleanup(st.Close)
 	v := fakeVerifier{
-		"alice": {Subject: "sub-alice", Username: "alice", Name: "Alice ISB", Email: "alice@acme.example", TenantID: "acme", Roles: []string{auth.RoleISB}},
-		"eve":   {Subject: "sub-eve", Username: "eve", Name: "Eve Editor", Email: "eve@acme.example", TenantID: "acme", Roles: []string{auth.RoleEditor}},
-		"bob":   {Subject: "sub-bob", Username: "bob", Name: "Bob", Email: "keine adresse", TenantID: "acme", Roles: []string{auth.RoleReader}},
+		"alice": {Subject: "sub-alice", Username: "alice", Name: "Alice ISB", Email: "alice@acme.example", EmailVerified: true, TenantID: "acme", Roles: []string{auth.RoleISB}},
+		"eve":   {Subject: "sub-eve", Username: "eve", Name: "Eve Editor", Email: "eve@acme.example", EmailVerified: true, TenantID: "acme", Roles: []string{auth.RoleEditor}},
+		"bob":   {Subject: "sub-bob", Username: "bob", Name: "Bob", Email: "keine adresse", EmailVerified: true, TenantID: "acme", Roles: []string{auth.RoleReader}},
 	}
 	srv := New(st, st, v, testLogger())
 	fach := &postfach{}
@@ -120,8 +120,27 @@ func TestBenachrichtigungen(t *testing.T) {
 		t.Fatalf("kommentar: %d %s", c, b)
 	}
 	m = fach.warten(t, 2)
-	if len(m) != 2 || !strings.Contains(m[1].An, "eve@") || !strings.Contains(m[1].Text, "bitte bis Freitag") {
-		t.Fatalf("erwaehnung: %+v", m)
+	if len(m) != 2 || !strings.Contains(m[1].An, "eve@") || strings.Contains(m[1].Text, "bitte bis Freitag") {
+		t.Fatalf("erwaehnung (no comment text in the mail): %+v", m)
+	}
+	// A second mention in the same Verbund within 15 minutes: no new mail.
+	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/kommentare", `{"objekt":"verbund","text":"@eve noch etwas"}`)
+	if m = fach.warten(t, 3); len(m) != 2 {
+		t.Errorf("mention throttle: %d mails", len(m))
+	}
+
+	// A restricted Verbund eve cannot see: mentioning her reveals nothing.
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Geheimprojekt","zugriffBeschraenkt":true}`)
+	geheim := mustJSON[Verbund](t, code, 201, body).ID.String()
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/"+geheim+"/kommentare", `{"objekt":"verbund","text":"@eve Übernahme vertraulich"}`)
+	if k := mustJSON[KommentarDTO](t, code, 201, body); len(k.Erwaehnt) != 0 {
+		t.Errorf("mention of a person without access stored: %v", k.Erwaehnt)
+	}
+	if m = fach.warten(t, 3); len(m) != 2 {
+		t.Errorf("mail about a restricted Verbund: %+v", m[len(m)-1])
+	}
+	if _, b := do(t, ts, "eve", "GET", "/api/v1/rueckfragen", ""); strings.Contains(string(b), "Geheimprojekt") {
+		t.Error("restricted Verbund in eve's Rückfragen")
 	}
 
 	// eve switches assignment mails off.

@@ -23,6 +23,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -87,13 +88,11 @@ func NewSMTP(cfg Config) (*SMTP, error) {
 	}}, nil
 }
 
-func sauber(s string) bool { return !strings.ContainsAny(s, "\r\n") }
-
 // bauen renders the message (RFC 5322, UTF-8, quoted-printable).
 func (s *SMTP) bauen(n Nachricht, an *mail.Address) ([]byte, error) {
-	if !sauber(n.Betreff) {
-		return nil, ErrUngueltig
-	}
+	// Line breaks in a subject (e.g. from a Verbund name) would open new
+	// header lines: flatten them instead of dropping the mail.
+	n.Betreff = strings.Join(strings.Fields(n.Betreff), " ")
 	var b bytes.Buffer
 	kopf := func(k, v string) { fmt.Fprintf(&b, "%s: %s\r\n", k, v) }
 	kopf("From", s.von.String())
@@ -244,7 +243,8 @@ func (p *Postausgang) zustellen(ctx context.Context, n Nachricht) {
 	}
 	if err != nil {
 		p.Fehler.Add(1)
-		p.log.Error("mail not delivered", "art", n.Art, "err", err)
+		// SMTP replies often quote the recipient: no addresses in the log.
+		p.log.Error("mail not delivered", "art", n.Art, "err", ohneAdressen(err.Error()))
 		return
 	}
 	p.Gesendet.Add(1)
@@ -262,3 +262,8 @@ func (p *Postausgang) SofortSenden(ctx context.Context, n Nachricht) error {
 	}
 	return err
 }
+
+var reAdresse = regexp.MustCompile(`[^\s<>"@]+@[^\s<>"@]+`)
+
+// ohneAdressen removes e-mail addresses from log text.
+func ohneAdressen(s string) string { return reAdresse.ReplaceAllString(s, "<adresse>") }

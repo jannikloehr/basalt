@@ -53,12 +53,15 @@ var (
 )
 
 type Principal struct {
-	Subject  string   `json:"subject"`
-	Username string   `json:"username"`
-	Name     string   `json:"name"`
-	Email    string   `json:"email"`
-	TenantID string   `json:"tenantId"` // active tenant ("" = several, none selected)
-	Roles    []string `json:"roles"`    // roles in the active tenant
+	Subject  string `json:"subject"`
+	Username string `json:"username"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	// EmailVerified: the identity provider confirmed the address; only
+	// then Basalt sends notifications to it.
+	EmailVerified bool     `json:"emailVerified"`
+	TenantID      string   `json:"tenantId"` // active tenant ("" = several, none selected)
+	Roles         []string `json:"roles"`    // roles in the active tenant
 	// Mandanten lists every tenant of the person (consultants: several).
 	Mandanten []Mandant `json:"mandanten"`
 	// Groups are the full group paths from the token (groups that follow
@@ -100,6 +103,7 @@ type claims struct {
 	PreferredUsername string   `json:"preferred_username"`
 	Name              string   `json:"name"`
 	Email             string   `json:"email"`
+	EmailVerified     bool     `json:"email_verified"`
 	Groups            []string `json:"groups"`
 	AMR               []string `json:"amr"`
 	RealmAccess       struct {
@@ -185,15 +189,16 @@ func principalFromClaims(c claims, tenantPrefix string) (Principal, error) {
 	}
 	slices.Sort(order)
 	p := Principal{
-		Roles:      []string{}, // until a tenant is selected
-		Subject:    c.Subject,
-		Username:   c.PreferredUsername,
-		Name:       c.Name,
-		Email:      c.Email,
-		AMR:        c.AMR,
-		Groups:     c.Groups,
-		RealmRoles: realm,
-		Betreiber:  slices.Contains(realm, RoleAdmin),
+		Roles:         []string{}, // until a tenant is selected
+		Subject:       c.Subject,
+		Username:      c.PreferredUsername,
+		Name:          c.Name,
+		Email:         c.Email,
+		EmailVerified: c.EmailVerified,
+		AMR:           c.AMR,
+		Groups:        c.Groups,
+		RealmRoles:    realm,
+		Betreiber:     slices.Contains(realm, RoleAdmin),
 	}
 	for _, id := range order {
 		p.Mandanten = append(p.Mandanten, *byID[id])

@@ -467,6 +467,40 @@ func TestSzenarien(t *testing.T) {
 		}
 	})
 
+	t.Run("Stand übernehmen: entbehrlich wird nicht zu ja", func(t *testing.T) {
+		s := neuesSzenario(t, ts, ids, `{"name":"Büro – entbehrlich","katalogIds":["`+ids["ITGS2023"]+`"],"vorgehensweise":"standard"}`)
+		gp := s.mk("geschaeftsprozess", "Buchhaltung", `{}`)
+		office := s.mk("anwendung", "Office", `{"kategorien":["APP.1.1 Office-Produkte"]}`)
+		s.bez(gp, office, "nutzt")
+		s.schutzbedarf(gp, 2, 2, 2)
+		code, body := do(t, ts, "alice", "GET", s.api+"/modellierung", "")
+		mod := mustJSON[ModellierungResponse](t, code, 200, body)
+		type eintrag struct {
+			ZielobjektID  *uuid.UUID `json:"zielobjektId"`
+			AnforderungID uuid.UUID  `json:"anforderungId"`
+		}
+		var alle []eintrag
+		for _, z := range mod.Ziele {
+			for _, e := range z.Eintraege {
+				alle = append(alle, eintrag{z.ZielobjektID, e.AnforderungID})
+			}
+		}
+		b, _ := json.Marshal(map[string]any{"status": "entbehrlich", "begruendung": "nicht im Einsatz", "eintraege": alle})
+		if c, rb := do(t, ts, "alice", "POST", s.api+"/umsetzung/bulk", string(b)); c != 200 {
+			t.Fatalf("bulk: %d %s", c, rb)
+		}
+		s.kataloge("GSPP")
+		code, body = do(t, ts, "alice", "POST", s.api+"/stand-uebernehmen", `{"quelle":"ITGS2023","probelauf":true}`)
+		if c := code; c != 200 && c != 422 {
+			t.Fatalf("stand: %d %s", c, body)
+		}
+		if code == 200 {
+			if p := mustJSON[StandUebernahme](t, code, 200, body); p.Je["ja"]+p.Je["teilweise"]+p.Je["nein"] != 0 {
+				t.Errorf("entbehrlich became a proposal: %v", p.Je)
+			}
+		}
+	})
+
 	for _, rw := range []struct{ name, kuerzel string }{{"NIS2", "NIS2"}, {"DORA", "DORA"}, {"TISAX", "ISA"}} {
 		t.Run("ohne IT-Grundschutz: "+rw.name, func(t *testing.T) {
 			s := neuesSzenario(t, ts, ids, `{"name":"Nur `+rw.name+`","katalogIds":["`+ids[rw.kuerzel]+`"]}`)

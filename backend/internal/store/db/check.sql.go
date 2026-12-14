@@ -714,11 +714,15 @@ func (q *Queries) RemoveVerbundKatalog(ctx context.Context, arg RemoveVerbundKat
 	return result.RowsAffected(), nil
 }
 
-const umsetzungVorschlagen = `-- name: UmsetzungVorschlagen :exec
+const umsetzungVorschlagen = `-- name: UmsetzungVorschlagen :execrows
 INSERT INTO umsetzung (tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, begruendung, update_hinweis, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (tenant_id, verbund_id, zielobjekt_id, anforderung_id) DO UPDATE
-SET status = excluded.status, begruendung = excluded.begruendung, update_hinweis = excluded.update_hinweis,
+SET status = excluded.status,
+    begruendung = CASE WHEN umsetzung.begruendung = '' THEN excluded.begruendung
+                       ELSE left(umsetzung.begruendung || E'\n' || excluded.begruendung, 4000) END,
+    update_hinweis = CASE WHEN umsetzung.update_hinweis = '' THEN excluded.update_hinweis
+                          ELSE left(umsetzung.update_hinweis || ' · ' || excluded.update_hinweis, 500) END,
     version = umsetzung.version + 1, updated_at = now()
 WHERE umsetzung.status = 'offen'
 `
@@ -736,8 +740,9 @@ type UmsetzungVorschlagenParams struct {
 
 // Proposal from another catalogue: only for requirements not assessed yet;
 // the hint marks it as unreviewed until someone saves the requirement.
-func (q *Queries) UmsetzungVorschlagen(ctx context.Context, arg UmsetzungVorschlagenParams) error {
-	_, err := q.db.Exec(ctx, umsetzungVorschlagen,
+// Notes and hints already on an open row are kept (proposal appended).
+func (q *Queries) UmsetzungVorschlagen(ctx context.Context, arg UmsetzungVorschlagenParams) (int64, error) {
+	result, err := q.db.Exec(ctx, umsetzungVorschlagen,
 		arg.TenantID,
 		arg.VerbundID,
 		arg.ZielobjektID,
@@ -747,7 +752,10 @@ func (q *Queries) UmsetzungVorschlagen(ctx context.Context, arg UmsetzungVorschl
 		arg.Hinweis,
 		arg.CreatedBy,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const updateUmsetzung = `-- name: UpdateUmsetzung :one

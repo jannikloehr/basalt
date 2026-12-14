@@ -99,12 +99,17 @@ WHERE u.tenant_id = @tenant_id AND u.verbund_id = @verbund_id AND u.status <> 'o
 SELECT quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung FROM katalog_mapping
 WHERE quelle_katalog = ANY(@quellen::text[]) AND ziel_katalog = ANY(@ziele::text[]);
 
--- name: UmsetzungVorschlagen :exec
+-- name: UmsetzungVorschlagen :execrows
 -- Proposal from another catalogue: only for requirements not assessed yet;
 -- the hint marks it as unreviewed until someone saves the requirement.
+-- Notes and hints already on an open row are kept (proposal appended).
 INSERT INTO umsetzung (tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, begruendung, update_hinweis, created_by)
 VALUES (@tenant_id, @verbund_id, sqlc.narg(zielobjekt_id), @anforderung_id, @status, @begruendung, @hinweis, @created_by)
 ON CONFLICT (tenant_id, verbund_id, zielobjekt_id, anforderung_id) DO UPDATE
-SET status = excluded.status, begruendung = excluded.begruendung, update_hinweis = excluded.update_hinweis,
+SET status = excluded.status,
+    begruendung = CASE WHEN umsetzung.begruendung = '' THEN excluded.begruendung
+                       ELSE left(umsetzung.begruendung || E'\n' || excluded.begruendung, 4000) END,
+    update_hinweis = CASE WHEN umsetzung.update_hinweis = '' THEN excluded.update_hinweis
+                          ELSE left(umsetzung.update_hinweis || ' · ' || excluded.update_hinweis, 500) END,
     version = umsetzung.version + 1, updated_at = now()
 WHERE umsetzung.status = 'offen';

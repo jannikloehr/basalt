@@ -308,6 +308,7 @@ var (
 	errEigeneRechte        = errors.New("own rights")
 	errBereitsEntzogen     = errors.New("already revoked")
 	errUeberGruppe         = errors.New("via group")
+	errFremdeEntscheidung  = errors.New("decided by someone else")
 )
 
 func (s *Server) entscheideAccessReview(w http.ResponseWriter, r *http.Request) {
@@ -340,7 +341,8 @@ func (s *Server) entscheideAccessReview(w http.ResponseWriter, r *http.Request) 
 	sc := scope(r)
 	var saved db.AccessReviewEintrag
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		rev, err := q.GetAccessReview(r.Context(), db.GetAccessReviewParams{TenantID: sc.TenantID, ID: rid})
+		// Lock the review: no decision lands after (or during) closing.
+		rev, err := q.LockAccessReview(r.Context(), db.LockAccessReviewParams{TenantID: sc.TenantID, ID: rid})
 		if err != nil {
 			return err
 		}
@@ -356,6 +358,10 @@ func (s *Server) entscheideAccessReview(w http.ResponseWriter, r *http.Request) 
 		}
 		if e.Entzug.Valid && e.Entzug.String == "erledigt" {
 			return errBereitsEntzogen // executed: cannot be confirmed afterwards
+		}
+		// Another reviewer's decision is not silently replaced.
+		if e.Entscheidung.Valid && !strings.EqualFold(e.EntschiedenVon, sc.Username) {
+			return errFremdeEntscheidung
 		}
 		entzug := pgtype.Text{}
 		if in.Entscheidung == "entziehen" {
@@ -384,6 +390,8 @@ func (s *Server) entscheideAccessReview(w http.ResponseWriter, r *http.Request) 
 		writeProblem(w, http.StatusForbidden, "Eigene Rechte bestätigt oder entzieht eine andere Person (Vier-Augen-Prinzip)")
 	case errors.Is(err, errBereitsEntzogen):
 		writeProblem(w, http.StatusConflict, "Das Recht ist bereits entzogen oder das Review wurde zwischenzeitlich geändert – bitte neu laden")
+	case errors.Is(err, errFremdeEntscheidung):
+		writeProblem(w, http.StatusConflict, "Diesen Eintrag hat bereits eine andere Person entschieden")
 	case errors.Is(err, errUeberGruppe):
 		writeProblem(w, http.StatusUnprocessableEntity, "Dieser Zugriff kommt über eine Gruppe – entziehe die Mitgliedschaft in der Gruppe")
 	case err != nil:
@@ -419,8 +427,16 @@ func entziehen(r *http.Request, q db.Querier, tenant string, e db.AccessReviewEi
 		if err != nil {
 			return "", err
 		}
-		_, err = q.DeleteGruppenMitgliedManuell(r.Context(), db.DeleteGruppenMitgliedManuellParams{TenantID: tenant, GruppeID: gid, Username: e.Username})
-		return "erledigt", err
+		n, err := q.DeleteGruppenMitgliedManuell(r.Context(), db.DeleteGruppenMitgliedManuellParams{TenantID: tenant, GruppeID: gid, Username: e.Username})
+		if err != nil {
+			return "", err
+		}
+		if n == 0 {
+			// Membership now comes from the identity provider (or is gone):
+			// nothing removed here.
+			return "angefordert", nil
+		}
+		return "erledigt", nil
 	}
 	return "angefordert", nil
 }
@@ -447,6 +463,9 @@ func (s *Server) abschliessenAccessReview(w http.ResponseWriter, r *http.Request
 	sc := scope(r)
 	sc.Reason = truncate("Access Review abgeschlossen: "+d.Titel, maxReasonLen)
 	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		if _, err := q.LockAccessReview(r.Context(), db.LockAccessReviewParams{TenantID: sc.TenantID, ID: rid}); err != nil {
+			return err
+		}
 		_, err := q.AbschliessenAccessReview(r.Context(), db.AbschliessenAccessReviewParams{AbgeschlossenVon: sc.Username, TenantID: sc.TenantID, ID: rid})
 		return err
 	})
@@ -481,7 +500,7 @@ func (s *Server) exportAccessReview(w http.ResponseWriter, r *http.Request) {
 	b.WriteString("\xEF\xBB\xBF")
 	cw := csv.NewWriter(&b)
 	cw.Comma = ';'
-	_ = cw.Write([]string{"Review", d.Titel, "Status", d.Status, "Datenquelle", d.Quelle, "angelegt", d.ErstelltAm.Format("02.01.2006"), "von", d.ErstelltVon})
+	_ = cw.Write([]string{"Review", report.EntschaerfeFormel(d.Titel), "Status", d.Status, "Datenquelle", d.Quelle, "angelegt", d.ErstelltAm.Format("02.01.2006"), "von", report.EntschaerfeFormel(d.ErstelltVon)})
 	_ = cw.Write([]string{"Person", "Name", "Art", "Recht", "Detail", "Herkunft", "verwaltet in", "Entscheidung", "Kommentar", "Entzug", "entschieden von", "am"})
 	for _, e := range d.Eintraege {
 		am := ""

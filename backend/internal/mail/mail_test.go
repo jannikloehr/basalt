@@ -117,15 +117,21 @@ func TestSenden(t *testing.T) {
 		t.Errorf("body: %q", text)
 	}
 
-	// Header injection and invalid recipients are refused, not sent.
-	if err := s.Senden(context.Background(), Nachricht{An: "eva@example.org", Betreff: "x\r\nBcc: alle@example.org", Text: "t"}); !errors.Is(err, ErrUngueltig) {
-		t.Errorf("header injection: %v", err)
+	// Line breaks in the subject cannot open new header lines.
+	if err := s.Senden(context.Background(), Nachricht{An: "eva@example.org", Betreff: "x\r\nBcc: alle@example.org", Text: "t"}); err != nil {
+		t.Fatal(err)
+	}
+	if m := f.mails[1]; strings.Contains(m, "\r\nBcc:") {
+		t.Errorf("header injection: %q", m[:200])
 	}
 	if err := s.Senden(context.Background(), Nachricht{An: "kein@@adresse", Betreff: "x", Text: "t"}); !errors.Is(err, ErrUngueltig) {
 		t.Errorf("bad recipient: %v", err)
 	}
-	if len(f.mails) != 1 {
-		t.Errorf("refused mails were sent: %d", len(f.mails))
+	if len(f.mails) != 2 {
+		t.Errorf("mails: %d", len(f.mails))
+	}
+	if got := ohneAdressen("550 5.1.1 <eva@example.org>: Recipient rejected"); strings.Contains(got, "eva@") {
+		t.Errorf("address in log: %s", got)
 	}
 
 	// Queue: delivered asynchronously.
