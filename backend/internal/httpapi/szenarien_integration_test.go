@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -334,6 +335,59 @@ func TestSzenarien(t *testing.T) {
 		s.reports()
 	})
 
+	t.Run("200-2 plus eigener KI-Katalog mit KI-Gefährdungen (wie A5)", func(t *testing.T) {
+		liste := "Kennung;Titel;Text\nKI-G 1;Prompt-Injection;Manipulierte Eingaben steuern das Modell.\nKI-G 2;Datenvergiftung;Manipulierte Trainingsdaten.\n"
+		if c, _, raw := uploadKatalog(t, ts, "alice", "ki-g.csv", []byte(liste), false, map[string]string{"typ": "gefaehrdungen", "titel": "KI-Gefährdungen"}); c != 200 {
+			t.Fatalf("gefährdungen: %s", raw)
+		}
+		csv := "Baustein;Baustein-Titel;Kennung;Titel;Text;Modalverb;Niveau;Zielobjekte;Gefährdungen\n" +
+			"KI.1;KI-Betrieb;KI.1.A1;Eingabefilter;Text;MUSS;basis;;KI-G 1, G 0.28\n" +
+			"KI.1;KI-Betrieb;KI.1.A2;Trainingsdaten prüfen;Text;SOLLTE;standard;;KI-G 2\n"
+		c, kat, raw := uploadKatalog(t, ts, "alice", "ki.csv", []byte(csv), false, map[string]string{"titel": "KI-Bausteine", "version": "1"})
+		if c != 200 {
+			t.Fatalf("ki-katalog: %s", raw)
+		}
+		ids["KI"] = kat.Katalog.ID.String()
+		s := neuesSzenario(t, ts, ids, `{"name":"Kundenservice mit KI","katalogIds":["`+ids["GSPP"]+`"],"vorgehensweise":"standard"}`)
+		gp := s.mk("geschaeftsprozess", "Kundenanfragen", `{}`)
+		bot := s.mk("anwendung", "Chatbot", `{"kategorien":["KI.1 KI-Betrieb"]}`)
+		s.bez(gp, bot, "nutzt")
+		s.schutzbedarf(gp, 2, 2, 2)
+		s.offeneUmsetzen()
+		s.protokoll("200-2 fertig ohne KI-Katalog", s.methodik())
+		s.kataloge("GSPP", "KI")
+		ki := s.offeneUmsetzen()
+		t.Logf("KI-Katalog zugeordnet: neu %v", ki)
+		if ki[kat.Katalog.Kuerzel] != 2 {
+			t.Errorf("KI requirements on the chatbot: %v", ki)
+		}
+		// High protection need on the process → risk analysis for the chatbot,
+		// offering the KI threats next to the elementary ones.
+		s.schutzbedarf(gp, 3, 3, 2)
+		s.offeneUmsetzen()
+		code, body := do(t, ts, "alice", "GET", s.api+"/risikoanalyse", "")
+		ra := mustJSON[RisikoanalyseResponse](t, code, 200, body)
+		var kennungen []string
+		for _, o := range ra.Objekte {
+			if o.ZielobjektID != nil && o.ZielobjektID.String() == bot {
+				if !o.Erforderlich {
+					t.Error("chatbot with high protection need does not require a risk analysis")
+				}
+				for _, g := range o.Gefaehrdungen {
+					kennungen = append(kennungen, g.Kennung)
+				}
+			}
+		}
+		t.Logf("Gefährdungen des Chatbots: %v", kennungen)
+		for _, want := range []string{"KI-G 1", "KI-G 2", "G 0.28"} {
+			if !slices.Contains(kennungen, want) {
+				t.Errorf("risk analysis of the chatbot misses %s", want)
+			}
+		}
+		s.risikenBehandeln()
+		s.protokoll("KI-Risikoanalyse erledigt", s.methodik())
+	})
+
 	t.Run("Kompendium zu Grundschutz++", func(t *testing.T) {
 		s := neuesSzenario(t, ts, ids, `{"name":"Büro – Kompendium","katalogIds":["`+ids["ITGS2023"]+`"],"vorgehensweise":"standard"}`)
 		gp := s.mk("geschaeftsprozess", "Buchhaltung", `{}`)
@@ -363,6 +417,10 @@ func TestSzenarien(t *testing.T) {
 		}
 		if fmt.Sprint(echt.Je) != fmt.Sprint(probe.Je) {
 			t.Errorf("dry run %v differs from run %v", probe.Je, echt.Je)
+		}
+		// Taken over, not yet reviewed: the check says "prüfen".
+		if p := s.pruefung(s.methodik(), "check", "ungeprueft"); p.Anzahl != echt.Je["ja"]+echt.Je["teilweise"]+echt.Je["nein"] || p.Ampel != AmpelGelb {
+			t.Errorf("unreviewed proposals: %+v", p)
 		}
 		// A second run proposes nothing: assessments are never overwritten.
 		code, body = do(t, ts, "alice", "POST", s.api+"/stand-uebernehmen", `{"quelle":"ITGS2023","probelauf":true}`)

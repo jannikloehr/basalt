@@ -268,8 +268,11 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 		aid := c.e.AnforderungID
 		return Fundstelle{ZielobjektID: c.ziel, AnforderungID: &aid, Text: b.zielName(c.ziel) + ": " + c.a.Kennung + " " + c.a.Titel + text}
 	}
-	var mussOffen, mussNein, unbearbeitet []Fundstelle
+	var mussOffen, mussNein, unbearbeitet, ungeprueft []Fundstelle
 	for _, c := range b.zeilen(func(c checkZeile) bool { return gs[c.a.KatalogID] }) {
+		if c.hatU && c.u.UpdateHinweis != "" && c.e.Status != "offen" {
+			ungeprueft = append(ungeprueft, cz(c, " ("+c.u.UpdateHinweis+")"))
+		}
 		switch {
 		case c.a.Modalverb == "MUSS" && c.e.Status == "nein":
 			mussNein = append(mussNein, cz(c, ""))
@@ -282,6 +285,7 @@ func (b *reportBuilder) methodik() *MethodikResponse {
 	check := schritt("check", "IT-Grundschutz-Check", "BSI 200-2, Kap. 8.4",
 		pruefung("muss_nein", "MUSS-Anforderungen nicht umgesetzt", "Basis-Anforderungen sind vorrangig umzusetzen oder die Abweichung ist im Risiko zu betrachten.", AmpelRot, mussNein),
 		pruefung("muss_offen", "MUSS-Anforderungen nicht bewertet", "Für jede MUSS-Anforderung ist der Umsetzungsstand zu erheben.", AmpelGelb, mussOffen),
+		pruefung("ungeprueft", "Übernommene oder geänderte Bewertungen nicht geprüft", "Bewertungen, die aus einem anderen Katalog übernommen wurden oder deren Anforderungstext sich durch ein Katalog-Update geändert hat, gelten erst nach Prüfung und Speichern als erhoben.", AmpelGelb, ungeprueft),
 		pruefung("unbearbeitet", "Weitere Anforderungen nicht bewertet", "Der Check ist vollständig, wenn alle zugeordneten Anforderungen bewertet sind – auch die, die durch höheren Schutzbedarf oder neue Bausteine hinzukommen.", AmpelGelb, unbearbeitet),
 	)
 

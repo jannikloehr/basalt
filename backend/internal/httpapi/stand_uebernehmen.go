@@ -259,8 +259,9 @@ func (s *Server) postStandUebernehmen(w http.ResponseWriter, r *http.Request) {
 			if v.ziel != nil {
 				zid = pgtype.UUID{Bytes: *v.ziel, Valid: true}
 			}
-			if _, err := q.BulkStatusUmsetzung(r.Context(), db.BulkStatusUmsetzungParams{TenantID: sc.TenantID, VerbundID: vid,
-				ZielobjektID: zid, AnforderungID: v.anforderung, Status: v.status, Begruendung: v.begruendung, CreatedBy: sc.Username}); err != nil {
+			if err := q.UmsetzungVorschlagen(r.Context(), db.UmsetzungVorschlagenParams{TenantID: sc.TenantID, VerbundID: vid,
+				ZielobjektID: zid, AnforderungID: v.anforderung, Status: v.status, Begruendung: v.begruendung,
+				Hinweis: "Aus " + in.Quelle + " übernommen – prüfen und speichern", CreatedBy: sc.Username}); err != nil {
 				return err
 			}
 		}

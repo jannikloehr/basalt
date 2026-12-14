@@ -714,6 +714,42 @@ func (q *Queries) RemoveVerbundKatalog(ctx context.Context, arg RemoveVerbundKat
 	return result.RowsAffected(), nil
 }
 
+const umsetzungVorschlagen = `-- name: UmsetzungVorschlagen :exec
+INSERT INTO umsetzung (tenant_id, verbund_id, zielobjekt_id, anforderung_id, status, begruendung, update_hinweis, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (tenant_id, verbund_id, zielobjekt_id, anforderung_id) DO UPDATE
+SET status = excluded.status, begruendung = excluded.begruendung, update_hinweis = excluded.update_hinweis,
+    version = umsetzung.version + 1, updated_at = now()
+WHERE umsetzung.status = 'offen'
+`
+
+type UmsetzungVorschlagenParams struct {
+	TenantID      string      `json:"tenantId"`
+	VerbundID     uuid.UUID   `json:"verbundId"`
+	ZielobjektID  pgtype.UUID `json:"zielobjektId"`
+	AnforderungID uuid.UUID   `json:"anforderungId"`
+	Status        string      `json:"status"`
+	Begruendung   string      `json:"begruendung"`
+	Hinweis       string      `json:"hinweis"`
+	CreatedBy     string      `json:"createdBy"`
+}
+
+// Proposal from another catalogue: only for requirements not assessed yet;
+// the hint marks it as unreviewed until someone saves the requirement.
+func (q *Queries) UmsetzungVorschlagen(ctx context.Context, arg UmsetzungVorschlagenParams) error {
+	_, err := q.db.Exec(ctx, umsetzungVorschlagen,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.ZielobjektID,
+		arg.AnforderungID,
+		arg.Status,
+		arg.Begruendung,
+		arg.Hinweis,
+		arg.CreatedBy,
+	)
+	return err
+}
+
 const updateUmsetzung = `-- name: UpdateUmsetzung :one
 UPDATE umsetzung
 SET status = $1, beschreibung = $2, verantwortlich = $3,

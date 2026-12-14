@@ -244,6 +244,9 @@ type Querier interface {
 	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
 	StandardBrandingAus(ctx context.Context, tenantID string) error
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
+	// Proposal from another catalogue: only for requirements not assessed yet;
+	// the hint marks it as unreviewed until someone saves the requirement.
+	UmsetzungVorschlagen(ctx context.Context, arg UmsetzungVorschlagenParams) error
 	UpdateAuditPruefpunkt(ctx context.Context, arg UpdateAuditPruefpunktParams) (AuditPruefpunkt, error)
 	UpdateAuditVorhaben(ctx context.Context, arg UpdateAuditVorhabenParams) (AuditVorhaben, error)
 	UpdateAusnahmeKatalog(ctx context.Context, arg UpdateAusnahmeKatalogParams) (int64, error)
