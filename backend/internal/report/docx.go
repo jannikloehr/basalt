@@ -158,6 +158,9 @@ func documentXML(d *Dokument, farbe string) string {
 			}
 		}
 		for _, t := range a.Tabellen {
+			if t.NurDaten {
+				continue // data exports only (XLSX, CSV)
+			}
 			if t.Titel != "" && t.Titel != a.Titel {
 				b.WriteString(para("Heading2", t.Titel))
 			}

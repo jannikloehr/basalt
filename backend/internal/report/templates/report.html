@@ -71,13 +71,13 @@
       <div>{{.Titel}}</div><div class="spur">{{range .Anteile}}<span style="{{bar .}}"></span>{{end}}</div><div class="wert">{{.Text}}</div>{{end}}
     </div>{{end}}
     {{range $a.Grafiken}}<figure class="grafik">{{svg .SVG}}{{if .Titel}}<figcaption>{{.Titel}}</figcaption>{{end}}</figure>{{end}}
-    {{range $t := $a.Tabellen}}
+    {{range $t := $a.Tabellen}}{{if not $t.NurDaten}}
       {{if and $t.Titel (ne $t.Titel $a.Titel)}}<h3>{{$t.Titel}}</h3>{{end}}
       <table>
         <thead><tr>{{range $k, $s := $t.Spalten}}<th style="{{width $t $k}}">{{$s}}</th>{{end}}</tr></thead>
         <tbody>{{range $z := $t.Zeilen}}<tr>{{range $k, $_ := $t.Spalten}}{{$c := cell $z $k}}<td style="{{bgz $c}}"><span style="{{fg $c.Ton}}">{{range $j, $l := lines $c.Text}}{{if $j}}<br>{{end}}{{$l}}{{end}}</span></td>{{end}}</tr>{{end}}</tbody>
       </table>
-    {{end}}
+    {{end}}{{end}}
   </section>
   {{end}}
 </body>

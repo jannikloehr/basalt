@@ -855,7 +855,7 @@ func (b *reportBuilder) check(doc *report.Dokument) {
 			{Titel: "Noch nicht bewertet", Wert: fmt.Sprint(s.Offen), Ton: report.TonGrau},
 			{Titel: "Übernommen, ungeprüft", Wert: fmt.Sprint(ungeprueft), Ton: tonWenn(ungeprueft > 0, report.TonGelb),
 				Hinweis: "aus anderem Katalog oder nach Katalog-Update; erst nach Prüfung belastbar"},
-		}, Balken: []report.Balken{statusBalken("Gesamt", s)}},
+		}},
 		{Titel: "Umsetzungsstand je Anforderung", Tabellen: []report.Tabelle{tab}, Seitenumbruch: true},
 	}
 }
@@ -967,7 +967,7 @@ func (b *reportBuilder) management(doc *report.Dokument) {
 	for _, x := range bs[:min(len(bs), 15)] {
 		balken = append(balken, statusBalken(fmt.Sprintf("%s (%d)", x.titel, x.stat.Gesamt), x.stat))
 	}
-	bereichTab := report.Tabelle{Titel: "Kennzahlen nach Bereichen", BlattName: "Bereiche",
+	bereichTab := report.Tabelle{Titel: "Kennzahlen nach Bereichen", BlattName: "Bereiche", NurDaten: true,
 		Spalten: []string{"Bereich", "Anforderungen", "umgesetzt", "teilweise", "nicht umgesetzt", "entbehrlich", "offen", "Umsetzungsgrad"},
 		Breiten: []int{6, 2, 2, 2, 2, 2, 2, 2}}
 	for _, x := range bs {
@@ -1005,7 +1005,7 @@ func (b *reportBuilder) management(doc *report.Dokument) {
 			{Titel: "MUSS nicht umgesetzt", Wert: fmt.Sprint(len(luecken)), Ton: tonWenn(len(luecken) > 0, report.TonRot)},
 			{Titel: "Überfällige Maßnahmen", Wert: fmt.Sprint(len(ueber)), Ton: tonWenn(len(ueber) > 0, report.TonOrange)},
 			{Titel: "Objekte „sehr hoch“", Wert: fmt.Sprint(sehrHoch), Hinweis: "Schutzbedarf"},
-		}, Balken: []report.Balken{statusBalken("Gesamt", s)}},
+		}},
 		{Titel: "Umsetzung nach Bereichen", Absaetze: []string{"Bereiche mit dem niedrigsten Umsetzungsgrad zuerst (grün umgesetzt, blau entbehrlich, gelb teilweise, rot nicht umgesetzt)."},
 			Balken: balken, Tabellen: []report.Tabelle{bereichTab}},
 	}

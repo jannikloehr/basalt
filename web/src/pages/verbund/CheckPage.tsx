@@ -14,7 +14,6 @@ import {
   MultiSelect,
   NavLink,
   Progress,
-  RingProgress,
   ScrollArea,
   Select,
   SegmentedControl,
@@ -343,38 +342,33 @@ export function CheckPage() {
             )}
           </Group>
         </div>
-        <Card p="sm" miw={330}>
-          <Group wrap="nowrap">
-            <RingProgress
-              size={76}
-              thickness={8}
-              roundCaps
-              sections={statusSections(m.statistik).map((s) => ({
-                value: s.value,
-                color: s.color,
-              }))}
-              label={
-                <Text ta="center" fw={700} size="sm">
-                  {grad}%
-                </Text>
-              }
-            />
-            <Stack gap={2}>
-              <Text size="xs" c="dimmed">
-                {t("Umsetzungsgrad (")}
-                {m.statistik.gesamt} {t("Zuordnungen)")}
-              </Text>
-              {STATUS.map((s) => (
-                <Text key={s.value} size="xs">
-                  <Badge size="xs" color={s.color} variant="dot">
-                    {t(s.label)}
-                  </Badge>{" "}
-                  {m.statistik[s.value]}
-                </Text>
-              ))}
-            </Stack>
+        {/* Degree of implementation: one figure, a status bar, the counts. */}
+        <Stack gap={6} miw={320} maw={420} style={{ flex: 1 }}>
+          <Group gap="xs" align="baseline">
+            <Text fz={24} fw={600} lh={1}>
+              {grad} %
+            </Text>
+            <Text size="sm" c="dimmed">
+              {t("Umsetzungsgrad (")}
+              {m.statistik.gesamt} {t("Zuordnungen)")}
+            </Text>
           </Group>
-        </Card>
+          <Progress.Root size="sm" radius={0}>
+            {statusSections(m.statistik).map((x) => (
+              <Progress.Section key={x.label} value={x.value} color={x.color} />
+            ))}
+          </Progress.Root>
+          <Group gap="md">
+            {STATUS.map((x) => (
+              <Text key={x.value} size="xs" c="dimmed">
+                {t(x.label)}{" "}
+                <Text span size="xs" fw={600} c="var(--mantine-color-text)">
+                  {m.statistik[x.value]}
+                </Text>
+              </Text>
+            ))}
+          </Group>
+        </Stack>
       </Group>
 
       {m.ohneObjekt.length > 0 && (

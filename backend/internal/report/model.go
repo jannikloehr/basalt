@@ -56,6 +56,9 @@ type Tabelle struct {
 	Zeilen  [][]Zelle
 	// BlattName for XLSX (max. 31 characters); defaults to Titel.
 	BlattName string
+	// NurDaten: only in data exports (XLSX, CSV), not in PDF/Word, e.g.
+	// the figures behind a chart that the document already shows.
+	NurDaten bool
 }
 
 type Kennzahl struct {
