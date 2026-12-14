@@ -28,6 +28,7 @@ func DOCX(w io.Writer, d *Dokument) error {
 		"_rels/.rels":                  rootRels,
 		"word/_rels/document.xml.rels": documentRels,
 		"word/styles.xml":              fmt.Sprintf(stylesXML, farbe, farbe),
+		"word/settings.xml":            settingsXML,
 		"word/header1.xml":             headerXML(d, hasLogo),
 		"word/footer1.xml":             footerXML(d),
 		"word/document.xml":            documentXML(d, farbe),
@@ -36,7 +37,7 @@ func DOCX(w io.Writer, d *Dokument) error {
 	if hasLogo {
 		files["word/_rels/header1.xml.rels"] = fmt.Sprintf(headerRels, logoExt)
 	}
-	order := []string{"[Content_Types].xml", "_rels/.rels", "docProps/core.xml", "word/document.xml", "word/styles.xml",
+	order := []string{"[Content_Types].xml", "_rels/.rels", "docProps/core.xml", "word/document.xml", "word/styles.xml", "word/settings.xml",
 		"word/header1.xml", "word/footer1.xml", "word/_rels/document.xml.rels"}
 	if hasLogo {
 		order = append(order, "word/_rels/header1.xml.rels")
@@ -208,6 +209,7 @@ func table(t Tabelle, farbe string, tableWidth int) string {
 			widths[i] = tableWidth / len(widths)
 		}
 	}
+	mindestbreiten(widths, t.Spalten, tableWidth)
 	var b strings.Builder
 	b.WriteString(`<w:tbl><w:tblPr><w:tblStyle w:val="Tabelle"/><w:tblW w:w="` + fmt.Sprint(tableWidth) + `" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>`)
 	for _, w := range widths {
@@ -215,7 +217,7 @@ func table(t Tabelle, farbe string, tableWidth int) string {
 	}
 	b.WriteString(`</w:tblGrid>`)
 	// Header row repeats on every page.
-	b.WriteString(`<w:tr><w:trPr><w:tblHeader/><w:cantSplit/></w:trPr>`)
+	b.WriteString(`<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>`)
 	for i, s := range t.Spalten {
 		b.WriteString(cell(widths[i], s, farbe, "FFFFFF", true))
 	}
@@ -308,6 +310,7 @@ const (
 		`<Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/>` +
 		`<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>` +
 		`<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>` +
+		`<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>` +
 		`<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>` +
 		`<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>` +
 		`<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`
@@ -318,8 +321,19 @@ const (
 
 	documentRels = xmlHeader + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
 		`<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+		`<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>` +
 		`<Relationship Id="rIdHeader" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>` +
 		`<Relationship Id="rIdFooter" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>`
+
+	// Settings: current Word layout (without it Word opens the file in
+	// "compatibility mode" of Word 2007), German proofing, field update.
+	settingsXML = xmlHeader + `<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
+		`<w:defaultTabStop w:val="709"/><w:characterSpacingControl w:val="doNotCompress"/>` +
+		`<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>` +
+		`<w:compatSetting w:name="overrideTableStyleFontSizeAndJustification" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/>` +
+		`<w:compatSetting w:name="enableOpenTypeFeatures" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/>` +
+		`<w:compatSetting w:name="doNotFlipMirrorIndents" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/></w:compat>` +
+		`</w:settings>`
 
 	headerRels = xmlHeader + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
 		`<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.%s"/></Relationships>`
@@ -344,3 +358,60 @@ const (
 		`<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>` +
 		`</w:styles>`
 )
+
+// mindestbreiten widens columns whose header would break inside a word
+// ("Anforder-ungen") and takes the space from the widest columns. Header
+// text is 8.5 pt bold Arial: about 105 twips per character plus padding.
+func mindestbreiten(widths []int, spalten []string, gesamt int) {
+	const proZeichen, rand = 105, 200
+	min := make([]int, len(widths))
+	summeMin := 0
+	for i, s := range spalten {
+		laengstes := 0
+		for _, wort := range strings.Fields(s) {
+			laengstes = max(laengstes, len([]rune(wort)))
+		}
+		min[i] = laengstes*proZeichen + rand
+		summeMin += min[i]
+	}
+	if summeMin > gesamt {
+		return // too many columns: keep the proportions
+	}
+	for {
+		fehlt := 0
+		for i := range widths {
+			if widths[i] < min[i] {
+				fehlt += min[i] - widths[i]
+				widths[i] = min[i]
+			}
+		}
+		if fehlt == 0 {
+			return
+		}
+		// Take the missing width from the columns above their minimum.
+		frei := 0
+		for i := range widths {
+			frei += widths[i] - min[i]
+		}
+		if frei <= 0 {
+			return
+		}
+		rest := fehlt
+		for i := range widths {
+			if d := widths[i] - min[i]; d > 0 {
+				abzug := fehlt * d / frei
+				widths[i] -= abzug
+				rest -= abzug
+			}
+		}
+		for i := range widths {
+			if rest <= 0 {
+				break
+			}
+			if widths[i] > min[i] {
+				widths[i]--
+				rest--
+			}
+		}
+	}
+}

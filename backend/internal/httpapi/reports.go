@@ -700,33 +700,82 @@ func (b *reportBuilder) schutzbedarf(doc *report.Dokument) {
 
 func (b *reportBuilder) modellierung(doc *report.Dokument) {
 	m := b.d.Modellierung
-	tab := report.Tabelle{Titel: "Zuordnung", Spalten: []string{"Zielobjekt", "Kategorien / Bausteine", "Anforderungen", "davon MUSS", "manuell", "ausgeschlossen"},
-		Breiten: []int{5, 7, 2, 2, 2, 2}, BlattName: "Modellierung"}
+	// A.3 after BSI 200-2: which Bausteine apply to which target object.
+	// Bausteine come from the requirements actually modelled (also for
+	// the Verbund itself: ISMS.1, ORP …); catalogues without Bausteine
+	// (Grundschutz++, NIS2 …) show the target object categories instead.
+	tab := report.Tabelle{Titel: "Zuordnung je Zielobjekt", Spalten: []string{"Zielobjekt", "Bausteine", "Anforderungen", "davon MUSS", "manuell", "ausgeschlossen"},
+		Breiten: []int{5, 8, 2, 2, 2, 2}, BlattName: "Modellierung"}
+	bst := report.Tabelle{Titel: "Bausteine und Zielobjekte", Spalten: []string{"Baustein", "Titel", "Zielobjekte", "Anforderungen"},
+		Breiten: []int{2, 5, 8, 2}, BlattName: "Bausteine"}
 	excl := report.Tabelle{Titel: "Nicht anwendbare Anforderungen", Spalten: []string{"Zielobjekt", "Anforderung", "Begründung"}, Breiten: []int{4, 5, 7}, BlattName: "Ausschlüsse"}
+	type bausteinZeile struct {
+		ziele  []string
+		anzahl int
+	}
+	bausteine := map[string]*bausteinZeile{}
 	for _, z := range m.Ziele {
 		muss, manuell := 0, 0
+		jeBaustein := map[string]int{}
 		for _, e := range z.Eintraege {
-			if m.Anforderungen[e.AnforderungID].Modalverb == "MUSS" {
+			a := m.Anforderungen[e.AnforderungID]
+			if a.Modalverb == "MUSS" {
 				muss++
 			}
 			if e.Grund == "manuell" {
 				manuell++
 			}
+			if bs := bausteinVon(a.Kennung); bs != "" {
+				jeBaustein[bs]++
+			}
 		}
-		kat := strings.Join(z.Kategorien, ", ")
-		if z.ZielobjektID == nil {
-			kat = "übergreifende Anforderungen"
+		ids := make([]string, 0, len(jeBaustein))
+		for bs := range jeBaustein {
+			ids = append(ids, bs)
 		}
-		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: b.zielName(z.ZielobjektID), Fett: true}, {Text: kat},
+		slices.SortFunc(ids, func(x, y string) int { return strings.Compare(naturalKey(x), naturalKey(y)) })
+		var namen []string
+		for _, bs := range ids {
+			namen = append(namen, strings.TrimSpace(bs+" "+m.BausteinTitel[bs]))
+			bz := bausteine[bs]
+			if bz == nil {
+				bz = &bausteinZeile{}
+				bausteine[bs] = bz
+			}
+			bz.ziele = append(bz.ziele, b.zielName(z.ZielobjektID))
+			bz.anzahl += jeBaustein[bs]
+		}
+		spalte := strings.Join(namen, ", ")
+		if spalte == "" {
+			// Catalogues without Bausteine: the categories of the object.
+			spalte = strings.Join(z.Kategorien, ", ")
+		}
+		if spalte == "" && z.ZielobjektID == nil {
+			spalte = "übergreifende Anforderungen"
+		}
+		tab.Zeilen = append(tab.Zeilen, []report.Zelle{{Text: b.zielName(z.ZielobjektID), Fett: true}, {Text: spalte},
 			{Text: fmt.Sprint(len(z.Eintraege))}, {Text: fmt.Sprint(muss)}, {Text: fmt.Sprint(manuell)}, {Text: fmt.Sprint(len(z.Ausgeschlossen))}})
 		for _, x := range z.Ausgeschlossen {
 			a := m.Anforderungen[x.AnforderungID]
 			excl.Zeilen = append(excl.Zeilen, []report.Zelle{{Text: b.zielName(z.ZielobjektID)}, {Text: a.Kennung + " " + a.Titel}, {Text: x.Begruendung}})
 		}
 	}
+	ids := make([]string, 0, len(bausteine))
+	for bs := range bausteine {
+		ids = append(ids, bs)
+	}
+	slices.SortFunc(ids, func(x, y string) int { return strings.Compare(naturalKey(x), naturalKey(y)) })
+	for _, bs := range ids {
+		bz := bausteine[bs]
+		bst.Zeilen = append(bst.Zeilen, []report.Zelle{{Text: bs, Fett: true}, {Text: m.BausteinTitel[bs]},
+			{Text: strings.Join(bz.ziele, ", ")}, {Text: fmt.Sprint(bz.anzahl)}})
+	}
 	abs := []report.Abschnitt{{Titel: "Grundlagen", Absaetze: append(b.verbundAbsatz(),
 		"Anforderungen werden regelbasiert über Zielobjekt-Kategorien bzw. Bausteine zugeordnet; Anforderungen für erhöhten Schutzbedarf nur bei Schutzbedarf „hoch“ oder „sehr hoch“."),
 		Tabellen: []report.Tabelle{tab}}}
+	if len(bst.Zeilen) > 0 {
+		abs = append(abs, report.Abschnitt{Titel: "Bausteine und Zielobjekte", Tabellen: []report.Tabelle{bst}})
+	}
 	if len(m.NichtModelliert) > 0 {
 		abs = append(abs, report.Abschnitt{Titel: "Nicht modellierte Bausteine", Absaetze: []string{strings.Join(m.NichtModelliert, ", ")}})
 	}
