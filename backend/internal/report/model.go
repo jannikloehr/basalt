@@ -108,6 +108,9 @@ type Dokument struct {
 	CSVTabelle int
 	// Querformat renders PDF/DOCX in landscape (wide tables).
 	Querformat bool
+	// Sprache is "de" (default) or "en": frame texts, dates, document
+	// language. Builders translate their own texts.
+	Sprache string
 }
 
 // Tabellen returns all tables in document order.

@@ -1,5 +1,5 @@
 {{define "report.html"}}<!doctype html>
-<html lang="de-DE">
+<html lang="{{.R.HTMLLang}}">
 <head>
 <meta charset="utf-8">
 <title>{{.Kennung}} {{.Titel}} – {{.Verbund}}</title>
@@ -39,8 +39,8 @@
   <div class="titel">
     <div>
       <h1>{{if .Kennung}}{{.Kennung}} {{end}}{{.Titel}}</h1>
-      <div class="meta">{{if .Branding.Organisation}}{{.Branding.Organisation}} · {{end}}Informationsverbund {{.Verbund}}<br>
-      Erstellt am {{date .Erstellt}} von {{.ErstelltVon}}</div>
+      <div class="meta">{{if .Branding.Organisation}}{{.Branding.Organisation}} · {{end}}{{.R.Verbund}} {{.Verbund}}<br>
+      {{.R.ErstelltAm}} {{.Zeitpunkt .Erstellt}} {{.R.Durch}} {{.ErstelltVon}}</div>
     </div>
     {{if .LogoURI}}<img src="{{.LogoURI}}" alt="Logo">{{end}}
   </div>

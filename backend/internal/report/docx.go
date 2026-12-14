@@ -27,7 +27,7 @@ func DOCX(w io.Writer, d *Dokument) error {
 		"[Content_Types].xml":          contentTypes,
 		"_rels/.rels":                  rootRels,
 		"word/_rels/document.xml.rels": documentRels,
-		"word/styles.xml":              fmt.Sprintf(stylesXML, farbe, farbe),
+		"word/styles.xml":              strings.Replace(fmt.Sprintf(stylesXML, farbe, farbe), `w:val="de-DE"`, `w:val="`+d.R().WordLang+`"`, 1),
 		"word/settings.xml":            settingsXML,
 		"word/header1.xml":             headerXML(d, hasLogo),
 		"word/footer1.xml":             footerXML(d),
@@ -122,12 +122,12 @@ func documentXML(d *Dokument, farbe string) string {
 	b.WriteString(xmlHeader + `<w:document ` + wNS + `><w:body>`)
 	// Title block
 	b.WriteString(para("Title", strings.TrimSpace(d.Kennung+" "+d.Titel)))
-	meta := "Informationsverbund: " + d.Verbund
+	meta := d.R().Verbund + ": " + d.Verbund
 	if d.Branding.Organisation != "" {
 		meta = d.Branding.Organisation + " · " + meta
 	}
 	b.WriteString(para("Subtitle", meta))
-	b.WriteString(para("Meta", "Erstellt am "+d.Erstellt.Format("02.01.2006 15:04")+" von "+d.ErstelltVon))
+	b.WriteString(para("Meta", d.R().ErstelltAm+" "+d.Zeitpunkt(d.Erstellt)+" "+d.R().Durch+" "+d.ErstelltVon))
 	for i, a := range d.Abschnitte {
 		if a.Seitenumbruch && i > 0 {
 			b.WriteString(`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`)
@@ -258,7 +258,7 @@ func headerXML(d *Dokument, hasLogo bool) string {
 	b.WriteString(run(d.Branding.Organisation, true, ""))
 	b.WriteString(`<w:r><w:tab/></w:r>`)
 	if d.Branding.Einstufung != "" {
-		b.WriteString(run("Einstufung: "+d.Branding.Einstufung, true, "C92A2A"))
+		b.WriteString(run(d.R().Einstufung+": "+d.Branding.Einstufung, true, "C92A2A"))
 	}
 	b.WriteString(`</w:p></w:hdr>`)
 	return b.String()
@@ -289,7 +289,7 @@ func footerXML(d *Dokument) string {
 			` </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`
 	}
 	return xmlHeader + `<w:ftr ` + wNS + `><w:p><w:pPr><w:pStyle w:val="Footer"/><w:tabs><w:tab w:val="right" w:pos="9638"/></w:tabs></w:pPr>` +
-		run(left, false, "") + `<w:r><w:tab/></w:r>` + run("Seite ", false, "") + field("PAGE") + run(" von ", false, "") + field("NUMPAGES") +
+		run(left, false, "") + `<w:r><w:tab/></w:r>` + run(d.R().Seite+" ", false, "") + field("PAGE") + run(" "+d.R().SeiteVon+" ", false, "") + field("NUMPAGES") +
 		`</w:p></w:ftr>`
 }
 

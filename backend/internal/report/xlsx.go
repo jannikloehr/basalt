@@ -42,7 +42,7 @@ func XLSX(w io.Writer, d *Dokument) error {
 	}
 
 	// Overview sheet.
-	const ov = "Übersicht"
+	ov := d.R().Uebersicht
 	f.SetSheetName("Sheet1", ov)
 	row := 1
 	set := func(vals ...any) {
@@ -67,13 +67,13 @@ func XLSX(w io.Writer, d *Dokument) error {
 	}
 	set(strings.TrimSpace(d.Kennung + " " + d.Titel))
 	_ = f.SetCellStyle(ov, "A1", "A1", title)
-	set("Informationsverbund", d.Verbund)
+	set(d.R().Verbund, d.Verbund)
 	if d.Branding.Organisation != "" {
-		set("Organisation", d.Branding.Organisation)
+		set(d.R().Organisation, d.Branding.Organisation)
 	}
-	set("Erstellt", d.Erstellt.Format("02.01.2006 15:04"), d.ErstelltVon)
+	set(d.R().Erstellt, d.Zeitpunkt(d.Erstellt), d.ErstelltVon)
 	if d.Branding.Einstufung != "" {
-		set("Einstufung", d.Branding.Einstufung)
+		set(d.R().Einstufung, d.Branding.Einstufung)
 	}
 	row++
 	for _, a := range d.Abschnitte {

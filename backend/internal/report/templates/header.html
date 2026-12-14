@@ -4,5 +4,5 @@
   td { padding: 0; }
   .r { text-align: right; color: #c92a2a; font-weight: 700; }
 </style></head><body>
-  <table><tr><td>{{.Branding.Organisation}}</td><td class="r">{{if .Branding.Einstufung}}Einstufung: {{.Branding.Einstufung}}{{end}}</td></tr></table>
+  <table><tr><td>{{.Branding.Organisation}}</td><td class="r">{{if .Branding.Einstufung}}{{.R.Einstufung}}: {{.Branding.Einstufung}}{{end}}</td></tr></table>
 </body></html>{{end}}

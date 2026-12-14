@@ -5,5 +5,5 @@
   .r { text-align: right; white-space: nowrap; }
 </style></head><body>
   <table><tr><td>{{if .Branding.Fusszeile}}{{.Branding.Fusszeile}}{{else}}{{.Kennung}} {{.Titel}} – {{.Verbund}}{{end}}</td>
-  <td class="r">Seite <span class="pageNumber"></span> von <span class="totalPages"></span></td></tr></table>
+  <td class="r">{{.R.Seite}} <span class="pageNumber"></span> {{.R.SeiteVon}} <span class="totalPages"></span></td></tr></table>
 </body></html>{{end}}
