@@ -187,6 +187,36 @@ func TestBenachrichtigungen(t *testing.T) {
 		}
 	}
 
+	// Time-limited access to the restricted Verbund ends in 5 days: alice
+	// (manages access) gets the list, eve her own entry, bob nothing.
+	bald := time.Now().AddDate(0, 0, 5)
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+geheim+"/zugriff",
+		`{"beschraenkt":true,"personen":[{"username":"eve","zugriff":"lesen","gueltigBis":"`+bald.Format(time.DateOnly)+`"}]}`); c != 200 {
+		t.Fatalf("befristung: %d %s", c, b)
+	}
+	vorher := len(fach.warten(t, 3))
+	if err := srv.erinnerungenMandant(context.Background(), "acme", jetzt.AddDate(0, 0, 7)); err != nil {
+		t.Fatal(err)
+	}
+	m = fach.warten(t, vorher+2)
+	var aliceMail, eveMail *basaltmail.Nachricht
+	for i := vorher; i < len(m); i++ {
+		switch {
+		case strings.Contains(m[i].An, "alice@"):
+			aliceMail = &m[i]
+		case strings.Contains(m[i].An, "eve@"):
+			eveMail = &m[i]
+		}
+	}
+	if aliceMail == nil || !strings.Contains(aliceMail.Text, "Geheimprojekt – Eve Editor (bis "+bald.Format("02.01.2006")+")") ||
+		!strings.Contains(aliceMail.Betreff, "befristete Zugänge") {
+		t.Errorf("alice: %+v", aliceMail)
+	}
+	if eveMail == nil || !strings.Contains(eveMail.Text, "Dein Zugriff auf diese Informationsverbünde endet bald") ||
+		!strings.Contains(eveMail.Text, "Geheimprojekt (bis ") {
+		t.Errorf("eve: %+v", eveMail)
+	}
+
 	// Test mail: synchronous; without a valid address 422.
 	if c, _ := do(t, ts, "eve", "POST", "/api/v1/me/testmail", ""); c != 200 {
 		t.Errorf("testmail: %d", c)

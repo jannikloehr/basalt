@@ -240,12 +240,28 @@ type ErinnerungsInhalt struct {
 	Ueberfaellig []string
 	Bald         []string // due within 14 days
 	AccessReview string   // "" = nothing due
+	// Time-limited Verbund access ending within 14 days: all entries for
+	// people who manage access, the own entries for everyone else.
+	Befristungen       []string
+	EigeneBefristungen []string
 }
 
 func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt time.Time) error {
 	sys := store.Scope{TenantID: tenant, ActorSub: "system:erinnerung", ActorName: "Erinnerungen"}
 	var emp []db.ListMailEmpfaengerRow
 	var reviewFaellig *string
+	var befristet []db.BefristungenBaldRow
+	// All Verbünde, including restricted ones: the list only goes to people
+	// who manage access (they see every Verbund) and to the person whose
+	// own, still valid entry it is.
+	alle := sys
+	alle.AlleVerbuende = true
+	if err := s.tx.InTenant(ctx, alle, func(q db.Querier) (err error) {
+		befristet, err = q.BefristungenBald(ctx, db.BefristungenBaldParams{TenantID: tenant, Tage: 14})
+		return err
+	}); err != nil {
+		return err
+	}
 	err := s.tx.InTenant(ctx, sys, func(q db.Querier) error {
 		var err error
 		if emp, err = q.ListMailEmpfaenger(ctx, tenant); err != nil {
@@ -270,14 +286,14 @@ func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt t
 		if jetzt.Sub(e.ZuletztAktiv) > inaktivNach {
 			continue
 		}
-		if err := s.erinnerungPerson(ctx, tenant, e, reviewFaellig, jetzt); err != nil {
+		if err := s.erinnerungPerson(ctx, tenant, e, reviewFaellig, befristet, jetzt); err != nil {
 			s.log.Error("reminder failed", "tenant", tenant, "err", err)
 		}
 	}
 	return nil
 }
 
-func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListMailEmpfaengerRow, reviewFaellig *string, jetzt time.Time) error {
+func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListMailEmpfaengerRow, reviewFaellig *string, befristet []db.BefristungenBaldRow, jetzt time.Time) error {
 	sys := store.Scope{TenantID: tenant, ActorSub: "system:erinnerung", ActorName: "Erinnerungen"}
 	heute := jetzt.Format(time.DateOnly)
 	bald := jetzt.AddDate(0, 0, 14).Format(time.DateOnly)
@@ -323,7 +339,21 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 			slices.ContainsFunc(e.Rollen, func(r string) bool { return slices.Contains(reviewRollen, r) }) {
 			inhalt.AccessReview = *reviewFaellig
 		}
-		if len(inhalt.Ueberfaellig)+len(inhalt.Bald) == 0 && inhalt.AccessReview == "" {
+		verwaltet := slices.ContainsFunc(e.Rollen, func(r string) bool { return slices.Contains(reviewRollen, r) })
+		for _, b := range befristet {
+			bis := b.GueltigBis.Time.Format("02.01.2006")
+			switch {
+			case verwaltet:
+				wer := b.Anzeige
+				if b.Gruppe {
+					wer = "Gruppe " + wer
+				}
+				inhalt.Befristungen = append(inhalt.Befristungen, fmt.Sprintf("%s – %s (bis %s)", b.Verbund, wer, bis))
+			case !b.Gruppe && b.Wer == e.Username:
+				inhalt.EigeneBefristungen = append(inhalt.EigeneBefristungen, fmt.Sprintf("%s (bis %s)", b.Verbund, bis))
+			}
+		}
+		if len(inhalt.Ueberfaellig)+len(inhalt.Bald)+len(inhalt.Befristungen)+len(inhalt.EigeneBefristungen) == 0 && inhalt.AccessReview == "" {
 			return nil
 		}
 		if !s.Mail.Platz() {
@@ -359,6 +389,10 @@ func erinnerungsBetreff(i ErinnerungsInhalt) string {
 		return fmt.Sprintf("Basalt: %d überfällige Aufgabe(n)", len(i.Ueberfaellig))
 	case len(i.Bald) > 0:
 		return fmt.Sprintf("Basalt: %d Aufgabe(n) bald fällig", len(i.Bald))
+	case i.AccessReview == "" && len(i.EigeneBefristungen) > 0 && len(i.Befristungen) == 0:
+		return "Basalt: dein befristeter Zugriff endet bald"
+	case i.AccessReview == "":
+		return fmt.Sprintf("Basalt: befristete Zugänge enden bald (%d)", len(i.Befristungen))
 	default:
 		return "Basalt: Access Review fällig"
 	}
@@ -393,6 +427,14 @@ func (s *Server) erinnerungsText(name string, i ErinnerungsInhalt) string {
 		if l := s.appLink("/personen"); l != "" {
 			b.WriteString("Personen & Rechte: " + l + "\n")
 		}
+	}
+	liste("Befristete Zugänge, die in den nächsten 14 Tagen enden", i.Befristungen)
+	if len(i.Befristungen) > 0 {
+		b.WriteString("\nVerlängern oder auslaufen lassen: in den Stammdaten des Informationsverbunds unter „Zugriff“.\n")
+	}
+	liste("Dein Zugriff auf diese Informationsverbünde endet bald", i.EigeneBefristungen)
+	if len(i.EigeneBefristungen) > 0 {
+		b.WriteString("\nWenn du den Zugriff länger brauchst, wende dich an das Informationssicherheitsmanagement.\n")
 	}
 	return b.String()
 }

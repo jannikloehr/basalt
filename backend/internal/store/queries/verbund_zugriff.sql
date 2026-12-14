@@ -85,3 +85,23 @@ SELECT g.verbund_id, g.zugriff, g.regelwerke FROM verbund_gruppe_berechtigung g
 JOIN gruppe_mitglied m ON m.tenant_id = g.tenant_id AND m.gruppe_id = g.gruppe_id
 WHERE g.tenant_id = @tenant_id AND m.username = @username
   AND (g.gueltig_bis IS NULL OR g.gueltig_bis >= current_date);
+
+-- name: BefristungenBald :many
+-- Time-limited entries that end within the next @tage days (still valid
+-- today). For the reminder job; run with AlleVerbuende so restricted
+-- Verbünde are included.
+SELECT b.verbund_id, v.name AS verbund, false AS gruppe, b.username AS wer,
+       COALESCE(u.name, b.username)::text AS anzeige, b.gueltig_bis::date AS gueltig_bis
+FROM verbund_berechtigung b
+JOIN informationsverbund v ON v.id = b.verbund_id
+LEFT JOIN benutzer u ON u.tenant_id = b.tenant_id AND u.username = b.username
+WHERE b.tenant_id = @tenant_id AND b.gueltig_bis IS NOT NULL
+  AND b.gueltig_bis BETWEEN current_date AND current_date + @tage::int
+UNION ALL
+SELECT g.verbund_id, v.name, true, g.gruppe_id::text, gr.name, g.gueltig_bis::date
+FROM verbund_gruppe_berechtigung g
+JOIN informationsverbund v ON v.id = g.verbund_id
+JOIN gruppe gr ON gr.tenant_id = g.tenant_id AND gr.id = g.gruppe_id
+WHERE g.tenant_id = @tenant_id AND g.gueltig_bis IS NOT NULL
+  AND g.gueltig_bis BETWEEN current_date AND current_date + @tage::int
+ORDER BY gueltig_bis, verbund, anzeige;

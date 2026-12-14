@@ -24,6 +24,10 @@ type Querier interface {
 	AnforderungsNamen(ctx context.Context, ids []uuid.UUID) ([]AnforderungsNamenRow, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
+	// Time-limited entries that end within the next @tage days (still valid
+	// today). For the reminder job; run with AlleVerbuende so restricted
+	// Verbünde are included.
+	BefristungenBald(ctx context.Context, arg BefristungenBaldParams) ([]BefristungenBaldRow, error)
 	BekannteBenutzer(ctx context.Context, arg BekannteBenutzerParams) ([]string, error)
 	// Assessed requirements of the Verbund per catalogue (also catalogues no
 	// longer assigned: their assessment stays when the catalogue is replaced).

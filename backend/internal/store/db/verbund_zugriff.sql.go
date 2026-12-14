@@ -55,6 +55,68 @@ func (q *Queries) AlleVerbundRechteVon(ctx context.Context, arg AlleVerbundRecht
 	return items, nil
 }
 
+const befristungenBald = `-- name: BefristungenBald :many
+SELECT b.verbund_id, v.name AS verbund, false AS gruppe, b.username AS wer,
+       COALESCE(u.name, b.username)::text AS anzeige, b.gueltig_bis::date AS gueltig_bis
+FROM verbund_berechtigung b
+JOIN informationsverbund v ON v.id = b.verbund_id
+LEFT JOIN benutzer u ON u.tenant_id = b.tenant_id AND u.username = b.username
+WHERE b.tenant_id = $1 AND b.gueltig_bis IS NOT NULL
+  AND b.gueltig_bis BETWEEN current_date AND current_date + $2::int
+UNION ALL
+SELECT g.verbund_id, v.name, true, g.gruppe_id::text, gr.name, g.gueltig_bis::date
+FROM verbund_gruppe_berechtigung g
+JOIN informationsverbund v ON v.id = g.verbund_id
+JOIN gruppe gr ON gr.tenant_id = g.tenant_id AND gr.id = g.gruppe_id
+WHERE g.tenant_id = $1 AND g.gueltig_bis IS NOT NULL
+  AND g.gueltig_bis BETWEEN current_date AND current_date + $2::int
+ORDER BY gueltig_bis, verbund, anzeige
+`
+
+type BefristungenBaldParams struct {
+	TenantID string `json:"tenantId"`
+	Tage     int32  `json:"tage"`
+}
+
+type BefristungenBaldRow struct {
+	VerbundID  uuid.UUID   `json:"verbundId"`
+	Verbund    string      `json:"verbund"`
+	Gruppe     bool        `json:"gruppe"`
+	Wer        string      `json:"wer"`
+	Anzeige    string      `json:"anzeige"`
+	GueltigBis pgtype.Date `json:"gueltigBis"`
+}
+
+// Time-limited entries that end within the next @tage days (still valid
+// today). For the reminder job; run with AlleVerbuende so restricted
+// Verbünde are included.
+func (q *Queries) BefristungenBald(ctx context.Context, arg BefristungenBaldParams) ([]BefristungenBaldRow, error) {
+	rows, err := q.db.Query(ctx, befristungenBald, arg.TenantID, arg.Tage)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BefristungenBaldRow
+	for rows.Next() {
+		var i BefristungenBaldRow
+		if err := rows.Scan(
+			&i.VerbundID,
+			&i.Verbund,
+			&i.Gruppe,
+			&i.Wer,
+			&i.Anzeige,
+			&i.GueltigBis,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createVerbundHerkunft = `-- name: CreateVerbundHerkunft :exec
 INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
