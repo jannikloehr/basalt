@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/grc-tool/grc-tool/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store"
 )
 
 func TestMandantenOffboarding(t *testing.T) {

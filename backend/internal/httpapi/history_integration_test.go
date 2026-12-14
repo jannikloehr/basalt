@@ -15,10 +15,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/report"
-	"github.com/grc-tool/grc-tool/backend/internal/store"
-	"github.com/grc-tool/grc-tool/backend/internal/store/storetest"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
 )
 
 // newDBServer runs the API against a real, migrated PostgreSQL database.

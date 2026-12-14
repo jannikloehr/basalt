@@ -12,8 +12,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 // Verbund is the API representation of an Informationsverbund.

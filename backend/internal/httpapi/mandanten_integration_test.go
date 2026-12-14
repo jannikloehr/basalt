@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 // doMandant sends a request in the given tenant (header X-Mandant).

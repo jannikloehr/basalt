@@ -12,7 +12,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 type bearer struct{ token string }

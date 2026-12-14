@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/grc-tool/grc-tool/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/report"
 )
 
 // getPortfolioReport renders the portfolio as a management report across

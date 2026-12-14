@@ -2,7 +2,7 @@ apiVersion: v2
 name: grc-tool
 description: Basalt – open-source ISMS for BSI IT-Grundschutz, ISO 27001, NIS2, BCM and more
 type: application
-version: 0.1.0
-appVersion: "0.1.0"
+version: 1.0.0
+appVersion: "1.0.0"
 annotations:
   artifacthub.io/license: AGPL-3.0-only

@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 func TestMetrics(t *testing.T) {

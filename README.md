@@ -34,7 +34,7 @@ docker compose -f deploy/compose/docker-compose.yml up --build
 
 | Dienst | URL | Zugang |
 |---|---|---|
-| Anwendung | http://localhost:8081 | `alice`/`Alice-Dev-2026!` (ISB, Mandant acme), `bob`/`Bob-Dev-2026!` (Leser, acme), `carol`/`Carol-Dev-2026!` (ISB, globex) |
+| Anwendung | http://localhost:8081 | zuerst `olga`/`Olga-Dev-2026!` (Betreiberin) für die Ersteinrichtung, Einrichtungscode `dev-einrichtung`; danach z. B. `alice`/`Alice-Dev-2026!` (ISB), `bob`/`Bob-Dev-2026!` (Leser) |
 | Keycloak | http://localhost:8180 | `admin`/`admin` |
 | API | http://localhost:8080 | Bearer-Token |
 
@@ -81,6 +81,8 @@ cd web && npm install && npm run dev   # http://localhost:5173, /api wird zum Ba
 - Access-Tokens müssen die Audience `grc-api` tragen (Audience-Mapper am Client `grc-web`).
 
 ### Kubernetes
+
+Schritt für Schritt für AKS, EKS, GKE, STACKIT, IONOS & Co.: [docs/kubernetes.md](docs/kubernetes.md). Kurzfassung:
 
 ```sh
 helm install grc deploy/helm/grc-tool \

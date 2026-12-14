@@ -28,15 +28,15 @@ import (
 	"time"
 	_ "time/tzdata" // GRC_ZEITZONE works without zoneinfo in the image
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
-	"github.com/grc-tool/grc-tool/backend/internal/config"
-	"github.com/grc-tool/grc-tool/backend/internal/httpapi"
-	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
-	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
-	"github.com/grc-tool/grc-tool/backend/internal/mail"
-	"github.com/grc-tool/grc-tool/backend/internal/report"
-	"github.com/grc-tool/grc-tool/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/config"
+	"github.com/jannikloehr/basalt/backend/internal/httpapi"
+	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
+	"github.com/jannikloehr/basalt/backend/internal/keycloak"
+	"github.com/jannikloehr/basalt/backend/internal/mail"
+	"github.com/jannikloehr/basalt/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/store"
 )
 
 // version is set at build time: -ldflags "-X main.version=1.2.3".

@@ -20,13 +20,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
-	"github.com/grc-tool/grc-tool/backend/internal/importer/oscalssp"
-	"github.com/grc-tool/grc-tool/backend/internal/importer/veo"
-	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
-	"github.com/grc-tool/grc-tool/backend/internal/registry"
-	"github.com/grc-tool/grc-tool/backend/internal/store"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/importer/oscalssp"
+	"github.com/jannikloehr/basalt/backend/internal/importer/veo"
+	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
+	"github.com/jannikloehr/basalt/backend/internal/registry"
+	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 const maxVNA = 64 << 20

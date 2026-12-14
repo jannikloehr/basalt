@@ -2,7 +2,7 @@
 host: grc.example.com
 
 image:
-  registry: ghcr.io/grc-tool
+  registry: ghcr.io/jannikloehr
   tag: ""            # defaults to .Chart.AppVersion
   # Pin by digest: set per image, e.g. sha256:abc…; takes precedence over tag.
   apiDigest: ""

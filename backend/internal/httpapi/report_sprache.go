@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/grc-tool/grc-tool/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/report"
 )
 
 // Reports are built in German and translated as a whole before rendering:

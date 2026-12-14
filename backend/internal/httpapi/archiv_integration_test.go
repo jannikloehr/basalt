@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 func TestArchivRundreise(t *testing.T) {

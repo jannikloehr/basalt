@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 const miniKompendium = `<?xml version="1.0" encoding="UTF-8"?>

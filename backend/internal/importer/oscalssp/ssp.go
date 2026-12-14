@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
+	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
 )
 
 type prop struct {

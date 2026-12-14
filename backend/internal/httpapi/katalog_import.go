@@ -18,10 +18,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
-	"github.com/grc-tool/grc-tool/backend/internal/modellierung"
-	"github.com/grc-tool/grc-tool/backend/internal/registry"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/modellierung"
+	"github.com/jannikloehr/basalt/backend/internal/registry"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 const maxKatalogDatei = 32 << 20

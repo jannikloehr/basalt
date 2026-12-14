@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/grc-tool/grc-tool/backend/internal/report"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 // Methodik-Check: checks per Verbund whether the procedure of BSI-Standard

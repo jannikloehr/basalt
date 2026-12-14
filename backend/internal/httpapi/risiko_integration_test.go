@@ -12,7 +12,7 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 func TestRisikoanalyse(t *testing.T) {

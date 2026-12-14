@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 // Real A5 modules and the locally converted AIC4 list (not in the repository).

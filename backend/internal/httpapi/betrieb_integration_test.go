@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/store"
-	"github.com/grc-tool/grc-tool/backend/internal/store/storetest"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
 )
 
 // newBetriebServer runs the API with deployment model on a fresh database

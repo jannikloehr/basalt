@@ -15,8 +15,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/grc-tool/grc-tool/backend/internal/registry"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/registry"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 // Bereinigter Netzplan (BSI 200-2, Kap. 8.1.3): derived from the

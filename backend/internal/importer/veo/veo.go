@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/grc-tool/grc-tool/backend/internal/importer/vna"
+	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
 )
 
 // maxGroesse bounds the unpacked JSON (zip bomb); real unit exports are far

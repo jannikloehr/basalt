@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/grc-tool/grc-tool/backend/internal/risiko"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/risiko"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 // OSCAL System Security Plan (1.1.3) of a Verbund: target objects become

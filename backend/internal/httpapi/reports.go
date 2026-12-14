@@ -14,9 +14,9 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
 
-	"github.com/grc-tool/grc-tool/backend/internal/registry"
-	"github.com/grc-tool/grc-tool/backend/internal/report"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/registry"
+	"github.com/jannikloehr/basalt/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 // ReportTypen lists the available reports (BSI reference documents A.x).

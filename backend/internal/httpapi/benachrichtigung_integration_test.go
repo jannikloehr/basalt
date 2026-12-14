@@ -13,11 +13,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
-	basaltmail "github.com/grc-tool/grc-tool/backend/internal/mail"
-	"github.com/grc-tool/grc-tool/backend/internal/store"
-	"github.com/grc-tool/grc-tool/backend/internal/store/storetest"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	basaltmail "github.com/jannikloehr/basalt/backend/internal/mail"
+	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
 )
 
 type postfach struct {

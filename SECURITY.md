@@ -19,8 +19,8 @@ Sicherheitsupdates gibt es für die jeweils aktuelle Minor-Version. Nach Version
 Container-Images und das Helm-Chart werden ab Version 1.0 per cosign (keyless) signiert und mit SBOM und Build-Provenance ausgeliefert:
 
 ```sh
-cosign verify ghcr.io/<owner>/api@sha256:<digest> \
-  --certificate-identity-regexp 'https://github.com/<owner>/grc-tool/.github/workflows/release.yml@refs/tags/v.*' \
+cosign verify ghcr.io/jannikloehr/api@sha256:<digest> \
+  --certificate-identity-regexp 'https://github.com/jannikloehr/basalt/.github/workflows/release.yml@refs/tags/v.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

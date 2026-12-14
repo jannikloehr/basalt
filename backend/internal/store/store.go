@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
-	"github.com/grc-tool/grc-tool/backend/migrations"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/migrations"
 )
 
 type Store struct {

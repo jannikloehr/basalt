@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/grc-tool/grc-tool/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store"
 )
 
 const (

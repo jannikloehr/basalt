@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 // OWASP AISVS is bundled and applies only to target objects that carry the

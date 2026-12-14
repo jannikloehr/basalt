@@ -14,10 +14,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	basaltmail "github.com/grc-tool/grc-tool/backend/internal/mail"
-	"github.com/grc-tool/grc-tool/backend/internal/store"
-	"github.com/grc-tool/grc-tool/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	basaltmail "github.com/jannikloehr/basalt/backend/internal/mail"
+	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 // E-mail notifications (optional: GRC_SMTP_HOST). Each person decides in

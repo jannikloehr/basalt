@@ -1,4 +1,4 @@
-module github.com/grc-tool/grc-tool/backend
+module github.com/jannikloehr/basalt/backend
 
 go 1.27.5
 

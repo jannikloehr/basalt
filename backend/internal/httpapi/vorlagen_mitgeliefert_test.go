@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/registry"
+	"github.com/jannikloehr/basalt/backend/internal/registry"
 )
 
 // Every shipped template parses, names its source and licence, and uses

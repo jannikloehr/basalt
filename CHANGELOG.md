@@ -1,0 +1,34 @@
+# Changelog
+
+Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
+
+## [1.0.0] – 2026-12-14
+
+Erste stabile Version.
+
+### IT-Grundschutz (BSI 200-2, 200-3, 200-4)
+- Informationsverbünde mit Basis-, Standard- und Kern-Absicherung, Strukturanalyse mit Gruppierung und Abhängigkeiten, bereinigter Netzplan (draw.io/SVG)
+- Schutzbedarfsfeststellung mit Vererbung nach dem Maximumprinzip, Kumulations- und Verteilungseffekt
+- Regelbasierte Modellierung über Grundschutz++ und das IT-Grundschutz-Kompendium (Import der BSI-XML), Baustein-Entscheidungen und Ausnahmen mit Begründung
+- IT-Grundschutz-Check mit Nachweisen, Zuweisung, Freigaben und Kommentaren
+- Risikoanalyse nach 200-3 mit konfigurierbarer Matrix, Kreuzreferenztabellen, Realisierungsplan
+- Business-Impact-Analyse nach 200-4
+- Methodik-Check vor Audits
+
+### Weitere Regelwerke
+- ISO/IEC 27001:2022 Erklärung zur Anwendbarkeit, NIS2 (Betroffenheitsprüfung und Pflichtenkatalog), DORA, TISAX (VDA-ISA-Import mit Reifegraden), OWASP AISVS
+- Eigene Kataloge (CSV/XLSX/OSCAL) mit eigenen Gefährdungen
+
+### Reports und Austausch
+- Referenzdokumente A.1–A.6, Management Summary, SoA, ISA-Ergebnis, BIA, Methodik-Check, Portfolio- und Audit-Berichte als PDF, Word, Excel und CSV, auf Deutsch und Englisch, mit Branding
+- Import aus verinice (VNA und veo), OSCAL SSP/POA&M, Basalt-Archiv (verlustfrei, auch als Vorlage)
+- Lesende MCP-Schnittstelle für KI-Assistenten
+
+### Betrieb und Sicherheit
+- Eigenbetrieb oder Dienstleister-Betrieb mit strikt getrennten Mandanten (Row-Level-Security), Berater mit mehreren Mandanten, Portfolio-Cockpit
+- Rollen, Gruppen und Regelwerks-Scopes je Verbund, befristete Zugänge, Access Reviews
+- OIDC-Anmeldung (Keycloak), Pflicht-MFA für privilegierte Rollen
+- Hash-verkettetes Änderungsprotokoll mit externer Verankerung, Wiederherstellung alter Stände
+- E-Mail-Benachrichtigungen, iCal-Export
+- Helm-Chart mit NetworkPolicies und Pod Security „restricted“, signierte Images mit SBOM
+- Oberfläche auf Deutsch und Englisch, Barrierefreiheit (WCAG 2.1 AA als Ziel)

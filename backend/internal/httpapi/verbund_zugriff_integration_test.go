@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 // Access per Verbund: restricted Verbünde are visible only to listed people

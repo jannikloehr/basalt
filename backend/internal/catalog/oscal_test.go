@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/catalogs"
+	"github.com/jannikloehr/basalt/backend/catalogs"
 )
 
 const sampleCatalog = `{"catalog":{"uuid":"11111111-1111-1111-1111-111111111111",

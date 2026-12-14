@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/grc-tool/grc-tool/backend/internal/auth"
-	"github.com/grc-tool/grc-tool/backend/internal/keycloak"
-	"github.com/grc-tool/grc-tool/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/basalt/backend/internal/keycloak"
+	"github.com/jannikloehr/basalt/backend/internal/store"
 )
 
 // Personen & Rechte and the access review: every right with its origin,

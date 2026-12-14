@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/grc-tool/grc-tool/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/report"
 )
 
 func TestReportUebersetzung(t *testing.T) {

@@ -19,8 +19,8 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/grc-tool/grc-tool/backend/internal/catalog"
-	"github.com/grc-tool/grc-tool/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/report"
 )
 
 var kennungText = regexp.MustCompile(`^(G \d+\.\d+|[A-Z]{1,5}-\d{3}|[A-Z]{2,5})( |$)`)
