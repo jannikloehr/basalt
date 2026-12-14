@@ -33,5 +33,7 @@
   "{{count}} überfällig_other": "{{count}} overdue",
   "{{n}} Anforderungen bewertet von {{gesamt}}": "{{n}} of {{gesamt}} requirements assessed",
   "… und {{count}} weitere mit Termin_one": "… and {{count}} more with a due date",
-  "… und {{count}} weitere mit Termin_other": "… and {{count}} more with a due date"
+  "… und {{count}} weitere mit Termin_other": "… and {{count}} more with a due date",
+  "Säulen": "Columns",
+  "Umsetzungsgrad je Bereich als Säulen; Werte in der Tabellenansicht": "Degree of implementation per area as columns; values in the table view"
 }

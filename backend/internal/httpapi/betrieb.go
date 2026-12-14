@@ -238,7 +238,7 @@ func (s *Server) standardBranding(ctx context.Context, sc store.Scope, m Mandant
 			return err
 		}
 		_, err := q.CreateBranding(ctx, db.CreateBrandingParams{TenantID: m.ID, Name: "Standard", Organisation: m.Name,
-			Primaerfarbe: "#3044AF", Einstufung: "Intern", CreatedBy: sc.Username})
+			Primaerfarbe: "#1F4E5F", Einstufung: "Intern", CreatedBy: sc.Username})
 		return err
 	})
 }

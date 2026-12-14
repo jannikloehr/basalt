@@ -16,15 +16,16 @@ type Rahmen struct {
 	Seite        string
 	SeiteVon     string
 	Uebersicht   string // XLSX overview sheet name
+	Stand        string // title block: date and author
 }
 
 var rahmen = map[string]Rahmen{
 	"de": {HTMLLang: "de-DE", WordLang: "de-DE", Verbund: "Informationsverbund", Organisation: "Organisation",
 		Erstellt: "Erstellt", ErstelltAm: "Erstellt am", Durch: "von", Einstufung: "Einstufung",
-		Seite: "Seite", SeiteVon: "von", Uebersicht: "Übersicht"},
+		Seite: "Seite", SeiteVon: "von", Uebersicht: "Übersicht", Stand: "Stand"},
 	"en": {HTMLLang: "en-GB", WordLang: "en-GB", Verbund: "Information domain", Organisation: "Organisation",
 		Erstellt: "Created", ErstelltAm: "Created on", Durch: "by", Einstufung: "Classification",
-		Seite: "Page", SeiteVon: "of", Uebersicht: "Overview"},
+		Seite: "Page", SeiteVon: "of", Uebersicht: "Overview", Stand: "As of"},
 }
 
 // EN reports whether the document is rendered in English.

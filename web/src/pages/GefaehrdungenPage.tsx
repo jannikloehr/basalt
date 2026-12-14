@@ -136,7 +136,7 @@ export function GefaehrdungenPage() {
         {seiten.eintraege.map((g, i) => (
           <Fragment key={g.kennung}>
             {(i === 0 || seiten.eintraege[i - 1].art !== g.art) && (
-              <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="md" py={6}>
+              <Text size="sm" fw={600} c="dimmed" px="md" py={6}>
                 {t(ABSCHNITT[g.art])}
               </Text>
             )}

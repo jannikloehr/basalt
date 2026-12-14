@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 // applied as attributes on <html>, so CSS can react before React renders.
 export type Darstellung = {
   groesse: number; // font scale in percent
-  schrift: "atkinson" | "lexend" | "opendyslexic" | "system";
+  schrift: "plex" | "atkinson" | "lexend" | "opendyslexic" | "system";
   kontrast: boolean; // stronger contrast, underlined links, thicker focus
   abstand: boolean; // more line, letter and word spacing (WCAG 1.4.12)
   bewegung: boolean; // reduce motion
@@ -13,7 +13,7 @@ export type Darstellung = {
 
 export const STANDARD: Darstellung = {
   groesse: 100,
-  schrift: "atkinson",
+  schrift: "plex",
   kontrast: false,
   abstand: false,
   bewegung: false,
@@ -26,9 +26,14 @@ export const SCHRIFTEN: {
   hinweis: string;
 }[] = [
   {
+    value: "plex",
+    label: "IBM Plex Sans",
+    hinweis: "Standard",
+  },
+  {
     value: "atkinson",
     label: "Atkinson Hyperlegible",
-    hinweis: "Standard, gut unterscheidbare Zeichen",
+    hinweis: "besonders gut unterscheidbare Zeichen",
   },
   { value: "lexend", label: "Lexend", hinweis: "breiter, für flüssiges Lesen" },
   {

@@ -570,13 +570,12 @@ function MandantName() {
 function NavGruppe({ titel }: { titel: string }) {
   return (
     <Text
-      size="xs"
-      fw={700}
+      size="sm"
+      fw={600}
       c="dimmed"
-      tt="uppercase"
       px="sm"
-      mt="sm"
-      mb={2}
+      mt="md"
+      mb={4}
       aria-hidden
     >
       {titel}

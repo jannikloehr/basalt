@@ -4,52 +4,68 @@
 <meta charset="utf-8">
 <title>{{.Kennung}} {{.Titel}} – {{.Verbund}}</title>
 <style>
+  {{.Schrift}}
+  /* Layout of an audit document: ink on white, basalt-grey rules, the
+     organisation's colour only as the rule under the title. */
   * { box-sizing: border-box; }
-  body { font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; color: #212529; line-height: 1.45; margin: 0; }
-  .titel { border-bottom: 3px solid {{.Farbe}}; padding-bottom: 10px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
-  .titel h1 { font-size: 22pt; margin: 0; color: {{.Farbe}}; letter-spacing: -0.3px; }
-  .titel .meta { color: #6c757d; font-size: 9pt; margin-top: 4px; }
-  .titel img { max-height: 52px; max-width: 180px; }
-  h2 { font-size: 13.5pt; color: {{.Farbe}}; margin: 22px 0 8px; break-after: avoid; }
-  h3 { font-size: 10.5pt; margin: 14px 0 6px; break-after: avoid; }
-  p { margin: 0 0 8px; }
+  body { font-family: "Basalt Plex", "Helvetica Neue", Arial, sans-serif; font-size: 9.5pt; color: #1c2329;
+         line-height: 1.45; margin: 0; font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+  .kopf { display: grid; grid-template-columns: 1fr auto; column-gap: 24px; align-items: start;
+          padding-bottom: 12px; border-bottom: 3px solid {{.Farbe}}; margin-bottom: 20px; }
+  .kopf .kennung { font-size: 10pt; color: #5b6670; font-weight: 500; margin: 0 0 2px; }
+  .kopf h1 { font-size: 21pt; line-height: 1.15; font-weight: 600; margin: 0 0 12px; letter-spacing: -0.2px; }
+  .kopf img { max-height: 48px; max-width: 170px; }
+  .angaben { display: grid; grid-template-columns: max-content 1fr; column-gap: 14px; row-gap: 1px; font-size: 8.5pt; margin: 0; }
+  .angaben dt { color: #5b6670; }
+  .angaben dd { margin: 0; }
+  h2 { font-size: 13pt; font-weight: 600; margin: 24px 0 8px; break-after: avoid; letter-spacing: -0.1px; }
+  h3 { font-size: 10pt; font-weight: 600; margin: 16px 0 6px; break-after: avoid; }
+  p { margin: 0 0 8px; max-width: 165mm; }
   .umbruch { break-before: page; }
-  .kacheln { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
-  .kachel { border: 1px solid #dee2e6; border-radius: 8px; padding: 8px 12px; min-width: 150px; flex: 1; }
-  .kachel .t { color: #6c757d; font-size: 8pt; text-transform: uppercase; letter-spacing: .3px; }
-  .kachel .w { font-size: 17pt; font-weight: 700; }
-  .kachel .h { font-size: 8pt; color: #6c757d; }
-  .balken { display: grid; grid-template-columns: 38% 1fr 60px; gap: 4px 10px; align-items: center; margin: 6px 0 12px; }
-  .balken .spur { height: 10px; background: #f1f3f5; border-radius: 5px; overflow: hidden; display: flex; }
+  /* Key figures: one row, separated by hairlines. */
+  .kennzahlen { display: flex; flex-wrap: wrap; margin: 10px 0 14px; border-top: 1px solid #d9dde1; border-bottom: 1px solid #d9dde1; }
+  .kennzahl { flex: 1 1 0; min-width: 110px; padding: 7px 12px 8px 0; }
+  .kennzahl + .kennzahl { padding-left: 12px; border-left: 1px solid #d9dde1; }
+  .kennzahl .w { font-size: 16pt; font-weight: 600; line-height: 1.2; }
+  .kennzahl .t { font-size: 8pt; color: #46515b; }
+  .kennzahl .h { font-size: 7.5pt; color: #5b6670; }
+  /* Bars: thin, square, the value right-aligned. */
+  .balken { display: grid; grid-template-columns: 40% 1fr 44px; gap: 3px 10px; align-items: center; margin: 6px 0 14px; font-size: 8.5pt; }
+  .balken .spur { height: 7px; background: #e4e7ea; overflow: hidden; display: flex; }
   .balken .spur span { display: block; height: 100%; }
-  .balken .wert { text-align: right; font-weight: 600; font-size: 8.5pt; }
-  table { width: 100%; border-collapse: collapse; margin: 4px 0 12px; table-layout: fixed; }
+  .balken .wert { text-align: right; }
+  /* Tables: sunken header in sentence case, hairlines, no zebra. */
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 14px; table-layout: fixed; }
   thead { display: table-header-group; }
   tr { break-inside: avoid; }
-  th { background: {{.Farbe}}; color: #fff; text-align: left; font-size: 7.5pt; font-weight: 600; padding: 5px 6px; hyphens: auto; overflow-wrap: break-word; }
-  td { hyphens: manual; }
-  td { border-bottom: 1px solid #e9ecef; padding: 4px 6px; font-size: 8pt; vertical-align: top; overflow-wrap: break-word; }
-  tbody tr:nth-child(even) td { background-color: #fafbfc; }
+  th { background: #f0f2f3; color: #1c2329; text-align: left; font-size: 7.5pt; font-weight: 600; padding: 5px 6px;
+       border-bottom: 1px solid #9aa3ab; hyphens: auto; overflow-wrap: break-word; vertical-align: bottom; }
+  td { border-bottom: 1px solid #e4e7ea; padding: 4px 6px; font-size: 8pt; vertical-align: top; overflow-wrap: break-word; hyphens: manual; }
   figure.grafik { margin: 8px 0 14px; page-break-inside: avoid; }
   figure.grafik svg { max-width: 100%; height: auto; }
-  figure.grafik figcaption { font-size: 8pt; color: #5A6472; }
+  figure.grafik figcaption { font-size: 8pt; color: #5b6670; margin-top: 4px; }
 </style>
 </head>
 <body>
-  <div class="titel">
+  <header class="kopf">
     <div>
-      <h1>{{if .Kennung}}{{.Kennung}} {{end}}{{.Titel}}</h1>
-      <div class="meta">{{if .Branding.Organisation}}{{.Branding.Organisation}} · {{end}}{{.R.Verbund}} {{.Verbund}}<br>
-      {{.R.ErstelltAm}} {{.Zeitpunkt .Erstellt}} {{.R.Durch}} {{.ErstelltVon}}</div>
+      {{if .Kennung}}<p class="kennung">{{.Kennung}}</p>{{end}}
+      <h1>{{.Titel}}</h1>
+      <dl class="angaben">
+        <dt>{{.R.Verbund}}</dt><dd>{{.Verbund}}</dd>
+        {{if .Branding.Organisation}}<dt>{{.R.Organisation}}</dt><dd>{{.Branding.Organisation}}</dd>{{end}}
+        <dt>{{.R.Stand}}</dt><dd>{{.Zeitpunkt .Erstellt}}, {{.ErstelltVon}}</dd>
+        {{if .Branding.Einstufung}}<dt>{{.R.Einstufung}}</dt><dd>{{.Branding.Einstufung}}</dd>{{end}}
+      </dl>
     </div>
     {{if .LogoURI}}<img src="{{.LogoURI}}" alt="Logo">{{end}}
-  </div>
+  </header>
   {{range $i, $a := .Abschnitte}}
   <section{{if and $a.Seitenumbruch $i}} class="umbruch"{{end}}>
     {{if $a.Titel}}<h2>{{$a.Titel}}</h2>{{end}}
     {{range $a.Absaetze}}<p>{{range $j, $l := lines .}}{{if $j}}<br>{{end}}{{$l}}{{end}}</p>{{end}}
-    {{if $a.Kennzahlen}}<div class="kacheln">{{range $a.Kennzahlen}}
-      <div class="kachel"><div class="t">{{.Titel}}</div><div class="w" style="{{fg .Ton}}">{{.Wert}}</div>{{if .Hinweis}}<div class="h">{{.Hinweis}}</div>{{end}}</div>{{end}}
+    {{if $a.Kennzahlen}}<div class="kennzahlen">{{range $a.Kennzahlen}}
+      <div class="kennzahl"><div class="w" style="{{fg .Ton}}">{{.Wert}}</div><div class="t">{{.Titel}}</div>{{if .Hinweis}}<div class="h">{{.Hinweis}}</div>{{end}}</div>{{end}}
     </div>{{end}}
     {{if $a.Balken}}<div class="balken">{{range $a.Balken}}
       <div>{{.Titel}}</div><div class="spur">{{range .Anteile}}<span style="{{bar .}}"></span>{{end}}</div><div class="wert">{{.Text}}</div>{{end}}
@@ -59,7 +75,7 @@
       {{if and $t.Titel (ne $t.Titel $a.Titel)}}<h3>{{$t.Titel}}</h3>{{end}}
       <table>
         <thead><tr>{{range $k, $s := $t.Spalten}}<th style="{{width $t $k}}">{{$s}}</th>{{end}}</tr></thead>
-        <tbody>{{range $z := $t.Zeilen}}<tr>{{range $k, $_ := $t.Spalten}}{{$c := cell $z $k}}<td style="{{bg $c.Ton}}"><span style="{{fg $c.Ton}}">{{range $j, $l := lines $c.Text}}{{if $j}}<br>{{end}}{{$l}}{{end}}</span></td>{{end}}</tr>{{end}}</tbody>
+        <tbody>{{range $z := $t.Zeilen}}<tr>{{range $k, $_ := $t.Spalten}}{{$c := cell $z $k}}<td style="{{bgz $c}}"><span style="{{fg $c.Ton}}">{{range $j, $l := lines $c.Text}}{{if $j}}<br>{{end}}{{$l}}{{end}}</span></td>{{end}}</tr>{{end}}</tbody>
       </table>
     {{end}}
   </section>

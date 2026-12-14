@@ -10,7 +10,6 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { IconArrowRight } from "@tabler/icons-react";
 import { tServer } from "../../i18n";
 import type { Methodik } from "../../api";
 import { useQuery } from "@tanstack/react-query";
@@ -182,13 +181,8 @@ export function VerbundOverview() {
         </section>
       )}
 
-      <Card
-        padding={0}
-        component="section"
-        aria-labelledby="bestand"
-        style={{ overflow: "hidden" }}
-      >
-        <Group justify="space-between" px="lg" pt="md" pb="xs">
+      <section aria-labelledby="bestand">
+        <Group justify="space-between" pb="xs">
           <Title order={2} size="h4" id="bestand">
             {t("Bestand")}
           </Title>
@@ -198,7 +192,7 @@ export function VerbundOverview() {
           </Text>
         </Group>
         <SimpleGrid
-          cols={{ base: 1, sm: 2, lg: 4 }}
+          cols={{ base: 2, sm: 4, lg: 7 }}
           spacing={0}
           className="bestand"
         >
@@ -210,7 +204,7 @@ export function VerbundOverview() {
               search={{ kategorie: k.key } as never}
               className="bestand-zelle"
             >
-              <Text fz={28} fw={700} lh={1.1}>
+              <Text fz={24} fw={600} lh={1.15}>
                 {k.objekte}
               </Text>
               <Text size="sm">{t(k.label)}</Text>
@@ -226,7 +220,7 @@ export function VerbundOverview() {
             params={{ id }}
             className="bestand-zelle"
           >
-            <Text fz={28} fw={700} lh={1.1}>
+            <Text fz={24} fw={600} lh={1.15}>
               {ov?.beziehungen ?? 0}
             </Text>
             <Text size="sm">{t("Beziehungen")}</Text>
@@ -235,7 +229,7 @@ export function VerbundOverview() {
             </Text>
           </Link>
         </SimpleGrid>
-      </Card>
+      </section>
       <Card
         component="section"
         id="kommentare"
@@ -340,15 +334,14 @@ function Hinweis({
 }) {
   const { t } = useTranslation();
   return (
-    <Card
-      component="section"
+    <section
       aria-label={titel}
-      withBorder
-      style={{ borderLeft: `4px solid var(--mantine-color-${farbe}-6)` }}
+      className="naechster-schritt"
+      style={{ borderLeftColor: `var(--mantine-color-${farbe}-6)` }}
     >
       <Group justify="space-between" wrap="wrap" gap="sm">
         <div style={{ flex: 1, minWidth: 260 }}>
-          <Text fw={700}>{titel}</Text>
+          <Text fw={600}>{titel}</Text>
           {text && (
             <Text size="sm" c="dimmed">
               {text}
@@ -372,12 +365,11 @@ function Hinweis({
             to={`/verbuende/$id/${ziel}`}
             params={{ id } as never}
             size="xs"
-            rightSection={<IconArrowRight size={14} />}
           >
             {knopf}
           </Button>
         </Group>
       </Group>
-    </Card>
+    </section>
   );
 }

@@ -27,17 +27,17 @@ const (
 func (t Ton) Hex() (hell, kraeftig string) {
 	switch t {
 	case TonGruen:
-		return "E6F4EA", "1E7B34"
+		return "EEF7F0", "1E7B34"
 	case TonGelb:
-		return "FFF8DB", "7A5C00"
+		return "FFF9E8", "7A5C00"
 	case TonOrange:
-		return "FFF0E0", "B03F00"
+		return "FFF4EA", "B03F00"
 	case TonRot:
-		return "FFE3E3", "C92A2A"
+		return "FDF0F0", "B42525"
 	case TonBlau:
-		return "E7F0FF", "1864AB"
+		return "EEF3FA", "1864AB"
 	case TonGrau:
-		return "F1F3F5", "55616C"
+		return "F3F4F5", "55616C"
 	}
 	return "", ""
 }
@@ -158,5 +158,5 @@ func (b Branding) farbe() string {
 			return b.Primaerfarbe[1:]
 		}
 	}
-	return "3044AF"
+	return "1F4E5F"
 }

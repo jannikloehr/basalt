@@ -39,7 +39,7 @@ func (s *Server) getPortfolioReport(w http.ResponseWriter, r *http.Request) {
 func portfolioDokument(res PortfolioResponse, von string, jetzt time.Time) *report.Dokument {
 	doc := &report.Dokument{
 		Kennung: "P", Titel: "Mandanten-Portfolio", Verbund: "alle Mandanten", Erstellt: jetzt, ErstelltVon: von,
-		Branding:   report.Branding{Primaerfarbe: "#3044AF", Einstufung: "Vertraulich"},
+		Branding:   report.Branding{Primaerfarbe: "#1F4E5F", Einstufung: "Vertraulich"},
 		Querformat: true,
 	}
 	gradSumme, mitGrad := 0, 0

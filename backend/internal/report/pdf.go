@@ -18,6 +18,15 @@ import (
 //go:embed templates/*.html
 var templates embed.FS
 
+// IBM Plex Sans (SIL OFL 1.1, fonts/OFL.txt), embedded as data URI: the PDF
+// renderer has no network access.
+//
+//go:embed fonts/ibm-plex-sans-latin-wght-normal.woff2
+var plexSans []byte
+
+var schriftCSS = template.CSS(`@font-face { font-family: "Basalt Plex"; font-weight: 100 700; font-style: normal; ` +
+	`src: url(data:font/woff2;base64,` + base64.StdEncoding.EncodeToString(plexSans) + `) format("woff2"); }`)
+
 var funcs = template.FuncMap{
 	"bg": func(t Ton) template.CSS {
 		h, _ := t.Hex()
@@ -50,6 +59,18 @@ var funcs = template.FuncMap{
 		}
 		return template.CSS(fmt.Sprintf("width:%.1f%%", float64(t.Breiten[i])*100/float64(sum)))
 	},
+	// bgz: background only for short markers ("X", "–"); longer cells
+	// carry their meaning in the text colour, a full-colour grid reads as noise.
+	"bgz": func(z Zelle) template.CSS {
+		if len([]rune(strings.TrimSpace(z.Text))) > 2 {
+			return ""
+		}
+		h, _ := z.Ton.Hex()
+		if h == "" {
+			return ""
+		}
+		return template.CSS("background:#" + h)
+	},
 	"cell": func(z []Zelle, i int) Zelle {
 		if i < len(z) {
 			return z[i]
@@ -67,10 +88,11 @@ type htmlData struct {
 	*Dokument
 	Farbe   template.CSS
 	LogoURI template.URL
+	Schrift template.CSS
 }
 
 func renderHTML(d *Dokument, name string) ([]byte, error) {
-	data := htmlData{Dokument: d, Farbe: template.CSS("#" + d.Branding.farbe())}
+	data := htmlData{Dokument: d, Farbe: template.CSS("#" + d.Branding.farbe()), Schrift: schriftCSS}
 	if len(d.Branding.Logo) > 0 && (d.Branding.LogoMime == "image/png" || d.Branding.LogoMime == "image/jpeg") {
 		// Data URI: the renderer has no network access and needs no files.
 		data.LogoURI = template.URL("data:" + d.Branding.LogoMime + ";base64," + base64.StdEncoding.EncodeToString(d.Branding.Logo))

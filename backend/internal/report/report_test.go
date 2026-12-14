@@ -122,7 +122,7 @@ func TestDOCX(t *testing.T) {
 		}
 		if f.Name == "word/document.xml" {
 			s := string(data)
-			for _, want := range []string{"A.4 IT-Grundschutz-Check", "RECPLAST &lt;Zentrale&gt;", "Netzplan &amp; Segmente", `w:fill="E6F4EA"`, "<w:tblHeader/>", `<w:br w:type="page"/>`} {
+			for _, want := range []string{"A.4 IT-Grundschutz-Check", "RECPLAST &lt;Zentrale&gt;", "Netzplan &amp; Segmente", `w:fill="EEF7F0"`, "<w:tblHeader/>", `<w:br w:type="page"/>`} {
 				if !strings.Contains(s, want) {
 					t.Errorf("document.xml lacks %q", want)
 				}

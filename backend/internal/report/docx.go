@@ -27,7 +27,7 @@ func DOCX(w io.Writer, d *Dokument) error {
 		"[Content_Types].xml":          contentTypes,
 		"_rels/.rels":                  rootRels,
 		"word/_rels/document.xml.rels": documentRels,
-		"word/styles.xml":              strings.Replace(fmt.Sprintf(stylesXML, farbe, farbe), `w:val="de-DE"`, `w:val="`+d.R().WordLang+`"`, 1),
+		"word/styles.xml":              strings.Replace(fmt.Sprintf(stylesXML, farbe), `w:val="de-DE"`, `w:val="`+d.R().WordLang+`"`, 1),
 		"word/settings.xml":            settingsXML,
 		"word/header1.xml":             headerXML(d, hasLogo),
 		"word/footer1.xml":             footerXML(d),
@@ -219,7 +219,7 @@ func table(t Tabelle, farbe string, tableWidth int) string {
 	// Header row repeats on every page.
 	b.WriteString(`<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>`)
 	for i, s := range t.Spalten {
-		b.WriteString(cell(widths[i], s, farbe, "FFFFFF", true))
+		b.WriteString(cell(widths[i], s, "F0F2F3", "1C2329", true))
 	}
 	b.WriteString(`</w:tr>`)
 	for _, z := range t.Zeilen {
@@ -338,23 +338,24 @@ const (
 	headerRels = xmlHeader + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
 		`<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.%s"/></Relationships>`
 
-	// Styles: sans-serif body, headings and table header in the brand color.
+	// Styles: ink headings, basalt-grey rules; the brand colour only as the
+	// rule under the title block (same look as the PDF).
 	stylesXML = xmlHeader + `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
 		`<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="20"/><w:lang w:val="de-DE"/></w:rPr></w:rPrDefault>` +
 		`<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>` +
 		`<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>` +
-		`<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="%s"/><w:sz w:val="44"/></w:rPr></w:style>` +
+		`<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="1C2329"/><w:sz w:val="42"/></w:rPr></w:style>` +
 		`<w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="24"/></w:rPr></w:style>` +
-		`<w:style w:type="paragraph" w:styleId="Meta"><w:name w:val="Meta"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="360"/></w:pPr><w:rPr><w:color w:val="55616C"/><w:sz w:val="18"/></w:rPr></w:style>` +
-		`<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="%s"/><w:sz w:val="30"/></w:rPr></w:style>` +
+		`<w:style w:type="paragraph" w:styleId="Meta"><w:name w:val="Meta"/><w:basedOn w:val="Normal"/><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="18" w:space="8" w:color="%s"/></w:pBdr><w:spacing w:after="360"/></w:pPr><w:rPr><w:color w:val="55616C"/><w:sz w:val="18"/></w:rPr></w:style>` +
+		`<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="1C2329"/><w:sz w:val="28"/></w:rPr></w:style>` +
 		`<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>` +
 		`<w:style w:type="paragraph" w:styleId="TabellenText"><w:name w:val="Tabellentext"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="0"/></w:pPr><w:rPr><w:sz w:val="17"/></w:rPr></w:style>` +
 		`<w:style w:type="paragraph" w:styleId="Header"><w:name w:val="header"/><w:basedOn w:val="Normal"/><w:rPr><w:sz w:val="18"/></w:rPr></w:style>` +
 		`<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/><w:rPr><w:color w:val="55616C"/><w:sz w:val="16"/></w:rPr></w:style>` +
 		`<w:style w:type="table" w:styleId="Tabelle"><w:name w:val="Tabelle"/><w:tblPr><w:tblBorders>` +
-		`<w:top w:val="single" w:sz="4" w:space="0" w:color="DEE2E6"/><w:left w:val="single" w:sz="4" w:space="0" w:color="DEE2E6"/>` +
-		`<w:bottom w:val="single" w:sz="4" w:space="0" w:color="DEE2E6"/><w:right w:val="single" w:sz="4" w:space="0" w:color="DEE2E6"/>` +
-		`<w:insideH w:val="single" w:sz="4" w:space="0" w:color="DEE2E6"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="DEE2E6"/></w:tblBorders>` +
+		`<w:top w:val="single" w:sz="4" w:space="0" w:color="9AA3AB"/><w:left w:val="nil"/>` +
+		`<w:bottom w:val="single" w:sz="4" w:space="0" w:color="E4E7EA"/><w:right w:val="nil"/>` +
+		`<w:insideH w:val="single" w:sz="4" w:space="0" w:color="E4E7EA"/><w:insideV w:val="nil"/></w:tblBorders>` +
 		`<w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>` +
 		`</w:styles>`
 )

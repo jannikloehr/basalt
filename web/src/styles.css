@@ -16,12 +16,12 @@
   --mantine-color-body: var(--mantine-color-dark-7);
 }
 
-/* Page background: Kalkweiß / Basalt. */
+/* Page background: white working surface; navigation sits on stone grey. */
 [data-mantine-color-scheme="light"] .app-main {
-  background: #f3f5f6;
+  background: #ffffff;
 }
 [data-mantine-color-scheme="dark"] .app-main {
-  background: var(--mantine-color-dark-8);
+  background: var(--mantine-color-dark-7);
 }
 
 /* Keyboard focus is always visible, also on custom controls. */
@@ -136,18 +136,26 @@
   --mantine-color-brand-6: var(--mantine-color-brand-5);
 }
 
+/* Inventory: one row of figures between two rules, cells split by hairlines. */
 .bestand {
-  border-top: 1px solid var(--mantine-color-default-border);
-  margin: 0 -1px -1px 0; /* outer cell borders coincide with the card border */
+  border-block: 1px solid var(--mantine-color-default-border);
 }
 .bestand-zelle {
   display: block;
-  padding: 16px 20px;
+  padding: 12px 16px 14px;
   color: inherit;
   text-decoration: none;
-  border-right: 1px solid var(--mantine-color-default-border);
-  border-bottom: 1px solid var(--mantine-color-default-border);
+  border-left: 1px solid var(--mantine-color-default-border);
 }
+.bestand > .bestand-zelle:first-child { border-left: 0; padding-left: 0; }
+
+/* "Next step": a note with a coloured rule, no box. */
+.naechster-schritt {
+  border-left: 3px solid;
+  background: var(--mantine-color-gray-0);
+  padding: 14px 18px;
+}
+[data-mantine-color-scheme="dark"] .naechster-schritt { background: var(--mantine-color-dark-6); }
 .bestand-zelle:hover {
   background: var(--mantine-color-default-hover);
 }
@@ -157,6 +165,9 @@
 
 /* ---- Personal display settings (see lib/darstellung.ts) ---- */
 :root {
+  --basalt-font: "IBM Plex Sans Variable", "IBM Plex Sans", system-ui, sans-serif;
+}
+[data-schrift="atkinson"] {
   --basalt-font: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", system-ui, sans-serif;
 }
 [data-schrift="lexend"] {
@@ -215,6 +226,7 @@
 [data-kontrast="hoch"] .mantine-Badge-root[data-variant="light"] {
   border: 1px solid currentColor;
 }
+[data-schrift-vorschau="plex"] { font-family: "IBM Plex Sans Variable", sans-serif; }
 [data-schrift-vorschau="atkinson"] { font-family: "Atkinson Hyperlegible Next Variable", sans-serif; }
 [data-schrift-vorschau="lexend"] { font-family: "Lexend Variable", sans-serif; }
 [data-schrift-vorschau="opendyslexic"] { font-family: "OpenDyslexic", sans-serif; }
@@ -459,83 +471,115 @@
   padding-block: 5px;
 }
 
-/* ---- Modern look (2026-12) ------------------------------------------------
-   Built on the existing tokens; contrast and focus rules above stay intact
-   (high-contrast mode and reduced motion override these effects). */
+/* ---- Look (redesign 2026-12) ----------------------------------------------
+   Quiet and documentary: white surfaces, basalt-grey rules, one petrol
+   accent. Boxes only where something is a separate object; no lift, no blur,
+   no uppercase labels. Contrast and focus rules above stay intact. */
 
-/* Headings slightly tighter. */
-.mantine-Title-root { letter-spacing: -0.01em; }
+body { font-feature-settings: "tnum" 1; }
+.mantine-Title-root { letter-spacing: -0.012em; }
 
-/* Header: translucent with blur, separated by a hairline. */
-.mantine-AppShell-header {
-  backdrop-filter: saturate(160%) blur(10px);
-  -webkit-backdrop-filter: saturate(160%) blur(10px);
-}
-[data-mantine-color-scheme="light"] .mantine-AppShell-header {
-  background: rgba(255, 255, 255, 0.82);
-}
-[data-mantine-color-scheme="dark"] .mantine-AppShell-header {
-  background: rgba(32, 39, 46, 0.82);
-}
+/* Header and navigation: flat, separated by a hairline. */
+[data-mantine-color-scheme="light"] .mantine-AppShell-header { background: #fff; }
+[data-mantine-color-scheme="light"] .mantine-AppShell-navbar { background: var(--mantine-color-gray-0); }
+[data-mantine-color-scheme="dark"] .mantine-AppShell-navbar { background: var(--mantine-color-dark-8); }
 
-/* Navigation: active entry as a pill with an accent marker. */
+/* Navigation: active entry by weight and a rule at the edge, no pill. */
 .mantine-AppShell-navbar .mantine-NavLink-root {
-  border-radius: var(--mantine-radius-md);
-  margin-block: 1px;
+  border-radius: var(--mantine-radius-sm);
   position: relative;
-  transition: background-color 120ms ease;
 }
 .mantine-AppShell-navbar .mantine-NavLink-root[data-active] {
   font-weight: 600;
+  color: var(--mantine-color-text);
+  background: var(--mantine-color-gray-2);
+}
+[data-mantine-color-scheme="dark"] .mantine-AppShell-navbar .mantine-NavLink-root[data-active] {
+  background: var(--mantine-color-dark-6);
 }
 .mantine-AppShell-navbar .mantine-NavLink-root[data-active]::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 22%;
-  bottom: 22%;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--mantine-color-brand-6);
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--mantine-color-brand-filled);
 }
+.mantine-AppShell-navbar .mantine-NavLink-root[data-active] .mantine-NavLink-section { color: inherit; }
 
-/* Cards that act as links or buttons lift slightly on hover. */
+/* Cards that are links: the border says "clickable", nothing moves. */
 a.mantine-Card-root,
 button > .mantine-Card-root,
 .bestand-zelle {
-  transition: box-shadow 150ms ease, transform 150ms ease, background-color 150ms ease;
+  transition: border-color 120ms ease, background-color 120ms ease;
 }
 a.mantine-Card-root:hover,
 button:hover > .mantine-Card-root {
-  box-shadow: var(--mantine-shadow-md);
-  transform: translateY(-1px);
+  border-color: var(--mantine-color-brand-filled);
 }
 .bestand-zelle:hover {
   background: var(--mantine-color-default-hover);
 }
 
-/* Tables: quieter header row. */
+/* Tables: header in sentence case on a sunken row, figures right-aligned
+   where marked (data-zahl). */
 .mantine-Table-thead .mantine-Table-th {
-  font-size: var(--mantine-font-size-xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
   color: var(--mantine-color-dimmed);
-  text-transform: uppercase;
+  background: var(--mantine-color-gray-0);
+}
+[data-mantine-color-scheme="dark"] .mantine-Table-thead .mantine-Table-th { background: var(--mantine-color-dark-7); }
+td[data-zahl], th[data-zahl] { text-align: right; }
+
+/* Notes: coloured rule on the left, calm background. */
+.mantine-Alert-root[data-variant="light"] {
+  border-left: 3px solid var(--alert-color);
+  background: var(--mantine-color-gray-0);
+}
+[data-mantine-color-scheme="dark"] .mantine-Alert-root[data-variant="light"] { background: var(--mantine-color-dark-7); }
+.mantine-Alert-title { font-weight: 600; }
+
+/* Cockpit sections: a rule on top instead of a box around. */
+.abschnitt { border-top: 1px solid var(--mantine-color-default-border); padding-top: var(--mantine-spacing-md); }
+
+/* Key figures: one row, separated by hairlines, no tiles. */
+.kennzahlen { border-block: 1px solid var(--mantine-color-default-border); }
+.kennzahl { padding: 14px 20px 16px 0; }
+.kennzahlen .kennzahl + .kennzahl { padding-left: 20px; border-left: 1px solid var(--mantine-color-default-border); }
+@media (max-width: 62em) {
+  .kennzahlen .kennzahl + .kennzahl { border-left: 0; padding-left: 0; }
 }
 
-/* Collapsible hints get the card radius. */
-.hinweis-klappe { border-radius: var(--mantine-radius-lg); }
+/* Columns of the implementation per area (cockpit, signature element):
+   equal height, filled bottom-up by status, value on top. */
+.bereichssaeulen {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.bs-bereich { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1 0 28px; max-width: 72px; }
+.bs-schaft {
+  width: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  background: var(--mantine-color-gray-2);
+  clip-path: polygon(0 6px, 50% 0, 100% 6px, 100% 100%, 0 100%);
+}
+[data-mantine-color-scheme="dark"] .bs-schaft { background: var(--mantine-color-dark-5); }
+.bs-schaft > span { display: block; min-height: 1px; }
+.bs-wert { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+.bs-name { font-size: var(--mantine-font-size-xs); font-family: var(--mantine-font-family-monospace); }
 
-/* Respect personal settings: no movement, no blur, solid surfaces. */
-@media (prefers-reduced-motion: reduce) {
-  a.mantine-Card-root:hover, button:hover > .mantine-Card-root { transform: none; }
-}
-[data-bewegung="reduziert"] a.mantine-Card-root:hover,
-[data-bewegung="reduziert"] button:hover > .mantine-Card-root { transform: none; }
-[data-kontrast="hoch"] .mantine-AppShell-header {
-  backdrop-filter: none;
-  background: var(--mantine-color-body);
-}
+/* BSI identifiers in tables and lists. */
+.kennung { font-family: var(--mantine-font-family-monospace); font-size: 0.92em; }
+
+/* Collapsible hints. */
+.hinweis-klappe { border-radius: var(--mantine-radius-md); }
+
 [data-kontrast="hoch"] .mantine-Table-thead .mantine-Table-th { color: inherit; }
 
 /* Handbook: readable line length, tables like in the app. */

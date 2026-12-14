@@ -97,85 +97,59 @@ function Legende() {
   );
 }
 
-/** Radar of the degree of implementation per area; table as alternative. */
-function Netz({ bereiche }: { bereiche: Cockpit["bereiche"] }) {
+/** Columns: one per area, filled bottom-up by implementation status – the
+ * basalt columns of the cockpit. Table as alternative view. */
+function Saeulen({ bereiche }: { bereiche: Cockpit["bereiche"] }) {
   const { t } = useTranslation();
-  const [ansicht, setAnsicht] = useState("netz");
-  const n = bereiche.length;
-  const r = 110,
-    cx = 170,
-    cy = 140;
-  const punkt = (i: number, f: number) => {
-    const w = (Math.PI * 2 * i) / n - Math.PI / 2;
-    return [cx + Math.cos(w) * r * f, cy + Math.sin(w) * r * f];
-  };
-  const grad = bereiche.map((b) => umsetzungsgrad(b.check) / 100);
+  const [ansicht, setAnsicht] = useState("saeulen");
+  const hoehe = 140;
   return (
-    <Stack gap="xs">
+    <Stack gap="sm">
       <SegmentedControl
         size="xs"
         w="fit-content"
         value={ansicht}
         onChange={setAnsicht}
         data={[
-          { value: "netz", label: t("Netzdiagramm") },
+          { value: "saeulen", label: t("Säulen") },
           { value: "tabelle", label: t("Als Tabelle") },
         ]}
       />
-      {ansicht === "netz" && n >= 3 ? (
-        <svg
-          viewBox="0 0 340 280"
-          width="100%"
-          style={{ maxWidth: 520 }}
+      {ansicht === "saeulen" ? (
+        <div
+          className="bereichssaeulen"
           role="img"
           aria-label={t(
-            "Umsetzungsgrad je Bereich als Netzdiagramm; Werte in der Tabellenansicht",
+            "Umsetzungsgrad je Bereich als Säulen; Werte in der Tabellenansicht",
           )}
         >
-          {[0.25, 0.5, 0.75, 1].map((f) => (
-            <polygon
-              key={f}
-              points={bereiche.map((_, i) => punkt(i, f).join(",")).join(" ")}
-              fill="none"
-              stroke="var(--mantine-color-default-border)"
-            />
-          ))}
-          {bereiche.map((b, i) => {
-            const [x, y] = punkt(i, 1);
-            const [lx, ly] = punkt(i, 1.16);
+          {bereiche.map((b) => {
+            const g = umsetzungsgrad(b.check);
             return (
-              <g key={b.key}>
-                <line
-                  x1={cx}
-                  y1={cy}
-                  x2={x}
-                  y2={y}
-                  stroke="var(--mantine-color-default-border)"
-                />
-                <text
-                  x={lx}
-                  y={ly}
-                  fontSize="10"
-                  textAnchor={
-                    lx < cx - 5 ? "end" : lx > cx + 5 ? "start" : "middle"
-                  }
-                  dominantBaseline="middle"
-                  fill="var(--mantine-color-text)"
-                >
-                  {b.key}
-                </text>
-              </g>
+              <div
+                key={b.key}
+                className="bs-bereich"
+                title={`${b.key}${b.titel && b.titel !== b.key ? ` – ${b.titel}` : ""}: ${g} %`}
+              >
+                <span className="bs-wert">{g}</span>
+                <div className="bs-schaft" style={{ height: hoehe }}>
+                  {SEGMENTE.map((x) =>
+                    b.check[x.key] > 0 ? (
+                      <span
+                        key={x.key}
+                        style={{
+                          flexGrow: b.check[x.key],
+                          background: x.farbe,
+                        }}
+                      />
+                    ) : null,
+                  )}
+                </div>
+                <span className="bs-name">{b.key}</span>
+              </div>
             );
           })}
-          <polygon
-            points={grad
-              .map((g, i) => punkt(i, Math.max(g, 0.02)).join(","))
-              .join(" ")}
-            fill="color-mix(in srgb, var(--mantine-color-brand-6) 22%, transparent)"
-            stroke="var(--mantine-color-brand-6)"
-            strokeWidth="2"
-          />
-        </svg>
+        </div>
       ) : (
         <Table fz="sm" verticalSpacing={4}>
           <Table.Thead>
@@ -214,7 +188,7 @@ function Abschnitt({
   children: React.ReactNode;
 }) {
   return (
-    <Card component="section">
+    <section className="abschnitt">
       <Group justify="space-between" mb="sm">
         <Title order={2} size="h4">
           {titel}
@@ -226,7 +200,7 @@ function Abschnitt({
         )}
       </Group>
       {children}
-    </Card>
+    </section>
   );
 }
 
@@ -278,23 +252,14 @@ export function CockpitPage() {
     kennzahlen: {
       titel: t("Kennzahlen"),
       inhalt: (
-        <Card
-          padding={0}
-          component="section"
-          aria-label={t("Kennzahlen")}
-          style={{ overflow: "hidden" }}
-        >
-          <SimpleGrid
-            cols={{ base: 1, xs: 2, lg: 4 }}
-            spacing={0}
-            className="bestand"
-          >
+        <section aria-label={t("Kennzahlen")} className="kennzahlen">
+          <SimpleGrid cols={{ base: 1, xs: 2, lg: 4 }} spacing={0}>
             {kennzahlen.map(([label, wert, hinweis], i) => (
-              <div key={label} className="bestand-zelle">
+              <div key={label} className="kennzahl">
                 <Text
-                  fz={28}
-                  fw={700}
-                  lh={1.1}
+                  fz={26}
+                  fw={600}
+                  lh={1.15}
                   c={(i === 2 || i === 3) && wert !== "0" ? "red" : undefined}
                 >
                   {wert}
@@ -308,7 +273,7 @@ export function CockpitPage() {
               </div>
             ))}
           </SimpleGrid>
-        </Card>
+        </section>
       ),
     },
     verbuende: {
@@ -548,7 +513,7 @@ export function CockpitPage() {
       inhalt: (
         <Abschnitt titel={t("Umsetzungsgrad je Bereich")}>
           {c.bereiche.length > 0 ? (
-            <Netz bereiche={c.bereiche} />
+            <Saeulen bereiche={c.bereiche} />
           ) : (
             <Text size="sm" c="dimmed">
               {t("Noch keine modellierten Anforderungen.")}
@@ -684,7 +649,7 @@ const STANDARD: BlockLayout[] = [
   { id: "aufgaben", sichtbar: true, breite: "voll" },
   { id: "freigaben", sichtbar: true, breite: "voll" },
   { id: "regelwerke", sichtbar: true, breite: "breit" },
-  { id: "bereiche", sichtbar: true, breite: "schmal" },
+  { id: "bereiche", sichtbar: true, breite: "voll" },
   { id: "aenderungen", sichtbar: true, breite: "voll" },
 ];
 const SPAN: Record<Breite, number> = { voll: 12, breit: 7, schmal: 5 };

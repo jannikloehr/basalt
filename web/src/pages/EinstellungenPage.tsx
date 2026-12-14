@@ -199,14 +199,16 @@ export function EinstellungenPage() {
                 value={b.primaerfarbe}
                 onChange={(v) => setB({ ...b, primaerfarbe: v.toUpperCase() })}
                 disabled={!editable}
+                // Muted colours: the brand colour appears as a rule and in
+                // headings, status colours keep their meaning.
                 swatches={[
-                  "#3044AF",
-                  "#0A7E3B",
-                  "#C92A2A",
-                  "#E8590C",
-                  "#1C7ED6",
-                  "#5F3DC4",
-                  "#212529",
+                  "#1F4E5F",
+                  "#1D3557",
+                  "#2E363E",
+                  "#2F5D3A",
+                  "#6B2737",
+                  "#7A5410",
+                  "#4B3F72",
                 ]}
               />
               <TextInput

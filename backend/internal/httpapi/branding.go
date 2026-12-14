@@ -57,7 +57,7 @@ func ladeLogo(r *http.Request, q db.Querier, tenant string, id uuid.UUID) ([]byt
 
 // reportBranding returns the branding of a Verbund (or the default).
 func reportBranding(r *http.Request, q db.Querier, tenant string, vid uuid.UUID) (report.Branding, error) {
-	out := report.Branding{Primaerfarbe: "#3044AF", Einstufung: "Intern"}
+	out := report.Branding{Primaerfarbe: "#1F4E5F", Einstufung: "Intern"}
 	b, err := q.VerbundBranding(r.Context(), db.VerbundBrandingParams{TenantID: tenant, VerbundID: vid})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return out, nil
@@ -97,7 +97,7 @@ func (s *Server) listBrandings(w http.ResponseWriter, r *http.Request) {
 // getBranding (legacy GET /branding) returns the default branding.
 func (s *Server) getBranding(w http.ResponseWriter, r *http.Request) {
 	sc := scope(r)
-	out := BrandingDTO{Name: "Standard", Standard: true, Primaerfarbe: "#3044AF", Einstufung: "Intern"}
+	out := BrandingDTO{Name: "Standard", Standard: true, Primaerfarbe: "#1F4E5F", Einstufung: "Intern"}
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 		b, err := q.GetStandardBranding(r.Context(), sc.TenantID)
 		if errors.Is(err, pgx.ErrNoRows) {

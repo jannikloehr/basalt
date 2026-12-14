@@ -1,8 +1,9 @@
 {{define "header.html"}}<!doctype html><html><head><meta charset="utf-8"><style>
+  {{.Schrift}}
   html, body { margin: 0; padding: 0; width: 100%; }
-  table { width: 100%; margin: 0 0.6in; width: calc(100% - 1.2in); border-collapse: collapse; font-family: Arial, sans-serif; font-size: 7.5pt; color: #868e96; }
+  table { margin: 0 0.6in; width: calc(100% - 1.2in); border-collapse: collapse; font-family: "Basalt Plex", Arial, sans-serif; font-size: 7.5pt; color: #5b6670; }
   td { padding: 0; }
-  .r { text-align: right; color: #c92a2a; font-weight: 700; }
+  .r { text-align: right; color: #b42525; font-weight: 600; }
 </style></head><body>
   <table><tr><td>{{.Branding.Organisation}}</td><td class="r">{{if .Branding.Einstufung}}{{.R.Einstufung}}: {{.Branding.Einstufung}}{{end}}</td></tr></table>
 </body></html>{{end}}

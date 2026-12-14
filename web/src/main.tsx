@@ -3,8 +3,11 @@ import { spracheBereit } from "./i18n";
 import { nachladenZuruecksetzen } from "./lib/nachladen";
 import { anwenden } from "./lib/darstellung";
 anwenden();
+// @font-face only: a font file is fetched when the font is actually used.
+import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource-variable/atkinson-hyperlegible-next";
-import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
 import "./styles.css";
