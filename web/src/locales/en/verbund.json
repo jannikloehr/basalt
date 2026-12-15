@@ -128,5 +128,6 @@
   "nachher": "after",
   "noch nicht bewertet": "not assessed yet",
   "vorher": "before",
-  "z. B. Stand Zertifizierungsaudit 2027": "e.g. Snapshot certification audit 2027"
+  "z. B. Stand Zertifizierungsaudit 2027": "e.g. Snapshot certification audit 2027",
+  "{{n}} festgehaltene Stände (z. B. zu Audits)": "{{n}} snapshots taken (e.g. for audits)"
 }

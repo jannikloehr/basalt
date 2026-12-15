@@ -2183,6 +2183,7 @@ export function createApi(getToken: () => string | undefined) {
         beziehungen: number;
         umsetzungen: number;
         risiken: number;
+        staende: number;
       }>("GET", `/verbuende/${vid}/inhalt`),
     risikoanalyse: (vid: string) =>
       request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),

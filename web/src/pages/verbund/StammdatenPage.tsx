@@ -227,6 +227,13 @@ export function StammdatenPage() {
                 <List.Item>
                   {inhalt.data.risiken} {t("Risiken")}
                 </List.Item>
+                {inhalt.data.staende > 0 && (
+                  <List.Item>
+                    {t("{{n}} festgehaltene Stände (z. B. zu Audits)", {
+                      n: inhalt.data.staende,
+                    })}
+                  </List.Item>
+                )}
               </List>
             </Alert>
           )}
