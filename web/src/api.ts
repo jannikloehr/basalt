@@ -2400,9 +2400,12 @@ export function createApi(getToken: () => string | undefined) {
       const qs = new URLSearchParams(
         Object.entries(f).filter(([, v]) => v) as [string, string][],
       );
+      // toString, not qs.size: older browsers lack the latter and would
+      // load the whole Verbund.
+      const q = qs.toString();
       return request<Risikoanalyse>(
         "GET",
-        `/verbuende/${vid}/risikoanalyse${qs.size ? `?${qs}` : ""}`,
+        `/verbuende/${vid}/risikoanalyse${q ? `?${q}` : ""}`,
       );
     },
     putRisiko: (vid: string, r: RisikoInput) =>

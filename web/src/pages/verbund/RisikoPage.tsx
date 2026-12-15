@@ -159,6 +159,8 @@ export function RisikoPage() {
     ],
     queryFn: () => api.risikoanalyse(vid, anfrage),
     placeholderData: keepPreviousData,
+    // Each response repeats the list: don't keep one per visited object.
+    gcTime: 0,
   });
   const objekte = useQuery({
     queryKey: ["verbuende", vid, "zielobjekte"],
@@ -214,6 +216,11 @@ export function RisikoPage() {
     });
   }, [liste, zielSuche, byId]);
   const { eintraege: seite, leiste } = useSeiten(gefiltert, [zielSuche, alle]);
+  // Show the page with the selected object (deep links).
+  const zielIndex = gefiltert.findIndex((o) => key(o.zielobjektId) === ziel);
+  useEffect(() => {
+    if (zielIndex >= 0) leiste.setSeite(Math.floor(zielIndex / leiste.groesse) + 1);
+  }, [ziel, zielIndex >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["verbuende", vid, "risikoanalyse"] });

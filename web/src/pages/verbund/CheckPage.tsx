@@ -75,6 +75,9 @@ import { StandUebernehmenHinweis } from "../../components/StandUebernehmen";
 import { Fehler } from "../../components/Fehler";
 
 const zielKey = (id: string | null) => id ?? "verbund";
+/** Target from a link: an object id, otherwise the Verbund. */
+const linkZiel = (z?: string) =>
+  z && /^[0-9a-f-]{36}$/i.test(z) ? z : "verbund";
 
 export function CheckPage() {
   const { t } = useTranslation();
@@ -90,7 +93,7 @@ export function CheckPage() {
     ziel?: string;
     anforderung?: string;
   };
-  const [ziel, setZiel] = useState<string>(such.ziel || "verbund");
+  const [ziel, setZiel] = useState<string>(() => linkZiel(such.ziel));
   const [zielSuche, setZielSuche] = useState("");
   const [statusFilter, setStatusFilter] = useState("alle");
   const [bereich, setBereich] = useState<string | null>(null);
@@ -110,6 +113,9 @@ export function CheckPage() {
     queryKey: ["verbuende", vid, "modellierung", ziel],
     queryFn: () => api.modellierung(vid, ziel),
     placeholderData: keepPreviousData,
+    // Each response repeats the list (2.5 MB at 10,000 objects): don't
+    // keep one per visited target.
+    gcTime: 0,
   });
   const laedtZiel = mq.isPlaceholderData;
   const objekte = useQuery({
@@ -152,8 +158,18 @@ export function CheckPage() {
   const { eintraege: zielSeite, leiste: zielLeiste } = useSeiten(zielListe, [
     zielSuche,
   ]);
+  // Show the page with the selected target (deep links).
+  const zielIndex = zielListe.findIndex((z) => zielKey(z.zielobjektId) === ziel);
+  useEffect(() => {
+    if (zielIndex >= 0)
+      zielLeiste.setSeite(Math.floor(zielIndex / zielLeiste.groesse) + 1);
+  }, [ziel, zielIndex >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const aktuell = ziele.find((z) => zielKey(z.zielobjektId) === ziel);
+  // A target that no longer exists (old link): back to the Verbund.
+  useEffect(() => {
+    if (m && !laedtZiel && !aktuell && ziel !== "verbund") setZiel("verbund");
+  }, [m, laedtZiel, aktuell, ziel]);
   const objekt = aktuell?.zielobjektId
     ? byId.get(aktuell.zielobjektId)
     : undefined;
@@ -222,12 +238,12 @@ export function CheckPage() {
   // Open the requirement from a deep link once its target is loaded (once
   // per link).
   const link = such.anforderung
-    ? `${such.ziel || "verbund"}:${such.anforderung}`
+    ? `${linkZiel(such.ziel)}:${such.anforderung}`
     : null;
   const [verlinkt, setVerlinkt] = useState<string | null>(null);
   useEffect(() => {
     if (!link || verlinkt === link) return;
-    const zk = such.ziel || "verbund";
+    const zk = linkZiel(such.ziel);
     if (ziel !== zk) {
       setZiel(zk);
       return;
