@@ -348,6 +348,9 @@ func (s *Server) deleteVerbund(w http.ResponseWriter, r *http.Request) {
 		for _, del := range []func() error{
 			func() error { return q.DeleteVerbundTisax(ctx, db.DeleteVerbundTisaxParams{TenantID: t, VerbundID: v}) },
 			func() error {
+				return q.DeleteVerbundTisaxLabel(ctx, db.DeleteVerbundTisaxLabelParams{TenantID: t, VerbundID: v})
+			},
+			func() error {
 				return q.DeleteVerbundNachweise(ctx, db.DeleteVerbundNachweiseParams{TenantID: t, VerbundID: v})
 			},
 			func() error { return q.DeleteVerbundSoa(ctx, db.DeleteVerbundSoaParams{TenantID: t, VerbundID: v}) },

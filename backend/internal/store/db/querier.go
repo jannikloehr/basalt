@@ -90,6 +90,7 @@ type Querier interface {
 	DeleteNetzplanLayout(ctx context.Context, arg DeleteNetzplanLayoutParams) (int64, error)
 	DeleteRisiko(ctx context.Context, arg DeleteRisikoParams) (int64, error)
 	DeleteRisikoObjekt(ctx context.Context, arg DeleteRisikoObjektParams) (int64, error)
+	DeleteTisaxLabel(ctx context.Context, arg DeleteTisaxLabelParams) (int64, error)
 	DeleteVerbund(ctx context.Context, arg DeleteVerbundParams) (int64, error)
 	DeleteVerbundAusnahmen(ctx context.Context, arg DeleteVerbundAusnahmenParams) error
 	DeleteVerbundBausteinAusschluesse(ctx context.Context, arg DeleteVerbundBausteinAusschluesseParams) error
@@ -106,9 +107,10 @@ type Querier interface {
 	DeleteVerbundRisikoObjekte(ctx context.Context, arg DeleteVerbundRisikoObjekteParams) error
 	DeleteVerbundSchutzbedarf(ctx context.Context, arg DeleteVerbundSchutzbedarfParams) error
 	DeleteVerbundSoa(ctx context.Context, arg DeleteVerbundSoaParams) error
+	DeleteVerbundTisax(ctx context.Context, arg DeleteVerbundTisaxParams) error
 	// Contents of a Informationsverbund, deleted before the Verbund itself.
 	// Every row deletion is recorded by the audit triggers.
-	DeleteVerbundTisax(ctx context.Context, arg DeleteVerbundTisaxParams) error
+	DeleteVerbundTisaxLabel(ctx context.Context, arg DeleteVerbundTisaxLabelParams) error
 	DeleteVerbundUmsetzung(ctx context.Context, arg DeleteVerbundUmsetzungParams) error
 	DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVorlageParams) (int64, error)
 	DeleteVerbundZielobjekte(ctx context.Context, arg DeleteVerbundZielobjekteParams) error
@@ -158,6 +160,7 @@ type Querier interface {
 	GetRisiko(ctx context.Context, arg GetRisikoParams) (Risiko, error)
 	GetRisikoEinstellung(ctx context.Context, tenantID string) (RisikoEinstellung, error)
 	GetStandardBranding(ctx context.Context, tenantID string) (Branding, error)
+	GetTisaxLabel(ctx context.Context, arg GetTisaxLabelParams) (TisaxLabel, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunftParams) (VerbundHerkunft, error)
 	GetVerbundStand(ctx context.Context, arg GetVerbundStandParams) (VerbundStand, error)
@@ -188,6 +191,7 @@ type Querier interface {
 	InsertRisiko(ctx context.Context, arg InsertRisikoParams) (Risiko, error)
 	InsertSoa(ctx context.Context, arg InsertSoaParams) (SoaEintrag, error)
 	InsertTisax(ctx context.Context, arg InsertTisaxParams) (TisaxBewertung, error)
+	InsertTisaxLabel(ctx context.Context, arg InsertTisaxLabelParams) (TisaxLabel, error)
 	InsertUmsetzung(ctx context.Context, arg InsertUmsetzungParams) (Umsetzung, error)
 	InsertVerbundBerechtigung(ctx context.Context, arg InsertVerbundBerechtigungParams) error
 	InsertVerbundGruppenBerechtigung(ctx context.Context, arg InsertVerbundGruppenBerechtigungParams) error
@@ -349,6 +353,9 @@ type Querier interface {
 	SetzeAenderungsgrund(ctx context.Context, grund string) error
 	StandardBrandingAus(ctx context.Context, tenantID string) error
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
+	// Labels of the tenant expiring up to @bis (or already expired), for
+	// reminders, the calendar and the portfolio (visible Verbünde only).
+	TisaxLabelsAblaufend(ctx context.Context, arg TisaxLabelsAblaufendParams) ([]TisaxLabelsAblaufendRow, error)
 	// Proposal from another catalogue: only for requirements not assessed yet;
 	// the hint marks it as unreviewed until someone saves the requirement.
 	// Notes and hints already on an open row are kept (proposal appended).
@@ -377,6 +384,7 @@ type Querier interface {
 	UpdateSoa(ctx context.Context, arg UpdateSoaParams) (SoaEintrag, error)
 	UpdateTisax(ctx context.Context, arg UpdateTisaxParams) (TisaxBewertung, error)
 	UpdateTisaxKatalog(ctx context.Context, arg UpdateTisaxKatalogParams) (int64, error)
+	UpdateTisaxLabel(ctx context.Context, arg UpdateTisaxLabelParams) (TisaxLabel, error)
 	UpdateUmsetzung(ctx context.Context, arg UpdateUmsetzungParams) (Umsetzung, error)
 	UpdateUmsetzungKatalog(ctx context.Context, arg UpdateUmsetzungKatalogParams) (int64, error)
 	// Optimistic locking: only succeeds when the client sent the current version.

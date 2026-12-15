@@ -46,7 +46,7 @@ import (
 var webhookTypen = []string{
 	"informationsverbund", "zielobjekt", "beziehung", "schutzbedarf", "umsetzung", "nachweis",
 	"risiko", "risiko_objekt", "modellierung_ausnahme", "verbund_katalog", "soa_eintrag",
-	"tisax_bewertung", "bia", "bcm_ressource", "audit_vorhaben", "audit_pruefpunkt", "verbund_stand",
+	"tisax_bewertung", "tisax_label", "bia", "bcm_ressource", "audit_vorhaben", "audit_pruefpunkt", "verbund_stand",
 }
 
 const (

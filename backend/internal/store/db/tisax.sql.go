@@ -12,6 +12,52 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const deleteTisaxLabel = `-- name: DeleteTisaxLabel :execrows
+DELETE FROM tisax_label WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type DeleteTisaxLabelParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) DeleteTisaxLabel(ctx context.Context, arg DeleteTisaxLabelParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTisaxLabel, arg.TenantID, arg.VerbundID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const getTisaxLabel = `-- name: GetTisaxLabel :one
+SELECT id, tenant_id, verbund_id, scope_id, assessment_level, ziele, assessment_am, gueltig_bis, bemerkung, version, created_by, updated_at FROM tisax_label WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type GetTisaxLabelParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) GetTisaxLabel(ctx context.Context, arg GetTisaxLabelParams) (TisaxLabel, error) {
+	row := q.db.QueryRow(ctx, getTisaxLabel, arg.TenantID, arg.VerbundID)
+	var i TisaxLabel
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.ScopeID,
+		&i.AssessmentLevel,
+		&i.Ziele,
+		&i.AssessmentAm,
+		&i.GueltigBis,
+		&i.Bemerkung,
+		&i.Version,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const insertEigeneMapping = `-- name: InsertEigeneMapping :exec
 INSERT INTO katalog_mapping (tenant_id, quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung, herkunft)
 VALUES ($1::text, $2, $3, $4, $5, 'intersects-with', $6)
@@ -70,6 +116,54 @@ func (q *Queries) InsertTisax(ctx context.Context, arg InsertTisaxParams) (Tisax
 		&i.VerbundID,
 		&i.AnforderungID,
 		&i.Reifegrad,
+		&i.Bemerkung,
+		&i.Version,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const insertTisaxLabel = `-- name: InsertTisaxLabel :one
+INSERT INTO tisax_label (tenant_id, verbund_id, scope_id, assessment_level, ziele, assessment_am, gueltig_bis, bemerkung, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+RETURNING id, tenant_id, verbund_id, scope_id, assessment_level, ziele, assessment_am, gueltig_bis, bemerkung, version, created_by, updated_at
+`
+
+type InsertTisaxLabelParams struct {
+	TenantID        string      `json:"tenantId"`
+	VerbundID       uuid.UUID   `json:"verbundId"`
+	ScopeID         string      `json:"scopeId"`
+	AssessmentLevel string      `json:"assessmentLevel"`
+	Ziele           []string    `json:"ziele"`
+	AssessmentAm    pgtype.Date `json:"assessmentAm"`
+	GueltigBis      pgtype.Date `json:"gueltigBis"`
+	Bemerkung       string      `json:"bemerkung"`
+	CreatedBy       string      `json:"createdBy"`
+}
+
+func (q *Queries) InsertTisaxLabel(ctx context.Context, arg InsertTisaxLabelParams) (TisaxLabel, error) {
+	row := q.db.QueryRow(ctx, insertTisaxLabel,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.ScopeID,
+		arg.AssessmentLevel,
+		arg.Ziele,
+		arg.AssessmentAm,
+		arg.GueltigBis,
+		arg.Bemerkung,
+		arg.CreatedBy,
+	)
+	var i TisaxLabel
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.ScopeID,
+		&i.AssessmentLevel,
+		&i.Ziele,
+		&i.AssessmentAm,
+		&i.GueltigBis,
 		&i.Bemerkung,
 		&i.Version,
 		&i.CreatedBy,
@@ -153,6 +247,56 @@ func (q *Queries) ListTisax(ctx context.Context, arg ListTisaxParams) ([]TisaxBe
 	return items, nil
 }
 
+const tisaxLabelsAblaufend = `-- name: TisaxLabelsAblaufend :many
+SELECT l.verbund_id, v.name AS verbund, l.scope_id, l.assessment_level, l.gueltig_bis
+FROM tisax_label l
+JOIN informationsverbund v ON v.id = l.verbund_id AND v.tenant_id = l.tenant_id
+WHERE l.tenant_id = $1 AND l.gueltig_bis IS NOT NULL AND l.gueltig_bis <= $2::date
+ORDER BY l.gueltig_bis, v.name
+LIMIT 100
+`
+
+type TisaxLabelsAblaufendParams struct {
+	TenantID string      `json:"tenantId"`
+	Bis      pgtype.Date `json:"bis"`
+}
+
+type TisaxLabelsAblaufendRow struct {
+	VerbundID       uuid.UUID   `json:"verbundId"`
+	Verbund         string      `json:"verbund"`
+	ScopeID         string      `json:"scopeId"`
+	AssessmentLevel string      `json:"assessmentLevel"`
+	GueltigBis      pgtype.Date `json:"gueltigBis"`
+}
+
+// Labels of the tenant expiring up to @bis (or already expired), for
+// reminders, the calendar and the portfolio (visible Verbünde only).
+func (q *Queries) TisaxLabelsAblaufend(ctx context.Context, arg TisaxLabelsAblaufendParams) ([]TisaxLabelsAblaufendRow, error) {
+	rows, err := q.db.Query(ctx, tisaxLabelsAblaufend, arg.TenantID, arg.Bis)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TisaxLabelsAblaufendRow
+	for rows.Next() {
+		var i TisaxLabelsAblaufendRow
+		if err := rows.Scan(
+			&i.VerbundID,
+			&i.Verbund,
+			&i.ScopeID,
+			&i.AssessmentLevel,
+			&i.GueltigBis,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const updateTisax = `-- name: UpdateTisax :one
 UPDATE tisax_bewertung SET reifegrad = $1, bemerkung = $2, created_by = $3,
     version = version + 1, updated_at = now()
@@ -187,6 +331,58 @@ func (q *Queries) UpdateTisax(ctx context.Context, arg UpdateTisaxParams) (Tisax
 		&i.VerbundID,
 		&i.AnforderungID,
 		&i.Reifegrad,
+		&i.Bemerkung,
+		&i.Version,
+		&i.CreatedBy,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateTisaxLabel = `-- name: UpdateTisaxLabel :one
+UPDATE tisax_label
+SET scope_id = $1, assessment_level = $2, ziele = $3, assessment_am = $4,
+    gueltig_bis = $5, bemerkung = $6, created_by = $7, version = version + 1, updated_at = now()
+WHERE tenant_id = $8 AND verbund_id = $9 AND version = $10
+RETURNING id, tenant_id, verbund_id, scope_id, assessment_level, ziele, assessment_am, gueltig_bis, bemerkung, version, created_by, updated_at
+`
+
+type UpdateTisaxLabelParams struct {
+	ScopeID         string      `json:"scopeId"`
+	AssessmentLevel string      `json:"assessmentLevel"`
+	Ziele           []string    `json:"ziele"`
+	AssessmentAm    pgtype.Date `json:"assessmentAm"`
+	GueltigBis      pgtype.Date `json:"gueltigBis"`
+	Bemerkung       string      `json:"bemerkung"`
+	CreatedBy       string      `json:"createdBy"`
+	TenantID        string      `json:"tenantId"`
+	VerbundID       uuid.UUID   `json:"verbundId"`
+	Version         int32       `json:"version"`
+}
+
+func (q *Queries) UpdateTisaxLabel(ctx context.Context, arg UpdateTisaxLabelParams) (TisaxLabel, error) {
+	row := q.db.QueryRow(ctx, updateTisaxLabel,
+		arg.ScopeID,
+		arg.AssessmentLevel,
+		arg.Ziele,
+		arg.AssessmentAm,
+		arg.GueltigBis,
+		arg.Bemerkung,
+		arg.CreatedBy,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.Version,
+	)
+	var i TisaxLabel
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.ScopeID,
+		&i.AssessmentLevel,
+		&i.Ziele,
+		&i.AssessmentAm,
+		&i.GueltigBis,
 		&i.Bemerkung,
 		&i.Version,
 		&i.CreatedBy,

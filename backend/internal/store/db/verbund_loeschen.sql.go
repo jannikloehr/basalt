@@ -166,7 +166,6 @@ func (q *Queries) DeleteVerbundSoa(ctx context.Context, arg DeleteVerbundSoaPara
 }
 
 const deleteVerbundTisax = `-- name: DeleteVerbundTisax :exec
-
 DELETE FROM tisax_bewertung WHERE tenant_id = $1 AND verbund_id = $2
 `
 
@@ -175,10 +174,25 @@ type DeleteVerbundTisaxParams struct {
 	VerbundID uuid.UUID `json:"verbundId"`
 }
 
-// Contents of a Informationsverbund, deleted before the Verbund itself.
-// Every row deletion is recorded by the audit triggers.
 func (q *Queries) DeleteVerbundTisax(ctx context.Context, arg DeleteVerbundTisaxParams) error {
 	_, err := q.db.Exec(ctx, deleteVerbundTisax, arg.TenantID, arg.VerbundID)
+	return err
+}
+
+const deleteVerbundTisaxLabel = `-- name: DeleteVerbundTisaxLabel :exec
+
+DELETE FROM tisax_label WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type DeleteVerbundTisaxLabelParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+// Contents of a Informationsverbund, deleted before the Verbund itself.
+// Every row deletion is recorded by the audit triggers.
+func (q *Queries) DeleteVerbundTisaxLabel(ctx context.Context, arg DeleteVerbundTisaxLabelParams) error {
+	_, err := q.db.Exec(ctx, deleteVerbundTisaxLabel, arg.TenantID, arg.VerbundID)
 	return err
 }
 

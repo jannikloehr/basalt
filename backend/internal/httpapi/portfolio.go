@@ -52,7 +52,7 @@ type PortfolioMandant struct {
 type PortfolioTermin struct {
 	Mandant      string    `json:"mandant"`
 	MandantName  string    `json:"mandantName"`
-	Typ          string    `json:"typ"` // audit | massnahme | access_review | meldung
+	Typ          string    `json:"typ"` // audit | massnahme | access_review | meldung | tisax
 	ID           string    `json:"id"`  // stable, also the iCal UID
 	VerbundID    uuid.UUID `json:"verbundId"`
 	Verbund      string    `json:"verbund"`
@@ -196,6 +196,12 @@ func (s *Server) portfolio(r *http.Request) PortfolioResponse {
 						Titel: meldungArten[f.Art] + " bis " + lokal.Format("15:04") + " Uhr", Detail: f.Titel,
 						Datum: lokal.Format(time.DateOnly), Status: f.Status, Ueberfaellig: f.Status == "ueberfaellig"})
 				}
+				h, _ := time.Parse(time.DateOnly, heute)
+				tx, err := tisaxTermine(r.Context(), q, m.ID, h.AddDate(0, 0, 2*tisaxVorlauf).Format(time.DateOnly), heute)
+				if err != nil {
+					return err
+				}
+				ts = append(ts, tx...)
 				as, err := q.KommendeAudits(r.Context(), db.KommendeAuditsParams{TenantID: m.ID, Grenze: portfolioAuditsJeMandant})
 				if err != nil {
 					return err
@@ -303,6 +309,8 @@ func ICalendar(ts []PortfolioTermin, jetzt time.Time) string {
 			titel = "Fällig: " + titel
 		case "meldung":
 			titel = "Meldefrist: " + titel + " – " + t.Detail
+		case "tisax":
+			titel = "Läuft ab: " + titel
 		default:
 			titel = "Audit: " + titel
 		}
@@ -321,7 +329,7 @@ func ICalendar(ts []PortfolioTermin, jetzt time.Time) string {
 		}
 		beschr += "\nStatus: " + t.Status
 		zeile("DESCRIPTION:" + icalText(beschr))
-		zeile("CATEGORIES:" + icalText(map[string]string{"audit": "Audit", "massnahme": "Frist", "access_review": "Access Review", "meldung": "Meldefrist"}[t.Typ]))
+		zeile("CATEGORIES:" + icalText(map[string]string{"audit": "Audit", "massnahme": "Frist", "access_review": "Access Review", "meldung": "Meldefrist", "tisax": "TISAX"}[t.Typ]))
 		zeile("TRANSP:TRANSPARENT")
 		zeile("END:VEVENT")
 	}

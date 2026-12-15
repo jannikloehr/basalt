@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/jannikloehr/basalt/backend/internal/auth"
 	basaltmail "github.com/jannikloehr/basalt/backend/internal/mail"
@@ -249,6 +250,9 @@ type ErinnerungsInhalt struct {
 	Audits []string
 	// Implemented findings waiting for the effectiveness check (audit side).
 	Wirksamkeit []string
+	// TISAX labels expiring within tisaxVorlauf days or expired (ISB,
+	// administration, auditors; visible Verbünde only).
+	TisaxLabels []string
 }
 
 func (s *Server) erinnerungenMandant(ctx context.Context, tenant string, jetzt time.Time) error {
@@ -337,6 +341,24 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 							cmpOr(auditArten[x.Art], x.Art), x.Beginn.Time.Format("02.01.2006")))
 					}
 				}
+				h, _ := time.Parse(time.DateOnly, heute)
+				labels, err := q.TisaxLabelsAblaufend(ctx, db.TisaxLabelsAblaufendParams{TenantID: tenant,
+					Bis: pgtype.Date{Time: h.AddDate(0, 0, tisaxVorlauf), Valid: true}})
+				if err != nil {
+					return err
+				}
+				for _, l := range labels {
+					zustand := "läuft am %s ab"
+					if l.GueltigBis.Time.Format(time.DateOnly) < heute {
+						zustand = "seit %s abgelaufen"
+					}
+					scopeID := ""
+					if l.ScopeID != "" {
+						scopeID = " " + l.ScopeID
+					}
+					inhalt.TisaxLabels = append(inhalt.TisaxLabels, fmt.Sprintf("%s – %s%s, "+zustand, l.Verbund, l.AssessmentLevel,
+						scopeID, l.GueltigBis.Time.Format("02.01.2006")))
+				}
 			}
 			fs, err := meineFeststellungen(ctx, q, tenant, e.Username, heute)
 			if err != nil {
@@ -400,7 +422,7 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 				inhalt.EigeneBefristungen = append(inhalt.EigeneBefristungen, fmt.Sprintf("%s (bis %s)", b.Verbund, bis))
 			}
 		}
-		if len(inhalt.Ueberfaellig)+len(inhalt.Bald)+len(inhalt.Befristungen)+len(inhalt.EigeneBefristungen)+len(inhalt.Audits)+len(inhalt.Wirksamkeit) == 0 && inhalt.AccessReview == "" {
+		if len(inhalt.Ueberfaellig)+len(inhalt.Bald)+len(inhalt.Befristungen)+len(inhalt.EigeneBefristungen)+len(inhalt.Audits)+len(inhalt.Wirksamkeit)+len(inhalt.TisaxLabels) == 0 && inhalt.AccessReview == "" {
 			return nil
 		}
 		if !s.Mail.Platz() {
@@ -440,6 +462,8 @@ func erinnerungsBetreff(i ErinnerungsInhalt) string {
 		return fmt.Sprintf("Basalt: Wirksamkeit von %d Maßnahme(n) prüfen", len(i.Wirksamkeit))
 	case i.AccessReview == "" && len(i.Audits) > 0 && len(i.Befristungen)+len(i.EigeneBefristungen) == 0:
 		return fmt.Sprintf("Basalt: %d Audit(s) in den nächsten 14 Tagen", len(i.Audits))
+	case i.AccessReview == "" && len(i.TisaxLabels) > 0 && len(i.Audits)+len(i.Befristungen)+len(i.EigeneBefristungen) == 0:
+		return "Basalt: TISAX-Label läuft ab – Re-Assessment planen"
 	case i.AccessReview == "" && len(i.EigeneBefristungen) > 0 && len(i.Befristungen) == 0:
 		return "Basalt: dein befristeter Zugriff endet bald"
 	case i.AccessReview == "":
@@ -491,6 +515,7 @@ func (s *Server) erinnerungsText(name string, i ErinnerungsInhalt) string {
 			b.WriteString("\nCockpit: " + l + "\n")
 		}
 	}
+	liste("TISAX-Labels, die bald ablaufen (Re-Assessment rechtzeitig planen)", i.TisaxLabels)
 	liste("Befristete Zugänge, die in den nächsten 14 Tagen enden", i.Befristungen)
 	if len(i.Befristungen) > 0 {
 		b.WriteString("\nVerlängern oder auslaufen lassen: in den Stammdaten des Informationsverbunds unter „Zugriff“.\n")

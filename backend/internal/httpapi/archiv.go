@@ -63,6 +63,7 @@ type Archiv struct {
 	BcmRessourcen        []ArchivBcmRessource       `json:"bcmRessourcen,omitempty"`
 	Soa                  []ArchivSoa                `json:"soa,omitempty"`
 	Tisax                []ArchivTisax              `json:"tisax,omitempty"`
+	TisaxLabel           *tisaxLabelInput           `json:"tisaxLabel,omitempty"`
 	Audits               []ArchivAudit              `json:"audits,omitempty"`
 	Kommentare           []ArchivKommentar          `json:"kommentare,omitempty"`
 	// Netzplan: saved layout, positions by archive object id.
@@ -563,6 +564,12 @@ func exportModule(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv, ref m
 		if ar, ok := ref[x.AnforderungID]; ok {
 			a.Tisax = append(a.Tisax, ArchivTisax{Anforderung: ar, Reifegrad: int2(x.Reifegrad), Bemerkung: x.Bemerkung})
 		}
+	}
+	if l, err := q.GetTisaxLabel(ctx, db.GetTisaxLabelParams{TenantID: t, VerbundID: vid}); err == nil {
+		a.TisaxLabel = &tisaxLabelInput{ScopeID: l.ScopeID, AssessmentLevel: l.AssessmentLevel, Ziele: l.Ziele,
+			AssessmentAm: dateStr(l.AssessmentAm), GueltigBis: dateStr(l.GueltigBis), Bemerkung: l.Bemerkung}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return err
 	}
 	audits, err := q.ListAuditVorhaben(ctx, db.ListAuditVorhabenParams{TenantID: t, VerbundID: vid})
 	if err != nil {
@@ -1211,6 +1218,17 @@ func (im *archivImporter) module() error {
 			return err
 		}
 		im.res.Zaehler["tisax"]++
+	}
+	if l := a.TisaxLabel; l != nil {
+		am, bis, msg := l.pruefen()
+		if msg != "" {
+			return archivFehler{"TISAX-Label: " + msg}
+		}
+		if _, err := im.q.InsertTisaxLabel(ctx, db.InsertTisaxLabelParams{TenantID: t, VerbundID: im.vid, ScopeID: l.ScopeID,
+			AssessmentLevel: l.AssessmentLevel, Ziele: l.Ziele, AssessmentAm: am, GueltigBis: bis, Bemerkung: l.Bemerkung, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["tisaxLabel"] = 1
 	}
 	if err := im.audits(); err != nil {
 		return err

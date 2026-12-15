@@ -129,7 +129,7 @@ export interface MandantInfo {
 export interface PortfolioTermin {
   mandant: string;
   mandantName: string;
-  typ: "audit" | "massnahme" | "access_review" | "meldung";
+  typ: "audit" | "massnahme" | "access_review" | "meldung" | "tisax";
   id: string;
   verbundId: string;
   verbund: string;
@@ -934,12 +934,26 @@ export interface TisaxKontrolle {
   version: number;
 }
 
+export interface TisaxLabel {
+  scopeId: string;
+  assessmentLevel: "AL2" | "AL3";
+  ziele: string[];
+  assessmentAm: string | null;
+  gueltigBis: string | null;
+  bemerkung: string;
+  version: number;
+  status: "gueltig" | "laeuft_ab" | "abgelaufen" | "ohne_datum";
+}
+
 export interface Tisax {
   katalog: Katalog | null;
   ziel: number;
   reifegrade: string[];
   kontrollen: TisaxKontrolle[];
   statistik: Record<string, number>;
+  label: TisaxLabel | null;
+  /** Assessment objectives by key. */
+  zielNamen: Record<string, string>;
 }
 
 export interface Uebersicht {
@@ -2327,6 +2341,12 @@ export function createApi(getToken: () => string | undefined) {
         bemerkung,
         version,
       }),
+    putTisaxLabel: (
+      vid: string,
+      l: Omit<TisaxLabel, "status" | "version"> & { version: number },
+    ) => request<TisaxLabel>("PUT", `/verbuende/${vid}/tisax/label`, l),
+    deleteTisaxLabel: (vid: string) =>
+      request<void>("DELETE", `/verbuende/${vid}/tisax/label`),
     soa: (vid: string) => request<Soa>("GET", `/verbuende/${vid}/soa`),
     putSoa: (
       vid: string,
@@ -2558,6 +2578,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   bcm_ressource: "BCM-Ressource",
   soa_eintrag: "SoA-Eintrag",
   tisax_bewertung: "TISAX-Bewertung",
+  tisax_label: "TISAX-Label",
   netzplan_layout: "Netzplan-Layout",
   mandant_branding: "Branding",
   audit_vorhaben: "Audit",

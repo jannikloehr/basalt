@@ -46,6 +46,9 @@ type TisaxResponse struct {
 	Reifegrade []string         `json:"reifegrade"`
 	Kontrollen []TisaxKontrolle `json:"kontrollen"`
 	Statistik  map[string]int   `json:"statistik"`
+	Label      *TisaxLabelDTO   `json:"label"`
+	// ZielNamen: assessment objectives by key (for the form).
+	ZielNamen map[string]string `json:"zielNamen"`
 }
 
 var vorschlagAus = map[string]int{"umgesetzt": 3, "teilweise": 2, "nicht_umgesetzt": 1}
@@ -58,6 +61,13 @@ func ladeTisax(r *http.Request, q db.Querier, vid uuid.UUID) (*TisaxResponse, er
 		return nil, err
 	}
 	res := &TisaxResponse{Ziel: tisaxZiel, Reifegrade: reifegradName, Kontrollen: []TisaxKontrolle{}, Statistik: map[string]int{}}
+	res.ZielNamen = tisaxZiele
+	if l, err := q.GetTisaxLabel(r.Context(), db.GetTisaxLabelParams{TenantID: scope(r).TenantID, VerbundID: vid}); err == nil {
+		d := toTisaxLabel(l, heuteStr())
+		res.Label = &d
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
 	var kat *db.Katalog
 	for i, k := range ks {
 		if k.Typ == "tisax" {

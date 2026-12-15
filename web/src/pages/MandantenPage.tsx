@@ -41,6 +41,7 @@ const VORSCHAU_TAGE = 90;
 
 function zielVon(t: PortfolioTermin) {
   if (t.typ === "access_review") return "/personen";
+  if (t.typ === "tisax") return `/verbuende/${t.verbundId}/tisax`;
   if (t.typ === "meldung")
     return `/vorfaelle/${t.id.split("-").slice(1, 6).join("-")}`;
   return t.typ === "audit"
@@ -446,7 +447,9 @@ export function MandantenPage() {
                                 ? "teal"
                                 : x.typ === "meldung"
                                   ? "red"
-                                  : "blue"
+                                  : x.typ === "tisax"
+                                    ? "orange"
+                                    : "blue"
                           }
                         >
                           {x.typ === "audit"
@@ -455,7 +458,9 @@ export function MandantenPage() {
                               ? t("Access Review")
                               : x.typ === "meldung"
                                 ? t("Meldefrist")
-                                : t("Maßnahme")}
+                                : x.typ === "tisax"
+                                  ? t("TISAX-Label")
+                                  : t("Maßnahme")}
                         </Badge>
                       </Table.Td>
                       <Table.Td>

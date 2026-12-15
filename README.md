@@ -108,7 +108,6 @@ Kleinere offene Punkte:
 - Export: verinice-VNA-Export; eigene Kataloge als OSCAL (als XLSX möglich); draw.io-Netzplan im Report A.1.
 - Netzplan: Import aus draw.io oder Visio, Übernahme aus CMDB oder Netzwerkscans, Ansicht je Geschäftsprozess.
 - Berater-Bibliothek: Katalog-Zuordnungen mitnehmen, Hinweis auf eine neuere Version in der Quelle, gekennzeichnete Branchen-Vorlagen, Aktualisieren abgeleiteter Verbünde.
-- TISAX: Fristen (Assessment, Gültigkeit des Labels) in Erinnerungen und Kalender.
 - verinice.veo-Import: Linknamen der Grundschutz-Domäne an einem Export mit Verknüpfungen prüfen.
 - Musterverbünde aus IT-Grundschutz-Profilen: Die Profile nennen keine Lizenz und werden deshalb nicht mitgeliefert.
 

@@ -275,6 +275,7 @@ func vorlageFiltern(a *Archiv, in VorlageInput) {
 	a.BcmRessourcen = nil
 	a.Soa = nil
 	a.Tisax = nil
+	a.TisaxLabel = nil
 	a.Audits = nil
 	a.Kommentare = nil
 	a.Hinweise = nil

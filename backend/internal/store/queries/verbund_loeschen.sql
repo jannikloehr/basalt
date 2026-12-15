@@ -1,6 +1,8 @@
 -- Contents of a Informationsverbund, deleted before the Verbund itself.
 -- Every row deletion is recorded by the audit triggers.
 
+-- name: DeleteVerbundTisaxLabel :exec
+DELETE FROM tisax_label WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 -- name: DeleteVerbundTisax :exec
 DELETE FROM tisax_bewertung WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 -- name: DeleteVerbundSoa :exec

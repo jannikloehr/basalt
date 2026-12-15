@@ -563,6 +563,21 @@ type TisaxBewertung struct {
 	UpdatedAt     time.Time   `json:"updatedAt"`
 }
 
+type TisaxLabel struct {
+	ID              uuid.UUID   `json:"id"`
+	TenantID        string      `json:"tenantId"`
+	VerbundID       uuid.UUID   `json:"verbundId"`
+	ScopeID         string      `json:"scopeId"`
+	AssessmentLevel string      `json:"assessmentLevel"`
+	Ziele           []string    `json:"ziele"`
+	AssessmentAm    pgtype.Date `json:"assessmentAm"`
+	GueltigBis      pgtype.Date `json:"gueltigBis"`
+	Bemerkung       string      `json:"bemerkung"`
+	Version         int32       `json:"version"`
+	CreatedBy       string      `json:"createdBy"`
+	UpdatedAt       time.Time   `json:"updatedAt"`
+}
+
 type Umsetzung struct {
 	ID             uuid.UUID   `json:"id"`
 	TenantID       string      `json:"tenantId"`

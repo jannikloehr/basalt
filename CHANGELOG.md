@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- TISAX-Label je Verbund: Scope-ID, Assessment-Level, Assessment-Ziele, Assessment-Datum und Gültigkeit (Standard drei Jahre); Erinnerung 90 Tage vor dem Ablauf, im Portfolio und im Kalender-Abo; im Basalt-Archiv enthalten, nicht in Vorlagen.
 - Basalt-Archiv (Version 2) vollständiger: BCM (BIA, Ressourcen), Anwendbarkeitserklärung, TISAX-Reifegrade, Netzplan-Layout, Audits mit Prüfpunkten und Verfolgung der Feststellungen, Kommentare und die Freigabe akzeptierter Risiken reisen mit; geprüft wie bei der Eingabe (Vier-Augen-Prinzip bei Wirksamkeitsprüfung und Freigabe). Zuweisungen, Erwähnungen und Zugriffe werden nicht übertragen. Archive der Version 1 bleiben importierbar.
 - Korrektur: Ein eingeschränkter Informationsverbund wurde nach Export und Import für den ganzen Mandanten sichtbar; die Kopie ist jetzt zunächst nur für die importierende Person sichtbar.
 - Leistung: Die Zeilensicherheit der Verbund-Inhalte ruft keine Funktion mehr je Zeile auf (Migration 00048, gleiche Regeln). Für alle ohne Zugriff auf sämtliche Verbünde (Bearbeiter, Leser, API-Tokens) bei 10.000 Zielobjekten: Strukturanalyse 1,2 s → 0,05 s, Modellierung eines Zielobjekts 1,3 s → 0,13 s; das Anlegen von Zielobjekten wurde mit wachsendem Verbund nicht mehr langsamer. Gefunden mit dem neuen Lasttest.

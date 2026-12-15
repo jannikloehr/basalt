@@ -195,6 +195,11 @@ func TestBenachrichtigungen(t *testing.T) {
 		`{"titel":"TISAX AL2","art":"tisax","beginn":"`+beginn+`","ende":"`+beginn+`"}`); c != 201 {
 		t.Fatalf("audit: %d %s", c, b)
 	}
+	// The TISAX label expires in 60 days: re-assessment to be planned.
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/tisax/label",
+		`{"assessmentLevel":"AL2","scopeId":"S12345","ziele":["info_hoch"],"gueltigBis":"`+time.Now().AddDate(0, 0, 60).Format(time.DateOnly)+`"}`); c != 200 {
+		t.Fatalf("label: %d %s", c, b)
+	}
 
 	// Time-limited access to the restricted Verbund ends in 5 days: alice
 	// (manages access) gets the list, eve her own entry, bob nothing.
@@ -222,6 +227,12 @@ func TestBenachrichtigungen(t *testing.T) {
 	}
 	if eveMail != nil && strings.Contains(eveMail.Text, "TISAX AL2") {
 		t.Error("audit reminder for an editor")
+	}
+	if aliceMail == nil || !strings.Contains(aliceMail.Text, "TISAX-Labels, die bald ablaufen") || !strings.Contains(aliceMail.Text, "Werk 1 – AL2 S12345, läuft am") {
+		t.Errorf("label reminder: %+v", aliceMail)
+	}
+	if eveMail != nil && strings.Contains(eveMail.Text, "TISAX-Label") {
+		t.Error("label reminder for an editor")
 	}
 	if aliceMail == nil || !strings.Contains(aliceMail.Text, "Geheimprojekt – Eve Editor (bis "+bald.Format("02.01.2006")+")") ||
 		!strings.Contains(aliceMail.Betreff, "befristete Zugänge") {

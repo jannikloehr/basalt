@@ -25,6 +25,7 @@ import { SOA_STATUS } from "./SoaPage";
 import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
 import { Fehler } from "../../components/Fehler";
+import { TisaxLabelKarte } from "../../components/TisaxLabelKarte";
 
 const farbe = (rg: number | null, ziel: number) =>
   rg === null
@@ -49,13 +50,24 @@ export function TisaxPage() {
   if (q.isLoading) return <Loader />;
   if (q.error) return <Fehler error={q.error} />;
   const d = q.data!;
+  const labelKarte = (
+    <TisaxLabelKarte
+      vid={vid}
+      label={d.label}
+      zielNamen={d.zielNamen}
+      writable={canWrite(me)}
+    />
+  );
   if (!d.katalog) {
     return (
-      <Alert color="gray" title={t("Kein VDA-ISA-Katalog zugeordnet")}>
-        {t(
-          "Importiere den lizenzierten ISA-Fragebogen (Excel) unter Import → Eigene Bausteine / Kataloge mit dem Typ „tisax“ und wähle ihn im IT-Grundschutz-Check unter „Kataloge wählen“ für diesen Informationsverbund aus.",
-        )}
-      </Alert>
+      <Stack>
+        {labelKarte}
+        <Alert color="gray" title={t("Kein VDA-ISA-Katalog zugeordnet")}>
+          {t(
+            "Importiere den lizenzierten ISA-Fragebogen (Excel) unter Import → Eigene Bausteine / Kataloge mit dem Typ „tisax“ und wähle ihn im IT-Grundschutz-Check unter „Kataloge wählen“ für diesen Informationsverbund aus.",
+          )}
+        </Alert>
+      </Stack>
     );
   }
   const s = d.statistik;
@@ -82,6 +94,7 @@ export function TisaxPage() {
           )}
         </Text>
       </div>
+      {labelKarte}
       <SimpleGrid cols={{ base: 2, md: 4 }}>
         {[
           ["Ziel erreicht", s.erreicht ?? 0, "green"],

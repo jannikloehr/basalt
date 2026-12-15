@@ -175,6 +175,11 @@ func (s *Server) getKalenderFeed(w http.ResponseWriter, r *http.Request) {
 					Detail: f.AuditTitel, Datum: *f.Termin, Status: f.Status, Ueberfaellig: f.Ueberfaellig})
 			}
 			if slices.ContainsFunc(b.Rollen, func(r string) bool { return slices.Contains(auth.AuditRoles, r) }) {
+				tx, err := tisaxTermine(r.Context(), q, abo.TenantID, bis, heute)
+				if err != nil {
+					return err
+				}
+				termine = append(termine, tx...)
 				audits, err := q.KommendeAudits(r.Context(), db.KommendeAuditsParams{TenantID: abo.TenantID, Grenze: portfolioAuditsJeMandant})
 				if err != nil {
 					return err

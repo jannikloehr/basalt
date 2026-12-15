@@ -296,6 +296,8 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/module", s.getModule)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/reports", s.listReports)
 			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("tisax")).Get("/{id}/tisax", s.getTisax)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("tisax")).Put("/{id}/tisax/label", s.putTisaxLabel)
+			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("tisax")).Delete("/{id}/tisax/label", s.deleteTisaxLabel)
 			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("tisax")).Put("/{id}/tisax/{aid}", s.putTisax)
 			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("bcm")).Get("/{id}/bcm", s.getBcm)
 			r.With(s.requireRole(auth.WriteRoles...)).With(s.requireRegelwerk("bcm")).Put("/{id}/bia/{zid}", s.putBia)
