@@ -191,7 +191,7 @@ func TestArchivAudits(t *testing.T) {
 			f = &au.Pruefpunkte[i]
 		}
 	}
-	if f == nil || f.Verfolgung != "geschlossen" || f.UmgesetztVon != "eve" || f.GeprueftVon != "uta" || f.Wirksamkeit != "Stichprobe belegt" ||
+	if f == nil || f.Verfolgung != "geschlossen" || f.UmgesetztVon != "eve" || f.GeprueftVon != "uta" || !strings.HasPrefix(f.Wirksamkeit, "Stichprobe belegt [Übernommen aus Basalt-Archiv am ") ||
 		f.GeprueftAm == nil || f.ZugewiesenAn != "" || *f.Termin != "2026-01-31" {
 		t.Errorf("finding: %+v", f)
 	}
@@ -245,7 +245,7 @@ func TestArchivRisikoFreigabe(t *testing.T) {
 			}
 		}
 	}
-	if neu == nil || neu.Freigabe != "erteilt" || neu.FreigabeVon != "alice" || neu.FreigabeAm == nil || !neu.FreigabeAm.Equal(*frei.FreigabeAm) || neu.FreigabeKommentar != "einverstanden" {
+	if neu == nil || neu.Freigabe != "erteilt" || neu.FreigabeVon != "alice" || neu.FreigabeAm == nil || !neu.FreigabeAm.Equal(*frei.FreigabeAm) || !strings.HasPrefix(neu.FreigabeKommentar, "einverstanden [Übernommen aus Basalt-Archiv am ") {
 		t.Errorf("approval after import: %+v", neu)
 	}
 	// A consultant may import but not approve: the approval stays out.

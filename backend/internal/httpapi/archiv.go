@@ -786,7 +786,9 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(a.Objekte) > 100000 || len(a.Beziehungen) > 500000 || len(a.Umsetzung) > 2000000 ||
-		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 20000 || len(a.Audits) > 1000 || pruefpunkteGesamt(a) > 200000 || len(a.Kommentare) > 200000 {
+		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 20000 || len(a.Audits) > 1000 || pruefpunkteGesamt(a) > 200000 || len(a.Kommentare) > 200000 ||
+		len(a.Nachweise) > 20000 || len(a.Risiken) > 200000 || len(a.Schutzbedarf) > 400000 || len(a.Ausnahmen) > 500000 ||
+		len(a.BausteinAusschluesse) > 200000 || len(a.RisikoObjekte) > 100000 || len(a.Kataloge) > 200 {
 		writeProblem(w, http.StatusUnprocessableEntity, "Archiv zu groß")
 		return
 	}
@@ -1281,7 +1283,8 @@ func (im *archivImporter) freigabe(id uuid.UUID, x ArchivRisiko) error {
 		return nil
 	}
 	if err := im.q.RisikoFreigabeArchiv(im.r.Context(), db.RisikoFreigabeArchivParams{TenantID: im.sc.TenantID, ID: id, UpdatedBy: truncateRunes(x.GeaendertVon, 200),
-		Freigabe: x.Freigabe, FreigabeVon: truncateRunes(x.FreigabeVon, 200), FreigabeAm: zeitTs(x.FreigabeAm), FreigabeKommentar: x.FreigabeKommentar}); err != nil {
+		Freigabe: x.Freigabe, FreigabeVon: truncateRunes(x.FreigabeVon, 200), FreigabeAm: zeitTs(x.FreigabeAm),
+		FreigabeKommentar: im.herkunftsVermerk(x.FreigabeKommentar, 2000)}); err != nil {
 		return err
 	}
 	im.res.Zaehler["freigaben"]++
@@ -1335,10 +1338,16 @@ func (im *archivImporter) audits() error {
 				ohneErgebnis++
 				p = ArchivPruefpunkt{ID: p.ID, Zielobjekt: p.Zielobjekt, Anforderung: p.Anforderung, Stichprobe: p.Stichprobe}
 			}
+			// A recorded effectiveness check says where it comes from: the
+			// names are those of the archive, not of this instance.
+			wirksamkeit := p.Wirksamkeit
+			if p.GeprueftVon != "" && wirksamkeit != "" {
+				wirksamkeit = im.herkunftsVermerk(wirksamkeit, 4000)
+			}
 			pid, err := im.q.InsertAuditPruefpunktArchiv(ctx, db.InsertAuditPruefpunktArchivParams{TenantID: im.sc.TenantID, AuditID: av.ID, VerbundID: im.vid,
 				ZielobjektID: zid, AnforderungID: aid, Stichprobe: p.Stichprobe, Ergebnis: cmpOr(p.Ergebnis, "offen"), Feststellung: p.Feststellung,
 				Massnahme: p.Massnahme, Verantwortlich: p.Verantwortlich, Termin: termin, Verfolgung: cmpOr(p.Verfolgung, "offen"), Ursache: p.Ursache,
-				UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: truncateRunes(p.UmgesetztVon, 200), UmgesetztAm: zeitTs(p.UmgesetztAm), Wirksamkeit: p.Wirksamkeit,
+				UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: truncateRunes(p.UmgesetztVon, 200), UmgesetztAm: zeitTs(p.UmgesetztAm), Wirksamkeit: wirksamkeit,
 				GeprueftVon: truncateRunes(p.GeprueftVon, 200), GeprueftAm: zeitTs(p.GeprueftAm), UpdatedBy: im.user})
 			if err != nil {
 				if c := pgCode(err); c == pgCheckViolation || c == pgUniqueViolation {
@@ -1435,6 +1444,13 @@ func pruefpunkteGesamt(a Archiv) int {
 		n += len(x.Pruefpunkte)
 	}
 	return n
+}
+
+// herkunftsVermerk appends where an approval or check was taken over from:
+// the names in an archive are not those of this instance's users.
+func (im *archivImporter) herkunftsVermerk(text string, max int) string {
+	v := fmt.Sprintf(" [Übernommen aus Basalt-Archiv am %s durch %s]", time.Now().Format("02.01.2006"), cmpOr(im.sc.ActorName, im.user))
+	return truncateRunes(strings.TrimSpace(text), max-utf8.RuneCountInString(v)) + v
 }
 
 func zeitTs(t *time.Time) pgtype.Timestamptz {
