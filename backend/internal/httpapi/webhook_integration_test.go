@@ -278,3 +278,88 @@ func TestWebhooks(t *testing.T) {
 		t.Errorf("löschen: %d", c)
 	}
 }
+
+// Chat formats: Teams gets an Adaptive Card, Slack a text – both only kinds
+// and numbers of changes and a link, no names or contents.
+func TestWebhookChat(t *testing.T) {
+	ctx := context.Background()
+	tdb := storetest.New(t)
+	st, err := store.New(ctx, tdb.AppURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(st.Close)
+	srv := New(st, st, fakeVerifier{
+		"alice": {Subject: "sub-alice", Username: "alice", Name: "Alice ISB", TenantID: "acme", Roles: []string{auth.RoleISB}},
+	}, testLogger())
+	srv.Options.WebhookIntern = true
+	srv.Options.AppURL = "https://basalt.example.org"
+	ts := httptest.NewServer(srv.Routes())
+	t.Cleanup(ts.Close)
+	emp := &webhookEmpfaenger{status: 200}
+	ziel := httptest.NewServer(emp)
+	t.Cleanup(ziel.Close)
+	do(t, ts, "alice", "GET", "/api/v1/me", "")
+
+	if c, _ := do(t, ts, "alice", "POST", "/api/v1/webhooks", `{"name":"x","url":"`+ziel.URL+`","format":"discord"}`); c != 422 {
+		t.Errorf("unknown format: %d", c)
+	}
+	code, body := do(t, ts, "alice", "POST", "/api/v1/webhooks", `{"name":"ISMS-Kanal","url":"`+ziel.URL+`/teams","format":"teams"}`)
+	hook := mustJSON[Webhook](t, code, 201, body)
+	if hook.Format != "teams" {
+		t.Fatalf("format: %+v", hook)
+	}
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Werk Nord"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	for _, n := range []string{"ERP", "CRM"} {
+		do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/zielobjekte", `{"typ":"anwendung","name":"`+n+`"}`)
+	}
+	if err := srv.WebhookRunde(ctx, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if emp.anzahl() != 1 {
+		t.Fatalf("deliveries: %d", emp.anzahl())
+	}
+	var card struct {
+		Type        string `json:"type"`
+		Attachments []struct {
+			ContentType string `json:"contentType"`
+			Content     struct {
+				Type string `json:"type"`
+				Body []struct {
+					Text string `json:"text"`
+				} `json:"body"`
+			} `json:"content"`
+		} `json:"attachments"`
+	}
+	emp.mu.Lock()
+	raw := emp.alle[0].body
+	emp.mu.Unlock()
+	if err := json.Unmarshal(raw, &card); err != nil || card.Type != "message" || len(card.Attachments) != 1 ||
+		card.Attachments[0].ContentType != "application/vnd.microsoft.card.adaptive" || card.Attachments[0].Content.Type != "AdaptiveCard" {
+		t.Fatalf("teams card: %s", raw)
+	}
+	text := card.Attachments[0].Content.Body[0].Text
+	if !strings.Contains(text, "Zielobjekte: 2 neu") || !strings.Contains(text, "https://basalt.example.org/verbuende/"+vid) ||
+		strings.Contains(text, "ERP") || strings.Contains(text, "Werk Nord") || strings.Contains(text, "Alice") {
+		t.Errorf("teams text: %q", text)
+	}
+	// Switched to Slack; an update without format keeps it.
+	upd := `{"name":"ISMS-Kanal","url":"` + ziel.URL + `/slack","format":"slack","version":` + strconv.Itoa(int(hook.Version)) + `}`
+	code, body = do(t, ts, "alice", "PUT", "/api/v1/webhooks/"+hook.ID.String(), upd)
+	hook = mustJSON[Webhook](t, code, 200, body)
+	code, body = do(t, ts, "alice", "PUT", "/api/v1/webhooks/"+hook.ID.String(), `{"name":"ISMS","url":"`+ziel.URL+`/slack","version":`+strconv.Itoa(int(hook.Version))+`}`)
+	if h := mustJSON[Webhook](t, code, 200, body); h.Format != "slack" {
+		t.Errorf("format lost on update: %+v", h)
+	}
+	if c, b := do(t, ts, "alice", "POST", "/api/v1/webhooks/"+hook.ID.String()+"/test", ""); c != 200 || !strings.Contains(string(b), `"ok":true`) {
+		t.Fatalf("test: %d %s", c, b)
+	}
+	emp.mu.Lock()
+	raw = emp.alle[len(emp.alle)-1].body
+	emp.mu.Unlock()
+	var slack map[string]string
+	if err := json.Unmarshal(raw, &slack); err != nil || !strings.Contains(slack["text"], "Testnachricht") || len(slack) != 1 {
+		t.Errorf("slack ping: %s", raw)
+	}
+}

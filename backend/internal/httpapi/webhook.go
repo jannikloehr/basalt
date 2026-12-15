@@ -69,6 +69,7 @@ type Webhook struct {
 	Name             string     `json:"name"`
 	URL              string     `json:"url"`
 	Ereignisse       []string   `json:"ereignisse"`
+	Format           string     `json:"format"` // basalt | slack | teams
 	Aktiv            bool       `json:"aktiv"`
 	Version          int32      `json:"version"`
 	CreatedBy        string     `json:"createdBy"`
@@ -82,7 +83,7 @@ type Webhook struct {
 }
 
 func webhookDTO(w db.ListWebhooksRow) Webhook {
-	return Webhook{ID: w.ID, Name: w.Name, URL: w.Url, Ereignisse: w.Ereignisse, Aktiv: w.Aktiv, Version: w.Version,
+	return Webhook{ID: w.ID, Name: w.Name, URL: w.Url, Ereignisse: w.Ereignisse, Format: w.Format, Aktiv: w.Aktiv, Version: w.Version,
 		CreatedBy: w.CreatedBy, CreatedAt: w.CreatedAt, Fehler: w.Fehler, LetzterFehler: w.LetzterFehler,
 		LetzterVersuch: zeitPtr(w.LetzterVersuch), LetzteZustellung: zeitPtr(w.LetzteZustellung)}
 }
@@ -113,6 +114,7 @@ type WebhookInput struct {
 	Name       string   `json:"name"`
 	URL        string   `json:"url"`
 	Ereignisse []string `json:"ereignisse"`
+	Format     string   `json:"format"` // empty: basalt (create) or unchanged (update)
 	Aktiv      *bool    `json:"aktiv"`
 	Version    int32    `json:"version"`
 }
@@ -134,6 +136,9 @@ func (s *Server) pruefeWebhook(in *WebhookInput) string {
 		if !slices.Contains(webhookTypen, e) {
 			return "Unbekannter Objekttyp: " + e
 		}
+	}
+	if in.Format != "" && !slices.Contains([]string{"basalt", "slack", "teams"}, in.Format) {
+		return "Unbekanntes Format: " + in.Format
 	}
 	return ""
 }
@@ -193,7 +198,7 @@ func (s *Server) createWebhook(w http.ResponseWriter, r *http.Request) {
 			return errZuVieleWebhooks
 		}
 		id, err := q.CreateWebhook(r.Context(), db.CreateWebhookParams{TenantID: sc.TenantID, Name: in.Name, Url: in.URL,
-			Ereignisse: in.Ereignisse, CreatedBy: principal(r).Username})
+			Ereignisse: in.Ereignisse, Format: cmpOr(in.Format, "basalt"), CreatedBy: principal(r).Username})
 		if err != nil {
 			return err
 		}
@@ -248,7 +253,7 @@ func (s *Server) updateWebhook(w http.ResponseWriter, r *http.Request) {
 			in.Ereignisse = alt.Ereignisse
 		}
 		n, err := q.UpdateWebhook(r.Context(), db.UpdateWebhookParams{TenantID: sc.TenantID, ID: id, Version: in.Version,
-			Name: in.Name, Url: in.URL, Ereignisse: in.Ereignisse, Aktiv: aktiv})
+			Name: in.Name, Url: in.URL, Ereignisse: in.Ereignisse, Aktiv: aktiv, Format: cmpOr(in.Format, alt.Format)})
 		if err != nil {
 			return err
 		}
@@ -343,7 +348,7 @@ func (s *Server) testWebhook(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
-	status, err := s.webhookSenden(r.Context(), hook.Url, geheimnis, WebhookNachricht{Webhook: id, Typ: "ping",
+	status, err := s.webhookSenden(r.Context(), hook.Url, geheimnis, hook.Format, WebhookNachricht{Webhook: id, Typ: "ping",
 		Ereignisse: []WebhookEreignis{}})
 	out := WebhookTest{OK: err == nil, Status: status}
 	if err != nil {
@@ -491,7 +496,7 @@ func (s *Server) webhookZustellen(ctx context.Context, sc store.Scope, h *db.Akt
 	}
 	var sendeFehler error
 	if len(msg.Ereignisse) > 0 {
-		_, sendeFehler = s.webhookSenden(ctx, h.Url, h.Geheimnis, msg)
+		_, sendeFehler = s.webhookSenden(ctx, h.Url, h.Geheimnis, h.Format, msg)
 	}
 	cursor := rows[len(rows)-1].ID
 	err := s.tx.InTenant(ctx, sc, func(q db.Querier) error {
@@ -537,12 +542,18 @@ func webhookSignatur(geheimnis string, t time.Time, body []byte) string {
 }
 
 // webhookSenden posts one message. A non-2xx answer is an error.
-func (s *Server) webhookSenden(ctx context.Context, ziel, geheimnis string, msg WebhookNachricht) (int, error) {
+func (s *Server) webhookSenden(ctx context.Context, ziel, geheimnis, format string, msg WebhookNachricht) (int, error) {
 	if m := s.pruefeWebhookURL(ziel); m != "" {
 		return 0, errors.New(m)
 	}
 	msg.Zustellung = uuid.New()
-	body, err := json.Marshal(msg)
+	var body []byte
+	var err error
+	if format == "slack" || format == "teams" {
+		body, err = json.Marshal(chatNachricht(format, s.chatText(msg)))
+	} else {
+		body, err = json.Marshal(msg)
+	}
 	if err != nil {
 		return 0, err
 	}

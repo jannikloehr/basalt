@@ -100,7 +100,6 @@ Die Datenbank braucht zwei Rollen: einen Schema-Eigentümer für Migrationen und
 
 Bewusst zurückgestellt:
 
-- Benachrichtigungen an Teams, Slack oder andere Chats (heute: E-Mail, Kalender-Abo, Webhooks).
 - Englische Titel der elementaren Gefährdungen (die Oberfläche und die Reports sind übersetzt, die Gefährdungstitel des BSI bleiben deutsch).
 
 Kleinere offene Punkte:

@@ -759,6 +759,7 @@ type Webhook struct {
 	CreatedBy  string    `json:"createdBy"`
 	CreatedAt  time.Time `json:"createdAt"`
 	UpdatedAt  time.Time `json:"updatedAt"`
+	Format     string    `json:"format"`
 }
 
 type WebhookZustellung struct {

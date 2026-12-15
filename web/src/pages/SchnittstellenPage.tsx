@@ -29,7 +29,13 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { canDelete, ENTITY_LABELS, type ApiToken, type Webhook } from "../api";
+import {
+  canDelete,
+  ENTITY_LABELS,
+  type ApiToken,
+  type Webhook,
+  type WebhookFormat,
+} from "../api";
 import { useApi, useMe } from "../lib/context";
 import { locale } from "../i18n";
 import { Fehler } from "../components/Fehler";
@@ -316,17 +322,25 @@ function WebhookKarte() {
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [ereignisse, setEreignisse] = useState<string[]>([]);
+  const [format, setFormat] = useState<WebhookFormat>("basalt");
   const [neu, setNeu] = useState<Webhook | null>(null);
   const [test, setTest] = useState<Record<string, string>>({});
   const neuLaden = () => void qc.invalidateQueries({ queryKey: ["webhooks"] });
   const anlegen = useMutation({
     mutationFn: () =>
-      api.webhookAnlegen({ name: name.trim(), url: url.trim(), ereignisse }),
+      api.webhookAnlegen({
+        name: name.trim(),
+        url: url.trim(),
+        ereignisse,
+        format,
+      }),
     onSuccess: (w) => {
-      setNeu(w);
+      // The secret only matters for Basalt's signed messages.
+      setNeu(w.format === "basalt" ? w : null);
       setName("");
       setUrl("");
       setEreignisse([]);
+      setFormat("basalt");
       neuLaden();
     },
   });
@@ -370,7 +384,7 @@ function WebhookKarte() {
         </Group>
         <Text size="sm" c="dimmed" maw={760}>
           {t(
-            "Basalt meldet Änderungen an eine Adresse des anderen Systems: welches Objekt welchen Typs in welchem Informationsverbund angelegt, geändert oder gelöscht wurde. Inhalte und Personen enthält die Meldung nicht; Einzelheiten holt das System mit einem API-Token. Eingeschränkte Informationsverbünde werden nicht gemeldet.",
+            "Basalt meldet Änderungen an eine Adresse des anderen Systems: welches Objekt welchen Typs in welchem Informationsverbund angelegt, geändert oder gelöscht wurde. Inhalte und Personen enthält die Meldung nicht; Einzelheiten holt das System mit einem API-Token. Eingeschränkte Informationsverbünde werden nicht gemeldet. Für einen Kanal in Teams, Slack, Mattermost oder Rocket.Chat wähle das passende Format: Die Nachricht nennt dann nur Art und Zahl der Änderungen mit einem Link.",
           )}
         </Text>
         {neu?.geheimnis && (
@@ -430,6 +444,18 @@ function WebhookKarte() {
               required
               style={{ flex: 1, minWidth: 240 }}
             />
+            <Select
+              label={t("Format")}
+              data={[
+                { value: "basalt", label: t("Basalt (JSON, signiert)") },
+                { value: "teams", label: "Microsoft Teams" },
+                { value: "slack", label: t("Slack, Mattermost, Rocket.Chat") },
+              ]}
+              value={format}
+              onChange={(v) => setFormat((v as WebhookFormat) ?? "basalt")}
+              allowDeselect={false}
+              w={220}
+            />
             <MultiSelect
               label={t("Objekttypen")}
               placeholder={ereignisse.length ? undefined : t("alle")}
@@ -479,6 +505,13 @@ function WebhookKarte() {
                     >
                       {w.url}
                     </Text>
+                    {w.format !== "basalt" && (
+                      <Text size="xs" c="dimmed">
+                        {w.format === "teams"
+                          ? "Microsoft Teams"
+                          : t("Slack, Mattermost, Rocket.Chat")}
+                      </Text>
+                    )}
                   </Table.Td>
                   <Table.Td>
                     <Text size="sm">

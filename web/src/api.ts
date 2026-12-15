@@ -1491,11 +1491,15 @@ export interface ApiToken {
   token?: string; // only right after creating
 }
 
+export type WebhookFormat = "basalt" | "slack" | "teams";
+
 export interface Webhook {
   id: string;
   name: string;
   url: string;
   ereignisse: string[];
+  /** basalt: signed JSON; slack/teams: chat message. */
+  format: WebhookFormat;
   aktiv: boolean;
   version: number;
   createdBy: string;
@@ -1511,6 +1515,7 @@ export interface WebhookEingabe {
   name: string;
   url: string;
   ereignisse: string[];
+  format?: WebhookFormat;
   aktiv?: boolean;
   version?: number;
 }

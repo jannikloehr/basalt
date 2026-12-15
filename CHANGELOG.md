@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Benachrichtigungen in Chat-Kanäle: Webhooks mit Format Microsoft Teams (Workflows, Adaptive Card) oder Slack/Mattermost/Rocket.Chat; die Nachricht nennt nur Art und Zahl der Änderungen mit Link (Migration 00053).
 - Netzplan aus Visio (`.vsdx`) importieren: Typ aus dem Master der Form, Container als Netze, Verbinder als Linien, wie beim draw.io-Import.
 - Vorlagen-Aktualisierung übernimmt auch Modellierungsentscheidungen (Ausnahmen, nicht relevante Bausteine) mit neutraler Begründung und funktioniert für Musterverbünde aus anderen Mandanten – nur für Personen mit Lesezugriff dort, ohne deren Namen zu zeigen, mit Weitergabe-Vermerk in der Quelle (Migration 00052).
 - Härtung: Die API startet nicht, wenn die Laufzeitrolle im Schema `public` Objekte anlegen darf (etwa bei Azure Database for PostgreSQL, wo `public` allen offensteht); Einrichtung für Azure im Betriebshandbuch.

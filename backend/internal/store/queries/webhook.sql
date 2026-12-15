@@ -1,18 +1,18 @@
 -- name: ListWebhooks :many
-SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at,
+SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at, w.format,
        z.fehler, z.letzter_fehler, z.letzter_versuch, z.letzte_zustellung
 FROM webhook w JOIN webhook_zustellung z ON z.webhook_id = w.id
 WHERE w.tenant_id = @tenant_id ORDER BY w.created_at;
 
 -- name: GetWebhook :one
-SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at,
+SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at, w.format,
        z.fehler, z.letzter_fehler, z.letzter_versuch, z.letzte_zustellung
 FROM webhook w JOIN webhook_zustellung z ON z.webhook_id = w.id
 WHERE w.tenant_id = @tenant_id AND w.id = @id;
 
 -- name: CreateWebhook :one
-INSERT INTO webhook (tenant_id, name, url, ereignisse, created_by)
-VALUES (@tenant_id, @name, @url, @ereignisse, @created_by)
+INSERT INTO webhook (tenant_id, name, url, ereignisse, format, created_by)
+VALUES (@tenant_id, @name, @url, @ereignisse, @format, @created_by)
 RETURNING id;
 
 -- name: CreateWebhookZustellung :exec
@@ -22,7 +22,7 @@ VALUES (@webhook_id, @tenant_id, @geheimnis,
         coalesce((SELECT max(id) FROM change_event WHERE tenant_id = @tenant_id), 0));
 
 -- name: UpdateWebhook :execrows
-UPDATE webhook SET name = @name, url = @url, ereignisse = @ereignisse, aktiv = @aktiv,
+UPDATE webhook SET name = @name, url = @url, ereignisse = @ereignisse, aktiv = @aktiv, format = @format,
        version = version + 1, updated_at = now()
 WHERE tenant_id = @tenant_id AND id = @id AND version = @version;
 
@@ -36,7 +36,7 @@ DELETE FROM webhook WHERE tenant_id = @tenant_id AND id = @id;
 SELECT webhook_mandanten()::text AS tenant_id;
 
 -- name: AktiveWebhooks :many
-SELECT w.id, w.url, w.ereignisse, z.geheimnis, z.cursor, z.fehler, z.letzter_versuch
+SELECT w.id, w.url, w.ereignisse, w.format, z.geheimnis, z.cursor, z.fehler, z.letzter_versuch
 FROM webhook w JOIN webhook_zustellung z ON z.webhook_id = w.id
 WHERE w.tenant_id = @tenant_id AND w.aktiv;
 

@@ -8,7 +8,6 @@
   "Adresse": "Address",
   "Anbindung anderer Systeme an Basalt, z. B. CMDB, Ticketsystem oder eigene Skripte. Sie nutzen dieselbe REST-API wie die Oberfläche.": "Connect other systems to Basalt, e.g. a CMDB, a ticket system or your own scripts. They use the same REST API as the user interface.",
   "Angelegt von": "Created by",
-  "Basalt meldet Änderungen an eine Adresse des anderen Systems: welches Objekt welchen Typs in welchem Informationsverbund angelegt, geändert oder gelöscht wurde. Inhalte und Personen enthält die Meldung nicht; Einzelheiten holt das System mit einem API-Token. Eingeschränkte Informationsverbünde werden nicht gemeldet.": "Basalt reports changes to an address of the other system: which object of which type was created, changed or deleted in which information domain. The message contains no contents and no people; the system fetches details with an API token. Restricted information domains are not reported.",
   "Ein Token gehört zu diesem Mandanten und hat die Rolle Lesen oder Bearbeiten. Eingeschränkte Informationsverbünde sieht es nicht. Änderungen erscheinen im Änderungsprotokoll mit dem Namen des Tokens. Ein Token läuft spätestens nach einem Jahr ab.": "A token belongs to this tenant and has the role Read or Edit. It does not see restricted information domains. Changes appear in the change log under the token's name. A token expires after one year at the latest.",
   "Er wird nur jetzt angezeigt. Hinterlege ihn im anderen System; Basalt speichert nur eine Prüfsumme.": "It is shown only now. Store it in the other system; Basalt keeps only a checksum.",
   "Geheimnis": "Secret",
@@ -47,5 +46,9 @@
   "{{n}} aktiv": "{{n}} active",
   "{{n}} löschen": "Delete {{n}}",
   "{{n}} testen": "Test {{n}}",
-  "{{n}} widerrufen": "Revoke {{n}}"
+  "{{n}} widerrufen": "Revoke {{n}}",
+  "Basalt meldet Änderungen an eine Adresse des anderen Systems: welches Objekt welchen Typs in welchem Informationsverbund angelegt, geändert oder gelöscht wurde. Inhalte und Personen enthält die Meldung nicht; Einzelheiten holt das System mit einem API-Token. Eingeschränkte Informationsverbünde werden nicht gemeldet. Für einen Kanal in Teams, Slack, Mattermost oder Rocket.Chat wähle das passende Format: Die Nachricht nennt dann nur Art und Zahl der Änderungen mit einem Link.": "Basalt reports changes to an address of the other system: which object of which type was created, changed or deleted in which information domain. The message contains no contents and no people; the system fetches details with an API token. Restricted information domains are not reported. For a channel in Teams, Slack, Mattermost or Rocket.Chat choose the matching format: the message then only states the kind and number of changes with a link.",
+  "Format": "Format",
+  "Basalt (JSON, signiert)": "Basalt (JSON, signed)",
+  "Slack, Mattermost, Rocket.Chat": "Slack, Mattermost, Rocket.Chat"
 }

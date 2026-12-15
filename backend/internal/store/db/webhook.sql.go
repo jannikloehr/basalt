@@ -14,7 +14,7 @@ import (
 )
 
 const aktiveWebhooks = `-- name: AktiveWebhooks :many
-SELECT w.id, w.url, w.ereignisse, z.geheimnis, z.cursor, z.fehler, z.letzter_versuch
+SELECT w.id, w.url, w.ereignisse, w.format, z.geheimnis, z.cursor, z.fehler, z.letzter_versuch
 FROM webhook w JOIN webhook_zustellung z ON z.webhook_id = w.id
 WHERE w.tenant_id = $1 AND w.aktiv
 `
@@ -23,6 +23,7 @@ type AktiveWebhooksRow struct {
 	ID             uuid.UUID          `json:"id"`
 	Url            string             `json:"url"`
 	Ereignisse     []string           `json:"ereignisse"`
+	Format         string             `json:"format"`
 	Geheimnis      string             `json:"geheimnis"`
 	Cursor         int64              `json:"cursor"`
 	Fehler         int32              `json:"fehler"`
@@ -42,6 +43,7 @@ func (q *Queries) AktiveWebhooks(ctx context.Context, tenantID string) ([]Aktive
 			&i.ID,
 			&i.Url,
 			&i.Ereignisse,
+			&i.Format,
 			&i.Geheimnis,
 			&i.Cursor,
 			&i.Fehler,
@@ -80,8 +82,8 @@ func (q *Queries) ChangeEventSperre(ctx context.Context, tenantID string) error 
 }
 
 const createWebhook = `-- name: CreateWebhook :one
-INSERT INTO webhook (tenant_id, name, url, ereignisse, created_by)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO webhook (tenant_id, name, url, ereignisse, format, created_by)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id
 `
 
@@ -90,6 +92,7 @@ type CreateWebhookParams struct {
 	Name       string   `json:"name"`
 	Url        string   `json:"url"`
 	Ereignisse []string `json:"ereignisse"`
+	Format     string   `json:"format"`
 	CreatedBy  string   `json:"createdBy"`
 }
 
@@ -99,6 +102,7 @@ func (q *Queries) CreateWebhook(ctx context.Context, arg CreateWebhookParams) (u
 		arg.Name,
 		arg.Url,
 		arg.Ereignisse,
+		arg.Format,
 		arg.CreatedBy,
 	)
 	var id uuid.UUID
@@ -142,7 +146,7 @@ func (q *Queries) DeleteWebhook(ctx context.Context, arg DeleteWebhookParams) (i
 }
 
 const getWebhook = `-- name: GetWebhook :one
-SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at,
+SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at, w.format,
        z.fehler, z.letzter_fehler, z.letzter_versuch, z.letzte_zustellung
 FROM webhook w JOIN webhook_zustellung z ON z.webhook_id = w.id
 WHERE w.tenant_id = $1 AND w.id = $2
@@ -163,6 +167,7 @@ type GetWebhookRow struct {
 	CreatedBy        string             `json:"createdBy"`
 	CreatedAt        time.Time          `json:"createdAt"`
 	UpdatedAt        time.Time          `json:"updatedAt"`
+	Format           string             `json:"format"`
 	Fehler           int32              `json:"fehler"`
 	LetzterFehler    string             `json:"letzterFehler"`
 	LetzterVersuch   pgtype.Timestamptz `json:"letzterVersuch"`
@@ -182,6 +187,7 @@ func (q *Queries) GetWebhook(ctx context.Context, arg GetWebhookParams) (GetWebh
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Format,
 		&i.Fehler,
 		&i.LetzterFehler,
 		&i.LetzterVersuch,
@@ -191,7 +197,7 @@ func (q *Queries) GetWebhook(ctx context.Context, arg GetWebhookParams) (GetWebh
 }
 
 const listWebhooks = `-- name: ListWebhooks :many
-SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at,
+SELECT w.id, w.name, w.url, w.ereignisse, w.aktiv, w.version, w.created_by, w.created_at, w.updated_at, w.format,
        z.fehler, z.letzter_fehler, z.letzter_versuch, z.letzte_zustellung
 FROM webhook w JOIN webhook_zustellung z ON z.webhook_id = w.id
 WHERE w.tenant_id = $1 ORDER BY w.created_at
@@ -207,6 +213,7 @@ type ListWebhooksRow struct {
 	CreatedBy        string             `json:"createdBy"`
 	CreatedAt        time.Time          `json:"createdAt"`
 	UpdatedAt        time.Time          `json:"updatedAt"`
+	Format           string             `json:"format"`
 	Fehler           int32              `json:"fehler"`
 	LetzterFehler    string             `json:"letzterFehler"`
 	LetzterVersuch   pgtype.Timestamptz `json:"letzterVersuch"`
@@ -232,6 +239,7 @@ func (q *Queries) ListWebhooks(ctx context.Context, tenantID string) ([]ListWebh
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Format,
 			&i.Fehler,
 			&i.LetzterFehler,
 			&i.LetzterVersuch,
@@ -248,9 +256,9 @@ func (q *Queries) ListWebhooks(ctx context.Context, tenantID string) ([]ListWebh
 }
 
 const updateWebhook = `-- name: UpdateWebhook :execrows
-UPDATE webhook SET name = $1, url = $2, ereignisse = $3, aktiv = $4,
+UPDATE webhook SET name = $1, url = $2, ereignisse = $3, aktiv = $4, format = $5,
        version = version + 1, updated_at = now()
-WHERE tenant_id = $5 AND id = $6 AND version = $7
+WHERE tenant_id = $6 AND id = $7 AND version = $8
 `
 
 type UpdateWebhookParams struct {
@@ -258,6 +266,7 @@ type UpdateWebhookParams struct {
 	Url        string    `json:"url"`
 	Ereignisse []string  `json:"ereignisse"`
 	Aktiv      bool      `json:"aktiv"`
+	Format     string    `json:"format"`
 	TenantID   string    `json:"tenantId"`
 	ID         uuid.UUID `json:"id"`
 	Version    int32     `json:"version"`
@@ -269,6 +278,7 @@ func (q *Queries) UpdateWebhook(ctx context.Context, arg UpdateWebhookParams) (i
 		arg.Url,
 		arg.Ereignisse,
 		arg.Aktiv,
+		arg.Format,
 		arg.TenantID,
 		arg.ID,
 		arg.Version,
