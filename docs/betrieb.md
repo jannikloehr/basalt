@@ -28,6 +28,7 @@ Die Vorlage `deploy/keycloak/grc-realm.json` enthält die gehärtete Realm-Konfi
 - **Redirect-URIs** des Clients `grc-web` auf die echte Domain setzen (exakt, ohne Wildcards).
 - **Events** an das SIEM weiterleiten (Event Listener) und die Admin-Konsole nur aus dem Admin-Netz erreichbar machen.
 - **Keycloak selbst** härten: Produktionsmodus, TLS, eigene Datenbank, regelmäßige Updates.
+- **Anmeldeseite im Basalt-Design** (optional): Das Login-Theme `basalt` (`deploy/keycloak/themes/basalt`, Ableitung von Keycloaks `keycloak.v2`, nur CSS und Texte, deshalb update-fest) zeigt Logo, Claim und die Basalt-Farben, deutsch und englisch. Installation entweder als Verzeichnis unter `/opt/keycloak/themes/basalt` oder als JAR: `sh deploy/keycloak/theme-jar.sh` erzeugt `basalt-keycloak-theme.jar` für `/opt/keycloak/providers/` (danach `kc.sh build`, beim Keycloak-Operator über ein eigenes Image oder ein Volume). Die Realm-Vorlage wählt das Theme bereits aus (`loginTheme`); fehlt es, nimmt Keycloak das Standard-Theme und meldet das im Log. Für einen bestehenden Realm: *Realm-Einstellungen → Themes → Login-Theme: basalt*.
 
 ## Ersteinrichtung und Betriebsmodell
 

@@ -31,6 +31,7 @@ services:
       KC_HEALTH_ENABLED: "true"
     volumes:
       - ../keycloak/grc-realm.json:/opt/keycloak/data/import/grc-realm.json:ro
+      - ../keycloak/themes/basalt:/opt/keycloak/themes/basalt:ro
       # Development users only (weak passwords) – never use in production.
       - ./keycloak/grc-users-0.json:/opt/keycloak/data/import/grc-users-0.json:ro
     ports: ["8180:8080"]

@@ -8,3 +8,4 @@ web/dist/
 
 # Local, never published (internal security requirement mappings etc.)
 .local/
+deploy/keycloak/basalt-keycloak-theme.jar
