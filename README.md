@@ -106,7 +106,7 @@ Bewusst zurückgestellt:
 Kleinere offene Punkte:
 
 - Netzplan: Visio direkt lesen (heute über draw.io als Zwischenschritt).
-- Berater-Bibliothek: gekennzeichnete Branchen-Vorlagen, Aktualisieren abgeleiteter Verbünde.
+- Berater-Bibliothek: gekennzeichnete Branchen-Vorlagen; Aktualisieren abgeleiteter Verbünde auch für Modellierungsentscheidungen und aus Vorlagen anderer Mandanten.
 - verinice.veo-Import: Linknamen der Grundschutz-Domäne an einem Export mit Verknüpfungen prüfen.
 - Musterverbünde aus IT-Grundschutz-Profilen: Die Profile nennen keine Lizenz und werden deshalb nicht mitgeliefert.
 

@@ -252,6 +252,8 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/aus-vorlage", s.postAusVorlage)
 			r.With(s.requireRole(auth.WriteRoles...)).Get("/vorlagen", s.getVorlagenQuellen)
 			r.With(s.requireRole(auth.ManageRoles...), s.requireVollzugriff).Put("/{id}/vorlage", s.putVerbundVorlage)
+			r.With(s.requireRole(auth.WriteRoles...)).Get("/{id}/vorlage-aktualisierung", s.vorlageAktualisierung)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/vorlage-aktualisierung", s.vorlageAktualisierung)
 			r.With(s.requireRole(auth.ManageRoles...), s.requireVollzugriff).Delete("/{id}/vorlage", s.deleteVerbundVorlage)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}", s.getVerbund)
 			r.With(s.requireRole(auth.WriteRoles...)).Put("/{id}", s.updateVerbund)

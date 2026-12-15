@@ -392,6 +392,8 @@ type Querier interface {
 	UpdateUmsetzungKatalog(ctx context.Context, arg UpdateUmsetzungKatalogParams) (int64, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
+	// After taking over the contents of a newer template version.
+	UpdateVerbundHerkunftVersion(ctx context.Context, arg UpdateVerbundHerkunftVersionParams) error
 	UpdateVorfall(ctx context.Context, arg UpdateVorfallParams) (Vorfall, error)
 	UpdateWebhook(ctx context.Context, arg UpdateWebhookParams) (int64, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)

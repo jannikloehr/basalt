@@ -105,3 +105,8 @@ JOIN gruppe gr ON gr.tenant_id = g.tenant_id AND gr.id = g.gruppe_id
 WHERE g.tenant_id = @tenant_id AND g.gueltig_bis IS NOT NULL
   AND g.gueltig_bis BETWEEN current_date AND current_date + @tage::int
 ORDER BY gueltig_bis, verbund, anzeige;
+
+-- name: UpdateVerbundHerkunftVersion :exec
+-- After taking over the contents of a newer template version.
+UPDATE verbund_herkunft SET profil_version = @profil_version
+WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;

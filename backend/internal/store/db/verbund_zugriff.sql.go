@@ -487,6 +487,23 @@ func (q *Queries) SetVerbundBeschraenkt(ctx context.Context, arg SetVerbundBesch
 	return result.RowsAffected(), nil
 }
 
+const updateVerbundHerkunftVersion = `-- name: UpdateVerbundHerkunftVersion :exec
+UPDATE verbund_herkunft SET profil_version = $1
+WHERE tenant_id = $2 AND verbund_id = $3
+`
+
+type UpdateVerbundHerkunftVersionParams struct {
+	ProfilVersion string    `json:"profilVersion"`
+	TenantID      string    `json:"tenantId"`
+	VerbundID     uuid.UUID `json:"verbundId"`
+}
+
+// After taking over the contents of a newer template version.
+func (q *Queries) UpdateVerbundHerkunftVersion(ctx context.Context, arg UpdateVerbundHerkunftVersionParams) error {
+	_, err := q.db.Exec(ctx, updateVerbundHerkunftVersion, arg.ProfilVersion, arg.TenantID, arg.VerbundID)
+	return err
+}
+
 const upsertVerbundVorlage = `-- name: UpsertVerbundVorlage :one
 INSERT INTO verbund_vorlage (tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)

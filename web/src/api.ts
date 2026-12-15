@@ -936,6 +936,14 @@ export interface TisaxKontrolle {
   version: number;
 }
 
+export interface VorlageAktualisierung {
+  verfuegbar: boolean;
+  titel?: string;
+  versionHier?: string;
+  versionNeu?: string;
+  vorschau?: StrukturImportErgebnis;
+}
+
 export interface StrukturImportErgebnis {
   probelauf: boolean;
   neu: number;
@@ -1724,6 +1732,16 @@ export function createApi(getToken: () => string | undefined) {
       request<VorlageMeta>("PUT", `/verbuende/${id}/vorlage`, v),
     deleteVorlage: (id: string) =>
       request<void>("DELETE", `/verbuende/${id}/vorlage`),
+    vorlageAktualisierung: (vid: string) =>
+      request<VorlageAktualisierung>(
+        "GET",
+        `/verbuende/${vid}/vorlage-aktualisierung`,
+      ),
+    vorlageAktualisierungUebernehmen: (vid: string) =>
+      request<VorlageAktualisierung>(
+        "POST",
+        `/verbuende/${vid}/vorlage-aktualisierung`,
+      ),
     ausVorlage: (v: VorlageInput) =>
       request<ArchivImportErgebnis>("POST", "/verbuende/aus-vorlage", v),
     updateVerbund: (id: string, v: VerbundInput) =>

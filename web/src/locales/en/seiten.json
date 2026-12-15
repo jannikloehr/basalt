@@ -608,5 +608,12 @@
   "{{n}} Zuordnungen übernommen": "{{n}} mappings copied",
   "{{n}} Zuordnungen zu Katalogen, die es hier nicht gibt, nicht übernommen": "{{n}} mappings to catalogs that do not exist here not copied",
   "neuere Version (hier: {{v}})": "newer version (here: {{v}})",
-  "CSV oder Excel, z. B. ein Export aus der CMDB, dem Inventar oder einem Netzwerkscan. Pflichtspalten: Name und Typ. Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie Netz, Raum, Läuft auf, Hängt ab von und Kommuniziert mit (legen Beziehungen an). Auch ein Netzplan aus draw.io: Formen werden Zielobjekte, Container Netze, Linien Verbindungen.": "CSV or Excel, e.g. an export from the CMDB, the inventory or a network scan. Required columns: Name and Typ (type). Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich as well as Netz, Raum, Läuft auf, Hängt ab von and Kommuniziert mit (create relations). Also a network plan from draw.io: shapes become target objects, containers networks, lines connections."
+  "CSV oder Excel, z. B. ein Export aus der CMDB, dem Inventar oder einem Netzwerkscan. Pflichtspalten: Name und Typ. Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie Netz, Raum, Läuft auf, Hängt ab von und Kommuniziert mit (legen Beziehungen an). Auch ein Netzplan aus draw.io: Formen werden Zielobjekte, Container Netze, Linien Verbindungen.": "CSV or Excel, e.g. an export from the CMDB, the inventory or a network scan. Required columns: Name and Typ (type). Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich as well as Netz, Raum, Läuft auf, Hängt ab von and Kommuniziert mit (create relations). Also a network plan from draw.io: shapes become target objects, containers networks, lines connections.",
+  "Vorlage {{v}} übernommen: {{n}} neue Zielobjekte, {{b}} Beziehungen": "Template {{v}} applied: {{n}} new target objects, {{b}} relations",
+  "Neuere Version der Vorlage „{{t}}“": "Newer version of the template “{{t}}”",
+  "Dieser Verbund wurde aus Version {{alt}} angelegt; Version {{neu}} ist verfügbar.": "This information domain was created from version {{alt}}; version {{neu}} is available.",
+  "An der Struktur ändert sich nichts.": "The structure does not change.",
+  "Übernehmen ergänzt {{n}} Zielobjekte und {{b}} Beziehungen; nichts wird gelöscht oder überschrieben.": "Applying adds {{n}} target objects and {{b}} relations; nothing is deleted or overwritten.",
+  "Als aktuell markieren": "Mark as up to date",
+  "Neue Inhalte übernehmen": "Apply new content"
 }

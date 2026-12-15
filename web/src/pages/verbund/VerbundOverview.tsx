@@ -17,6 +17,7 @@ import { Link } from "@tanstack/react-router";
 import { useApi } from "../../lib/context";
 import { KATEGORIEN, useRegistry } from "../../lib/registry";
 import { useVerbundId } from "./VerbundLayout";
+import { VorlageAktualisierung } from "../../components/VorlageAktualisierung";
 
 // BSI 200-2 Vorgehensweise; steps become available milestone by milestone.
 const SCHRITTE = [
@@ -122,6 +123,7 @@ export function VerbundOverview() {
 
   return (
     <Stack gap="lg">
+      <VorlageAktualisierung vid={id} />
       {regel && !regel.grundschutz && (
         <Card component="section" aria-labelledby="regelwerke">
           <Title order={2} size="h4" id="regelwerke" mb={4}>

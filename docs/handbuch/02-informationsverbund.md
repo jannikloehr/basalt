@@ -32,6 +32,8 @@ Nicht übernommen werden Umsetzungsstand, Risikoanalyse, Verantwortliche und Ken
 
 Der neue Verbund ist zunächst **nur für dich sichtbar** (und für ISB, Administration und Auditoren, die alle Verbünde sehen) – auch wenn die Vorlage offen war. So kann niemand Inhalte, die er nur lesen darf, per Kopie im ganzen Mandanten verbreiten. Gib den Verbund unter *Stammdaten → Zugriff* frei. Verwendet die Vorlage eigene Kataloge, die es im Ziel-Mandanten noch nicht gibt, legt Basalt sie dort an; das dürfen nur ISB, Beratung und Administration.
 
+**Neuere Version der Vorlage:** Erhält eine mitgelieferte Vorlage oder eine als Vorlage gekennzeichnete Musterverbund im selben Mandanten eine höhere Version (gleicher Titel und Herausgeber), zeigt die Übersicht des abgeleiteten Verbunds einen Hinweis mit Vorschau. *Neue Inhalte übernehmen* ergänzt Zielobjekte und Beziehungen, die in der Vorlage neu sind (erkannt an Typ und Name); nichts wird gelöscht oder überschrieben, eigene Ergänzungen bleiben. Modellierungsentscheidungen, Schutzbedarf und Beschreibungen übernimmst du bei Bedarf von Hand. Bei Vorlagen aus einem anderen Mandanten ist die Herkunft ohne Namen gespeichert; dort gibt es keinen Hinweis.
+
 ### Vorlagen und IT-Grundschutz-Profile
 
 Die Auswahl zeigt drei Arten von Quellen, in dieser Reihenfolge:
