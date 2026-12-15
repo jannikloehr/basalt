@@ -35,8 +35,8 @@ Das Pod-Netz von Azure CNI Overlay ist standardmäßig `10.244.0.0/16`; diesen B
 
 ```sh
 for img in api web; do
-  az acr import -n $ACR --source ghcr.io/jannikloehr/$img:1.3.0 \
-    --username <github-user> --password <token mit read:packages> --image jannikloehr/$img:1.3.0
+  az acr import -n $ACR --source ghcr.io/jannikloehr/$img:1.4.0 \
+    --username <github-user> --password <token mit read:packages> --image jannikloehr/$img:1.4.0
 done
 ```
 
@@ -89,7 +89,7 @@ Der Application-Routing-Operator legt das Secret `kv-gw-cert-<release>-grc-https
 ## 6. Installieren und prüfen
 
 ```sh
-helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.3.0 \
+helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.4.0 \
   -n basalt -f values-aks.yaml
 kubectl -n basalt wait --for=condition=programmed gateway/basalt-grc --timeout=300s
 kubectl -n basalt get gateway basalt-grc -o jsonpath='{.status.addresses[0].value}'   # öffentliche IP → DNS-Eintrag

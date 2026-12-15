@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.4.0] – 2026-12-15
 
 - Helm-Chart: Gateway API (`gateway.enabled`, HTTPRoute an ein bestehendes Gateway oder eigenes Gateway mit TLS aus Secret oder Azure Key Vault) als Nachfolger von Ingress. Anleitung für AKS (`docs/aks.md`) mit Beispielwerten (`deploy/aks/values-aks.yaml`), in der CI gegen die Gateway-API-Schemas geprüft.
 - Englische Titel der elementaren Gefährdungen in Oberfläche und Reports (nach dem englischen „Threats Catalogue – Elementary Threats“ des BSI; G 0.47 eigene Übersetzung). Gespeichert und maßgeblich bleiben die deutschen Titel.

@@ -112,7 +112,7 @@ Die NetworkPolicies erlauben standardmäßig nur den Verkehr, den Basalt braucht
 
 ```sh
 helm registry login ghcr.io -u <github-user>        # Token mit read:packages
-helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.3.0 \
+helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.4.0 \
   -n basalt -f basalt-values.yaml
 kubectl -n basalt rollout status deploy/basalt-grc-api
 ```
