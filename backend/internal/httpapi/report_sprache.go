@@ -44,9 +44,9 @@ func reportEN() *reportWoerterbuch {
 		if err := json.Unmarshal(reportENJSON, &raw); err != nil {
 			panic("report_en.json: " + err.Error())
 		}
-		// Elementary threats: the title alone and "G 0.x Title" cells.
+		// Elementary threats in "G 0.x Title" cells. Not the bare title:
+		// a cell "Wasser" may well be a name entered by a person.
 		for k, de := range risiko.Elementare {
-			raw[de] = risiko.ElementareEN[k]
 			raw[k+" "+de] = k + " " + risiko.ElementareEN[k]
 		}
 		woerterbuchEN = neuesWoerterbuch(raw)

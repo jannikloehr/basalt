@@ -71,8 +71,8 @@ DELETE FROM verbund_vorlage WHERE tenant_id = @tenant_id AND verbund_id = @verbu
 SELECT * FROM verbund_herkunft WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 
 -- name: CreateVerbundHerkunft :exec
-INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, quelle_mandant, created_by)
-VALUES (@tenant_id, @verbund_id, @art, @titel, @herausgeber, @profil_version, @quelle, sqlc.narg(quelle_verbund_id), sqlc.narg(quelle_mandant), @created_by)
+INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, created_by)
+VALUES (@tenant_id, @verbund_id, @art, @titel, @herausgeber, @profil_version, @quelle, sqlc.narg(quelle_verbund_id), @created_by)
 ON CONFLICT (tenant_id, verbund_id) DO NOTHING;
 
 -- name: AlleVerbundRechteVon :many
@@ -116,3 +116,21 @@ WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 SELECT profil_version FROM verbund_herkunft
 WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
 FOR UPDATE;
+
+-- name: CreateVerbundHerkunftFremd :exec
+-- Template of another tenant: its details outside the change log.
+INSERT INTO verbund_herkunft_fremd (tenant_id, verbund_id, quelle_mandant, quelle_verbund_id, profil_version)
+VALUES (@tenant_id, @verbund_id, @quelle_mandant, @quelle_verbund_id, @profil_version)
+ON CONFLICT (tenant_id, verbund_id) DO NOTHING;
+
+-- name: GetVerbundHerkunftFremd :one
+SELECT * FROM verbund_herkunft_fremd WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+
+-- name: SperreVerbundHerkunftFremd :one
+SELECT profil_version FROM verbund_herkunft_fremd
+WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
+FOR UPDATE;
+
+-- name: UpdateVerbundHerkunftFremdVersion :exec
+UPDATE verbund_herkunft_fremd SET profil_version = @profil_version
+WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;

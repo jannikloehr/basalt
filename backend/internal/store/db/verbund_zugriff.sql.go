@@ -118,8 +118,8 @@ func (q *Queries) BefristungenBald(ctx context.Context, arg BefristungenBaldPara
 }
 
 const createVerbundHerkunft = `-- name: CreateVerbundHerkunft :exec
-INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, quelle_mandant, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (tenant_id, verbund_id) DO NOTHING
 `
 
@@ -132,7 +132,6 @@ type CreateVerbundHerkunftParams struct {
 	ProfilVersion   string      `json:"profilVersion"`
 	Quelle          string      `json:"quelle"`
 	QuelleVerbundID pgtype.UUID `json:"quelleVerbundId"`
-	QuelleMandant   pgtype.Text `json:"quelleMandant"`
 	CreatedBy       string      `json:"createdBy"`
 }
 
@@ -146,8 +145,33 @@ func (q *Queries) CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHe
 		arg.ProfilVersion,
 		arg.Quelle,
 		arg.QuelleVerbundID,
-		arg.QuelleMandant,
 		arg.CreatedBy,
+	)
+	return err
+}
+
+const createVerbundHerkunftFremd = `-- name: CreateVerbundHerkunftFremd :exec
+INSERT INTO verbund_herkunft_fremd (tenant_id, verbund_id, quelle_mandant, quelle_verbund_id, profil_version)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (tenant_id, verbund_id) DO NOTHING
+`
+
+type CreateVerbundHerkunftFremdParams struct {
+	TenantID        string    `json:"tenantId"`
+	VerbundID       uuid.UUID `json:"verbundId"`
+	QuelleMandant   string    `json:"quelleMandant"`
+	QuelleVerbundID uuid.UUID `json:"quelleVerbundId"`
+	ProfilVersion   string    `json:"profilVersion"`
+}
+
+// Template of another tenant: its details outside the change log.
+func (q *Queries) CreateVerbundHerkunftFremd(ctx context.Context, arg CreateVerbundHerkunftFremdParams) error {
+	_, err := q.db.Exec(ctx, createVerbundHerkunftFremd,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.QuelleMandant,
+		arg.QuelleVerbundID,
+		arg.ProfilVersion,
 	)
 	return err
 }
@@ -226,7 +250,7 @@ func (q *Queries) DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVor
 }
 
 const getVerbundHerkunft = `-- name: GetVerbundHerkunft :one
-SELECT tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, id, created_by, created_at, quelle_verbund_id, quelle_mandant FROM verbund_herkunft WHERE tenant_id = $1 AND verbund_id = $2
+SELECT tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, id, created_by, created_at, quelle_verbund_id FROM verbund_herkunft WHERE tenant_id = $1 AND verbund_id = $2
 `
 
 type GetVerbundHerkunftParams struct {
@@ -249,7 +273,28 @@ func (q *Queries) GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunft
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.QuelleVerbundID,
+	)
+	return i, err
+}
+
+const getVerbundHerkunftFremd = `-- name: GetVerbundHerkunftFremd :one
+SELECT tenant_id, verbund_id, quelle_mandant, quelle_verbund_id, profil_version FROM verbund_herkunft_fremd WHERE tenant_id = $1 AND verbund_id = $2
+`
+
+type GetVerbundHerkunftFremdParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) GetVerbundHerkunftFremd(ctx context.Context, arg GetVerbundHerkunftFremdParams) (VerbundHerkunftFremd, error) {
+	row := q.db.QueryRow(ctx, getVerbundHerkunftFremd, arg.TenantID, arg.VerbundID)
+	var i VerbundHerkunftFremd
+	err := row.Scan(
+		&i.TenantID,
+		&i.VerbundID,
 		&i.QuelleMandant,
+		&i.QuelleVerbundID,
+		&i.ProfilVersion,
 	)
 	return i, err
 }
@@ -512,6 +557,40 @@ func (q *Queries) SperreVerbundHerkunft(ctx context.Context, arg SperreVerbundHe
 	var profil_version string
 	err := row.Scan(&profil_version)
 	return profil_version, err
+}
+
+const sperreVerbundHerkunftFremd = `-- name: SperreVerbundHerkunftFremd :one
+SELECT profil_version FROM verbund_herkunft_fremd
+WHERE tenant_id = $1 AND verbund_id = $2
+FOR UPDATE
+`
+
+type SperreVerbundHerkunftFremdParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) SperreVerbundHerkunftFremd(ctx context.Context, arg SperreVerbundHerkunftFremdParams) (string, error) {
+	row := q.db.QueryRow(ctx, sperreVerbundHerkunftFremd, arg.TenantID, arg.VerbundID)
+	var profil_version string
+	err := row.Scan(&profil_version)
+	return profil_version, err
+}
+
+const updateVerbundHerkunftFremdVersion = `-- name: UpdateVerbundHerkunftFremdVersion :exec
+UPDATE verbund_herkunft_fremd SET profil_version = $1
+WHERE tenant_id = $2 AND verbund_id = $3
+`
+
+type UpdateVerbundHerkunftFremdVersionParams struct {
+	ProfilVersion string    `json:"profilVersion"`
+	TenantID      string    `json:"tenantId"`
+	VerbundID     uuid.UUID `json:"verbundId"`
+}
+
+func (q *Queries) UpdateVerbundHerkunftFremdVersion(ctx context.Context, arg UpdateVerbundHerkunftFremdVersionParams) error {
+	_, err := q.db.Exec(ctx, updateVerbundHerkunftFremdVersion, arg.ProfilVersion, arg.TenantID, arg.VerbundID)
+	return err
 }
 
 const updateVerbundHerkunftVersion = `-- name: UpdateVerbundHerkunftVersion :exec

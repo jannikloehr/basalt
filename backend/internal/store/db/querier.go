@@ -62,6 +62,8 @@ type Querier interface {
 	CreateMandant(ctx context.Context, arg CreateMandantParams) (Mandant, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHerkunftParams) error
+	// Template of another tenant: its details outside the change log.
+	CreateVerbundHerkunftFremd(ctx context.Context, arg CreateVerbundHerkunftFremdParams) error
 	CreateVerbundStand(ctx context.Context, arg CreateVerbundStandParams) (VerbundStand, error)
 	CreateVerbundStandInhalt(ctx context.Context, arg CreateVerbundStandInhaltParams) error
 	CreateVerbundWeitergabe(ctx context.Context, arg CreateVerbundWeitergabeParams) error
@@ -165,6 +167,7 @@ type Querier interface {
 	GetTisaxLabel(ctx context.Context, arg GetTisaxLabelParams) (TisaxLabel, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunftParams) (VerbundHerkunft, error)
+	GetVerbundHerkunftFremd(ctx context.Context, arg GetVerbundHerkunftFremdParams) (VerbundHerkunftFremd, error)
 	GetVerbundStand(ctx context.Context, arg GetVerbundStandParams) (VerbundStand, error)
 	GetVerbundStandInhalt(ctx context.Context, arg GetVerbundStandInhaltParams) ([]byte, error)
 	GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlageParams) (VerbundVorlage, error)
@@ -356,6 +359,7 @@ type Querier interface {
 	SetzeAenderungsgrund(ctx context.Context, grund string) error
 	// Taking over a template version: one at a time per Verbund.
 	SperreVerbundHerkunft(ctx context.Context, arg SperreVerbundHerkunftParams) (string, error)
+	SperreVerbundHerkunftFremd(ctx context.Context, arg SperreVerbundHerkunftFremdParams) (string, error)
 	StandardBrandingAus(ctx context.Context, tenantID string) error
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
 	// Labels of the tenant expiring up to @bis (or already expired), for
@@ -394,6 +398,7 @@ type Querier interface {
 	UpdateUmsetzungKatalog(ctx context.Context, arg UpdateUmsetzungKatalogParams) (int64, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
+	UpdateVerbundHerkunftFremdVersion(ctx context.Context, arg UpdateVerbundHerkunftFremdVersionParams) error
 	// After taking over the contents of a newer template version.
 	UpdateVerbundHerkunftVersion(ctx context.Context, arg UpdateVerbundHerkunftVersionParams) error
 	UpdateVorfall(ctx context.Context, arg UpdateVorfallParams) (Vorfall, error)

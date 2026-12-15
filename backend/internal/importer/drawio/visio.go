@@ -313,6 +313,11 @@ func ZeilenVisio(data []byte, maxZeilen int) ([][]string, []string, error) {
 		}
 	}
 	sammeln(page.Shapes, 0, 0, 0)
+	// Lines count as shapes here; the row limit applies later. Bounded
+	// before the containment check (shapes × containers).
+	if len(formen) > 4*maxZeilen+100 {
+		return nil, nil, fmt.Errorf("höchstens %d Formen je Zeichnung", maxZeilen)
+	}
 
 	var cells []cell
 	var container []form
@@ -320,6 +325,9 @@ func ZeilenVisio(data []byte, maxZeilen int) ([][]string, []string, error) {
 		if f.s.container() {
 			container = append(container, f)
 		}
+	}
+	if len(container) > 1000 {
+		return nil, nil, errors.New("Visio: höchstens 1000 Container je Zeichnung")
 	}
 	for _, f := range formen {
 		s := f.s

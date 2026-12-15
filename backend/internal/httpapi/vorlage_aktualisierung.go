@@ -42,19 +42,29 @@ type VorlageAktualisierung struct {
 // vorlageKandidat: a newer version of the template; loading its contents
 // costs an export, so it happens only for preview and taking over.
 type vorlageKandidat struct {
+	hier    string // version recorded for the Verbund
 	version string
 	laden   func() (*Archiv, error)
+	// fremd: template of another tenant (details in verbund_herkunft_fremd).
+	fremd bool
 	// genutzt: after taking over (Weitergabe in the source tenant).
 	genutzt func()
 }
 
 // neuereVorlage finds the newest version of the template a Verbund came
 // from, if newer than the recorded one. Without a recorded version there is
-// nothing to compare.
-func (s *Server) neuereVorlage(r *http.Request, q db.Querier, tenant string, vid uuid.UUID) (*vorlageKandidat, db.VerbundHerkunft, error) {
+// nothing to compare. A template of another tenant was read before
+// (fremdeVorlage) and is passed in.
+func (s *Server) neuereVorlage(r *http.Request, q db.Querier, tenant string, vid uuid.UUID, fremd *vorlageKandidat) (*vorlageKandidat, db.VerbundHerkunft, error) {
 	h, err := q.GetVerbundHerkunft(r.Context(), db.GetVerbundHerkunftParams{TenantID: tenant, VerbundID: vid})
-	if err != nil || h.ProfilVersion == "" {
+	if err != nil {
 		return nil, h, err
+	}
+	if h.Art == "anderer_mandant" {
+		return fremd, h, nil
+	}
+	if h.ProfilVersion == "" {
+		return nil, h, nil
 	}
 	switch h.Art {
 	case "mitgeliefert":
@@ -70,7 +80,7 @@ func (s *Server) neuereVorlage(r *http.Request, q db.Querier, tenant string, vid
 			}
 		}
 		if best != nil {
-			return &vorlageKandidat{version: best.Vorlage.Version, laden: func() (*Archiv, error) { return best, nil }}, h, nil
+			return &vorlageKandidat{hier: h.ProfilVersion, version: best.Vorlage.Version, laden: func() (*Archiv, error) { return best, nil }}, h, nil
 		}
 	case "mandant":
 		vls, err := q.ListVerbundVorlagen(r.Context(), tenant)
@@ -107,7 +117,7 @@ func (s *Server) neuereVorlage(r *http.Request, q db.Querier, tenant string, vid
 				continue
 			}
 			quelle := vl.VerbundID
-			return &vorlageKandidat{version: vl.ProfilVersion, laden: func() (*Archiv, error) {
+			return &vorlageKandidat{hier: h.ProfilVersion, version: vl.ProfilVersion, laden: func() (*Archiv, error) {
 				a, err := exportArchiv(r, q, quelle)
 				if err == nil {
 					vorlageFiltern(a, VorlageInput{})
@@ -115,71 +125,78 @@ func (s *Server) neuereVorlage(r *http.Request, q db.Querier, tenant string, vid
 				return a, err
 			}}, h, nil
 		}
-	case "anderer_mandant":
-		if h.QuelleMandant.Valid && h.QuelleVerbundID.Valid {
-			return s.vorlageAndererMandant(r, h)
-		}
 	}
 	return nil, h, nil
 }
 
-// vorlageAndererMandant: the template in the source tenant, read with the
-// person's own rights there (as when the Verbund was built from it).
-func (s *Server) vorlageAndererMandant(r *http.Request, h db.VerbundHerkunft) (*vorlageKandidat, db.VerbundHerkunft, error) {
-	mandant, quelle := h.QuelleMandant.String, uuid.UUID(h.QuelleVerbundID.Bytes)
-	pq, err := principal(r).Select(mandant)
+// fremdeVorlage reads a template of another tenant before the update's own
+// transaction (no nested transactions): the recorded source, then – with
+// the person's own rights there – its version and, if wanted, its contents
+// in one transaction. nil: not from another tenant, no access, nothing new.
+func (s *Server) fremdeVorlage(r *http.Request, vid uuid.UUID, mitInhalt bool) (*vorlageKandidat, error) {
+	sc := scope(r)
+	var f db.VerbundHerkunftFremd
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		var err error
+		f, err = q.GetVerbundHerkunftFremd(r.Context(), db.GetVerbundHerkunftFremdParams{TenantID: sc.TenantID, VerbundID: vid})
+		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && f.ProfilVersion == "" {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	pq, err := principal(r).Select(f.QuelleMandant)
 	if err != nil || !pq.HasAnyRole(auth.ReadRoles...) {
-		return nil, h, nil // no access there: no hint
+		return nil, nil // no access there: no hint
 	}
 	rq := r.WithContext(auth.WithPrincipal(r.Context(), pq))
 	var version, name string
+	var a *Archiv
 	err = s.tx.InTenant(r.Context(), scope(rq), func(q db.Querier) error {
-		vl, err := q.GetVerbundVorlage(r.Context(), db.GetVerbundVorlageParams{TenantID: mandant, VerbundID: quelle})
+		vl, err := q.GetVerbundVorlage(r.Context(), db.GetVerbundVorlageParams{TenantID: f.QuelleMandant, VerbundID: f.QuelleVerbundID})
 		if err != nil {
 			return err
 		}
-		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: mandant, ID: quelle})
+		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: f.QuelleMandant, ID: f.QuelleVerbundID})
 		if err != nil {
 			return err
 		}
 		ich, err := meineRechte(rq, q, v)
-		if err != nil || !ich.Erlaubt("") {
-			return cmpOrErr(err, pgx.ErrNoRows)
+		if err != nil {
+			return err
+		}
+		if !ich.Erlaubt("") {
+			return pgx.ErrNoRows
 		}
 		version, name = vl.ProfilVersion, v.Name
-		return nil
-	})
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && versionVergleich(version, h.ProfilVersion) <= 0 {
-		return nil, h, nil
-	}
-	if err != nil {
-		return nil, h, err
-	}
-	return &vorlageKandidat{
-		version: version,
-		laden: func() (*Archiv, error) {
-			var a *Archiv
-			err := s.tx.InTenant(r.Context(), scope(rq), func(q db.Querier) error {
-				var err error
-				a, err = exportArchiv(rq, q, quelle)
-				return err
-			})
-			if err == nil {
-				vorlageFiltern(a, VorlageInput{})
-			}
-			return a, err
-		},
-		genutzt: func() {
-			s.weitergabeVermerken(rq, VorlageInput{QuelleMandant: mandant, QuelleVerbundID: leereUUID(quelle)}, name, true)
-		},
-	}, h, nil
-}
-
-func cmpOrErr(err, sonst error) error {
-	if err != nil {
+		if !mitInhalt || versionVergleich(version, f.ProfilVersion) <= 0 {
+			return nil
+		}
+		a, err = exportArchiv(rq, q, f.QuelleVerbundID)
 		return err
+	})
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && versionVergleich(version, f.ProfilVersion) <= 0 {
+		return nil, nil
 	}
-	return sonst
+	if err != nil {
+		return nil, err
+	}
+	if a != nil {
+		vorlageFiltern(a, VorlageInput{})
+	}
+	quelle := VorlageInput{QuelleMandant: f.QuelleMandant, QuelleVerbundID: leereUUID(f.QuelleVerbundID)}
+	return &vorlageKandidat{
+		hier: f.ProfilVersion, version: version, fremd: true,
+		laden: func() (*Archiv, error) {
+			if a == nil {
+				return nil, errors.New("template contents not loaded")
+			}
+			return a, nil
+		},
+		genutzt: func() { s.weitergabeVermerken(rq, quelle, name, true) },
+	}, nil
 }
 
 // entscheidungenUebernehmen adds the template's modelling decisions the
@@ -218,9 +235,14 @@ func entscheidungenUebernehmen(r *http.Request, q db.Querier, tenant, user strin
 		x, ok := hier[k]
 		return pgtype.UUID{Bytes: x, Valid: ok}, ok
 	}
-	kats, err := q.ListVerbundKataloge(ctx, db.ListVerbundKatalogeParams{TenantID: tenant, VerbundID: vid})
+	// Only catalogs the person may write in this Verbund (Regelwerk scopes).
+	kats, err := schreibbareKataloge(r, q, tenant, vid)
 	if err != nil {
 		return 0, nil, err
+	}
+	erlaubt := map[uuid.UUID]bool{}
+	for _, k := range kats {
+		erlaubt[k.ID] = true
 	}
 	anf := map[AnfRef]uuid.UUID{}
 	if len(a.Ausnahmen) > 0 {
@@ -254,7 +276,7 @@ func entscheidungenUebernehmen(r *http.Request, q db.Querier, tenant, user strin
 	for _, x := range a.Ausnahmen {
 		z, ok1 := zid(x.Zielobjekt)
 		aid, ok2 := anf[x.Anforderung]
-		if !ok1 || !ok2 {
+		if !ok1 || !ok2 || x.Art != "ausgeschlossen" && x.Art != "hinzugefuegt" {
 			ohne++
 			continue
 		}
@@ -268,6 +290,35 @@ func entscheidungenUebernehmen(r *http.Request, q db.Querier, tenant, user strin
 		da[key(z, aid.String())] = true
 		n++
 	}
+	// Bausteine as in the API: assigned to the target (in a writable
+	// catalog) and not deliberately added by hand.
+	var modell *ModellierungResponse
+	if len(a.BausteinAusschluesse) > 0 {
+		d, err := ladeVerbundDatenIn(r, q, vid)
+		if err != nil {
+			return 0, nil, err
+		}
+		modell = &d.Modellierung
+	}
+	bausteinOK := func(z pgtype.UUID, baustein string) bool {
+		n := 0
+		for _, ziel := range modell.Ziele {
+			if (ziel.ZielobjektID == nil) != !z.Valid || ziel.ZielobjektID != nil && *ziel.ZielobjektID != uuid.UUID(z.Bytes) {
+				continue
+			}
+			for _, e := range ziel.Eintraege {
+				an := modell.Anforderungen[e.AnforderungID]
+				if bausteinVon(an.Kennung) != baustein || !erlaubt[an.KatalogID] {
+					continue
+				}
+				if e.Grund == "manuell" {
+					return false
+				}
+				n++
+			}
+		}
+		return n > 0
+	}
 	for _, x := range a.BausteinAusschluesse {
 		z, ok := zid(x.Zielobjekt)
 		if !ok || !reBausteinKennung.MatchString(x.Baustein) {
@@ -275,6 +326,10 @@ func entscheidungenUebernehmen(r *http.Request, q db.Querier, tenant, user strin
 			continue
 		}
 		if da[key(z, "b:"+x.Baustein)] {
+			continue
+		}
+		if !bausteinOK(z, x.Baustein) {
+			ohne++
 			continue
 		}
 		if _, err := q.CreateBausteinAusschluss(ctx, db.CreateBausteinAusschlussParams{TenantID: tenant, VerbundID: vid, ZielobjektID: z,
@@ -286,7 +341,7 @@ func entscheidungenUebernehmen(r *http.Request, q db.Querier, tenant, user strin
 	}
 	var warn []string
 	if ohne > 0 {
-		warn = append(warn, fmt.Sprintf("%d Modellierungsentscheidung(en) der Vorlage nicht übernommen (Zielobjekt nicht eindeutig oder Katalog im Verbund nicht verwendet)", ohne))
+		warn = append(warn, fmt.Sprintf("%d Modellierungsentscheidung(en) der Vorlage nicht übernommen (Zielobjekt nicht eindeutig, Katalog oder Baustein hier nicht verwendet bzw. für dich nicht schreibbar)", ohne))
 	}
 	return n, warn, nil
 }
@@ -351,15 +406,20 @@ func (s *Server) vorlageAktualisierung(w http.ResponseWriter, r *http.Request) {
 	errRollback := errors.New("dry run")
 	errVersion := errors.New("version changed")
 	var genutzt func()
-	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		k, h, err := s.neuereVorlage(r, q, sc.TenantID, vid)
+	fremd, err := s.fremdeVorlage(r, vid, vorschau)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		k, h, err := s.neuereVorlage(r, q, sc.TenantID, vid, fremd)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // not built from a template
 		}
 		if err != nil || k == nil {
 			return err
 		}
-		out = VorlageAktualisierung{Verfuegbar: true, Titel: h.Titel, VersionHier: h.ProfilVersion, VersionNeu: k.version}
+		out = VorlageAktualisierung{Verfuegbar: true, Titel: h.Titel, VersionHier: k.hier, VersionNeu: k.version}
 		genutzt = k.genutzt
 		if uebernehmen && in.VersionNeu != k.version {
 			return errVersion
@@ -382,11 +442,16 @@ func (s *Server) vorlageAktualisierung(w http.ResponseWriter, r *http.Request) {
 		if uebernehmen {
 			// A second take-over at the same time waits here and then finds
 			// the version already taken over.
-			jetzt, err := q.SperreVerbundHerkunft(r.Context(), db.SperreVerbundHerkunftParams{TenantID: sc.TenantID, VerbundID: vid})
+			var jetzt string
+			if k.fremd {
+				jetzt, err = q.SperreVerbundHerkunftFremd(r.Context(), db.SperreVerbundHerkunftFremdParams{TenantID: sc.TenantID, VerbundID: vid})
+			} else {
+				jetzt, err = q.SperreVerbundHerkunft(r.Context(), db.SperreVerbundHerkunftParams{TenantID: sc.TenantID, VerbundID: vid})
+			}
 			if err != nil {
 				return err
 			}
-			if jetzt != h.ProfilVersion {
+			if jetzt != k.hier {
 				return errVersion
 			}
 		}
@@ -413,6 +478,10 @@ func (s *Server) vorlageAktualisierung(w http.ResponseWriter, r *http.Request) {
 		out.Vorschau = &res
 		if !uebernehmen {
 			return errRollback
+		}
+		if k.fremd {
+			return q.UpdateVerbundHerkunftFremdVersion(r.Context(), db.UpdateVerbundHerkunftFremdVersionParams{TenantID: sc.TenantID, VerbundID: vid,
+				ProfilVersion: k.version})
 		}
 		return q.UpdateVerbundHerkunftVersion(r.Context(), db.UpdateVerbundHerkunftVersionParams{TenantID: sc.TenantID, VerbundID: vid,
 			ProfilVersion: k.version})

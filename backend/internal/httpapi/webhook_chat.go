@@ -51,7 +51,9 @@ func (s *Server) chatText(msg WebhookNachricht) string {
 	var typen []*zaehler
 	verbuende := map[uuid.UUID]bool{}
 	for _, e := range msg.Ereignisse {
-		verbuende[e.VerbundID] = true
+		if e.VerbundID != uuid.Nil {
+			verbuende[e.VerbundID] = true
+		}
 		i := slices.IndexFunc(typen, func(z *zaehler) bool { return z.typ == e.Typ })
 		if i < 0 {
 			typen = append(typen, &zaehler{typ: e.Typ, aktion: map[string]int{}})
@@ -77,6 +79,9 @@ func (s *Server) chatText(msg WebhookNachricht) string {
 		teile = append(teile, titel+": "+strings.Join(a, ", "))
 	}
 	wo := "einem Informationsverbund"
+	if len(verbuende) == 0 {
+		wo = "Basalt"
+	}
 	if len(verbuende) > 1 {
 		wo = fmt.Sprintf("%d Informationsverbünden", len(verbuende))
 	}
@@ -85,17 +90,18 @@ func (s *Server) chatText(msg WebhookNachricht) string {
 	if n == 1 {
 		wort = "Änderung"
 	}
-	text := fmt.Sprintf("Basalt: %d %s in %s – %s", n, wort, wo, strings.Join(teile, "; "))
+	text := fmt.Sprintf("%d %s in %s – %s", n, wort, wo, strings.Join(teile, "; "))
+	if wo != "Basalt" {
+		text = "Basalt: " + text
+	}
 	link := s.appLink("/")
 	if len(verbuende) == 1 {
 		for id := range verbuende {
-			if id != uuid.Nil {
-				link = s.appLink("/verbuende/" + id.String())
-			}
+			link = s.appLink("/verbuende/" + id.String())
 		}
 	}
 	if link != "" {
-		text += "\n" + link
+		text += "\n\n" + link // Teams renders a single line break as a space
 	}
 	return text
 }

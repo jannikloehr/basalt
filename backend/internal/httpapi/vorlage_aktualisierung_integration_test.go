@@ -158,9 +158,9 @@ func TestVorlageAktualisierungEntscheidungenUndMandant(t *testing.T) {
 		}
 	}
 	vorlage("1")
-	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+src+`","name":"Büro Kunde"}`)
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+src+`","name":"Büro Kunde","details":true}`)
 	hier := mustJSON[ArchivImportErgebnis](t, code, 201, body).VerbundID.String()
-	code, body = doMandant(t, ts, "kai", "globex", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+src+`","name":"Büro Globex"}`)
+	code, body = doMandant(t, ts, "kai", "globex", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+src+`","name":"Büro Globex","details":true}`)
 	fremd := mustJSON[ArchivImportErgebnis](t, code, 201, body).VerbundID.String()
 
 	// Version 2 of the template decides: APP.1.1 not relevant, APP.1.2.A1 added.
@@ -211,6 +211,12 @@ func TestVorlageAktualisierungEntscheidungenUndMandant(t *testing.T) {
 	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/"+fremd, "")
 	if v := mustJSON[Verbund](t, code, 200, body); v.Herkunft == nil || v.Herkunft.Version != "" || strings.Contains(string(body), "acme") {
 		t.Errorf("herkunft: %s", body)
+	}
+	// The change log of globex (ISB, auditors) names neither the source
+	// tenant nor its Verbund or template version.
+	code, body = do(t, ts, "carol", "GET", "/api/v1/audit?entityType=verbund_herkunft", "")
+	if code != 200 || strings.Contains(string(body), "acme") || strings.Contains(string(body), src) || !strings.Contains(string(body), fremd) {
+		t.Errorf("audit of globex: %d %.600s", code, body)
 	}
 	admin, err := pgx.Connect(ctx, tdb.AdminURL)
 	if err != nil {

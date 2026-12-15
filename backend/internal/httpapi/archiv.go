@@ -951,11 +951,22 @@ func (im *archivImporter) run() error {
 		im.res.Vorlage = true
 	}
 	if h := im.opt.Herkunft; h != nil {
-		if err := im.q.CreateVerbundHerkunft(im.r.Context(), db.CreateVerbundHerkunftParams{TenantID: im.sc.TenantID, VerbundID: v.ID,
-			Art: h.Art, Titel: h.Titel, Herausgeber: h.Herausgeber, ProfilVersion: h.Version, Quelle: h.Quelle,
-			QuelleVerbundID: pgtype.UUID{Bytes: h.QuelleVerbund, Valid: h.QuelleVerbund != uuid.Nil},
-			QuelleMandant:   pgtype.Text{String: h.QuelleMandant, Valid: h.QuelleMandant != ""}, CreatedBy: im.user}); err != nil {
+		p := db.CreateVerbundHerkunftParams{TenantID: im.sc.TenantID, VerbundID: v.ID, Art: h.Art, Titel: h.Titel,
+			Herausgeber: h.Herausgeber, ProfilVersion: h.Version, Quelle: h.Quelle,
+			QuelleVerbundID: pgtype.UUID{Bytes: h.QuelleVerbund, Valid: h.QuelleVerbund != uuid.Nil}, CreatedBy: im.user}
+		fremd := h.Art == "anderer_mandant"
+		if fremd {
+			// Details of the other client stay out of the change log.
+			p.ProfilVersion, p.QuelleVerbundID = "", pgtype.UUID{}
+		}
+		if err := im.q.CreateVerbundHerkunft(im.r.Context(), p); err != nil {
 			return err
+		}
+		if fremd && h.QuelleMandant != "" && h.QuelleVerbund != uuid.Nil {
+			if err := im.q.CreateVerbundHerkunftFremd(im.r.Context(), db.CreateVerbundHerkunftFremdParams{TenantID: im.sc.TenantID,
+				VerbundID: v.ID, QuelleMandant: h.QuelleMandant, QuelleVerbundID: h.QuelleVerbund, ProfilVersion: h.Version}); err != nil {
+				return err
+			}
 		}
 	}
 
