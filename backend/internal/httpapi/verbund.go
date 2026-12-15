@@ -246,6 +246,9 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 		}
 		if h, err := q.GetVerbundHerkunft(r.Context(), db.GetVerbundHerkunftParams{TenantID: p.TenantID, VerbundID: id}); err == nil {
 			herkunft = &Herkunft{Art: h.Art, Titel: h.Titel, Herausgeber: h.Herausgeber, Version: h.ProfilVersion, Quelle: h.Quelle}
+			if h.Art == "anderer_mandant" {
+				herkunft.Version = "" // free text of the other client
+			}
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}

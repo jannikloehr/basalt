@@ -37,11 +37,12 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
       notifications.show({
         color: "green",
         message: t(
-          "Vorlage {{v}} übernommen: {{n}} neue Zielobjekte, {{b}} Beziehungen",
+          "Vorlage {{v}} übernommen: {{n}} neue Zielobjekte, {{b}} Beziehungen, {{e}} Modellierungsentscheidungen",
           {
             v: r.versionNeu,
             n: r.vorschau?.neu ?? 0,
             b: r.vorschau?.beziehungen ?? 0,
+            e: r.entscheidungen ?? 0,
           },
         ),
       });
@@ -57,7 +58,8 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
   const a = p.data?.verfuegbar ? p.data : q.data;
   if (!a?.verfuegbar) return null;
   const v = a.vorschau;
-  const nichtsNeu = !!v && v.neu === 0 && v.beziehungen === 0;
+  const nichtsNeu =
+    !!v && v.neu === 0 && v.beziehungen === 0 && !a.entscheidungen;
   return (
     <Alert
       color="blue"
@@ -73,8 +75,8 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
           (nichtsNeu
             ? t("An der Struktur ändert sich nichts.")
             : t(
-                "Übernehmen ergänzt {{n}} Zielobjekte und {{b}} Beziehungen; nichts wird gelöscht oder überschrieben.",
-                { n: v.neu, b: v.beziehungen },
+                "Übernehmen ergänzt {{n}} Zielobjekte, {{b}} Beziehungen und {{e}} Modellierungsentscheidungen; nichts wird gelöscht oder überschrieben.",
+                { n: v.neu, b: v.beziehungen, e: a.entscheidungen ?? 0 },
               ))}
       </Text>
       {v && v.warnungen.length > 0 && (

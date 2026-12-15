@@ -636,6 +636,7 @@ type VerbundHerkunft struct {
 	CreatedBy       string      `json:"createdBy"`
 	CreatedAt       time.Time   `json:"createdAt"`
 	QuelleVerbundID pgtype.UUID `json:"quelleVerbundId"`
+	QuelleMandant   pgtype.Text `json:"quelleMandant"`
 }
 
 type VerbundKatalog struct {

@@ -118,8 +118,8 @@ func (q *Queries) BefristungenBald(ctx context.Context, arg BefristungenBaldPara
 }
 
 const createVerbundHerkunft = `-- name: CreateVerbundHerkunft :exec
-INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, quelle_mandant, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (tenant_id, verbund_id) DO NOTHING
 `
 
@@ -132,6 +132,7 @@ type CreateVerbundHerkunftParams struct {
 	ProfilVersion   string      `json:"profilVersion"`
 	Quelle          string      `json:"quelle"`
 	QuelleVerbundID pgtype.UUID `json:"quelleVerbundId"`
+	QuelleMandant   pgtype.Text `json:"quelleMandant"`
 	CreatedBy       string      `json:"createdBy"`
 }
 
@@ -145,6 +146,7 @@ func (q *Queries) CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHe
 		arg.ProfilVersion,
 		arg.Quelle,
 		arg.QuelleVerbundID,
+		arg.QuelleMandant,
 		arg.CreatedBy,
 	)
 	return err
@@ -224,7 +226,7 @@ func (q *Queries) DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVor
 }
 
 const getVerbundHerkunft = `-- name: GetVerbundHerkunft :one
-SELECT tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, id, created_by, created_at, quelle_verbund_id FROM verbund_herkunft WHERE tenant_id = $1 AND verbund_id = $2
+SELECT tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, id, created_by, created_at, quelle_verbund_id, quelle_mandant FROM verbund_herkunft WHERE tenant_id = $1 AND verbund_id = $2
 `
 
 type GetVerbundHerkunftParams struct {
@@ -247,6 +249,7 @@ func (q *Queries) GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunft
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.QuelleVerbundID,
+		&i.QuelleMandant,
 	)
 	return i, err
 }

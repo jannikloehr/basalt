@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Vorlagen-Aktualisierung übernimmt auch Modellierungsentscheidungen (Ausnahmen, nicht relevante Bausteine) mit neutraler Begründung und funktioniert für Musterverbünde aus anderen Mandanten – nur für Personen mit Lesezugriff dort, ohne deren Namen zu zeigen, mit Weitergabe-Vermerk in der Quelle (Migration 00052).
 - Härtung: Die API startet nicht, wenn die Laufzeitrolle im Schema `public` Objekte anlegen darf (etwa bei Azure Database for PostgreSQL, wo `public` allen offensteht); Einrichtung für Azure im Betriebshandbuch.
 - Vorlagen mit Branche: gekennzeichnete und mitgelieferte Vorlagen nennen ihre Branche, die Auswahl „Aus Vorlage“ filtert danach.
 - Vorlagen: Verbünde aus einer mitgelieferten oder einer Vorlage des eigenen Mandanten erfahren von einer neueren Version und übernehmen neue Zielobjekte und Beziehungen (Vorschau, nichts wird gelöscht); die Herkunft merkt sich den Musterverbund (Migration 00051), übernommen wird genau die Version der Vorschau.

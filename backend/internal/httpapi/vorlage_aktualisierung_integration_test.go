@@ -1,8 +1,16 @@
 package httpapi
 
 import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/jannikloehr/basalt/backend/internal/catalog"
 )
 
 // A Verbund built from a template of the tenant learns of a newer template
@@ -113,5 +121,104 @@ func TestVorlageZeilenWarnung(t *testing.T) {
 	rows, warn := vorlageZeilen(a)
 	if len(rows) != 3 || len(warn) != 1 || !strings.Contains(warn[0], "verantwortlich_fuer") {
 		t.Errorf("%q %q", rows, warn)
+	}
+}
+
+// A newer template version also brings its modelling decisions (with the
+// neutral justification), and a template of another tenant is offered only
+// to people who may read it there; the source tenant notes the use.
+func TestVorlageAktualisierungEntscheidungenUndMandant(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	ctx := context.Background()
+	if err := catalog.ImportKompendium(ctx, tdb.OwnerURL, strings.NewReader(miniKompendium), slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	code, body := do(t, ts, "alice", "GET", "/api/v1/kataloge", "")
+	var kat struct {
+		Kataloge []Katalog `json:"kataloge"`
+	}
+	_ = json.Unmarshal(body, &kat)
+	komp := ""
+	for _, k := range kat.Kataloge {
+		if k.Typ == "kompendium" {
+			komp = k.ID.String()
+		}
+	}
+	if code != 200 || komp == "" {
+		t.Fatalf("kompendium: %d", code)
+	}
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Muster Büro","katalogIds":["`+komp+`"]}`)
+	src := mustJSON[Verbund](t, code, 201, body).ID.String()
+	api := "/api/v1/verbuende/" + src
+	code, body = do(t, ts, "alice", "POST", api+"/zielobjekte", `{"typ":"anwendung","name":"Office","attribute":{"kategorien":["APP.1.1 Office-Produkte"]}}`)
+	app := mustJSON[Zielobjekt](t, code, 201, body).ID.String()
+	vorlage := func(version string) {
+		if c, b := do(t, ts, "alice", "PUT", api+"/vorlage", `{"titel":"Büro","herausgeber":"Beratung","version":"`+version+`"}`); c != 200 {
+			t.Fatalf("vorlage %s: %d %s", version, c, b)
+		}
+	}
+	vorlage("1")
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+src+`","name":"Büro Kunde"}`)
+	hier := mustJSON[ArchivImportErgebnis](t, code, 201, body).VerbundID.String()
+	code, body = doMandant(t, ts, "kai", "globex", "POST", "/api/v1/verbuende/aus-vorlage", `{"quelleMandant":"acme","quelleVerbundId":"`+src+`","name":"Büro Globex"}`)
+	fremd := mustJSON[ArchivImportErgebnis](t, code, 201, body).VerbundID.String()
+
+	// Version 2 of the template decides: APP.1.1 not relevant, APP.1.2.A1 added.
+	if c, b := do(t, ts, "alice", "POST", api+"/bausteine/ausschluss", `{"zielobjektId":"`+app+`","baustein":"APP.1.1","begruendung":"Bei Acme kein Office"}`); c != 201 && c != 200 {
+		t.Fatalf("ausschluss: %d %s", c, b)
+	}
+	code, body = do(t, ts, "bob", "GET", api+"/modellierung", "")
+	for id, a := range mustJSON[ModellierungResponse](t, code, 200, body).Anforderungen {
+		if a.Kennung == "APP.1.2.A1" {
+			if c, b := do(t, ts, "alice", "POST", api+"/ausnahmen", `{"zielobjektId":"`+app+`","anforderungId":"`+id.String()+`","art":"hinzugefuegt","begruendung":"Browser bei Acme"}`); c != 201 {
+				t.Fatalf("ausnahme: %d %s", c, b)
+			}
+		}
+	}
+	vorlage("2")
+
+	pfad := "/api/v1/verbuende/" + hier + "/vorlage-aktualisierung"
+	code, body = do(t, ts, "alice", "GET", pfad+"?vorschau=1", "")
+	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); !a.Verfuegbar || a.Entscheidungen != 2 {
+		t.Fatalf("preview: %s", body)
+	}
+	code, body = do(t, ts, "alice", "POST", pfad, `{"versionNeu":"2"}`)
+	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); a.Entscheidungen != 2 {
+		t.Fatalf("take over: %s", body)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+hier+"/export", "")
+	var a Archiv
+	if code != 200 || json.Unmarshal(body, &a) != nil || len(a.Ausnahmen) != 1 || len(a.BausteinAusschluesse) != 1 ||
+		a.Ausnahmen[0].Begruendung != begruendungAusVorlage || a.BausteinAusschluesse[0].Begruendung != begruendungAusVorlage {
+		t.Fatalf("decisions after take-over: %+v %+v", a.Ausnahmen, a.BausteinAusschluesse)
+	}
+
+	// Another tenant: kai may read the template at acme, carol may not.
+	fpfad := "/api/v1/verbuende/" + fremd + "/vorlage-aktualisierung"
+	code, body = do(t, ts, "carol", "GET", fpfad, "")
+	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); a.Verfuegbar {
+		t.Errorf("offered without access to the source: %s", body)
+	}
+	code, body = doMandant(t, ts, "kai", "globex", "GET", fpfad, "")
+	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); !a.Verfuegbar || a.VersionNeu != "2" || a.Titel != "Verbund aus einem anderen Mandanten" {
+		t.Fatalf("other tenant: %s", body)
+	}
+	code, body = doMandant(t, ts, "kai", "globex", "POST", fpfad, `{"versionNeu":"2"}`)
+	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); a.Entscheidungen != 2 {
+		t.Fatalf("other tenant take over: %s", body)
+	}
+	// The origin shows no free text of the other client.
+	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/"+fremd, "")
+	if v := mustJSON[Verbund](t, code, 200, body); v.Herkunft == nil || v.Herkunft.Version != "" || strings.Contains(string(body), "acme") {
+		t.Errorf("herkunft: %s", body)
+	}
+	admin, err := pgx.Connect(ctx, tdb.AdminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close(ctx)
+	var n int
+	if err := admin.QueryRow(ctx, `SELECT count(*) FROM verbund_weitergabe WHERE tenant_id = 'acme' AND verbund_id = $1 AND anderer_mandant`, src).Scan(&n); err != nil || n != 2 {
+		t.Errorf("weitergabe at acme: %d %v", n, err)
 	}
 }

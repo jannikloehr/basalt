@@ -225,7 +225,12 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	herkunft := &Herkunft{Art: "mandant", Titel: quellName}
 	if in.QuelleMandant != ziel.TenantID {
 		// Never the other client's Verbund name in this tenant.
-		herkunft = &Herkunft{Art: "anderer_mandant", Titel: "Verbund aus einem anderen Mandanten"}
+		herkunft = &Herkunft{Art: "anderer_mandant", Titel: "Verbund aus einem anderen Mandanten",
+			QuelleVerbund: uuid.UUID(in.QuelleVerbundID), QuelleMandant: in.QuelleMandant}
+		// The version (internal, for updates; not shown in this tenant).
+		if a.Vorlage != nil {
+			herkunft.Version = truncateRunes(a.Vorlage.Version, 60)
+		}
 	}
 	// Template details are free text of the source tenant: only within the
 	// same tenant (another client's names must not appear here).

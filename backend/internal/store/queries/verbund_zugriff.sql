@@ -71,8 +71,8 @@ DELETE FROM verbund_vorlage WHERE tenant_id = @tenant_id AND verbund_id = @verbu
 SELECT * FROM verbund_herkunft WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
 
 -- name: CreateVerbundHerkunft :exec
-INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, created_by)
-VALUES (@tenant_id, @verbund_id, @art, @titel, @herausgeber, @profil_version, @quelle, sqlc.narg(quelle_verbund_id), @created_by)
+INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, quelle_mandant, created_by)
+VALUES (@tenant_id, @verbund_id, @art, @titel, @herausgeber, @profil_version, @quelle, sqlc.narg(quelle_verbund_id), sqlc.narg(quelle_mandant), @created_by)
 ON CONFLICT (tenant_id, verbund_id) DO NOTHING;
 
 -- name: AlleVerbundRechteVon :many

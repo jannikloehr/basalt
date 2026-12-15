@@ -943,6 +943,7 @@ export interface VorlageAktualisierung {
   titel?: string;
   versionHier?: string;
   versionNeu?: string;
+  entscheidungen?: number;
   vorschau?: StrukturImportErgebnis;
 }
 
