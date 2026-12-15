@@ -23,6 +23,12 @@ In der Seitenleiste eines Zielobjekts → *Beziehung hinzufügen*. Basalt bietet
 
 **Abhängigkeiten** zeigt alle Objekte als Graph; Positionen lassen sich verschieben und speichern.
 
+## Import aus CMDB, Inventar oder Netzwerkscan
+
+*Importieren* (oben rechts) übernimmt Zielobjekte aus einer CSV- oder Excel-Datei in den geöffneten Verbund, etwa einem Export aus i-doit, ServiceNow, dem Inventar oder einem Netzwerkscan. Pflichtspalten sind **Name** und **Typ** (Objekttyp wie „IT-System“, „Anwendung“, „Netz“, „Raum“ oder gängige Bezeichnungen wie „Server“, „Client“, „VLAN“, „Switch“). Optional: **CMDB-ID**, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie **Netz**, **Raum**, **Läuft auf** und **Hängt ab von** – diese Spalten legen die Beziehungen an (mehrere Einträge mit Komma getrennt, Verweis über CMDB-ID, Kürzel oder Name). Beispiel: [struktur-cmdb.csv](../beispiele/struktur-cmdb.csv).
+
+Erst zeigt eine **Vorschau**, was neu angelegt, aktualisiert oder übersprungen würde; übernommen wird erst danach. Vorhandene Zielobjekte erkennt Basalt an der CMDB-ID, am Kürzel oder an Name und Typ – ein erneuter Import aktualisiert also, statt Doppelte anzulegen; leere Zellen ändern nichts. **Basalt löscht nichts:** Zielobjekte aus einem früheren Import, die in der Datei fehlen, werden nur aufgeführt. Beziehungen, die einen Zyklus bilden würden oder für die Objekttypen nicht vorgesehen sind, legt Basalt nicht an und nennt sie. Für einen regelmäßigen Abgleich ohne Datei eignet sich ein API-Token (Kapitel 16).
+
 ## Netzplan
 
 **Netzplan** erzeugt den bereinigten Netzplan aus der Strukturanalyse: Netze sind Bereiche, Systeme liegen im angebundenen Netz, gleichartige Komponenten erscheinen als Gruppe. Zone eines Netzes (intern, DMZ, extern) und Merkmale von Verbindungen (Protokoll, verschlüsselt, Außenverbindung) pflegst du direkt dort. Export als SVG oder draw.io; der Report „Bereinigter Netzplan“ und das Referenzdokument A.1 enthalten ihn mit Kommunikationsverbindungen und Vollständigkeitsprüfung.

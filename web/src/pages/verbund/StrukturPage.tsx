@@ -16,7 +16,12 @@ import {
   ThemeIcon,
   Title,
 } from "@mantine/core";
-import { IconListDetails, IconPlus, IconSearch } from "@tabler/icons-react";
+import {
+  IconFileImport,
+  IconListDetails,
+  IconPlus,
+  IconSearch,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
@@ -34,6 +39,7 @@ import { useVerbundId } from "./VerbundLayout";
 import { zeileOeffnet } from "../../lib/a11y";
 import { Blaettern, useSeiten } from "../../components/Blaettern";
 import { Fehler } from "../../components/Fehler";
+import { StrukturImport } from "../../components/StrukturImport";
 
 export function StrukturPage() {
   const { t } = useTranslation();
@@ -46,6 +52,7 @@ export function StrukturPage() {
   const search = useSearch({ from: "/verbuende/$id/struktur" });
   const [filter, setFilter] = useState("");
   const [creating, setCreating] = useState(false);
+  const [importOffen, setImportOffen] = useState(false);
   const kategorie = search.kategorie ?? "alle";
 
   const objekte = useQuery({
@@ -126,13 +133,27 @@ export function StrukturPage() {
           </Text>
         </div>
         {canWrite(me) && (
-          <Button
-            leftSection={<IconPlus size={16} />}
-            onClick={() => setCreating(true)}
-          >
-            {t("Zielobjekt anlegen")}
-          </Button>
+          <Group gap="xs">
+            <Button
+              variant="default"
+              leftSection={<IconFileImport size={16} />}
+              onClick={() => setImportOffen(true)}
+            >
+              {t("Importieren")}
+            </Button>
+            <Button
+              leftSection={<IconPlus size={16} />}
+              onClick={() => setCreating(true)}
+            >
+              {t("Zielobjekt anlegen")}
+            </Button>
+          </Group>
         )}
+        <StrukturImport
+          vid={id}
+          opened={importOffen}
+          onClose={() => setImportOffen(false)}
+        />
       </Group>
 
       <Group justify="space-between" wrap="wrap">

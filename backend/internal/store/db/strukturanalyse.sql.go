@@ -763,6 +763,59 @@ func (q *Queries) UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektPara
 	return i, err
 }
 
+const updateZielobjektImport = `-- name: UpdateZielobjektImport :one
+UPDATE zielobjekt
+SET kuerzel = $1, name = $2, beschreibung = $3, anzahl = $4,
+    verantwortlich = $5, external_id = $6, version = version + 1, updated_at = now()
+WHERE tenant_id = $7 AND id = $8
+RETURNING id, tenant_id, verbund_id, typ, kuerzel, name, beschreibung, anzahl, verantwortlich, attribute, external_id, version, created_by, created_at, updated_at
+`
+
+type UpdateZielobjektImportParams struct {
+	Kuerzel        string      `json:"kuerzel"`
+	Name           string      `json:"name"`
+	Beschreibung   string      `json:"beschreibung"`
+	Anzahl         int32       `json:"anzahl"`
+	Verantwortlich string      `json:"verantwortlich"`
+	ExternalID     pgtype.Text `json:"externalId"`
+	TenantID       string      `json:"tenantId"`
+	ID             uuid.UUID   `json:"id"`
+}
+
+// Structure import (CMDB, scans): fields from the file; the external id
+// links the object to the source for the next import.
+func (q *Queries) UpdateZielobjektImport(ctx context.Context, arg UpdateZielobjektImportParams) (Zielobjekt, error) {
+	row := q.db.QueryRow(ctx, updateZielobjektImport,
+		arg.Kuerzel,
+		arg.Name,
+		arg.Beschreibung,
+		arg.Anzahl,
+		arg.Verantwortlich,
+		arg.ExternalID,
+		arg.TenantID,
+		arg.ID,
+	)
+	var i Zielobjekt
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.VerbundID,
+		&i.Typ,
+		&i.Kuerzel,
+		&i.Name,
+		&i.Beschreibung,
+		&i.Anzahl,
+		&i.Verantwortlich,
+		&i.Attribute,
+		&i.ExternalID,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const wouldCreateCycle = `-- name: WouldCreateCycle :one
 WITH RECURSIVE reach(id) AS (
     SELECT $2::uuid

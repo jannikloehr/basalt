@@ -936,6 +936,17 @@ export interface TisaxKontrolle {
   version: number;
 }
 
+export interface StrukturImportErgebnis {
+  probelauf: boolean;
+  neu: number;
+  aktualisiert: number;
+  unveraendert: number;
+  beziehungen: number;
+  uebersprungen: number;
+  nichtInDatei: string[];
+  warnungen: string[];
+}
+
 export interface TisaxLabel {
   scopeId: string;
   assessmentLevel: "AL2" | "AL3";
@@ -2141,6 +2152,23 @@ export function createApi(getToken: () => string | undefined) {
       a.download = m ? decodeURIComponent(m[1]) : `${format}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    importStruktur: async (
+      vid: string,
+      datei: File,
+      probelauf: boolean,
+    ): Promise<StrukturImportErgebnis> => {
+      const form = new FormData();
+      form.append("datei", datei);
+      const res = await fetch(
+        `/api/v1/verbuende/${vid}/import/struktur?probelauf=${probelauf}`,
+        { method: "POST", headers: { ...authHeaders(getToken()) }, body: form },
+      );
+      if (!res.ok) {
+        const problem = await res.json().catch(() => null);
+        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      }
+      return res.json();
     },
     importArchiv: async (
       datei: File,

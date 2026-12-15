@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Import von Zielobjekten aus CMDB, Inventar oder Netzwerkscan (CSV/Excel) in einen bestehenden Verbund: Vorschau, Abgleich über CMDB-ID, Kürzel oder Name und Typ (erneuter Import aktualisiert statt zu verdoppeln), Beziehungen aus den Spalten Netz, Raum, Läuft auf und Hängt ab von; Basalt löscht nichts und nennt, was in der Datei fehlt.
 - Referenzdokument A.1 (Strukturanalyse) enthält den bereinigten Netzplan mit Kommunikationsverbindungen und Vollständigkeitsprüfung (BSI 200-2).
 - Netzplan-Ausschnitt je Geschäftsprozess oder Anwendung: nur was davon abhängt (entlang der Vererbungsbeziehungen), mit Netzen und Verbindungen; auch für draw.io- und SVG-Export.
 - Anmeldeseite im Basalt-Design: Keycloak-Login-Theme `basalt` (Basaltfeld mit Logo und Claim, Farben der Anwendung, hell und dunkel, deutsch und englisch), als Verzeichnis oder JAR (`deploy/keycloak/theme-jar.sh`); die Realm-Vorlage wählt es aus und schaltet Deutsch/Englisch ein.

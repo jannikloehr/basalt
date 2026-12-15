@@ -392,6 +392,9 @@ type Querier interface {
 	UpdateVorfall(ctx context.Context, arg UpdateVorfallParams) (Vorfall, error)
 	UpdateWebhook(ctx context.Context, arg UpdateWebhookParams) (int64, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
+	// Structure import (CMDB, scans): fields from the file; the external id
+	// links the object to the source for the next import.
+	UpdateZielobjektImport(ctx context.Context, arg UpdateZielobjektImportParams) (Zielobjekt, error)
 	UpsertBenutzer(ctx context.Context, arg UpsertBenutzerParams) error
 	UpsertNis2(ctx context.Context, arg UpsertNis2Params) (Nis2Betroffenheit, error)
 	UpsertRisikoEinstellung(ctx context.Context, arg UpsertRisikoEinstellungParams) (RisikoEinstellung, error)

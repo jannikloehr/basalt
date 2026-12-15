@@ -1,0 +1,8 @@
+CMDB-ID;Kürzel;Name;Typ;Beschreibung;Anzahl;Verantwortlich;Netz;Raum;Läuft auf;Hängt ab von
+CI-100;;Server-LAN;VLAN;Serversegment;;IT-Betrieb;;;;
+CI-101;;Büro-LAN;VLAN;;;IT-Betrieb;;;;
+CI-200;;RZ 1;Raum;Serverraum Erdgeschoss;;Facility;;;;
+CI-300;;srv-db01;Server;Datenbankserver;;IT-Betrieb;Server-LAN;RZ 1;;
+CI-301;;srv-app01;Server;Anwendungsserver;;IT-Betrieb;Server-LAN;RZ 1;;srv-db01
+CI-400;;Clients Büro;Client;Arbeitsplätze;40;IT-Betrieb;Büro-LAN;;;
+CI-500;;Warenwirtschaft;Anwendung;;;Vertrieb;;;srv-app01;

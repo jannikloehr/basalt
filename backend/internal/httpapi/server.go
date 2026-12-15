@@ -272,6 +272,7 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("grundschutz")).Get("/{id}/methodik", s.getMethodik)
 			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireVollzugriff).Get("/{id}/export", s.getExport)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/netzplan", s.getNetzplan)
+			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/import/struktur", s.importStruktur)
 			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireRegelwerk("iso27001")).Get("/{id}/soa", s.getSoa)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/inhalt", s.getVerbundInhalt)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/katalog-updates", s.getKatalogUpdates)

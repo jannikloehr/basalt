@@ -106,3 +106,12 @@ RETURNING *;
 UPDATE beziehung SET beschreibung = @beschreibung, attribute = @attribute, version = version + 1, updated_at = now()
 WHERE tenant_id = @tenant_id AND id = @id AND version = @version
 RETURNING *;
+
+-- name: UpdateZielobjektImport :one
+-- Structure import (CMDB, scans): fields from the file; the external id
+-- links the object to the source for the next import.
+UPDATE zielobjekt
+SET kuerzel = @kuerzel, name = @name, beschreibung = @beschreibung, anzahl = @anzahl,
+    verantwortlich = @verantwortlich, external_id = sqlc.narg(external_id), version = version + 1, updated_at = now()
+WHERE tenant_id = @tenant_id AND id = @id
+RETURNING *;

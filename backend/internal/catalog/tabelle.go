@@ -432,3 +432,33 @@ func tabelleSchreiben(w io.Writer, beispiel [][]string) error {
 	f.SetActiveSheet(0)
 	return f.Write(w)
 }
+
+// Zeilen reads the rows of a CSV (UTF-8, ";" or ",") or XLSX file (first
+// sheet) without interpreting them – for imports with their own columns.
+func Zeilen(dateiname string, data []byte) ([][]string, error) {
+	if strings.HasSuffix(strings.ToLower(dateiname), ".xlsx") {
+		f, err := excelize.OpenReader(bytes.NewReader(data), excelize.Options{UnzipSizeLimit: 64 << 20, UnzipXMLSizeLimit: 32 << 20})
+		if err != nil {
+			return nil, fmt.Errorf("keine gültige XLSX-Datei: %w", err)
+		}
+		defer f.Close()
+		return f.GetRows(f.GetSheetName(0))
+	}
+	data = bytes.TrimPrefix(data, []byte("\xEF\xBB\xBF"))
+	if !utf8.Valid(data) {
+		return nil, errors.New("CSV muss UTF-8-kodiert sein")
+	}
+	first, _, _ := bytes.Cut(data, []byte("\n"))
+	cr := csv.NewReader(bytes.NewReader(data))
+	cr.Comma = ';'
+	if bytes.Count(first, []byte(",")) > bytes.Count(first, []byte(";")) {
+		cr.Comma = ','
+	}
+	cr.FieldsPerRecord = -1
+	cr.LazyQuotes = true
+	rows, err := cr.ReadAll()
+	if err != nil {
+		return nil, fmt.Errorf("CSV: %w", err)
+	}
+	return rows, nil
+}

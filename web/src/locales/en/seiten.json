@@ -596,5 +596,12 @@
   "Ganzer Informationsverbund": "Whole information domain",
   "Ausschnitt": "Section",
   "Ausschnitt für „{{name}}“: nur was davon abhängt (über „nutzt“, „läuft auf“, „ist angebunden an“ …), mit den Netzen und Verbindungen dazwischen. Das Layout bearbeitest du im ganzen Verbund.": "Section for “{{name}}”: only what it depends on (via “uses”, “runs on”, “connected to” …), with the networks and connections between them. Edit the layout in the whole information domain.",
-  "„{{name}}“ hängt noch von keinem IT-System ab. Verbinde in der Strukturanalyse z. B. Prozess → Anwendung („nutzt“) und Anwendung → IT-System („läuft auf“).": "“{{name}}” does not depend on any IT system yet. In the structure analysis, connect e.g. process → application (“uses”) and application → IT system (“runs on”)."
+  "„{{name}}“ hängt noch von keinem IT-System ab. Verbinde in der Strukturanalyse z. B. Prozess → Anwendung („nutzt“) und Anwendung → IT-System („läuft auf“).": "“{{name}}” does not depend on any IT system yet. In the structure analysis, connect e.g. process → application (“uses”) and application → IT system (“runs on”).",
+  "CSV oder Excel, z. B. ein Export aus der CMDB, dem Inventar oder einem Netzwerkscan. Pflichtspalten: Name und Typ. Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie Netz, Raum, Läuft auf und Hängt ab von (legen Beziehungen an).": "CSV or Excel, e.g. an export from the CMDB, the inventory or a network scan. Required columns: Name and Typ (type). Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich as well as Netz, Raum, Läuft auf and Hängt ab von (create relations).",
+  "Diese Zielobjekte stammen aus einem früheren Import, fehlen aber jetzt. Basalt löscht sie nicht – bitte prüfen.": "These target objects come from an earlier import but are missing now. Basalt does not delete them – please check.",
+  "Import übernommen: {{neu}} neu, {{akt}} aktualisiert, {{bez}} Beziehungen": "Import applied: {{neu}} new, {{akt}} updated, {{bez}} relations",
+  "Nicht mehr in der Datei": "No longer in the file",
+  "Vorhandene Zielobjekte werden über CMDB-ID, Kürzel oder Name und Typ erkannt und aktualisiert; leere Zellen ändern nichts. Basalt löscht nichts: Was in der Datei fehlt, wird nur aufgeführt.": "Existing target objects are recognised by CMDB ID, short code or name and type and updated; empty cells change nothing. Basalt deletes nothing: what is missing from the file is only listed.",
+  "Zielobjekte importieren": "Import target objects",
+  "aktualisiert": "updated"
 }
