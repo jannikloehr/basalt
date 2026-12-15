@@ -680,6 +680,7 @@ type VerbundVorlage struct {
 	ID            uuid.UUID `json:"id"`
 	CreatedBy     string    `json:"createdBy"`
 	CreatedAt     time.Time `json:"createdAt"`
+	Branche       string    `json:"branche"`
 }
 
 type VerbundWeitergabe struct {

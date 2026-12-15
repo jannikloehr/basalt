@@ -69,6 +69,8 @@ export interface VorlageMeta {
   version?: string;
   quelle?: string;
   hinweis?: string;
+  /** Industry, e.g. Handwerk, Logistik. */
+  branche?: string;
 }
 
 export interface Herkunft {

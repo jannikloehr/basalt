@@ -249,7 +249,7 @@ func (q *Queries) GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunft
 }
 
 const getVerbundVorlage = `-- name: GetVerbundVorlage :one
-SELECT tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at FROM verbund_vorlage WHERE tenant_id = $1 AND verbund_id = $2
+SELECT tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at, branche FROM verbund_vorlage WHERE tenant_id = $1 AND verbund_id = $2
 `
 
 type GetVerbundVorlageParams struct {
@@ -271,6 +271,7 @@ func (q *Queries) GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlagePa
 		&i.ID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Branche,
 	)
 	return i, err
 }
@@ -434,7 +435,7 @@ func (q *Queries) ListVerbundGruppenBerechtigungen(ctx context.Context, arg List
 }
 
 const listVerbundVorlagen = `-- name: ListVerbundVorlagen :many
-SELECT tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at FROM verbund_vorlage WHERE tenant_id = $1
+SELECT tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at, branche FROM verbund_vorlage WHERE tenant_id = $1
 `
 
 func (q *Queries) ListVerbundVorlagen(ctx context.Context, tenantID string) ([]VerbundVorlage, error) {
@@ -457,6 +458,7 @@ func (q *Queries) ListVerbundVorlagen(ctx context.Context, tenantID string) ([]V
 			&i.ID,
 			&i.CreatedBy,
 			&i.CreatedAt,
+			&i.Branche,
 		); err != nil {
 			return nil, err
 		}
@@ -505,12 +507,12 @@ func (q *Queries) UpdateVerbundHerkunftVersion(ctx context.Context, arg UpdateVe
 }
 
 const upsertVerbundVorlage = `-- name: UpsertVerbundVorlage :one
-INSERT INTO verbund_vorlage (tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO verbund_vorlage (tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, branche, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (tenant_id, verbund_id) DO UPDATE
 SET titel = excluded.titel, herausgeber = excluded.herausgeber, profil_version = excluded.profil_version,
-    quelle = excluded.quelle, hinweis = excluded.hinweis
-RETURNING tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at
+    quelle = excluded.quelle, hinweis = excluded.hinweis, branche = excluded.branche
+RETURNING tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, id, created_by, created_at, branche
 `
 
 type UpsertVerbundVorlageParams struct {
@@ -521,6 +523,7 @@ type UpsertVerbundVorlageParams struct {
 	ProfilVersion string    `json:"profilVersion"`
 	Quelle        string    `json:"quelle"`
 	Hinweis       string    `json:"hinweis"`
+	Branche       string    `json:"branche"`
 	CreatedBy     string    `json:"createdBy"`
 }
 
@@ -533,6 +536,7 @@ func (q *Queries) UpsertVerbundVorlage(ctx context.Context, arg UpsertVerbundVor
 		arg.ProfilVersion,
 		arg.Quelle,
 		arg.Hinweis,
+		arg.Branche,
 		arg.CreatedBy,
 	)
 	var i VerbundVorlage
@@ -547,6 +551,7 @@ func (q *Queries) UpsertVerbundVorlage(ctx context.Context, arg UpsertVerbundVor
 		&i.ID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.Branche,
 	)
 	return i, err
 }

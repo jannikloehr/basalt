@@ -171,6 +171,7 @@
   "risikoObjekte": [],
   "vorlage": {
     "titel": "Beispielvorlage Handwerksbetrieb",
+    "branche": "Handwerk",
     "herausgeber": "Basalt",
     "version": "1.0",
     "quelle": "docs/beispiele/musterverbund-handwerk.basalt.json",

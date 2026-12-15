@@ -86,6 +86,7 @@ type VorlageMeta struct {
 	Version     string `json:"version,omitempty"`
 	Quelle      string `json:"quelle,omitempty"` // URL or citation
 	Hinweis     string `json:"hinweis,omitempty"`
+	Branche     string `json:"branche,omitempty"` // e.g. Handwerk, Logistik
 }
 
 func (m *VorlageMeta) normalisieren() error {
@@ -94,6 +95,7 @@ func (m *VorlageMeta) normalisieren() error {
 	m.Version = truncateRunes(strings.TrimSpace(m.Version), 60)
 	m.Quelle = truncateRunes(strings.TrimSpace(m.Quelle), 500)
 	m.Hinweis = truncateRunes(strings.TrimSpace(m.Hinweis), 2000)
+	m.Branche = truncateRunes(strings.TrimSpace(m.Branche), 100)
 	if m.Titel == "" {
 		return errors.New("Titel der Vorlage fehlt")
 	}
@@ -368,7 +370,7 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		a.Hinweise = append(a.Hinweise, "Der Informationsverbund ist eingeschränkt. Nach dem Import sieht ihn zunächst nur die importierende Person (und wer alle Verbünde sieht); Zugriffe bitte unter „Zugriff“ neu vergeben.")
 	}
 	if vl, err := q.GetVerbundVorlage(ctx, db.GetVerbundVorlageParams{TenantID: sc.TenantID, VerbundID: vid}); err == nil {
-		a.Vorlage = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
+		a.Vorlage = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis, Branche: vl.Branche}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
@@ -940,7 +942,7 @@ func (im *archivImporter) run() error {
 			return archivFehler{err.Error()}
 		}
 		if _, err := im.q.UpsertVerbundVorlage(im.r.Context(), db.UpsertVerbundVorlageParams{TenantID: im.sc.TenantID, VerbundID: v.ID,
-			Titel: vl.Titel, Herausgeber: vl.Herausgeber, ProfilVersion: vl.Version, Quelle: vl.Quelle, Hinweis: vl.Hinweis, CreatedBy: im.user}); err != nil {
+			Titel: vl.Titel, Herausgeber: vl.Herausgeber, ProfilVersion: vl.Version, Quelle: vl.Quelle, Hinweis: vl.Hinweis, Branche: vl.Branche, CreatedBy: im.user}); err != nil {
 			return err
 		}
 		im.res.Vorlage = true

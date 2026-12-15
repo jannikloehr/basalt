@@ -248,13 +248,13 @@ func TestVerbundAusVorlage(t *testing.T) {
 		t.Errorf("editor marks template: %d", c)
 	}
 	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+src+"/vorlage",
-		`{"titel":"Profil Spedition","herausgeber":"Beratung Muster","version":"2.1","quelle":"intern"}`); c != 200 {
+		`{"titel":"Profil Spedition","herausgeber":"Beratung Muster","version":"2.1","quelle":"intern","branche":"Logistik"}`); c != 200 {
 		t.Fatalf("vorlage: %d %s", c, b)
 	}
 	code, body = doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende/vorlagen", "")
 	qs = mustJSON[VorlagenAntwort](t, code, 200, body)
 	for _, m := range qs.Mandanten {
-		if m.Mandant == "acme" && (m.Verbuende[0].Vorlage == nil || m.Verbuende[0].Vorlage.Titel != "Profil Spedition") {
+		if m.Mandant == "acme" && (m.Verbuende[0].Vorlage == nil || m.Verbuende[0].Vorlage.Titel != "Profil Spedition" || m.Verbuende[0].Vorlage.Branche != "Logistik") {
 			t.Errorf("marked template not first: %+v", m.Verbuende[0])
 		}
 	}

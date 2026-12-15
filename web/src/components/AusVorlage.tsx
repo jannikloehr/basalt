@@ -56,28 +56,47 @@ export function AusVorlage({
   const [vorschau, setVorschau] = useState<ArchivImportErgebnis | null>(null);
   const [importiert, setImportiert] = useState<string | null>(null);
 
+  // Industries of the offered templates; a choice narrows the list.
+  const branchen = useMemo(() => {
+    const b = new Set<string>();
+    for (const m of quellen?.mitgeliefert ?? [])
+      if (m.vorlage.branche) b.add(m.vorlage.branche);
+    for (const q of quellen?.mandanten ?? [])
+      for (const v of q.verbuende)
+        if (v.vorlage?.branche) b.add(v.vorlage.branche);
+    return [...b].sort((x, y) => x.localeCompare(y, "de"));
+  }, [quellen]);
+  const [branche, setBranche] = useState<string | null>(null);
   const optionen = useMemo(() => {
+    const passt = (m?: { branche?: string }) =>
+      !branche || m?.branche === branche;
     const gruppen = [];
-    if (quellen?.mitgeliefert.length)
+    if (quellen?.mitgeliefert.some((m) => passt(m.vorlage)))
       gruppen.push({
         group: t("Mitgeliefert"),
-        items: quellen.mitgeliefert.map((m) => ({
+        items: quellen.mitgeliefert.filter((m) => passt(m.vorlage)).map((m) => ({
           value: `mit|${m.schluessel}`,
-          label: m.vorlage.version
-            ? `${m.vorlage.titel} (${m.vorlage.version})`
-            : m.vorlage.titel,
+          label:
+            (m.vorlage.version
+              ? `${m.vorlage.titel} (${m.vorlage.version})`
+              : m.vorlage.titel) +
+            (m.vorlage.branche ? ` · ${m.vorlage.branche}` : ""),
         })),
       });
-    for (const q of quellen?.mandanten ?? [])
-      gruppen.push({
-        group: q.mandantName,
-        items: q.verbuende.map((v) => ({
+    for (const q of quellen?.mandanten ?? []) {
+      const items = q.verbuende
+        .filter((v) => passt(v.vorlage ?? undefined) && (!branche || v.vorlage))
+        .map((v) => ({
           value: `${q.mandant}|${v.id}`,
-          label: v.vorlage ? `★ ${v.vorlage.titel} – ${v.name}` : v.name,
-        })),
-      });
+          label: v.vorlage
+            ? `★ ${v.vorlage.titel} – ${v.name}` +
+              (v.vorlage.branche ? ` · ${v.vorlage.branche}` : "")
+            : v.name,
+        }));
+      if (items.length) gruppen.push({ group: q.mandantName, items });
+    }
     return gruppen;
-  }, [quellen, t]);
+  }, [quellen, t, branche]);
   const [mandant, verbundId] = (quelle ?? "|").split("|");
   const mitgeliefert = mandant === "mit";
   const fremd = !!quelle && !mitgeliefert && mandant !== me?.tenantId;
@@ -141,6 +160,15 @@ export function AusVorlage({
           "Übernimmt den methodischen Rahmen eines bestehenden Verbunds – auch aus einem anderen Mandanten, in dem du arbeitest: Zielobjekte, Beziehungen, Kataloge, Modellierung und Baustein-Entscheidungen.",
         )}
       </Text>
+      <Select
+        label={t("Branche")}
+        placeholder={t("alle Branchen")}
+        clearable
+        data={branchen}
+        value={branche}
+        onChange={setBranche}
+        hidden={branchen.length === 0}
+      />
       <Select
         label={t("Vorlage")}
         placeholder={t("Informationsverbund wählen")}

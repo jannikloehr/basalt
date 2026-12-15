@@ -23,6 +23,7 @@ const leer: VorlageMeta = {
   version: "",
   quelle: "",
   hinweis: "",
+  branche: "",
 };
 
 function Quelle({ q }: { q?: string }) {
@@ -109,6 +110,7 @@ export function VorlageKarte({
               {vorlage.titel}
               {vorlage.version ? ` · ${t("Version")} ${vorlage.version}` : ""}
               {vorlage.herausgeber ? ` · ${vorlage.herausgeber}` : ""}
+              {vorlage.branche ? ` · ${vorlage.branche}` : ""}
             </Text>
             <Quelle q={vorlage.quelle} />
             {vorlage.hinweis && (
@@ -165,6 +167,12 @@ export function VorlageKarte({
                 label={t("Version")}
                 maxLength={60}
                 {...feld("version")}
+              />
+              <TextInput
+                label={t("Branche")}
+                placeholder={t("z. B. Handwerk, Logistik")}
+                maxLength={100}
+                {...feld("branche")}
               />
             </Group>
             <TextInput

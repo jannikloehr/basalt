@@ -115,7 +115,7 @@ func (s *Server) getVorlagenQuellen(w http.ResponseWriter, r *http.Request) {
 			}
 			meta := map[uuid.UUID]*VorlageMeta{}
 			for _, vl := range vls {
-				meta[vl.VerbundID] = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
+				meta[vl.VerbundID] = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis, Branche: vl.Branche}
 			}
 			rechte, err := rechteFuerListe(rm, dq, m.ID, vs)
 			if err != nil {
@@ -423,7 +423,7 @@ func (s *Server) putVerbundVorlage(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		_, err := q.UpsertVerbundVorlage(r.Context(), db.UpsertVerbundVorlageParams{TenantID: sc.TenantID, VerbundID: vid, Titel: in.Titel,
-			Herausgeber: in.Herausgeber, ProfilVersion: in.Version, Quelle: in.Quelle, Hinweis: in.Hinweis, CreatedBy: sc.Username})
+			Herausgeber: in.Herausgeber, ProfilVersion: in.Version, Quelle: in.Quelle, Hinweis: in.Hinweis, Branche: in.Branche, CreatedBy: sc.Username})
 		return err
 	})
 	if !s.handleLadeFehler(w, r, err) {

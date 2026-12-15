@@ -57,11 +57,11 @@ SELECT * FROM verbund_vorlage WHERE tenant_id = @tenant_id AND verbund_id = @ver
 SELECT * FROM verbund_vorlage WHERE tenant_id = @tenant_id;
 
 -- name: UpsertVerbundVorlage :one
-INSERT INTO verbund_vorlage (tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, created_by)
-VALUES (@tenant_id, @verbund_id, @titel, @herausgeber, @profil_version, @quelle, @hinweis, @created_by)
+INSERT INTO verbund_vorlage (tenant_id, verbund_id, titel, herausgeber, profil_version, quelle, hinweis, branche, created_by)
+VALUES (@tenant_id, @verbund_id, @titel, @herausgeber, @profil_version, @quelle, @hinweis, @branche, @created_by)
 ON CONFLICT (tenant_id, verbund_id) DO UPDATE
 SET titel = excluded.titel, herausgeber = excluded.herausgeber, profil_version = excluded.profil_version,
-    quelle = excluded.quelle, hinweis = excluded.hinweis
+    quelle = excluded.quelle, hinweis = excluded.hinweis, branche = excluded.branche
 RETURNING *;
 
 -- name: DeleteVerbundVorlage :execrows

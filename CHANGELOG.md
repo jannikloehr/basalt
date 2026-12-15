@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Vorlagen mit Branche: gekennzeichnete und mitgelieferte Vorlagen nennen ihre Branche, die Auswahl „Aus Vorlage“ filtert danach.
 - Vorlagen: Verbünde aus einer mitgelieferten oder einer Vorlage des eigenen Mandanten erfahren von einer neueren Version und übernehmen neue Zielobjekte und Beziehungen (Vorschau, nichts wird gelöscht).
 - Netzplan aus draw.io importieren (auch komprimierte Dateien): Formen → Zielobjekte mit Typ aus der Form, Container → Netze, Linien → Verbindungen; ein aus Basalt exportierter Netzplan kommt genau zurück. Struktur-Import mit Spalte „Kommuniziert mit“.
 - Korrektur: Verbund aus einer mitgelieferten Vorlage anlegen scheiterte mit „invalid JSON body“ (leere Quell-Angaben wurden abgewiesen).

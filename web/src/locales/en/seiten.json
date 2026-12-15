@@ -615,5 +615,8 @@
   "An der Struktur ändert sich nichts.": "The structure does not change.",
   "Übernehmen ergänzt {{n}} Zielobjekte und {{b}} Beziehungen; nichts wird gelöscht oder überschrieben.": "Applying adds {{n}} target objects and {{b}} relations; nothing is deleted or overwritten.",
   "Als aktuell markieren": "Mark as up to date",
-  "Neue Inhalte übernehmen": "Apply new content"
+  "Neue Inhalte übernehmen": "Apply new content",
+  "Branche": "Industry",
+  "z. B. Handwerk, Logistik": "e.g. crafts, logistics",
+  "alle Branchen": "all industries"
 }

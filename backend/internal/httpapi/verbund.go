@@ -240,7 +240,7 @@ func (s *Server) getVerbund(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if vl, err := q.GetVerbundVorlage(r.Context(), db.GetVerbundVorlageParams{TenantID: p.TenantID, VerbundID: id}); err == nil {
-			vorlage = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
+			vorlage = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis, Branche: vl.Branche}
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
