@@ -33,6 +33,19 @@ const ZAEHLER: [string, string][] = [
   ["bausteinAusschluesse", "Baustein-Entscheidungen"],
   ["risiken", "Risiken"],
 ];
+/** Shown only when the archive contains them (archive version 2). */
+const ZAEHLER_OPTIONAL: [string, string][] = [
+  ["nachweise", "Nachweise"],
+  ["freigaben", "Risikofreigaben"],
+  ["bia", "Business-Impact-Analysen"],
+  ["bcmRessourcen", "BCM-Ressourcen"],
+  ["soa", "SoA-Einträge"],
+  ["tisax", "TISAX-Bewertungen"],
+  ["audits", "Audits"],
+  ["pruefpunkte", "Prüfpunkte"],
+  ["kommentare", "Kommentare"],
+  ["netzplan", "Netzplan-Positionen"],
+];
 
 /** Import of a Basalt-Archiv (backup or migration from another instance). */
 export function ArchivImport() {
@@ -132,7 +145,10 @@ export function ArchivImport() {
               {d.name}
             </Title>
             <SimpleGrid cols={{ base: 2, md: 3 }}>
-              {ZAEHLER.map(([k, l]) => (
+              {[
+                ...ZAEHLER,
+                ...ZAEHLER_OPTIONAL.filter(([k]) => (d.zaehler[k] ?? 0) > 0),
+              ].map(([k, l]) => (
                 <Card key={k} withBorder p="sm">
                   <Text size="sm" c="dimmed">
                     {t(l)}

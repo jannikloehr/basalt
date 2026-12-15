@@ -129,5 +129,11 @@
   "noch nicht bewertet": "not assessed yet",
   "vorher": "before",
   "z. B. Stand Zertifizierungsaudit 2027": "e.g. Snapshot certification audit 2027",
-  "{{n}} festgehaltene Stände (z. B. zu Audits)": "{{n}} snapshots taken (e.g. for audits)"
+  "{{n}} festgehaltene Stände (z. B. zu Audits)": "{{n}} snapshots taken (e.g. for audits)",
+  "Risikofreigaben": "Risk approvals",
+  "Business-Impact-Analysen": "Business impact analyses",
+  "BCM-Ressourcen": "BCM resources",
+  "SoA-Einträge": "SoA entries",
+  "TISAX-Bewertungen": "TISAX assessments",
+  "Netzplan-Positionen": "Network plan positions"
 }
