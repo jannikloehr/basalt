@@ -25,6 +25,7 @@ import { useApi } from "../lib/context";
 import { Fehler } from "../components/Fehler";
 import { tServer } from "../i18n";
 import { KENNUNG_RE, kennungAus } from "./EinrichtungPage";
+import { IdentityProviderKarte } from "../components/IdentityProvider";
 
 /** Administration of the instance by its operator: deployment model and,
  * for service providers, the register of client tenants. */
@@ -51,6 +52,7 @@ export function PlattformPage() {
       </div>
       <BetriebKarte />
       <MandantenRegister dienstleister={dienstleister} />
+      <IdentityProviderKarte dienstleister={dienstleister} />
     </Stack>
   );
 }

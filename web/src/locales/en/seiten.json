@@ -396,7 +396,6 @@
   "Recht": "Right",
   "Recht entziehen": "Revoke right",
   "Rechte": "Rights",
-  "Rollen vergibst du in Keycloak (Realm-Rolle oder Gruppe /tenants/<Mandant>/<Rolle>), Gruppen und den Zugriff auf Informationsverbünde in Basalt. Hier siehst du je Person alles zusammen und woher jedes Recht kommt – fahre mit der Maus über die Markierung.": "Roles are granted in Keycloak (realm role or group /tenants/<tenant>/<role>), groups and access to information domains in Basalt. Here you see everything per person and where each right comes from – hover over the badge.",
   "Stand letzte Anmeldung": "As of last sign-in",
   "Wer darf was": "Who may do what",
   "Zuletzt angemeldet": "Last sign-in",

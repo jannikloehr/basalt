@@ -4,7 +4,10 @@
   "displayName": "Basalt",
   "loginTheme": "basalt",
   "internationalizationEnabled": true,
-  "supportedLocales": ["de", "en"],
+  "supportedLocales": [
+    "de",
+    "en"
+  ],
   "defaultLocale": "de",
   "sslRequired": "external",
   "registrationAllowed": false,
@@ -315,6 +318,20 @@
         "default.reference.value": "otp",
         "default.reference.maxAge": "36000"
       }
+    },
+    {
+      "alias": "mfa-pflicht-rolle-broker",
+      "config": {
+        "condUserRole": "mfa-pflicht",
+        "negate": "false"
+      }
+    },
+    {
+      "alias": "amr-otp-broker",
+      "config": {
+        "default.reference.value": "otp",
+        "default.reference.maxAge": "36000"
+      }
     }
   ],
   "authenticationFlows": [
@@ -383,6 +400,47 @@
         {
           "authenticator": "auth-otp-form",
           "authenticatorConfig": "amr-otp",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": true
+        }
+      ]
+    },
+    {
+      "alias": "post-broker-mfa",
+      "description": "Nach Anmeldung über einen Identity Provider: TOTP Pflicht für Rolle mfa-pflicht",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "flowAlias": "post-broker-mfa-bedingt",
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "autheticatorFlow": true,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "post-broker-mfa-bedingt",
+      "description": "TOTP, wenn der Benutzer die Rolle mfa-pflicht hat (auch über Gruppen des Identity Providers)",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "mfa-pflicht-rolle-broker",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorConfig": "amr-otp-broker",
           "requirement": "REQUIRED",
           "priority": 20,
           "autheticatorFlow": false,

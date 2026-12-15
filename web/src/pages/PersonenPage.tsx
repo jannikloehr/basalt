@@ -30,6 +30,7 @@ import {
 } from "../api";
 import { locale } from "../i18n";
 import { useApi, useMe } from "../lib/context";
+import { Benutzerverwaltung } from "../components/Benutzerverwaltung";
 import { Fehler } from "../components/Fehler";
 import { Blaettern, useSeiten } from "../components/Blaettern";
 
@@ -99,7 +100,7 @@ function PersonenUebersicht() {
     <Stack>
       <Text size="sm" c="dimmed" maw={820}>
         {t(
-          "Rollen vergibst du in Keycloak (Realm-Rolle oder Gruppe /tenants/<Mandant>/<Rolle>), Gruppen und den Zugriff auf Informationsverbünde in Basalt. Hier siehst du je Person alles zusammen und woher jedes Recht kommt – fahre mit der Maus über die Markierung.",
+          "Rollen vergibst du unter „Benutzer verwalten“ (oder direkt in Keycloak), Gruppen und den Zugriff auf Informationsverbünde in Basalt. Hier siehst du je Person alles zusammen und woher jedes Recht kommt – fahre mit der Maus über die Markierung.",
         )}
       </Text>
       <Group gap="xs">
@@ -566,6 +567,7 @@ function Reviews() {
 
 export function PersonenPage() {
   const { t } = useTranslation();
+  const { data: me } = useMe();
   return (
     <Stack>
       <Title order={1} size="h2">
@@ -575,6 +577,9 @@ export function PersonenPage() {
         <Tabs.List>
           <Tabs.Tab value="personen">{t("Wer darf was")}</Tabs.Tab>
           <Tabs.Tab value="reviews">{t("Access Reviews")}</Tabs.Tab>
+          {canDelete(me) && (
+            <Tabs.Tab value="verwalten">{t("Benutzer verwalten")}</Tabs.Tab>
+          )}
         </Tabs.List>
         <Tabs.Panel value="personen" pt="md">
           <PersonenUebersicht />
@@ -582,6 +587,11 @@ export function PersonenPage() {
         <Tabs.Panel value="reviews" pt="md">
           <Reviews />
         </Tabs.Panel>
+        {canDelete(me) && (
+          <Tabs.Panel value="verwalten" pt="md">
+            <Benutzerverwaltung />
+          </Tabs.Panel>
+        )}
       </Tabs>
     </Stack>
   );

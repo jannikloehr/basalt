@@ -717,6 +717,85 @@ export interface Person {
   hinweise: string[];
 }
 
+// --- Benutzerverwaltung (Keycloak) and identity providers ---
+
+export interface VerwaltetePerson {
+  username: string;
+  name: string;
+  email?: string;
+  rollen: string[];
+  aktiv: boolean;
+  foederiert: string[];
+  zweiterFaktor: boolean;
+  wartetAuf: string[];
+  nurHier: boolean;
+  betreiber: boolean;
+  ich: boolean;
+}
+
+export interface BenutzerverwaltungStatus {
+  verfuegbar: boolean;
+  mail: boolean;
+  betrieb: string;
+  rollen: string[];
+  personen: VerwaltetePerson[];
+  hinweis?: string;
+}
+
+export interface NeuePersonInput {
+  username: string;
+  email: string;
+  vorname: string;
+  nachname: string;
+  rolle: string;
+  einladen: boolean;
+}
+
+export interface NeuePersonErgebnis {
+  person: VerwaltetePerson;
+  neu: boolean;
+  startkennwort?: string;
+  eingeladen: boolean;
+}
+
+export interface IdPZuordnung {
+  id: string;
+  name: string;
+  merkmal?: string;
+  wert?: string;
+  gruppe?: string;
+  rolle?: string;
+}
+
+export interface IdentityProvider {
+  alias: string;
+  anzeige: string;
+  typ: "oidc" | "saml" | string;
+  aktiv: boolean;
+  aussteller?: string;
+  mfaFlow: boolean;
+  zuordnungen: IdPZuordnung[];
+}
+
+export interface IdPStatus {
+  verfuegbar: boolean;
+  hinweis?: string;
+  betrieb: string;
+  liste: IdentityProvider[];
+  prefix: string;
+}
+
+export interface NeuerIdPInput {
+  typ: "entra" | "oidc" | "saml";
+  alias: string;
+  anzeige: string;
+  entraTenant?: string;
+  discovery?: string;
+  metadaten?: string;
+  clientId?: string;
+  clientSecret?: string;
+}
+
 export interface PersonenAntwort {
   quelle: "keycloak" | "anmeldung";
   stand: string;
@@ -1719,6 +1798,37 @@ export function createApi(getToken: () => string | undefined) {
         probelauf,
       }),
     personen: () => request<PersonenAntwort>("GET", "/personen"),
+    benutzerverwaltung: () =>
+      request<BenutzerverwaltungStatus>("GET", "/benutzerverwaltung"),
+    personAnlegen: (p: NeuePersonInput) =>
+      request<NeuePersonErgebnis>("POST", "/benutzerverwaltung/personen", p),
+    personRolle: (username: string, rolle: string) =>
+      request<VerwaltetePerson>(
+        "PUT",
+        `/benutzerverwaltung/personen/${encodeURIComponent(username)}/rolle`,
+        { rolle },
+      ),
+    personEntfernen: (username: string) =>
+      request<void>(
+        "DELETE",
+        `/benutzerverwaltung/personen/${encodeURIComponent(username)}`,
+      ),
+    personKennwort: (username: string) =>
+      request<{ startkennwort: string }>(
+        "POST",
+        `/benutzerverwaltung/personen/${encodeURIComponent(username)}/kennwort`,
+      ),
+    personZweiterFaktor: (username: string) =>
+      request<VerwaltetePerson>(
+        "POST",
+        `/benutzerverwaltung/personen/${encodeURIComponent(username)}/zweiter-faktor`,
+      ),
+    personAktiv: (username: string, aktiv: boolean) =>
+      request<VerwaltetePerson>(
+        "PUT",
+        `/benutzerverwaltung/personen/${encodeURIComponent(username)}/aktiv`,
+        { aktiv },
+      ),
     accessReviews: () =>
       request<{
         reviews: AccessReview[];
@@ -2095,6 +2205,35 @@ export function createApi(getToken: () => string | undefined) {
         getToken(),
         `/api/v1/plattform/mandanten/${id}/keycloak.sh`,
         `keycloak-${id}.sh`,
+      ),
+    identityProvider: () =>
+      request<IdPStatus>("GET", "/plattform/identity-provider"),
+    idpAnlegen: (i: NeuerIdPInput) =>
+      request<IdPStatus>("POST", "/plattform/identity-provider", i),
+    idpAktiv: (alias: string, aktiv: boolean) =>
+      request<IdPStatus>(
+        "PUT",
+        `/plattform/identity-provider/${encodeURIComponent(alias)}/aktiv`,
+        { aktiv },
+      ),
+    idpEntfernen: (alias: string) =>
+      request<void>(
+        "DELETE",
+        `/plattform/identity-provider/${encodeURIComponent(alias)}`,
+      ),
+    idpZuordnung: (
+      alias: string,
+      z: { merkmal: string; wert: string; mandant: string; rolle: string },
+    ) =>
+      request<IdPStatus>(
+        "POST",
+        `/plattform/identity-provider/${encodeURIComponent(alias)}/zuordnungen`,
+        z,
+      ),
+    idpZuordnungEntfernen: (alias: string, id: string) =>
+      request<void>(
+        "DELETE",
+        `/plattform/identity-provider/${encodeURIComponent(alias)}/zuordnungen/${encodeURIComponent(id)}`,
       ),
     keycloakGruppen: (id: string) =>
       request<KeycloakErgebnis>("POST", `/plattform/mandanten/${id}/keycloak`),
