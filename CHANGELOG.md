@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.1.0] – 2026-12-15
 
 - RFC-3161-Zeitstempel für das Änderungsprotokoll: Ein Zeitstempeldienst (`GRC_TSA_URL`, Helm `api.timestamp`) signiert neue Kettenköpfe; das Änderungsprotokoll zeigt, ob die Kette noch zu den Stempeln passt, und bietet Antwort und Daten für `openssl ts -verify` an.
 
