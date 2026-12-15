@@ -1,6 +1,6 @@
 import { Kommentare } from "../../components/Kommentare";
 import { useSearch } from "@tanstack/react-router";
-import { tServer } from "../../i18n";
+import i18n, { tServer } from "../../i18n";
 import { useTranslation } from "react-i18next";
 import { RisikoFreigabe } from "../../components/RisikoFreigabe";
 import { useEffect, useMemo, useState } from "react";
@@ -57,6 +57,7 @@ import { StatusBadge } from "../../lib/check";
 import { useVerbundId } from "./VerbundLayout";
 import { Kreuzreferenz } from "../../components/Kreuzreferenz";
 import { Fehler } from "../../components/Fehler";
+import { gefTitel } from "../../lib/gefaehrdungenEN";
 
 export const KATEGORIE_FARBE = ["gray", "green", "yellow", "orange", "red"];
 
@@ -219,7 +220,8 @@ export function RisikoPage() {
   // Show the page with the selected object (deep links).
   const zielIndex = gefiltert.findIndex((o) => key(o.zielobjektId) === ziel);
   useEffect(() => {
-    if (zielIndex >= 0) leiste.setSeite(Math.floor(zielIndex / leiste.groesse) + 1);
+    if (zielIndex >= 0)
+      leiste.setSeite(Math.floor(zielIndex / leiste.groesse) + 1);
   }, [ziel, zielIndex >= 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const refresh = () => {
@@ -434,7 +436,11 @@ export function RisikoPage() {
                               {g.kennung}
                             </Table.Td>
                             <Table.Td>
-                              {g.titel || r?.titel || g.kennung}
+                              {gefTitel(
+                                g.kennung,
+                                g.titel || r?.titel || g.kennung,
+                                i18n.language,
+                              )}
                             </Table.Td>
                             <Table.Td>
                               {g.massnahmen.length > 0 ? (
@@ -692,7 +698,7 @@ function RisikoDrawer(props: {
       size="xl"
       title={
         <Text fw={700}>
-          {g.kennung} {g.titel}
+          {g.kennung} {gefTitel(g.kennung, g.titel, i18n.language)}
         </Text>
       }
     >
@@ -915,7 +921,10 @@ function NeueGefaehrdung(props: {
   const eintraege = Object.entries(props.gefaehrdungen)
     .filter(([k]) => !props.vorhanden.includes(k))
     .sort(([a], [b]) => a.localeCompare(b, "de", { numeric: true }))
-    .map(([k, titel]) => ({ value: k, label: `${k} ${titel}` }));
+    .map(([k, titel]) => ({
+      value: k,
+      label: `${k} ${gefTitel(k, titel, i18n.language)}`,
+    }));
   // Elementary and AI threats side by side, then further ones.
   const gruppe = (k: string) =>
     /^G 0\.\d+$/.test(k)

@@ -30,3 +30,14 @@ func TestDefaultMatrix(t *testing.T) {
 		t.Errorf("sort: %v", ks)
 	}
 }
+
+func TestElementareEN(t *testing.T) {
+	for k := range Elementare {
+		if ElementareEN[k] == "" {
+			t.Errorf("%s without English title", k)
+		}
+	}
+	if len(ElementareEN) != len(Elementare) {
+		t.Errorf("%d English, %d German", len(ElementareEN), len(Elementare))
+	}
+}

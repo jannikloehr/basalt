@@ -21,6 +21,8 @@ import { KatalogLoeschen } from "../components/KatalogLoeschen";
 import { useQuery } from "@tanstack/react-query";
 import { useApi } from "../lib/context";
 import { Fehler } from "../components/Fehler";
+import i18n from "../i18n";
+import { gefTitel } from "../lib/gefaehrdungenEN";
 
 /** Reference list of threats: elementary threats (G 0.x) and own threats. */
 const FARBE = { elementar: "orange", ki: "violet", eigen: "grape" } as const;
@@ -46,7 +48,13 @@ export function GefaehrdungenPage() {
   const s = suche.trim().toLowerCase();
   const liste = (q.data ?? [])
     .filter((g) => art === "alle" || g.art === art)
-    .filter((g) => !s || `${g.kennung} ${g.titel}`.toLowerCase().includes(s));
+    .filter(
+      (g) =>
+        !s ||
+        `${g.kennung} ${g.titel} ${gefTitel(g.kennung, g.titel, i18n.language)}`
+          .toLowerCase()
+          .includes(s),
+    );
   const seiten = useSeiten(liste, [art, suche]);
   const anzahlKI = (q.data ?? []).filter((g) => g.art === "ki").length;
   if (q.isLoading) return <Loader />;
@@ -152,7 +160,9 @@ export function GefaehrdungenPage() {
                     >
                       {g.kennung}
                     </Badge>
-                    <Text fw={500}>{g.titel}</Text>
+                    <Text fw={500}>
+                      {gefTitel(g.kennung, g.titel, i18n.language)}
+                    </Text>
                   </Group>
                   <Group gap="xs" wrap="nowrap">
                     <Badge variant="outline" color="gray">

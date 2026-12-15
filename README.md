@@ -98,10 +98,6 @@ Die Datenbank braucht zwei Rollen: einen Schema-Eigentümer für Migrationen und
 
 ## Ausblick
 
-Bewusst zurückgestellt:
-
-- Englische Titel der elementaren Gefährdungen (die Oberfläche und die Reports sind übersetzt, die Gefährdungstitel des BSI bleiben deutsch).
-
 Kleinere offene Punkte:
 
 - verinice.veo-Import: Linknamen der Grundschutz-Domäne an einem Export mit Verknüpfungen prüfen.

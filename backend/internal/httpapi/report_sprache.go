@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/jannikloehr/basalt/backend/internal/report"
+	"github.com/jannikloehr/basalt/backend/internal/risiko"
 )
 
 // Reports are built in German and translated as a whole before rendering:
@@ -42,6 +43,11 @@ func reportEN() *reportWoerterbuch {
 		var raw map[string]string
 		if err := json.Unmarshal(reportENJSON, &raw); err != nil {
 			panic("report_en.json: " + err.Error())
+		}
+		// Elementary threats: the title alone and "G 0.x Title" cells.
+		for k, de := range risiko.Elementare {
+			raw[de] = risiko.ElementareEN[k]
+			raw[k+" "+de] = k + " " + risiko.ElementareEN[k]
 		}
 		woerterbuchEN = neuesWoerterbuch(raw)
 	})

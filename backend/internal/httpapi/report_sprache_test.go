@@ -133,3 +133,16 @@ func TestReportENLaesstKatalogtexte(t *testing.T) {
 		t.Errorf("count: %q", out)
 	}
 }
+
+// Elementary threats appear in English reports with the BSI's English titles.
+func TestReportENGefaehrdungen(t *testing.T) {
+	for in, want := range map[string]string{
+		"G 0.1 Feuer":                       "G 0.1 Fire",
+		"G 0.43 Einspielen von Nachrichten": "G 0.43 Replaying Messages",
+		"Schadprogramme":                    "Malicious Software",
+	} {
+		if got, _ := reportEN().text(in); got != want {
+			t.Errorf("%q → %q, want %q", in, got, want)
+		}
+	}
+}
