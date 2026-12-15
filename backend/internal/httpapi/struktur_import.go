@@ -408,9 +408,6 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 			o = &neu
 			index(o)
 			byID[o.ID] = o
-			if z.basaltID != uuid.Nil {
-				byID[z.basaltID] = o // references to a deleted object of an own export
-			}
 			res.Neu++
 		} else {
 			// Empty cells keep the value in Basalt.
@@ -435,6 +432,11 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 				index(o)
 				res.Aktualisiert++
 			}
+		}
+		// Relations in the file name the Basalt id of the row: an export of
+		// another Verbund (or of a deleted object) resolves to this object.
+		if z.basaltID != uuid.Nil && byID[z.basaltID] == nil {
+			byID[z.basaltID] = o
 		}
 		imDatei[o.ID] = true
 		ids[i] = o.ID

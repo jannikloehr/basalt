@@ -76,3 +76,28 @@ func TestZeilenKomprimiert(t *testing.T) {
 		t.Error("shape limit")
 	}
 }
+
+// Shapes grouped inside a network belong to it; Basalt's own export keeps
+// name and Kürzel as data, also when they do not look like a Kürzel.
+func TestZeilenGruppeUndEigeneDaten(t *testing.T) {
+	data := []byte(`<mxfile><diagram name="Netz"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="lan" value="LAN" style="swimlane;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell>
+<mxCell id="grp" value="" style="group;" vertex="1" connectable="0" parent="lan"><mxGeometry as="geometry"/></mxCell>
+<mxCell id="s1" value="srv-a" style="shape=mxgraph.networks.server;" vertex="1" parent="grp"><mxGeometry as="geometry"/></mxCell>
+<object id="n11111111-2222-3333-4444-555555555555" label="FREI-1 Kasse Filiale" basalt_kuerzel="FREI-1" basalt_name="Kasse Filiale" basalt_typ="anwendung"><mxCell style="rounded=1;basalt=anwendung;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
+</root></mxGraphModel></diagram></mxfile>`)
+	rows, _, err := Zeilen(data, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string][]string{}
+	for _, r := range rows[1:] {
+		byName[r[2]] = r
+	}
+	if r := byName["srv-a"]; r == nil || r[4] != "LAN" {
+		t.Errorf("grouped shape: %q", rows)
+	}
+	if r := byName["Kasse Filiale"]; r == nil || r[1] != "FREI-1" || r[3] != "anwendung" {
+		t.Errorf("own data: %q", rows)
+	}
+}

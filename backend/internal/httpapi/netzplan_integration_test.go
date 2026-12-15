@@ -84,19 +84,24 @@ func TestNetzplan(t *testing.T) {
 
 	// Exports.
 	code, drawio := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan.drawio", "")
-	var mx struct {
-		Cells []struct {
-			ID     string `xml:"id,attr"`
-			Parent string `xml:"parent,attr"`
-			Edge   string `xml:"edge,attr"`
-		} `xml:"diagram>mxGraphModel>root>mxCell"`
+	type mxCell struct {
+		ID     string `xml:"id,attr"`
+		Parent string `xml:"parent,attr"`
+		Edge   string `xml:"edge,attr"`
 	}
-	if code != 200 || xml.Unmarshal(drawio, &mx) != nil || len(mx.Cells) != 2+6+3 {
-		t.Fatalf("drawio: %d %d cells %.300s", code, len(mx.Cells), drawio)
+	var mx struct {
+		Cells   []mxCell `xml:"diagram>mxGraphModel>root>mxCell"`
+		Objekte []struct {
+			Name string `xml:"basalt_name,attr"`
+			Cell mxCell `xml:"mxCell"`
+		} `xml:"diagram>mxGraphModel>root>object"`
+	}
+	if code != 200 || xml.Unmarshal(drawio, &mx) != nil || len(mx.Cells) != 2+3 || len(mx.Objekte) != 6 {
+		t.Fatalf("drawio: %d %d cells %d objects %.300s", code, len(mx.Cells), len(mx.Objekte), drawio)
 	}
 	nested := 0
-	for _, c := range mx.Cells {
-		if c.Parent == "n"+lan || c.Parent == "n"+dmz {
+	for _, o := range mx.Objekte {
+		if o.Cell.Parent == "n"+lan || o.Cell.Parent == "n"+dmz {
 			nested++
 		}
 	}
@@ -114,11 +119,24 @@ func TestNetzplan(t *testing.T) {
 	if c != 200 || res.Neu != 0 || res.Aktualisiert != 0 || res.Beziehungen != 0 {
 		t.Errorf("drawio into same Verbund: %d %s", c, raw)
 	}
+	// draw.io may write the label differently (line break as space): the
+	// object data stay authoritative, nothing is renamed.
+	umbenannt := strings.ReplaceAll(string(drawio), "&#xa;", " ")
+	c, res, raw = uploadStruktur(t, ts, "alice", vid, "netzplan.drawio", umbenannt, false)
+	if c != 200 || res.Neu != 0 || res.Aktualisiert != 0 || res.Beziehungen != 0 {
+		t.Errorf("drawio with changed labels: %d %s", c, raw)
+	}
 	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Netz aus draw.io"}`)
 	vid2 := mustJSON[Verbund](t, code, 201, body).ID.String()
 	c, res, raw = uploadStruktur(t, ts, "alice", vid2, "netzplan.drawio", string(drawio), false)
 	if c != 200 || res.Neu != 6 {
 		t.Fatalf("drawio into new Verbund: %d %s", c, raw)
+	}
+	// Again into the new Verbund: the objects are found (by Kürzel), the
+	// relations of the file resolve through the foreign ids – nothing new.
+	c, res, raw = uploadStruktur(t, ts, "alice", vid2, "netzplan.drawio", string(drawio), false)
+	if c != 200 || res.Neu != 0 || res.Aktualisiert != 0 || res.Beziehungen != 0 {
+		t.Errorf("drawio into new Verbund again: %d %s", c, raw)
 	}
 	alt, neu := load(), func() NetzplanResponse {
 		code, body := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid2+"/netzplan", "")

@@ -34,13 +34,18 @@ type cell struct {
 	Parent string `xml:"parent,attr"`
 	Source string `xml:"source,attr"`
 	Target string `xml:"target,attr"`
+	// From Basalt's own export (<object basalt_…>).
+	bKuerzel, bName, bTyp string
 }
 
 // object is draw.io's wrapper for cells with custom properties.
 type object struct {
-	ID    string `xml:"id,attr"`
-	Label string `xml:"label,attr"`
-	Cell  cell   `xml:"mxCell"`
+	ID       string `xml:"id,attr"`
+	Label    string `xml:"label,attr"`
+	BKuerzel string `xml:"basalt_kuerzel,attr"`
+	BName    string `xml:"basalt_name,attr"`
+	BTyp     string `xml:"basalt_typ,attr"`
+	Cell     cell   `xml:"mxCell"`
 }
 
 type model struct {
@@ -202,6 +207,7 @@ func Zeilen(data []byte, maxZeilen int) ([][]string, []string, error) {
 	for _, o := range append(m.Objects, m.User...) {
 		c := o.Cell
 		c.ID, c.Label = o.ID, o.Label
+		c.bKuerzel, c.bName, c.bTyp = o.BKuerzel, o.BName, o.BTyp
 		cells = append(cells, c)
 	}
 	byID := map[string]*cell{}
@@ -240,14 +246,26 @@ func Zeilen(data []byte, maxZeilen int) ([][]string, []string, error) {
 			continue
 		}
 		z := &zeile{name: zeilenText[0]}
-		if id, ok := strings.CutPrefix(c.ID, "n"); ok && len(id) == 36 && styleWert(c.Style, "basalt") != "" {
+		eigen := c.bName != "" || styleWert(c.Style, "basalt") != ""
+		if id, ok := strings.CutPrefix(c.ID, "n"); ok && len(id) == 36 && eigen {
 			z.basaltID = id // Basalt's own export
 		}
-		if k, rest, ok := strings.Cut(z.name, " "); ok && reKuerzel.MatchString(k) && z.basaltID != "" {
-			z.kuerzel, z.name = k, strings.TrimSpace(rest)
-		}
 		var g bool
-		z.typ, g = typAusForm(c.Style, strings.Join(zeilenText, " "), istContainer(c))
+		switch {
+		case c.bName != "":
+			// Data of the shape, independent of how draw.io shows the label.
+			z.name, z.kuerzel = c.bName, c.bKuerzel
+		case z.basaltID != "":
+			// Older Basalt export: "<Kürzel> <Name>" in the first line.
+			if k, rest, ok := strings.Cut(z.name, " "); ok && reKuerzel.MatchString(k) {
+				z.kuerzel, z.name = k, strings.TrimSpace(rest)
+			}
+		}
+		if c.bTyp != "" {
+			z.typ = c.bTyp
+		} else {
+			z.typ, g = typAusForm(c.Style, strings.Join(zeilenText, " "), istContainer(c))
+		}
 		if g {
 			geraten++
 		}
@@ -263,11 +281,26 @@ func Zeilen(data []byte, maxZeilen int) ([][]string, []string, error) {
 		}
 		return z.name
 	}
-	// Shapes inside a network container are connected to it.
+	// Shapes inside a network container are connected to it, also when
+	// grouped (a group without label is no row: look further up).
 	for _, id := range reihenfolge {
 		z := zeilen[id]
-		if p, ok := zeilen[byID[id].Parent]; ok && p.typ == "netz" && z.typ != "netz" {
-			z.netze = append(z.netze, ref(p))
+		if z.typ == "netz" {
+			continue
+		}
+		p := byID[id].Parent
+		for tiefe := 0; tiefe < 50 && p != ""; tiefe++ {
+			if pz, ok := zeilen[p]; ok {
+				if pz.typ == "netz" {
+					z.netze = append(z.netze, ref(pz))
+				}
+				break
+			}
+			c, ok := byID[p]
+			if !ok {
+				break
+			}
+			p = c.Parent
 		}
 	}
 	verworfen := 0

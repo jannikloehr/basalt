@@ -478,10 +478,10 @@ func (s *Server) putBeziehung(w http.ResponseWriter, r *http.Request) {
 // --- Export: draw.io and SVG ---------------------------------------------------
 
 type netzBox struct {
-	id, typ, label, sub, farbe string
-	x, y, w, h                 float64
-	parent                     string
-	container                  bool
+	id, typ, kuerzel, name, label, sub, farbe string
+	x, y, w, h                                float64
+	parent                                    string
+	container                                 bool
 }
 
 var zoneFarbe = map[string]string{"extern": "#B23A48", "dmz": "#C77D1A", "management": "#7B4BB7", "server": "#3044AF", "intern": "#2F6F8F", "client": "#2F8F6B", "ot": "#8A6D3B"}
@@ -499,7 +499,7 @@ func (p *NetzplanResponse) boxen() ([]netzBox, map[string]netzBox) {
 			h = *pos.H
 		}
 		sub := "Zone: " + n.Zone
-		b := netzBox{id: n.ID.String(), label: strings.TrimSpace(n.Kuerzel + " " + n.Name), sub: sub, farbe: zoneFarbe[n.Zone], x: pos.X, y: pos.Y, w: w, h: h, container: true}
+		b := netzBox{id: n.ID.String(), typ: "netz", kuerzel: n.Kuerzel, name: n.Name, label: strings.TrimSpace(n.Kuerzel + " " + n.Name), sub: sub, farbe: zoneFarbe[n.Zone], x: pos.X, y: pos.Y, w: w, h: h, container: true}
 		out = append(out, b)
 		abs[b.id] = b
 	}
@@ -510,7 +510,7 @@ func (p *NetzplanResponse) boxen() ([]netzBox, map[string]netzBox) {
 		if k.Anzahl > 1 {
 			sub += fmt.Sprintf(" · %d×", k.Anzahl)
 		}
-		b := netzBox{id: k.ID.String(), typ: k.Typ, label: strings.TrimSpace(k.Kuerzel + " " + k.Name), sub: sub, farbe: "#5A6472", x: pos.X, y: pos.Y, w: nKnotenB, h: nKnotenH}
+		b := netzBox{id: k.ID.String(), typ: k.Typ, kuerzel: k.Kuerzel, name: k.Name, label: strings.TrimSpace(k.Kuerzel + " " + k.Name), sub: sub, farbe: "#5A6472", x: pos.X, y: pos.Y, w: nKnotenB, h: nKnotenH}
 		ax, ay := pos.X, pos.Y
 		if len(k.Netze) > 0 {
 			b.parent = k.Netze[0].String()
@@ -528,6 +528,12 @@ func (p *NetzplanResponse) boxen() ([]netzBox, map[string]netzBox) {
 
 func xmlEsc(s string) string { return html.EscapeString(s) }
 
+// xmlAttr escapes for an XML attribute, including line breaks: a raw
+// newline in an attribute becomes a space when draw.io reads the file.
+func xmlAttr(s string) string {
+	return strings.NewReplacer("\n", "&#xa;", "\r", "", "\t", "&#x9;").Replace(html.EscapeString(s))
+}
+
 // drawio returns the plan as diagrams.net file (mxGraph XML, uncompressed).
 func (p *NetzplanResponse) drawio(titel string) []byte {
 	boxen, _ := p.boxen()
@@ -539,14 +545,17 @@ func (p *NetzplanResponse) drawio(titel string) []byte {
 		if x.parent != "" {
 			parent = "n" + x.parent
 		}
-		label := xmlEsc(x.label + "\n" + x.sub)
+		// <object> carries Kürzel, name and type as data (draw.io keeps
+		// them as shape properties), so a re-import does not depend on the
+		// label text.
+		fmt.Fprintf(&b, `<object id="n%s" label="%s" basalt_kuerzel="%s" basalt_name="%s" basalt_typ="%s">`,
+			x.id, xmlAttr(x.label+"\n"+x.sub), xmlAttr(x.kuerzel), xmlAttr(x.name), xmlAttr(x.typ))
 		if x.container {
-			fmt.Fprintf(&b, `<mxCell id="n%s" value="%s" style="swimlane;whiteSpace=wrap;html=0;startSize=40;rounded=1;fillColor=%s;fontColor=#FFFFFF;swimlaneFillColor=#F7F8FA;strokeColor=%s;basalt=netz;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell>`,
-				x.id, label, x.farbe, x.farbe, parent, x.x, x.y, x.w, x.h)
+			fmt.Fprintf(&b, `<mxCell style="swimlane;whiteSpace=wrap;html=0;startSize=40;rounded=1;fillColor=%s;fontColor=#FFFFFF;swimlaneFillColor=#F7F8FA;strokeColor=%s;basalt=netz;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell></object>`,
+				x.farbe, x.farbe, parent, x.x, x.y, x.w, x.h)
 		} else {
-			// basalt=<type>: a re-import of the plan knows the object type.
-			fmt.Fprintf(&b, `<mxCell id="n%s" value="%s" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=%s;fontSize=11;basalt=%s;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell>`,
-				x.id, label, x.farbe, xmlEsc(x.typ), parent, x.x, x.y, x.w, x.h)
+			fmt.Fprintf(&b, `<mxCell style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=%s;fontSize=11;basalt=%s;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell></object>`,
+				x.farbe, xmlAttr(x.typ), parent, x.x, x.y, x.w, x.h)
 		}
 	}
 	for _, v := range p.Verbindungen {
@@ -566,7 +575,7 @@ func (p *NetzplanResponse) drawio(titel string) []byte {
 			}
 		}
 		fmt.Fprintf(&b, `<mxCell id="e%s" value="%s" style="%s" edge="1" parent="1" source="n%s" target="n%s"><mxGeometry relative="1" as="geometry"/></mxCell>`,
-			v.ID, xmlEsc(label), style, v.Quelle, v.Ziel)
+			v.ID, xmlAttr(label), style, v.Quelle, v.Ziel)
 	}
 	b.WriteString(`</root></mxGraphModel></diagram></mxfile>`)
 	return []byte(b.String())
