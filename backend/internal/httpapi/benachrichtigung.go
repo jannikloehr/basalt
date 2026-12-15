@@ -336,6 +336,23 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 					}
 				}
 			}
+			fs, err := meineFeststellungen(ctx, q, tenant, e.Username, heute)
+			if err != nil {
+				return err
+			}
+			for _, f := range fs {
+				if f.Termin == nil {
+					continue
+				}
+				d, _ := time.Parse(time.DateOnly, *f.Termin)
+				zeile := fmt.Sprintf("Feststellung %s %s – %s, %s (%s)", f.Kennung, f.Titel, f.Verbund, f.AuditTitel, d.Format("02.01.2006"))
+				switch {
+				case *f.Termin < heute:
+					inhalt.Ueberfaellig = append(inhalt.Ueberfaellig, zeile)
+				case *f.Termin <= bald:
+					inhalt.Bald = append(inhalt.Bald, zeile)
+				}
+			}
 			for _, a := range as {
 				if !a.Termin.Valid {
 					continue

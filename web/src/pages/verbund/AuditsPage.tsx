@@ -1,12 +1,13 @@
 import { Kommentare } from "../../components/Kommentare";
 import { useTranslation } from "react-i18next";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Anchor,
   Badge,
   Button,
   Card,
   Checkbox,
+  Divider,
   Drawer,
   Group,
   Menu,
@@ -30,7 +31,7 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
+import { Link, useParams, useSearch } from "@tanstack/react-router";
 import { notifications } from "@mantine/notifications";
 import {
   canDelete,
@@ -43,7 +44,12 @@ import {
   type AuditVorhaben,
   type AuditVorhabenInput,
   type Pruefpunkt,
+  istFeststellung,
 } from "../../api";
+import {
+  FeststellungenListe,
+  VerfolgungForm,
+} from "../../components/Feststellungen";
 import { useApi, useMe } from "../../lib/context";
 import { StatusBadge } from "../../lib/check";
 import { locale } from "../../i18n";
@@ -199,6 +205,11 @@ export function AuditsPage() {
                       ) : (
                         a.abweichungen
                       )}
+                      {a.offeneFeststellungen > 0 && (
+                        <Text size="xs" c="dimmed">
+                          {t("{{n}} offen", { n: a.offeneFeststellungen })}
+                        </Text>
+                      )}
                     </Table.Td>
                   </Table.Tr>
                 ))}
@@ -207,6 +218,7 @@ export function AuditsPage() {
           </Table.ScrollContainer>
         </Card>
       )}
+      <FeststellungenListe vid={vid} />
       <AuditForm vid={vid} opened={neu} onClose={() => setNeu(false)} />
     </Stack>
   );
@@ -451,7 +463,20 @@ export function AuditDetailPage() {
   const [bearbeiten, setBearbeiten] = useState(false);
   const [mehr, setMehr] = useState(false);
   const [loeschen, setLoeschen] = useState(false);
-  const [offen, setOffen] = useState<Pruefpunkt | null>(null);
+  const [offenId, setOffenId] = useState<string | null>(null);
+  const { punkt: punktAusLink } = useSearch({ strict: false }) as {
+    punkt?: string;
+  };
+  const linkGeoeffnet = useRef(false);
+  useEffect(() => {
+    if (punktAusLink && !linkGeoeffnet.current && q.data) {
+      linkGeoeffnet.current = true;
+      setOffenId(punktAusLink);
+    }
+  }, [punktAusLink, q.data]);
+  // Always the current state of the checkpoint (after a save in the drawer).
+  const offen = q.data?.pruefpunkte.find((p) => p.id === offenId) ?? null;
+  const setOffen = (p: Pruefpunkt | null) => setOffenId(p?.id ?? null);
   const [vbFilter, setVbFilter] = useState<string | null>(null);
   const [ebFilter, setEbFilter] = useState<string | null>(null);
   const [suche, setSuche] = useState("");
@@ -1011,6 +1036,17 @@ function ErgebnisForm({
             {t("Speichern")}
           </Button>
         </Group>
+      )}
+      {istFeststellung(punkt) && (
+        <>
+          <Divider />
+          <VerfolgungForm
+            key={punkt.id + punkt.version}
+            punkt={punkt}
+            auditId={auditId}
+          />
+          <Divider />
+        </>
       )}
       {punkt.ergebnis !== "offen" && (
         <Text size="xs" c="dimmed">

@@ -55,3 +55,8 @@ SELECT * FROM audit_kopf ORDER BY tenant_id;
 
 -- name: LatestAuditCheckpoint :one
 SELECT * FROM audit_checkpoint WHERE tenant_id = @tenant_id ORDER BY bis_id DESC LIMIT 1;
+
+-- name: SetzeAenderungsgrund :exec
+-- Sets the change reason for the rest of the transaction, when it is only
+-- known after reading the old state.
+SELECT set_config('app.change_reason', @grund::text, true);

@@ -234,6 +234,10 @@ const auditDetailRoute = createRoute({
   getParentRoute: () => verbundRoute,
   path: "audits/$auditId",
   component: AuditDetailPage,
+  // punkt: open this checkpoint (e.g. from "Meine Aufgaben").
+  validateSearch: (s: Record<string, unknown>): { punkt?: string } => ({
+    punkt: typeof s.punkt === "string" ? s.punkt : undefined,
+  }),
 });
 const methodikRoute = createRoute({
   getParentRoute: () => verbundRoute,

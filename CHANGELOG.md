@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+- Nachverfolgung von Audit-Feststellungen (ISO/IEC 27001 10.2): Zuweisung an eine Person, Ursache, Umsetzung, Wirksamkeitsprüfung durch die Auditseite (nicht durch die umsetzende Person), Liste über alle Audits, Einbindung in Meine Aufgaben, Cockpit, Erinnerungen und Kalender-Abo; Spalte „Nachverfolgung“ in der Auditcheckliste.
+
 ## [1.1.0] – 2026-12-15
 
 - RFC-3161-Zeitstempel für das Änderungsprotokoll: Ein Zeitstempeldienst (`GRC_TSA_URL`, Helm `api.timestamp`) signiert neue Kettenköpfe; das Änderungsprotokoll zeigt, ob die Kette noch zu den Stempeln passt, und bietet Antwort und Daten für `openssl ts -verify` an.

@@ -64,6 +64,8 @@ type AuditDTO struct {
 	UpdatedAt    time.Time  `json:"updatedAt"`
 	Pruefpunkte  int32      `json:"pruefpunkte"`
 	Abweichungen int32      `json:"abweichungen"`
+	// OffeneFeststellungen: findings not closed yet (follow-up).
+	OffeneFeststellungen int32 `json:"offeneFeststellungen"`
 }
 
 func toAuditDTO(a db.AuditVorhaben) AuditDTO {
@@ -85,6 +87,7 @@ type PruefpunktDTO struct {
 	Version        int32      `json:"version"`
 	UpdatedBy      string     `json:"updatedBy"`
 	UpdatedAt      time.Time  `json:"updatedAt"`
+	Verfolgung
 	// Readiness, derived from the Check.
 	Umsetzung    string `json:"umsetzung"`    // implementation status
 	Nachweise    int32  `json:"nachweise"`    // number of evidence files
@@ -249,7 +252,7 @@ func (s *Server) listAuditVorhaben(w http.ResponseWriter, r *http.Request) {
 			d := toAuditDTO(db.AuditVorhaben{ID: a.ID, VerbundID: a.VerbundID, Titel: a.Titel, Art: a.Art, KatalogID: a.KatalogID,
 				Beginn: a.Beginn, Ende: a.Ende, Auditor: a.Auditor, Umfang: a.Umfang, Status: a.Status, Version: a.Version,
 				CreatedBy: a.CreatedBy, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt})
-			d.Pruefpunkte, d.Abweichungen = a.Pruefpunkte, a.Abweichungen
+			d.Pruefpunkte, d.Abweichungen, d.OffeneFeststellungen = a.Pruefpunkte, a.Abweichungen, a.OffeneFeststellungen
 			out = append(out, d)
 		}
 		return err
@@ -397,10 +400,8 @@ func (s *Server) auditDetail(r *http.Request, a db.AuditVorhaben) (*AuditDetail,
 		if u, ok := d.Modellierung.Umsetzung[key]; ok {
 			status = u.Status
 		}
-		dto := PruefpunktDTO{ID: p.ID, ZielobjektID: uuidPtr(p.ZielobjektID), AnforderungID: p.AnforderungID, Stichprobe: p.Stichprobe,
-			Ergebnis: p.Ergebnis, Feststellung: p.Feststellung, Massnahme: p.Massnahme, Verantwortlich: p.Verantwortlich,
-			Termin: dateStr(p.Termin), Version: p.Version, UpdatedBy: p.UpdatedBy, UpdatedAt: p.UpdatedAt,
-			Umsetzung: status, Nachweise: nachweise[key]}
+		dto := pruefpunktDTO(p)
+		dto.Umsetzung, dto.Nachweise = status, nachweise[key]
 		dto.Vorbereitung = vorbereitung(status, dto.Nachweise)
 		out.Pruefpunkte = append(out.Pruefpunkte, dto)
 		if an, ok := d.Modellierung.Anforderungen[p.AnforderungID]; ok {
@@ -521,12 +522,22 @@ func (s *Server) deleteAuditVorhaben(w http.ResponseWriter, r *http.Request) {
 	}
 	sc := scope(r)
 	sc.Reason = changeReason(r)
+	offen := 0
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		_, err := q.DeleteAuditVorhaben(r.Context(), db.DeleteAuditVorhabenParams{TenantID: sc.TenantID, ID: a.ID})
+		n, err := q.OffeneFeststellungenImAudit(r.Context(), db.OffeneFeststellungenImAuditParams{TenantID: sc.TenantID, AuditID: a.ID})
+		if err != nil || n > 0 {
+			offen = int(n)
+			return err
+		}
+		_, err = q.DeleteAuditVorhaben(r.Context(), db.DeleteAuditVorhabenParams{TenantID: sc.TenantID, ID: a.ID})
 		return err
 	})
 	if err != nil {
 		s.internalError(w, r, err)
+		return
+	}
+	if offen > 0 {
+		writeProblem(w, http.StatusConflict, fmt.Sprintf("Das Audit hat %d offene Feststellung(en); erst schließen, dann löschen", offen))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -630,14 +641,17 @@ func (s *Server) updatePruefpunkt(w http.ResponseWriter, r *http.Request) {
 	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
 		// Editors and consultants maintain the corrective action; result and
 		// finding are recorded by the audit side (independence).
-		if !darfErgebnis {
-			alt, err := q.GetAuditPruefpunkt(r.Context(), db.GetAuditPruefpunktParams{TenantID: sc.TenantID, ID: id})
-			if err != nil {
-				return err
-			}
-			if alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung {
-				return errNurAuditseite
-			}
+		alt, err := q.GetAuditPruefpunkt(r.Context(), db.GetAuditPruefpunktParams{TenantID: sc.TenantID, ID: id})
+		if err != nil {
+			return err
+		}
+		if !darfErgebnis && (alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung) {
+			return errNurAuditseite
+		}
+		// A closed finding documents the checked state: reopen it first.
+		if alt.Verfolgung == "geschlossen" && istFeststellung(alt.Ergebnis, alt.Massnahme) &&
+			(alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung || alt.Massnahme != in.Massnahme) {
+			return errFeststellungGeschlossen
 		}
 		p, err = q.UpdateAuditPruefpunkt(r.Context(), db.UpdateAuditPruefpunktParams{Ergebnis: in.Ergebnis, Feststellung: in.Feststellung,
 			Massnahme: in.Massnahme, Verantwortlich: in.Verantwortlich, Termin: termin, UpdatedBy: principal(r).Username,
@@ -655,14 +669,14 @@ func (s *Server) updatePruefpunkt(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusNotFound, "checkpoint not found")
 	case errors.Is(err, errNurAuditseite):
 		writeProblem(w, http.StatusForbidden, "Ergebnis und Feststellung erfassen nur Auditoren und der ISB")
+	case errors.Is(err, errFeststellungGeschlossen):
+		writeProblem(w, http.StatusConflict, errFeststellungGeschlossen.Error())
 	case errors.Is(err, errVersionConflict):
 		writeProblem(w, http.StatusConflict, "checkpoint was modified by someone else; reload and retry")
 	case err != nil:
 		s.internalError(w, r, err)
 	default:
-		writeJSON(w, http.StatusOK, PruefpunktDTO{ID: p.ID, ZielobjektID: uuidPtr(p.ZielobjektID), AnforderungID: p.AnforderungID,
-			Stichprobe: p.Stichprobe, Ergebnis: p.Ergebnis, Feststellung: p.Feststellung, Massnahme: p.Massnahme,
-			Verantwortlich: p.Verantwortlich, Termin: dateStr(p.Termin), Version: p.Version, UpdatedBy: p.UpdatedBy, UpdatedAt: p.UpdatedAt})
+		writeJSON(w, http.StatusOK, pruefpunktDTO(p))
 	}
 }
 
@@ -674,10 +688,23 @@ func (s *Server) deletePruefpunkt(w http.ResponseWriter, r *http.Request) {
 	sc := scope(r)
 	var n int64
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
+		alt, err := q.GetAuditPruefpunkt(r.Context(), db.GetAuditPruefpunktParams{TenantID: sc.TenantID, ID: id})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		// A finding in follow-up is not deleted silently.
+		if istFeststellung(alt.Ergebnis, alt.Massnahme) && alt.Verfolgung != "geschlossen" && (alt.Verfolgung != "offen" || alt.ZugewiesenAn != "") {
+			return errFeststellungInVerfolgung
+		}
 		n, err = q.DeleteAuditPruefpunkt(r.Context(), db.DeleteAuditPruefpunktParams{TenantID: sc.TenantID, ID: id})
 		return err
 	})
 	switch {
+	case errors.Is(err, errFeststellungInVerfolgung):
+		writeProblem(w, http.StatusConflict, err.Error())
 	case err != nil:
 		s.internalError(w, r, err)
 	case n == 0:
@@ -745,8 +772,8 @@ func (s *Server) getAuditCheckliste(w http.ResponseWriter, r *http.Request) {
 		{Titel: "Abweichungen", Wert: fmt.Sprint(abw), Ton: report.TonRot},
 	}
 	tab := report.Tabelle{Titel: "Checkliste", BlattName: "Checkliste",
-		Spalten: []string{"Kennung", "Anforderung", "Zielobjekt", "Umsetzung", "Nachweise", "Vorbereitung", "Ergebnis", "Feststellung", "Maßnahme", "Verantwortlich", "Termin"},
-		Breiten: []int{9, 22, 12, 8, 6, 8, 9, 14, 12, 8, 7}}
+		Spalten: []string{"Kennung", "Anforderung", "Zielobjekt", "Umsetzung", "Nachweise", "Vorbereitung", "Ergebnis", "Feststellung", "Maßnahme", "Verantwortlich", "Termin", "Nachverfolgung"},
+		Breiten: []int{9, 19, 11, 8, 6, 8, 9, 13, 12, 8, 7, 9}}
 	for _, p := range det.Pruefpunkte {
 		an := det.Anforderungen[p.AnforderungID]
 		ziel := "Informationsverbund"
@@ -778,7 +805,7 @@ func (s *Server) getAuditCheckliste(w http.ResponseWriter, r *http.Request) {
 			{Text: kennung, Fett: true}, {Text: an.Titel}, {Text: ziel}, {Text: statusText(p.Umsetzung)},
 			{Text: fmt.Sprint(p.Nachweise)}, {Text: vorbereitungTexte[p.Vorbereitung], Ton: vb},
 			{Text: auditErgebnisse[p.Ergebnis], Ton: eb}, {Text: p.Feststellung}, {Text: p.Massnahme},
-			{Text: p.Verantwortlich}, {Text: derefStr(p.Termin)},
+			{Text: cmpOr(p.Verantwortlich, p.ZugewiesenAn)}, {Text: derefStr(p.Termin)}, nachverfolgungZelle(p),
 		})
 	}
 	doc.Abschnitte = []report.Abschnitt{

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -39,6 +40,27 @@ type Aufgabe struct {
 	Status        string     `json:"status"`
 	Termin        *string    `json:"termin"`
 	Ueberfaellig  bool       `json:"ueberfaellig"`
+	// Typ: "umsetzung" (assigned requirement) or "feststellung" (audit
+	// finding to follow up; Status is then the follow-up state).
+	Typ          string     `json:"typ"`
+	AuditID      *uuid.UUID `json:"auditId,omitempty"`
+	AuditTitel   string     `json:"auditTitel,omitempty"`
+	PruefpunktID *uuid.UUID `json:"pruefpunktId,omitempty"`
+	Ergebnis     string     `json:"ergebnis,omitempty"`
+}
+
+// meineFeststellungen: open findings assigned to the person, as tasks.
+func meineFeststellungen(ctx context.Context, q db.Querier, tenant, username, heute string) ([]Aufgabe, error) {
+	rows, err := q.MeineFeststellungen(ctx, db.MeineFeststellungenParams{TenantID: tenant, Username: username})
+	out := make([]Aufgabe, 0, len(rows))
+	for _, f := range rows {
+		t := dateStr(f.Termin)
+		out = append(out, Aufgabe{Typ: "feststellung", VerbundID: f.VerbundID, Verbund: f.Verbund, ZielobjektID: uuidPtr(f.ZielobjektID),
+			Zielobjekt: strings.TrimSpace(f.ZielobjektKuerzel + " " + f.Zielobjekt), AnforderungID: f.AnforderungID,
+			Kennung: f.Kennung, Titel: f.Titel, Status: f.Verfolgung, Termin: t, Ueberfaellig: t != nil && *t < heute,
+			AuditID: &f.AuditID, AuditTitel: f.AuditTitel, PruefpunktID: &f.ID, Ergebnis: f.Ergebnis})
+	}
+	return out, err
 }
 
 // merkeBenutzer refreshes the directory entry of the signed-in person.
@@ -169,11 +191,28 @@ func (s *Server) meineAufgaben(w http.ResponseWriter, r *http.Request) {
 		for _, a := range rows {
 			name := strings.TrimSpace(a.ZielobjektKuerzel + " " + a.Zielobjekt)
 			t := dateStr(a.Termin)
-			out = append(out, Aufgabe{VerbundID: a.VerbundID, Verbund: a.Verbund, ZielobjektID: uuidPtr(a.ZielobjektID), Zielobjekt: name,
+			out = append(out, Aufgabe{Typ: "umsetzung", VerbundID: a.VerbundID, Verbund: a.Verbund, ZielobjektID: uuidPtr(a.ZielobjektID), Zielobjekt: name,
 				AnforderungID: a.AnforderungID, Kennung: a.Kennung, Titel: a.Titel, Modalverb: a.Modalverb, Status: a.Status,
 				Termin: t, Ueberfaellig: t != nil && *t < heute})
 		}
+		if err != nil {
+			return err
+		}
+		fs, err := meineFeststellungen(r.Context(), q, sc.TenantID, p.Username, heute)
+		out = append(out, fs...)
 		return err
+	})
+	// By due date (none last), findings and requirements mixed.
+	slices.SortStableFunc(out, func(a, b Aufgabe) int {
+		switch {
+		case a.Termin == nil && b.Termin == nil:
+			return 0
+		case a.Termin == nil:
+			return 1
+		case b.Termin == nil:
+			return -1
+		}
+		return strings.Compare(*a.Termin, *b.Termin)
 	})
 	if err != nil {
 		s.internalError(w, r, err)

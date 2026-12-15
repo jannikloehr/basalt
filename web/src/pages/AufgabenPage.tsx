@@ -16,7 +16,13 @@ import { zeileOeffnet } from "../lib/a11y";
 import { useTranslation } from "react-i18next";
 import { locale } from "../i18n";
 import { StatusBadge } from "../lib/check";
-import type { Rueckfrage } from "../api";
+import type {
+  Aufgabe,
+  Rueckfrage,
+  UmsetzungsStatus,
+  VerfolgungsStatus,
+} from "../api";
+import { ErgebnisBadge, VerfolgungBadge } from "../components/Feststellungen";
 import { useApi } from "../lib/context";
 import { MODALVERB_COLOR } from "../lib/katalog";
 import { Fehler } from "../components/Fehler";
@@ -73,68 +79,73 @@ export function AufgabenPage() {
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
-                {eigene.map((a) => (
-                  <Table.Tr
-                    key={a.anforderungId + (a.zielobjektId ?? "")}
-                    {...zeileOeffnet(() =>
-                      navigate({
-                        to: "/verbuende/$id/check",
-                        params: { id: vid },
-                        search: {
-                          ziel: a.zielobjektId ?? "verbund",
-                          anforderung: a.anforderungId,
-                        } as never,
-                      }),
-                    )}
-                    tabIndex={-1}
-                  >
-                    <Table.Td>
-                      <Anchor
-                        component={Link}
-                        to="/verbuende/$id/check"
-                        params={{ id: vid } as never}
-                        search={
-                          {
+                {eigene.map((a) =>
+                  a.typ === "feststellung" ? (
+                    <FeststellungZeile key={a.pruefpunktId} a={a} vid={vid} />
+                  ) : (
+                    <Table.Tr
+                      key={a.anforderungId + (a.zielobjektId ?? "")}
+                      {...zeileOeffnet(() =>
+                        navigate({
+                          to: "/verbuende/$id/check",
+                          params: { id: vid },
+                          search: {
                             ziel: a.zielobjektId ?? "verbund",
                             anforderung: a.anforderungId,
-                          } as never
-                        }
-                        fw={600}
-                        size="sm"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span className="kennung">{a.kennung}</span> {a.titel}
-                      </Anchor>{" "}
-                      <Badge
-                        size="xs"
-                        variant="light"
-                        color={MODALVERB_COLOR[a.modalverb] ?? "gray"}
-                      >
-                        {a.modalverb}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      {a.zielobjekt || t("Informationsverbund (übergreifend)")}
-                    </Table.Td>
-                    <Table.Td>
-                      <StatusBadge status={a.status} />
-                    </Table.Td>
-                    <Table.Td>
-                      {a.termin ? (
-                        <Badge
-                          color={a.ueberfaellig ? "red" : "gray"}
-                          variant={a.ueberfaellig ? "filled" : "light"}
-                        >
-                          {new Date(a.termin).toLocaleDateString(locale())}
-                        </Badge>
-                      ) : (
-                        <Text size="sm" c="dimmed">
-                          –
-                        </Text>
+                          } as never,
+                        }),
                       )}
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
+                      tabIndex={-1}
+                    >
+                      <Table.Td>
+                        <Anchor
+                          component={Link}
+                          to="/verbuende/$id/check"
+                          params={{ id: vid } as never}
+                          search={
+                            {
+                              ziel: a.zielobjektId ?? "verbund",
+                              anforderung: a.anforderungId,
+                            } as never
+                          }
+                          fw={600}
+                          size="sm"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="kennung">{a.kennung}</span> {a.titel}
+                        </Anchor>{" "}
+                        <Badge
+                          size="xs"
+                          variant="light"
+                          color={MODALVERB_COLOR[a.modalverb] ?? "gray"}
+                        >
+                          {a.modalverb}
+                        </Badge>
+                      </Table.Td>
+                      <Table.Td>
+                        {a.zielobjekt ||
+                          t("Informationsverbund (übergreifend)")}
+                      </Table.Td>
+                      <Table.Td>
+                        <StatusBadge status={a.status as UmsetzungsStatus} />
+                      </Table.Td>
+                      <Table.Td>
+                        {a.termin ? (
+                          <Badge
+                            color={a.ueberfaellig ? "red" : "gray"}
+                            variant={a.ueberfaellig ? "filled" : "light"}
+                          >
+                            {new Date(a.termin).toLocaleDateString(locale())}
+                          </Badge>
+                        ) : (
+                          <Text size="sm" c="dimmed">
+                            –
+                          </Text>
+                        )}
+                      </Table.Td>
+                    </Table.Tr>
+                  ),
+                )}
               </Table.Tbody>
             </Table>
           </Card>
@@ -226,5 +237,55 @@ function Rueckfragen() {
         })}
       </Stack>
     </Card>
+  );
+}
+
+/** An audit finding assigned to me: opens the checkpoint in the audit. */
+function FeststellungZeile({ a, vid }: { a: Aufgabe; vid: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const ziel = {
+    to: "/verbuende/$id/audits/$auditId",
+    params: { id: vid, auditId: a.auditId } as never,
+    search: { punkt: a.pruefpunktId } as never,
+  };
+  return (
+    <Table.Tr {...zeileOeffnet(() => navigate(ziel as never))} tabIndex={-1}>
+      <Table.Td>
+        <Anchor
+          component={Link}
+          {...(ziel as object)}
+          fw={600}
+          size="sm"
+          onClick={(e: React.MouseEvent) => e.stopPropagation()}
+        >
+          <span className="kennung">{a.kennung}</span> {a.titel}
+        </Anchor>{" "}
+        {a.ergebnis && <ErgebnisBadge ergebnis={a.ergebnis} />}
+        <Text size="xs" c="dimmed">
+          {t("Feststellung aus „{{audit}}“", { audit: a.auditTitel })}
+        </Text>
+      </Table.Td>
+      <Table.Td>
+        {a.zielobjekt || t("Informationsverbund (übergreifend)")}
+      </Table.Td>
+      <Table.Td>
+        <VerfolgungBadge status={a.status as VerfolgungsStatus} />
+      </Table.Td>
+      <Table.Td>
+        {a.termin ? (
+          <Badge
+            color={a.ueberfaellig ? "red" : "gray"}
+            variant={a.ueberfaellig ? "filled" : "light"}
+          >
+            {new Date(a.termin).toLocaleDateString(locale())}
+          </Badge>
+        ) : (
+          <Text size="sm" c="dimmed">
+            –
+          </Text>
+        )}
+      </Table.Td>
+    </Table.Tr>
   );
 }

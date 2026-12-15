@@ -396,21 +396,27 @@ export function CockpitPage() {
           <Stack gap={6}>
             {(aufgaben.data ?? []).slice(0, 5).map((a) => (
               <Group
-                key={a.anforderungId + (a.zielobjektId ?? "")}
+                key={a.pruefpunktId ?? a.anforderungId + (a.zielobjektId ?? "")}
                 justify="space-between"
                 wrap="nowrap"
               >
                 <div style={{ minWidth: 0 }}>
                   <Anchor
                     component={Link}
-                    to="/verbuende/$id/check"
-                    params={{ id: a.verbundId } as never}
-                    search={
-                      {
-                        ziel: a.zielobjektId ?? "verbund",
-                        anforderung: a.anforderungId,
-                      } as never
-                    }
+                    {...((a.typ === "feststellung"
+                      ? {
+                          to: "/verbuende/$id/audits/$auditId",
+                          params: { id: a.verbundId, auditId: a.auditId },
+                          search: { punkt: a.pruefpunktId },
+                        }
+                      : {
+                          to: "/verbuende/$id/check",
+                          params: { id: a.verbundId },
+                          search: {
+                            ziel: a.zielobjektId ?? "verbund",
+                            anforderung: a.anforderungId,
+                          },
+                        }) as object)}
                     size="sm"
                     fw={600}
                     lineClamp={1}
@@ -418,7 +424,11 @@ export function CockpitPage() {
                     <span className="kennung">{a.kennung}</span> {a.titel}
                   </Anchor>
                   <Text size="xs" c="dimmed" lineClamp={1}>
-                    {a.verbund} · {a.zielobjekt || t("übergreifend")}
+                    {a.typ === "feststellung"
+                      ? t("Feststellung aus „{{audit}}“", {
+                          audit: a.auditTitel,
+                        })
+                      : `${a.verbund} · ${a.zielobjekt || t("übergreifend")}`}
                   </Text>
                 </div>
                 {a.termin && (

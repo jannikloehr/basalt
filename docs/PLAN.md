@@ -385,6 +385,8 @@ Meilenstein: Datenbasis (Verbindungen, Gruppen) in **M1**, Netzplan-Editor und E
 
 ### Offene Punkte (Stand 2026-12-11)
 
+0. ~~Nachverfolgung von Audit-Feststellungen~~ umgesetzt (2026-12-15, ISO/IEC 27001 10.2): Zuweisung an eine Person, Ursache, Umsetzungsvermerk, Wirksamkeitsprüfung durch die Auditseite und nicht durch die umsetzende Person, Liste über alle Audits, „Meine Aufgaben“/Erinnerung/Kalender, Spalte in der Auditcheckliste, Schutz vor Löschen offener Feststellungen. Nächste Schritte (Reihenfolge vom 2026-12-15): Stände und Vergleich, Vorfälle mit NIS2-Meldung (Art. 23), API-Tokens und Webhooks; zurückgestellt: Teams/Slack, englische Gefährdungstitel
+
 0. ~~Zuweisung der Umsetzung an Personen und „Meine Aufgaben“~~ umgesetzt
 0. ~~Mehrere Brandings (z. B. je Kunde), Wahl je Informationsverbund~~ umgesetzt; umgesetzt
 0. ~~Audit-Vorbereitung (Prüfpunkte aus dem Check, Stichprobe, Vorbereitungsstand, Ergebnisse, Checkliste)~~ umgesetzt; umgesetzt

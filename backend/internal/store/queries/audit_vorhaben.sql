@@ -1,7 +1,9 @@
 -- name: ListAuditVorhaben :many
 SELECT a.*,
        (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id)::int AS pruefpunkte,
-       (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id AND p.ergebnis IN ('nebenabweichung', 'hauptabweichung'))::int AS abweichungen
+       (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id AND p.ergebnis IN ('nebenabweichung', 'hauptabweichung'))::int AS abweichungen,
+       (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id AND p.verfolgung <> 'geschlossen'
+            AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> '')))::int AS offene_feststellungen
 FROM audit_vorhaben a
 WHERE a.tenant_id = @tenant_id AND a.verbund_id = @verbund_id
 ORDER BY a.beginn DESC NULLS FIRST, a.created_at DESC;
@@ -57,3 +59,49 @@ JOIN informationsverbund v ON v.id = a.verbund_id AND v.tenant_id = a.tenant_id
 WHERE a.tenant_id = @tenant_id AND a.status <> 'abgeschlossen'
 ORDER BY a.beginn NULLS LAST, a.titel
 LIMIT @grenze;
+
+-- Findings: deviations, and notes with a corrective action. The follow-up
+-- (verfolgung) applies to these only.
+
+-- name: UpdatePruefpunktVerfolgung :one
+UPDATE audit_pruefpunkt
+SET zugewiesen_an = @zugewiesen_an, verfolgung = @verfolgung, ursache = @ursache, umsetzung_vermerk = @umsetzung_vermerk,
+    umgesetzt_von = @umgesetzt_von, umgesetzt_am = sqlc.narg(umgesetzt_am), wirksamkeit = @wirksamkeit,
+    geprueft_von = @geprueft_von, geprueft_am = sqlc.narg(geprueft_am),
+    version = version + 1, updated_by = @updated_by, updated_at = now()
+WHERE tenant_id = @tenant_id AND id = @id AND version = @version
+RETURNING *;
+
+-- name: ListFeststellungen :many
+-- Findings of all audits of a Verbund, open ones first.
+SELECT p.*, a.titel AS audit_titel, a.art AS audit_art, a.beginn AS audit_beginn,
+       an.kennung, an.titel AS anforderung_titel,
+       COALESCE(z.kuerzel, '')::text AS zielobjekt_kuerzel, COALESCE(z.name, '')::text AS zielobjekt
+FROM audit_pruefpunkt p
+JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
+JOIN anforderung an ON an.id = p.anforderung_id
+LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
+WHERE p.tenant_id = @tenant_id AND p.verbund_id = @verbund_id
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+ORDER BY (p.verfolgung = 'geschlossen'), p.termin NULLS LAST, a.beginn DESC NULLS LAST, an.kennung
+LIMIT 2000;
+
+-- name: MeineFeststellungen :many
+-- Open findings assigned to a person, across the visible Verbünde.
+SELECT p.id, p.audit_id, p.verbund_id, v.name AS verbund, a.titel AS audit_titel, p.zielobjekt_id,
+       COALESCE(z.kuerzel, '')::text AS zielobjekt_kuerzel, COALESCE(z.name, '')::text AS zielobjekt,
+       p.anforderung_id, an.kennung, an.titel, p.ergebnis, p.verfolgung, p.termin
+FROM audit_pruefpunkt p
+JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
+JOIN informationsverbund v ON v.id = p.verbund_id AND v.tenant_id = p.tenant_id
+JOIN anforderung an ON an.id = p.anforderung_id
+LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
+WHERE p.tenant_id = @tenant_id AND p.zugewiesen_an = @username AND p.verfolgung <> 'geschlossen'
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+ORDER BY p.termin NULLS LAST, an.kennung
+LIMIT 500;
+
+-- name: OffeneFeststellungenImAudit :one
+SELECT count(*)::int FROM audit_pruefpunkt p
+WHERE p.tenant_id = @tenant_id AND p.audit_id = @audit_id AND p.verfolgung <> 'geschlossen'
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''));

@@ -269,6 +269,17 @@ func (q *Queries) MaxEntityVersion(ctx context.Context, arg MaxEntityVersionPara
 	return column_1, err
 }
 
+const setzeAenderungsgrund = `-- name: SetzeAenderungsgrund :exec
+SELECT set_config('app.change_reason', $1::text, true)
+`
+
+// Sets the change reason for the rest of the transaction, when it is only
+// known after reading the old state.
+func (q *Queries) SetzeAenderungsgrund(ctx context.Context, grund string) error {
+	_, err := q.db.Exec(ctx, setzeAenderungsgrund, grund)
+	return err
+}
+
 const verifyChangeChain = `-- name: VerifyChangeChain :one
 WITH chain AS (
     SELECT id, prev_hash, hash,

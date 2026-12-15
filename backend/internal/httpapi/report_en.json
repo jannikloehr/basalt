@@ -554,5 +554,9 @@
  "überfällig": "overdue",
  "überfällige Maßnahmen": "overdue measures",
  "übergreifende Anforderungen": "overarching requirements",
- "– (ohne Netz)": "– (no network)"
+ "– (ohne Netz)": "– (no network)",
+ "Nachverfolgung": "Follow-up",
+ "in Umsetzung": "in progress",
+ "umgesetzt, Wirksamkeit offen": "implemented, effectiveness pending",
+ "geschlossen (wirksam)": "closed (effective)"
 }

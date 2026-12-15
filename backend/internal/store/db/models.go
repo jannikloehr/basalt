@@ -91,21 +91,30 @@ type AuditKopf struct {
 }
 
 type AuditPruefpunkt struct {
-	ID             uuid.UUID   `json:"id"`
-	TenantID       string      `json:"tenantId"`
-	AuditID        uuid.UUID   `json:"auditId"`
-	VerbundID      uuid.UUID   `json:"verbundId"`
-	ZielobjektID   pgtype.UUID `json:"zielobjektId"`
-	AnforderungID  uuid.UUID   `json:"anforderungId"`
-	Stichprobe     bool        `json:"stichprobe"`
-	Ergebnis       string      `json:"ergebnis"`
-	Feststellung   string      `json:"feststellung"`
-	Massnahme      string      `json:"massnahme"`
-	Verantwortlich string      `json:"verantwortlich"`
-	Termin         pgtype.Date `json:"termin"`
-	Version        int32       `json:"version"`
-	UpdatedBy      string      `json:"updatedBy"`
-	UpdatedAt      time.Time   `json:"updatedAt"`
+	ID               uuid.UUID          `json:"id"`
+	TenantID         string             `json:"tenantId"`
+	AuditID          uuid.UUID          `json:"auditId"`
+	VerbundID        uuid.UUID          `json:"verbundId"`
+	ZielobjektID     pgtype.UUID        `json:"zielobjektId"`
+	AnforderungID    uuid.UUID          `json:"anforderungId"`
+	Stichprobe       bool               `json:"stichprobe"`
+	Ergebnis         string             `json:"ergebnis"`
+	Feststellung     string             `json:"feststellung"`
+	Massnahme        string             `json:"massnahme"`
+	Verantwortlich   string             `json:"verantwortlich"`
+	Termin           pgtype.Date        `json:"termin"`
+	Version          int32              `json:"version"`
+	UpdatedBy        string             `json:"updatedBy"`
+	UpdatedAt        time.Time          `json:"updatedAt"`
+	ZugewiesenAn     string             `json:"zugewiesenAn"`
+	Verfolgung       string             `json:"verfolgung"`
+	Ursache          string             `json:"ursache"`
+	UmsetzungVermerk string             `json:"umsetzungVermerk"`
+	UmgesetztVon     string             `json:"umgesetztVon"`
+	UmgesetztAm      pgtype.Timestamptz `json:"umgesetztAm"`
+	Wirksamkeit      string             `json:"wirksamkeit"`
+	GeprueftVon      string             `json:"geprueftVon"`
+	GeprueftAm       pgtype.Timestamptz `json:"geprueftAm"`
 }
 
 type AuditVorhaben struct {

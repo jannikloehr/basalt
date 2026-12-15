@@ -103,7 +103,7 @@ func (q *Queries) DeleteAuditVorhaben(ctx context.Context, arg DeleteAuditVorhab
 }
 
 const getAuditPruefpunkt = `-- name: GetAuditPruefpunkt :one
-SELECT id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at FROM audit_pruefpunkt WHERE tenant_id = $1 AND id = $2
+SELECT id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at, zugewiesen_an, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit, geprueft_von, geprueft_am FROM audit_pruefpunkt WHERE tenant_id = $1 AND id = $2
 `
 
 type GetAuditPruefpunktParams struct {
@@ -130,6 +130,15 @@ func (q *Queries) GetAuditPruefpunkt(ctx context.Context, arg GetAuditPruefpunkt
 		&i.Version,
 		&i.UpdatedBy,
 		&i.UpdatedAt,
+		&i.ZugewiesenAn,
+		&i.Verfolgung,
+		&i.Ursache,
+		&i.UmsetzungVermerk,
+		&i.UmgesetztVon,
+		&i.UmgesetztAm,
+		&i.Wirksamkeit,
+		&i.GeprueftVon,
+		&i.GeprueftAm,
 	)
 	return i, err
 }
@@ -292,7 +301,7 @@ func (q *Queries) ListAnforderungenByIDs(ctx context.Context, ids []uuid.UUID) (
 }
 
 const listAuditPruefpunkte = `-- name: ListAuditPruefpunkte :many
-SELECT id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at FROM audit_pruefpunkt WHERE tenant_id = $1 AND audit_id = $2
+SELECT id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at, zugewiesen_an, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit, geprueft_von, geprueft_am FROM audit_pruefpunkt WHERE tenant_id = $1 AND audit_id = $2
 `
 
 type ListAuditPruefpunkteParams struct {
@@ -325,6 +334,15 @@ func (q *Queries) ListAuditPruefpunkte(ctx context.Context, arg ListAuditPruefpu
 			&i.Version,
 			&i.UpdatedBy,
 			&i.UpdatedAt,
+			&i.ZugewiesenAn,
+			&i.Verfolgung,
+			&i.Ursache,
+			&i.UmsetzungVermerk,
+			&i.UmgesetztVon,
+			&i.UmgesetztAm,
+			&i.Wirksamkeit,
+			&i.GeprueftVon,
+			&i.GeprueftAm,
 		); err != nil {
 			return nil, err
 		}
@@ -339,7 +357,9 @@ func (q *Queries) ListAuditPruefpunkte(ctx context.Context, arg ListAuditPruefpu
 const listAuditVorhaben = `-- name: ListAuditVorhaben :many
 SELECT a.id, a.tenant_id, a.verbund_id, a.titel, a.art, a.katalog_id, a.beginn, a.ende, a.auditor, a.umfang, a.status, a.version, a.created_by, a.created_at, a.updated_at,
        (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id)::int AS pruefpunkte,
-       (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id AND p.ergebnis IN ('nebenabweichung', 'hauptabweichung'))::int AS abweichungen
+       (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id AND p.ergebnis IN ('nebenabweichung', 'hauptabweichung'))::int AS abweichungen,
+       (SELECT count(*) FROM audit_pruefpunkt p WHERE p.audit_id = a.id AND p.verfolgung <> 'geschlossen'
+            AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> '')))::int AS offene_feststellungen
 FROM audit_vorhaben a
 WHERE a.tenant_id = $1 AND a.verbund_id = $2
 ORDER BY a.beginn DESC NULLS FIRST, a.created_at DESC
@@ -351,23 +371,24 @@ type ListAuditVorhabenParams struct {
 }
 
 type ListAuditVorhabenRow struct {
-	ID           uuid.UUID   `json:"id"`
-	TenantID     string      `json:"tenantId"`
-	VerbundID    uuid.UUID   `json:"verbundId"`
-	Titel        string      `json:"titel"`
-	Art          string      `json:"art"`
-	KatalogID    pgtype.UUID `json:"katalogId"`
-	Beginn       pgtype.Date `json:"beginn"`
-	Ende         pgtype.Date `json:"ende"`
-	Auditor      string      `json:"auditor"`
-	Umfang       string      `json:"umfang"`
-	Status       string      `json:"status"`
-	Version      int32       `json:"version"`
-	CreatedBy    string      `json:"createdBy"`
-	CreatedAt    time.Time   `json:"createdAt"`
-	UpdatedAt    time.Time   `json:"updatedAt"`
-	Pruefpunkte  int32       `json:"pruefpunkte"`
-	Abweichungen int32       `json:"abweichungen"`
+	ID                   uuid.UUID   `json:"id"`
+	TenantID             string      `json:"tenantId"`
+	VerbundID            uuid.UUID   `json:"verbundId"`
+	Titel                string      `json:"titel"`
+	Art                  string      `json:"art"`
+	KatalogID            pgtype.UUID `json:"katalogId"`
+	Beginn               pgtype.Date `json:"beginn"`
+	Ende                 pgtype.Date `json:"ende"`
+	Auditor              string      `json:"auditor"`
+	Umfang               string      `json:"umfang"`
+	Status               string      `json:"status"`
+	Version              int32       `json:"version"`
+	CreatedBy            string      `json:"createdBy"`
+	CreatedAt            time.Time   `json:"createdAt"`
+	UpdatedAt            time.Time   `json:"updatedAt"`
+	Pruefpunkte          int32       `json:"pruefpunkte"`
+	Abweichungen         int32       `json:"abweichungen"`
+	OffeneFeststellungen int32       `json:"offeneFeststellungen"`
 }
 
 func (q *Queries) ListAuditVorhaben(ctx context.Context, arg ListAuditVorhabenParams) ([]ListAuditVorhabenRow, error) {
@@ -397,6 +418,7 @@ func (q *Queries) ListAuditVorhaben(ctx context.Context, arg ListAuditVorhabenPa
 			&i.UpdatedAt,
 			&i.Pruefpunkte,
 			&i.Abweichungen,
+			&i.OffeneFeststellungen,
 		); err != nil {
 			return nil, err
 		}
@@ -408,12 +430,209 @@ func (q *Queries) ListAuditVorhaben(ctx context.Context, arg ListAuditVorhabenPa
 	return items, nil
 }
 
+const listFeststellungen = `-- name: ListFeststellungen :many
+SELECT p.id, p.tenant_id, p.audit_id, p.verbund_id, p.zielobjekt_id, p.anforderung_id, p.stichprobe, p.ergebnis, p.feststellung, p.massnahme, p.verantwortlich, p.termin, p.version, p.updated_by, p.updated_at, p.zugewiesen_an, p.verfolgung, p.ursache, p.umsetzung_vermerk, p.umgesetzt_von, p.umgesetzt_am, p.wirksamkeit, p.geprueft_von, p.geprueft_am, a.titel AS audit_titel, a.art AS audit_art, a.beginn AS audit_beginn,
+       an.kennung, an.titel AS anforderung_titel,
+       COALESCE(z.kuerzel, '')::text AS zielobjekt_kuerzel, COALESCE(z.name, '')::text AS zielobjekt
+FROM audit_pruefpunkt p
+JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
+JOIN anforderung an ON an.id = p.anforderung_id
+LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
+WHERE p.tenant_id = $1 AND p.verbund_id = $2
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+ORDER BY (p.verfolgung = 'geschlossen'), p.termin NULLS LAST, a.beginn DESC NULLS LAST, an.kennung
+LIMIT 2000
+`
+
+type ListFeststellungenParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+type ListFeststellungenRow struct {
+	ID                uuid.UUID          `json:"id"`
+	TenantID          string             `json:"tenantId"`
+	AuditID           uuid.UUID          `json:"auditId"`
+	VerbundID         uuid.UUID          `json:"verbundId"`
+	ZielobjektID      pgtype.UUID        `json:"zielobjektId"`
+	AnforderungID     uuid.UUID          `json:"anforderungId"`
+	Stichprobe        bool               `json:"stichprobe"`
+	Ergebnis          string             `json:"ergebnis"`
+	Feststellung      string             `json:"feststellung"`
+	Massnahme         string             `json:"massnahme"`
+	Verantwortlich    string             `json:"verantwortlich"`
+	Termin            pgtype.Date        `json:"termin"`
+	Version           int32              `json:"version"`
+	UpdatedBy         string             `json:"updatedBy"`
+	UpdatedAt         time.Time          `json:"updatedAt"`
+	ZugewiesenAn      string             `json:"zugewiesenAn"`
+	Verfolgung        string             `json:"verfolgung"`
+	Ursache           string             `json:"ursache"`
+	UmsetzungVermerk  string             `json:"umsetzungVermerk"`
+	UmgesetztVon      string             `json:"umgesetztVon"`
+	UmgesetztAm       pgtype.Timestamptz `json:"umgesetztAm"`
+	Wirksamkeit       string             `json:"wirksamkeit"`
+	GeprueftVon       string             `json:"geprueftVon"`
+	GeprueftAm        pgtype.Timestamptz `json:"geprueftAm"`
+	AuditTitel        string             `json:"auditTitel"`
+	AuditArt          string             `json:"auditArt"`
+	AuditBeginn       pgtype.Date        `json:"auditBeginn"`
+	Kennung           string             `json:"kennung"`
+	AnforderungTitel  string             `json:"anforderungTitel"`
+	ZielobjektKuerzel string             `json:"zielobjektKuerzel"`
+	Zielobjekt        string             `json:"zielobjekt"`
+}
+
+// Findings of all audits of a Verbund, open ones first.
+func (q *Queries) ListFeststellungen(ctx context.Context, arg ListFeststellungenParams) ([]ListFeststellungenRow, error) {
+	rows, err := q.db.Query(ctx, listFeststellungen, arg.TenantID, arg.VerbundID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFeststellungenRow
+	for rows.Next() {
+		var i ListFeststellungenRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.AuditID,
+			&i.VerbundID,
+			&i.ZielobjektID,
+			&i.AnforderungID,
+			&i.Stichprobe,
+			&i.Ergebnis,
+			&i.Feststellung,
+			&i.Massnahme,
+			&i.Verantwortlich,
+			&i.Termin,
+			&i.Version,
+			&i.UpdatedBy,
+			&i.UpdatedAt,
+			&i.ZugewiesenAn,
+			&i.Verfolgung,
+			&i.Ursache,
+			&i.UmsetzungVermerk,
+			&i.UmgesetztVon,
+			&i.UmgesetztAm,
+			&i.Wirksamkeit,
+			&i.GeprueftVon,
+			&i.GeprueftAm,
+			&i.AuditTitel,
+			&i.AuditArt,
+			&i.AuditBeginn,
+			&i.Kennung,
+			&i.AnforderungTitel,
+			&i.ZielobjektKuerzel,
+			&i.Zielobjekt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const meineFeststellungen = `-- name: MeineFeststellungen :many
+SELECT p.id, p.audit_id, p.verbund_id, v.name AS verbund, a.titel AS audit_titel, p.zielobjekt_id,
+       COALESCE(z.kuerzel, '')::text AS zielobjekt_kuerzel, COALESCE(z.name, '')::text AS zielobjekt,
+       p.anforderung_id, an.kennung, an.titel, p.ergebnis, p.verfolgung, p.termin
+FROM audit_pruefpunkt p
+JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
+JOIN informationsverbund v ON v.id = p.verbund_id AND v.tenant_id = p.tenant_id
+JOIN anforderung an ON an.id = p.anforderung_id
+LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
+WHERE p.tenant_id = $1 AND p.zugewiesen_an = $2 AND p.verfolgung <> 'geschlossen'
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+ORDER BY p.termin NULLS LAST, an.kennung
+LIMIT 500
+`
+
+type MeineFeststellungenParams struct {
+	TenantID string `json:"tenantId"`
+	Username string `json:"username"`
+}
+
+type MeineFeststellungenRow struct {
+	ID                uuid.UUID   `json:"id"`
+	AuditID           uuid.UUID   `json:"auditId"`
+	VerbundID         uuid.UUID   `json:"verbundId"`
+	Verbund           string      `json:"verbund"`
+	AuditTitel        string      `json:"auditTitel"`
+	ZielobjektID      pgtype.UUID `json:"zielobjektId"`
+	ZielobjektKuerzel string      `json:"zielobjektKuerzel"`
+	Zielobjekt        string      `json:"zielobjekt"`
+	AnforderungID     uuid.UUID   `json:"anforderungId"`
+	Kennung           string      `json:"kennung"`
+	Titel             string      `json:"titel"`
+	Ergebnis          string      `json:"ergebnis"`
+	Verfolgung        string      `json:"verfolgung"`
+	Termin            pgtype.Date `json:"termin"`
+}
+
+// Open findings assigned to a person, across the visible Verbünde.
+func (q *Queries) MeineFeststellungen(ctx context.Context, arg MeineFeststellungenParams) ([]MeineFeststellungenRow, error) {
+	rows, err := q.db.Query(ctx, meineFeststellungen, arg.TenantID, arg.Username)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []MeineFeststellungenRow
+	for rows.Next() {
+		var i MeineFeststellungenRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuditID,
+			&i.VerbundID,
+			&i.Verbund,
+			&i.AuditTitel,
+			&i.ZielobjektID,
+			&i.ZielobjektKuerzel,
+			&i.Zielobjekt,
+			&i.AnforderungID,
+			&i.Kennung,
+			&i.Titel,
+			&i.Ergebnis,
+			&i.Verfolgung,
+			&i.Termin,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const offeneFeststellungenImAudit = `-- name: OffeneFeststellungenImAudit :one
+SELECT count(*)::int FROM audit_pruefpunkt p
+WHERE p.tenant_id = $1 AND p.audit_id = $2 AND p.verfolgung <> 'geschlossen'
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+`
+
+type OffeneFeststellungenImAuditParams struct {
+	TenantID string    `json:"tenantId"`
+	AuditID  uuid.UUID `json:"auditId"`
+}
+
+func (q *Queries) OffeneFeststellungenImAudit(ctx context.Context, arg OffeneFeststellungenImAuditParams) (int32, error) {
+	row := q.db.QueryRow(ctx, offeneFeststellungenImAudit, arg.TenantID, arg.AuditID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const updateAuditPruefpunkt = `-- name: UpdateAuditPruefpunkt :one
 UPDATE audit_pruefpunkt
 SET ergebnis = $1, feststellung = $2, massnahme = $3, verantwortlich = $4,
     termin = $5, version = version + 1, updated_by = $6, updated_at = now()
 WHERE tenant_id = $7 AND id = $8 AND version = $9
-RETURNING id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at
+RETURNING id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at, zugewiesen_an, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit, geprueft_von, geprueft_am
 `
 
 type UpdateAuditPruefpunktParams struct {
@@ -457,6 +676,15 @@ func (q *Queries) UpdateAuditPruefpunkt(ctx context.Context, arg UpdateAuditPrue
 		&i.Version,
 		&i.UpdatedBy,
 		&i.UpdatedAt,
+		&i.ZugewiesenAn,
+		&i.Verfolgung,
+		&i.Ursache,
+		&i.UmsetzungVermerk,
+		&i.UmgesetztVon,
+		&i.UmgesetztAm,
+		&i.Wirksamkeit,
+		&i.GeprueftVon,
+		&i.GeprueftAm,
 	)
 	return i, err
 }
@@ -514,6 +742,81 @@ func (q *Queries) UpdateAuditVorhaben(ctx context.Context, arg UpdateAuditVorhab
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updatePruefpunktVerfolgung = `-- name: UpdatePruefpunktVerfolgung :one
+
+UPDATE audit_pruefpunkt
+SET zugewiesen_an = $1, verfolgung = $2, ursache = $3, umsetzung_vermerk = $4,
+    umgesetzt_von = $5, umgesetzt_am = $6, wirksamkeit = $7,
+    geprueft_von = $8, geprueft_am = $9,
+    version = version + 1, updated_by = $10, updated_at = now()
+WHERE tenant_id = $11 AND id = $12 AND version = $13
+RETURNING id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at, zugewiesen_an, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit, geprueft_von, geprueft_am
+`
+
+type UpdatePruefpunktVerfolgungParams struct {
+	ZugewiesenAn     string             `json:"zugewiesenAn"`
+	Verfolgung       string             `json:"verfolgung"`
+	Ursache          string             `json:"ursache"`
+	UmsetzungVermerk string             `json:"umsetzungVermerk"`
+	UmgesetztVon     string             `json:"umgesetztVon"`
+	UmgesetztAm      pgtype.Timestamptz `json:"umgesetztAm"`
+	Wirksamkeit      string             `json:"wirksamkeit"`
+	GeprueftVon      string             `json:"geprueftVon"`
+	GeprueftAm       pgtype.Timestamptz `json:"geprueftAm"`
+	UpdatedBy        string             `json:"updatedBy"`
+	TenantID         string             `json:"tenantId"`
+	ID               uuid.UUID          `json:"id"`
+	Version          int32              `json:"version"`
+}
+
+// Findings: deviations, and notes with a corrective action. The follow-up
+// (verfolgung) applies to these only.
+func (q *Queries) UpdatePruefpunktVerfolgung(ctx context.Context, arg UpdatePruefpunktVerfolgungParams) (AuditPruefpunkt, error) {
+	row := q.db.QueryRow(ctx, updatePruefpunktVerfolgung,
+		arg.ZugewiesenAn,
+		arg.Verfolgung,
+		arg.Ursache,
+		arg.UmsetzungVermerk,
+		arg.UmgesetztVon,
+		arg.UmgesetztAm,
+		arg.Wirksamkeit,
+		arg.GeprueftVon,
+		arg.GeprueftAm,
+		arg.UpdatedBy,
+		arg.TenantID,
+		arg.ID,
+		arg.Version,
+	)
+	var i AuditPruefpunkt
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.AuditID,
+		&i.VerbundID,
+		&i.ZielobjektID,
+		&i.AnforderungID,
+		&i.Stichprobe,
+		&i.Ergebnis,
+		&i.Feststellung,
+		&i.Massnahme,
+		&i.Verantwortlich,
+		&i.Termin,
+		&i.Version,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+		&i.ZugewiesenAn,
+		&i.Verfolgung,
+		&i.Ursache,
+		&i.UmsetzungVermerk,
+		&i.UmgesetztVon,
+		&i.UmgesetztAm,
+		&i.Wirksamkeit,
+		&i.GeprueftVon,
+		&i.GeprueftAm,
 	)
 	return i, err
 }

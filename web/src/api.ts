@@ -434,9 +434,16 @@ export interface Aufgabe {
   kennung: string;
   titel: string;
   modalverb: string;
-  status: UmsetzungsStatus;
+  /** For "feststellung": the follow-up state (VerfolgungsStatus). */
+  status: UmsetzungsStatus | VerfolgungsStatus;
   termin: string | null;
   ueberfaellig: boolean;
+  /** "umsetzung": assigned requirement; "feststellung": audit finding. */
+  typ: "umsetzung" | "feststellung";
+  auditId?: string;
+  auditTitel?: string;
+  pruefpunktId?: string;
+  ergebnis?: AuditErgebnis;
 }
 
 export interface Modellierung {
@@ -1142,6 +1149,8 @@ export interface AuditVorhaben {
   updatedAt: string;
   pruefpunkte: number;
   abweichungen: number;
+  /** Findings not closed yet (follow-up). */
+  offeneFeststellungen: number;
 }
 
 export interface AuditAuswahl {
@@ -1160,6 +1169,7 @@ export type AuditVorhabenInput = Omit<
   | "updatedAt"
   | "pruefpunkte"
   | "abweichungen"
+  | "offeneFeststellungen"
 > & { auswahl?: AuditAuswahl };
 
 export interface Pruefpunkt {
@@ -1178,7 +1188,44 @@ export interface Pruefpunkt {
   umsetzung: UmsetzungsStatus;
   nachweise: number;
   vorbereitung: "bereit" | "nachweis_fehlt" | "luecke";
+  verfolgung: Verfolgung;
 }
+
+export type VerfolgungsStatus =
+  "offen" | "in_umsetzung" | "umgesetzt" | "geschlossen";
+
+/** Follow-up of a finding (ISO/IEC 27001 10.2). */
+export interface Verfolgung {
+  zugewiesenAn: string;
+  verfolgung: VerfolgungsStatus;
+  ursache: string;
+  umsetzungVermerk: string;
+  umgesetztVon: string;
+  umgesetztAm: string | null;
+  wirksamkeit: string;
+  geprueftVon: string;
+  geprueftAm: string | null;
+}
+
+/** A finding in the list across the audits of a Verbund. */
+export interface Feststellung extends Pruefpunkt {
+  auditId: string;
+  auditTitel: string;
+  auditArt: AuditArt;
+  auditBeginn: string | null;
+  kennung: string;
+  anforderungTitel: string;
+  zielobjekt: string;
+  ueberfaellig: boolean;
+}
+
+/** Deviations, and notes with a corrective action, are followed up. */
+export const istFeststellung = (
+  p: Pick<Pruefpunkt, "ergebnis" | "massnahme">,
+) =>
+  p.ergebnis === "nebenabweichung" ||
+  p.ergebnis === "hauptabweichung" ||
+  (p.ergebnis === "hinweis" && p.massnahme.trim() !== "");
 
 export interface AuditDetail {
   audit: AuditVorhaben;
@@ -1641,6 +1688,27 @@ export function createApi(getToken: () => string | undefined) {
       }),
     auditVorhaben: (vid: string) =>
       request<AuditVorhaben[]>("GET", `/verbuende/${vid}/audit-vorhaben`),
+    feststellungen: (vid: string) =>
+      request<Feststellung[]>("GET", `/verbuende/${vid}/feststellungen`),
+    updateVerfolgung: (
+      id: string,
+      v: Pick<
+        Verfolgung,
+        | "zugewiesenAn"
+        | "verfolgung"
+        | "ursache"
+        | "umsetzungVermerk"
+        | "wirksamkeit"
+      > & { version: number },
+    ) =>
+      request<Pruefpunkt>("PUT", `/audit-pruefpunkte/${id}/verfolgung`, {
+        zugewiesenAn: v.zugewiesenAn,
+        verfolgung: v.verfolgung,
+        ursache: v.ursache,
+        umsetzungVermerk: v.umsetzungVermerk,
+        wirksamkeit: v.wirksamkeit,
+        version: v.version,
+      }),
     createAuditVorhaben: (vid: string, a: AuditVorhabenInput) =>
       request<AuditVorhaben>("POST", `/verbuende/${vid}/audit-vorhaben`, a),
     auditVorhabenDetail: (id: string) =>

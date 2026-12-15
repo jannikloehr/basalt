@@ -162,6 +162,18 @@ func (s *Server) getKalenderFeed(w http.ResponseWriter, r *http.Request) {
 					VerbundID: a.VerbundID, Verbund: a.Verbund, Titel: strings.TrimSpace(a.Kennung + " " + a.Titel), Detail: a.Zielobjekt,
 					Datum: d, Status: a.Status, Ueberfaellig: d < heute})
 			}
+			fs, err := meineFeststellungen(r.Context(), q, abo.TenantID, abo.Username, heute)
+			if err != nil {
+				return err
+			}
+			for _, f := range fs {
+				if f.Termin == nil {
+					continue
+				}
+				termine = append(termine, PortfolioTermin{Mandant: abo.TenantID, Typ: "massnahme", ID: "f-" + f.PruefpunktID.String(),
+					VerbundID: f.VerbundID, Verbund: f.Verbund, Titel: strings.TrimSpace("Feststellung " + f.Kennung + " " + f.Titel),
+					Detail: f.AuditTitel, Datum: *f.Termin, Status: f.Status, Ueberfaellig: f.Ueberfaellig})
+			}
 			if slices.ContainsFunc(b.Rollen, func(r string) bool { return slices.Contains(auth.AuditRoles, r) }) {
 				audits, err := q.KommendeAudits(r.Context(), db.KommendeAuditsParams{TenantID: abo.TenantID, Grenze: portfolioAuditsJeMandant})
 				if err != nil {

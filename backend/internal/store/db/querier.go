@@ -202,6 +202,8 @@ type Querier interface {
 	// Tenant-wide audit log, newest first, keyset-paginated via before_id.
 	ListChangeEvents(ctx context.Context, arg ListChangeEventsParams) ([]ChangeEvent, error)
 	ListEntityHistory(ctx context.Context, arg ListEntityHistoryParams) ([]ChangeEvent, error)
+	// Findings of all audits of a Verbund, open ones first.
+	ListFeststellungen(ctx context.Context, arg ListFeststellungenParams) ([]ListFeststellungenRow, error)
 	// Threat lists: the elementary threats (system) and own lists of the tenant
 	// (RLS); own titles take precedence, newest import first.
 	ListGefaehrdungsTitel(ctx context.Context) ([]ListGefaehrdungsTitelRow, error)
@@ -254,12 +256,15 @@ type Querier interface {
 	MaxEntityVersion(ctx context.Context, arg MaxEntityVersionParams) (int32, error)
 	// Open requirements assigned to a person, across all Verbünde of the tenant.
 	MeineAufgaben(ctx context.Context, arg MeineAufgabenParams) ([]MeineAufgabenRow, error)
+	// Open findings assigned to a person, across the visible Verbünde.
+	MeineFeststellungen(ctx context.Context, arg MeineFeststellungenParams) ([]MeineFeststellungenRow, error)
 	MeineGruppen(ctx context.Context, arg MeineGruppenParams) ([]MeineGruppenRow, error)
 	// Open questions that mention a person (in the root comment or a reply).
 	MeineRueckfragen(ctx context.Context, arg MeineRueckfragenParams) ([]MeineRueckfragenRow, error)
 	NachweisAnzahl(ctx context.Context, arg NachweisAnzahlParams) ([]NachweisAnzahlRow, error)
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
+	OffeneFeststellungenImAudit(ctx context.Context, arg OffeneFeststellungenImAuditParams) (int32, error)
 	// Accepted risks without a decision, for the cockpit.
 	OffeneFreigaben(ctx context.Context, tenantID string) ([]OffeneFreigabenRow, error)
 	// Number of open (unresolved) root comments per object of a Verbund.
@@ -282,6 +287,9 @@ type Querier interface {
 	// IT-Grundschutz catalog is assigned.
 	SetVorgehensweise(ctx context.Context, arg SetVorgehensweiseParams) error
 	SetZuKatalog(ctx context.Context, arg SetZuKatalogParams) error
+	// Sets the change reason for the rest of the transaction, when it is only
+	// known after reading the old state.
+	SetzeAenderungsgrund(ctx context.Context, grund string) error
 	StandardBrandingAus(ctx context.Context, tenantID string) error
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
 	// Proposal from another catalogue: only for requirements not assessed yet;
@@ -303,6 +311,9 @@ type Querier interface {
 	UpdateNachweisKatalog(ctx context.Context, arg UpdateNachweisKatalogParams) (int64, error)
 	UpdateNetzplanLayout(ctx context.Context, arg UpdateNetzplanLayoutParams) (NetzplanLayout, error)
 	UpdatePruefpunktKatalog(ctx context.Context, arg UpdatePruefpunktKatalogParams) (int64, error)
+	// Findings: deviations, and notes with a corrective action. The follow-up
+	// (verfolgung) applies to these only.
+	UpdatePruefpunktVerfolgung(ctx context.Context, arg UpdatePruefpunktVerfolgungParams) (AuditPruefpunkt, error)
 	UpdateRisiko(ctx context.Context, arg UpdateRisikoParams) (Risiko, error)
 	UpdateRisikoKatalog(ctx context.Context, arg UpdateRisikoKatalogParams) (int64, error)
 	UpdateSchutzbedarf(ctx context.Context, arg UpdateSchutzbedarfParams) (Schutzbedarf, error)
