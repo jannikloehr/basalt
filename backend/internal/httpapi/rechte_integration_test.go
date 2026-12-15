@@ -1,0 +1,47 @@
+package httpapi
+
+import (
+	"context"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
+)
+
+// The runtime role may only read (and partly add to) tables that protect
+// the audit trail; default privileges must not widen that (00004, 00044).
+func TestRechteNurLesen(t *testing.T) {
+	ctx := context.Background()
+	tdb := storetest.New(t)
+	admin, err := pgx.Connect(ctx, tdb.AdminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close(ctx)
+	erlaubt := map[string][]string{
+		"change_event":         {"SELECT", "INSERT"},
+		"audit_kopf":           {"SELECT"},
+		"audit_checkpoint":     {"SELECT"},
+		"audit_zeitstempel":    {"SELECT"},
+		"verbund_weitergabe":   {"SELECT", "INSERT"},
+		"verbund_stand":        {"SELECT", "INSERT"},
+		"verbund_stand_inhalt": {"SELECT", "INSERT"},
+		"nachweis_datei":       {"SELECT", "INSERT", "DELETE"},
+	}
+	for tabelle, ok := range erlaubt {
+		for _, recht := range []string{"SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"} {
+			var hat bool
+			if err := admin.QueryRow(ctx, `SELECT has_table_privilege('grc_runtime', $1, $2)`, tabelle, recht).Scan(&hat); err != nil {
+				t.Fatal(err)
+			}
+			soll := false
+			for _, x := range ok {
+				soll = soll || x == recht
+			}
+			if hat != soll {
+				t.Errorf("grc_runtime %s auf %s: %v, erwartet %v", recht, tabelle, hat, soll)
+			}
+		}
+	}
+}

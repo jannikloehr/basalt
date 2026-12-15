@@ -53,6 +53,8 @@ type Querier interface {
 	CreateMandant(ctx context.Context, arg CreateMandantParams) (Mandant, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHerkunftParams) error
+	CreateVerbundStand(ctx context.Context, arg CreateVerbundStandParams) (VerbundStand, error)
+	CreateVerbundStandInhalt(ctx context.Context, arg CreateVerbundStandInhaltParams) error
 	CreateVerbundWeitergabe(ctx context.Context, arg CreateVerbundWeitergabeParams) error
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
@@ -141,6 +143,8 @@ type Querier interface {
 	GetStandardBranding(ctx context.Context, tenantID string) (Branding, error)
 	GetVerbund(ctx context.Context, arg GetVerbundParams) (Informationsverbund, error)
 	GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunftParams) (VerbundHerkunft, error)
+	GetVerbundStand(ctx context.Context, arg GetVerbundStandParams) (VerbundStand, error)
+	GetVerbundStandInhalt(ctx context.Context, arg GetVerbundStandInhaltParams) ([]byte, error)
 	GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlageParams) (VerbundVorlage, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
 	// Groups that follow the identity provider, with the person's membership.
@@ -182,6 +186,8 @@ type Querier interface {
 	// calendar export (visible Verbünde only, row level security).
 	KommendeAudits(ctx context.Context, arg KommendeAuditsParams) ([]KommendeAuditsRow, error)
 	LatestAuditCheckpoint(ctx context.Context, tenantID string) (AuditCheckpoint, error)
+	// Latest Stand before now, for the trend in the management summary.
+	LetzterVerbundStand(ctx context.Context, arg LetzterVerbundStandParams) (VerbundStand, error)
 	ListAccessReviewEintraege(ctx context.Context, arg ListAccessReviewEintraegeParams) ([]AccessReviewEintrag, error)
 	ListAccessReviews(ctx context.Context, tenantID string) ([]ListAccessReviewsRow, error)
 	// Threats per requirement: stated in the catalog or, for Kompendium
@@ -245,6 +251,7 @@ type Querier interface {
 	ListVerbundBerechtigungen(ctx context.Context, arg ListVerbundBerechtigungenParams) ([]ListVerbundBerechtigungenRow, error)
 	ListVerbundGruppenBerechtigungen(ctx context.Context, arg ListVerbundGruppenBerechtigungenParams) ([]ListVerbundGruppenBerechtigungenRow, error)
 	ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalogeParams) ([]Katalog, error)
+	ListVerbundStaende(ctx context.Context, arg ListVerbundStaendeParams) ([]VerbundStand, error)
 	ListVerbundVorlagen(ctx context.Context, tenantID string) ([]VerbundVorlage, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockAccessReview(ctx context.Context, arg LockAccessReviewParams) (AccessReview, error)
@@ -270,6 +277,7 @@ type Querier interface {
 	// Highest numeric suffix used for a prefix in a Verbund (e.g. A-007 → 7).
 	NextKuerzelNumber(ctx context.Context, arg NextKuerzelNumberParams) (int32, error)
 	OffeneFeststellungenImAudit(ctx context.Context, arg OffeneFeststellungenImAuditParams) (int32, error)
+	OffeneFeststellungenImVerbund(ctx context.Context, arg OffeneFeststellungenImVerbundParams) (int32, error)
 	// Accepted risks without a decision, for the cockpit.
 	OffeneFreigaben(ctx context.Context, tenantID string) ([]OffeneFreigabenRow, error)
 	// Number of open (unresolved) root comments per object of a Verbund.

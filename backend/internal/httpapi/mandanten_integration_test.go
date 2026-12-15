@@ -168,6 +168,17 @@ func TestGruppenUndRegelwerke(t *testing.T) {
 	if c, _ := do(t, ts, "eve", "PUT", "/api/v1/verbuende/"+vid+"/umsetzung", `{"anforderungId":"`+gsAnf+`","status":"ja"}`); c < 400 {
 		t.Errorf("Grundschutz write out of scope: %d", c)
 	}
+	// Stände hold the whole Verbund: not for a person scoped to NIS2, and
+	// nothing for someone without access to the restricted Verbund.
+	if c, _ := do(t, ts, "eve", "GET", "/api/v1/verbuende/"+vid+"/staende", ""); c != 403 {
+		t.Errorf("NIS2-only person lists Stände: %d", c)
+	}
+	if c, _ := do(t, ts, "eve", "POST", "/api/v1/verbuende/"+vid+"/staende", `{"titel":"x"}`); c != 403 {
+		t.Errorf("NIS2-only person takes a Stand: %d", c)
+	}
+	if c, _ := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/staende", ""); c == 200 {
+		t.Errorf("person without access lists Stände: %d", c)
+	}
 	// Read access to everything plus the group: reads all, writes NIS2 only.
 	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/zugriff",
 		`{"beschraenkt":true,"personen":[{"username":"eve","zugriff":"lesen"}],"gruppen":[{"gruppeId":"`+gr.ID.String()+`","zugriff":"bearbeiten","regelwerke":["nis2"]}]}`)

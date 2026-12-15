@@ -214,7 +214,8 @@ const verbundInhalt = `-- name: VerbundInhalt :one
 SELECT (SELECT count(*) FROM zielobjekt z WHERE z.tenant_id = $1 AND z.verbund_id = $2)::int AS zielobjekte,
        (SELECT count(*) FROM beziehung b WHERE b.tenant_id = $1 AND b.verbund_id = $2)::int AS beziehungen,
        (SELECT count(*) FROM umsetzung u WHERE u.tenant_id = $1 AND u.verbund_id = $2)::int AS umsetzungen,
-       (SELECT count(*) FROM risiko r WHERE r.tenant_id = $1 AND r.verbund_id = $2)::int AS risiken
+       (SELECT count(*) FROM risiko r WHERE r.tenant_id = $1 AND r.verbund_id = $2)::int AS risiken,
+       (SELECT count(*) FROM verbund_stand s WHERE s.tenant_id = $1 AND s.verbund_id = $2)::int AS staende
 `
 
 type VerbundInhaltParams struct {
@@ -227,6 +228,7 @@ type VerbundInhaltRow struct {
 	Beziehungen int32 `json:"beziehungen"`
 	Umsetzungen int32 `json:"umsetzungen"`
 	Risiken     int32 `json:"risiken"`
+	Staende     int32 `json:"staende"`
 }
 
 func (q *Queries) VerbundInhalt(ctx context.Context, arg VerbundInhaltParams) (VerbundInhaltRow, error) {
@@ -237,6 +239,7 @@ func (q *Queries) VerbundInhalt(ctx context.Context, arg VerbundInhaltParams) (V
 		&i.Beziehungen,
 		&i.Umsetzungen,
 		&i.Risiken,
+		&i.Staende,
 	)
 	return i, err
 }

@@ -1108,6 +1108,71 @@ export interface AuditZeitstempelListe {
   eintraege: AuditZeitstempel[];
 }
 
+/** Key figures stored with a Stand (snapshot). */
+export interface StandKennzahlen {
+  zielobjekte: number;
+  beziehungen: number;
+  check: {
+    gesamt: number;
+    offen: number;
+    ja: number;
+    teilweise: number;
+    nein: number;
+    entbehrlich: number;
+  };
+  umsetzungsgrad: number;
+  mussNichtUmgesetzt: number;
+  sehrHoherSchutzbedarf: number;
+  risiken: number;
+  risikenJeBehandlung: Record<string, number>;
+  offeneFeststellungen: number;
+}
+
+/** A frozen state of a Verbund (e.g. before a certification audit). */
+export interface Stand {
+  id: string;
+  titel: string;
+  anlass: string;
+  auditId: string | null;
+  inhaltSha256: string;
+  inhaltGroesse: number;
+  ketteLetzteId: number | null;
+  kennzahlen: StandKennzahlen;
+  erstelltVon: string;
+  erstelltAm: string;
+}
+
+export interface StandAenderung {
+  objekt: string;
+  was: string;
+  vorher: string;
+  nachher: string;
+}
+
+export interface StandVergleich {
+  von: {
+    id: string | null;
+    titel: string;
+    zeitpunkt: string;
+    kennzahlen: StandKennzahlen;
+  };
+  bis: {
+    id: string | null;
+    titel: string;
+    zeitpunkt: string;
+    kennzahlen: StandKennzahlen;
+  };
+  objekteNeu: string[];
+  objekteEntfernt: string[];
+  objekteGeaendert: StandAenderung[];
+  schutzbedarf: StandAenderung[];
+  umsetzung: StandAenderung[];
+  risikenNeu: string[];
+  risikenEntfernt: string[];
+  risikenGeaendert: StandAenderung[];
+  anzahl: Record<string, number>;
+}
+
 export interface ChainVerification {
   events: number;
   valid: boolean;
@@ -1752,6 +1817,35 @@ export function createApi(getToken: () => string | undefined) {
       ),
     keycloakGruppen: (id: string) =>
       request<KeycloakErgebnis>("POST", `/plattform/mandanten/${id}/keycloak`),
+    staende: (vid: string) =>
+      request<Stand[]>("GET", `/verbuende/${vid}/staende`),
+    createStand: (
+      vid: string,
+      s: { titel: string; anlass: string; auditId?: string | null },
+    ) => request<Stand>("POST", `/verbuende/${vid}/staende`, s),
+    /** bis: a Stand id or "aktuell" (today). */
+    standVergleich: (vid: string, von: string, bis: string) =>
+      request<StandVergleich>(
+        "GET",
+        `/verbuende/${vid}/staende/vergleich?von=${encodeURIComponent(von)}&bis=${encodeURIComponent(bis)}`,
+      ),
+    downloadStandVergleich: (
+      vid: string,
+      von: string,
+      bis: string,
+      format: string,
+    ) =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/verbuende/${vid}/staende/vergleich/report?format=${format}&von=${encodeURIComponent(von)}&bis=${encodeURIComponent(bis)}`,
+        `vergleich.${format}`,
+      ),
+    downloadStandArchiv: (vid: string, sid: string) =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/verbuende/${vid}/staende/${sid}/archiv`,
+        "stand.json",
+      ),
     downloadCheckliste: (id: string, format: string) =>
       ladeDatei(
         getToken(),

@@ -1,6 +1,7 @@
 import { KatalogUpdates } from "../../components/KatalogUpdates";
 import { ZugriffKarte } from "../../components/VerbundZugriff";
 import { VorlageKarte } from "../../components/VorlageKarte";
+import { StaendeKarte } from "../../components/Staende";
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import {
@@ -156,6 +157,7 @@ export function StammdatenPage() {
           brandingId={v.brandingId ?? null}
           editable={canWrite(me)}
         />
+        <StaendeKarte vid={id} />
         {canDelete(me) && (
           <Card mt="lg" style={{ borderColor: "var(--mantine-color-red-4)" }}>
             <Stack gap="xs">

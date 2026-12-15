@@ -53,6 +53,10 @@ Haupt- und Nebenabweichungen sowie Hinweise mit Korrekturmaßnahme werden nachve
 
 Die Seite *Audits* zeigt unter der Liste alle Feststellungen aus allen Audits des Verbunds, standardmäßig die offenen, mit überfälligen Terminen in Rot. So beginnt das nächste Audit mit dem Stand der letzten Feststellungen. Ein Audit mit offenen Feststellungen lässt sich nicht löschen, ebenso wenig ein Zielobjekt, an dem eine Feststellung in Nachverfolgung hängt.
 
+## Stand zum Audit
+
+**Stand festhalten** im Audit speichert den Informationsverbund so, wie er zum Audit war, verknüpft mit dem Audit. Später zeigt der Vergleich unter *Stammdaten & Historie → Stände*, was sich seitdem geändert hat.
+
 ## Checkliste exportieren
 
 „Checkliste“ exportiert das Audit als PDF, Word, Excel oder CSV, im Branding des Verbunds. Die Checkliste enthält den Vorbereitungsstand, die Ergebnisse, die Feststellungen und ihren Stand der Nachverfolgung. Vor dem Audit dient sie als Prüfliste für das Auditteam, danach als Grundlage für den Auditbericht.

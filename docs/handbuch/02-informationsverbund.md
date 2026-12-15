@@ -61,6 +61,16 @@ Die Vorgehensweise folgt den Katalogen. Mit einem IT-Grundschutz-Katalog wählst
 
 Ordnest du nur Kataloge anderer Regelwerke zu, wird der Verbund automatisch „Ohne IT-Grundschutz“ geführt. Kommt ein Grundschutz-Katalog hinzu, gilt wieder die Standard-Absicherung.
 
+## Stände festhalten und vergleichen
+
+*Stammdaten & Historie → Stände*: **Stand festhalten** speichert den ganzen Informationsverbund, wie er gerade ist, etwa „Stand Zertifizierungsaudit 2027“. Das geht auch direkt aus einem Audit. Ein Stand ist unveränderlich; seine Prüfsumme steht in der Hash-Kette des Änderungsprotokolls (und damit in einem Zeitstempel, wenn der Betrieb einen Zeitstempeldienst eingerichtet hat).
+
+- **Mit heute vergleichen** oder zwei Stände gegeneinander: Kennzahlen mit Veränderung (Umsetzungsgrad, nicht umgesetzte MUSS-Anforderungen, Risiken, offene Audit-Feststellungen) und die Änderungen an Zielobjekten, Schutzbedarf, Umsetzung und Risiken. Der Vergleich lässt sich als PDF, Word, Excel oder CSV exportieren.
+- **Archiv** lädt den Stand als Basalt-Archiv herunter; die Prüfsumme der Datei entspricht der im Änderungsprotokoll. Über *Import* wird daraus bei Bedarf ein eigener Verbund.
+- Die **Management Summary** zeigt die Entwicklung seit dem letzten Stand.
+
+Stände sehen und anlegen nur Personen mit Zugriff auf den ganzen Verbund (alle Regelwerke), denn ein Stand enthält alles. Sie gehen mit dem Verbund; die Löschvorschau nennt ihre Anzahl. Nachweisdateien selbst sind nicht Teil eines Stands.
+
 ## Löschen
 
 *Stammdaten & Historie → Löschen*: Der Dialog zeigt, was mitgelöscht wird (Zielobjekte, Beziehungen, Umsetzungsstände, Risiken). Zur Bestätigung gibst du den Namen ein, optional einen Grund. Jede Löschung steht im Änderungsprotokoll; eigene Kataloge bleiben erhalten. Nur ISB und Administration dürfen löschen.

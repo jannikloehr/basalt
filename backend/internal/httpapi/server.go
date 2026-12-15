@@ -268,6 +268,12 @@ func (s *Server) Routes() http.Handler {
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/audit-vorhaben", s.listAuditVorhaben)
 			r.With(s.requireRole(auth.AuditPlanRoles...)).Post("/{id}/audit-vorhaben", s.createAuditVorhaben)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/feststellungen", s.listFeststellungen)
+			// Stände: the whole Verbund, so full access to it (all Regelwerke).
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireVollzugriff).Get("/{id}/staende", s.listStaende)
+			r.With(s.requireRole(append(slices.Clone(auth.WriteRoles), auth.RoleAuditor)...)).With(s.requireVollzugriff).Post("/{id}/staende", s.createStand)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireVollzugriff).Get("/{id}/staende/vergleich", s.getStandVergleich)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireVollzugriff).Get("/{id}/staende/vergleich/report", s.getStandVergleichReport)
+			r.With(s.requireRole(auth.ReadRoles...)).With(s.requireVollzugriff).Get("/{id}/staende/{sid}/archiv", s.getStandArchiv)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/nachweise", s.listNachweise)
 			r.With(s.requireRole(auth.WriteRoles...)).Post("/{id}/nachweise", s.uploadNachweis)
 			r.With(s.requireRole(auth.ReadRoles...)).Get("/{id}/module", s.getModule)

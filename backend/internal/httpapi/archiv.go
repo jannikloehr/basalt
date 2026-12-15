@@ -253,7 +253,10 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		return nil, err
 	}
 
-	ks, err := q.ListVerbundKataloge(ctx, db.ListVerbundKatalogeParams{TenantID: sc.TenantID, VerbundID: vid})
+	// The catalogues the Check works with, including the default catalogue
+	// of a Verbund without its own selection: otherwise its implementation
+	// would be missing from the archive.
+	ks, err := alleVerbundKataloge(r, q, sc.TenantID, vid)
 	if err != nil {
 		return nil, err
 	}

@@ -8,7 +8,7 @@ Die Verantwortung teilt sich zwischen Projekt (Code, Images, Helm-Chart, Keycloa
 
 | Thema | Umsetzung | Status |
 |---|---|---|
-| **DB-Rollentrennung** | Migrationsrolle besitzt das Schema; die Laufzeitrolle (`grc_runtime`) hat nur DML und auf das Audit-Log nur INSERT/SELECT. Die API startet nicht mit Superuser-, BYPASSRLS-, CREATEROLE- oder Eigentümerrolle. Getestet: Die Laufzeitrolle kann RLS, Policies und Trigger nicht ändern. | ✅ |
+| **DB-Rollentrennung** | Migrationsrolle besitzt das Schema; die Laufzeitrolle (`grc_runtime`) hat nur DML und auf das Audit-Log nur INSERT/SELECT. Die API startet nicht mit Superuser-, BYPASSRLS-, CREATEROLE- oder Eigentümerrolle. Getestet: Die Laufzeitrolle kann RLS, Policies und Trigger nicht ändern. Tabellen, die die Nachvollziehbarkeit sichern (Kettenkopf, Checkpoints, Zeitstempel, Weitergaben, Stände), darf sie nur lesen bzw. ergänzen; Default-Privilegien werden dafür ausdrücklich zurückgenommen (Migration 00044, `TestRechteNurLesen`). | ✅ |
 | **DB-TLS** | Die API und `grc migrate` lehnen Verbindungen ohne TLS (bzw. mit Klartext-Fallback) ab. Ausnahmen gibt es nur für localhost/Unix-Socket oder per `GRC_DB_ALLOW_INSECURE` (wird im Log gewarnt). Das Helm-Chart mountet die CA. | ✅ |
 | **Audit-Trail / Löschung** | Die Hash-Kette deckt nur die pseudonyme `actor_sub` ab. Namen sind anonymisierbar, ohne die Kette zu brechen (getestet). | ✅ Löschkonzept: [../loeschkonzept.md](../loeschkonzept.md) |
 | **HTTP-Härtung** | Read-, Write-, Idle- und Header-Timeouts sowie MaxHeaderBytes; Handler-Timeout; Überlastschutz (503); Rate-Limit pro IP (429); `X-Forwarded-For` nur von konfigurierten Proxys; `statement_timeout` und Pool-Limit in PostgreSQL | ✅ |

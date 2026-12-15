@@ -609,6 +609,29 @@ type VerbundKatalog struct {
 	ID        uuid.UUID `json:"id"`
 }
 
+type VerbundStand struct {
+	ID            uuid.UUID       `json:"id"`
+	TenantID      string          `json:"tenantId"`
+	VerbundID     uuid.UUID       `json:"verbundId"`
+	Titel         string          `json:"titel"`
+	Anlass        string          `json:"anlass"`
+	AuditID       pgtype.UUID     `json:"auditId"`
+	FormatVersion int32           `json:"formatVersion"`
+	InhaltSha256  string          `json:"inhaltSha256"`
+	InhaltGroesse int32           `json:"inhaltGroesse"`
+	KetteLetzteID pgtype.Int8     `json:"ketteLetzteId"`
+	KetteHash     pgtype.Text     `json:"ketteHash"`
+	Kennzahlen    json.RawMessage `json:"kennzahlen"`
+	ErstelltVon   string          `json:"erstelltVon"`
+	ErstelltAm    time.Time       `json:"erstelltAm"`
+}
+
+type VerbundStandInhalt struct {
+	StandID  uuid.UUID `json:"standId"`
+	TenantID string    `json:"tenantId"`
+	Archiv   []byte    `json:"archiv"`
+}
+
 type VerbundVorlage struct {
 	TenantID      string    `json:"tenantId"`
 	VerbundID     uuid.UUID `json:"verbundId"`

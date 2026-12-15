@@ -50,6 +50,7 @@ import {
   FeststellungenListe,
   VerfolgungForm,
 } from "../../components/Feststellungen";
+import { NeuerStand } from "../../components/Staende";
 import { useApi, useMe } from "../../lib/context";
 import { StatusBadge } from "../../lib/check";
 import { locale } from "../../i18n";
@@ -462,6 +463,7 @@ export function AuditDetailPage() {
   });
   const [bearbeiten, setBearbeiten] = useState(false);
   const [mehr, setMehr] = useState(false);
+  const [stand, setStand] = useState(false);
   const [loeschen, setLoeschen] = useState(false);
   const [offenId, setOffenId] = useState<string | null>(null);
   const { punkt: punktAusLink } = useSearch({ strict: false }) as {
@@ -582,6 +584,15 @@ export function AuditDetailPage() {
           </Menu>
           {canAuditPlanen(me) && (
             <>
+              <Button
+                variant="default"
+                onClick={() => setStand(true)}
+                title={t(
+                  "Den Verbund zum Audit festhalten, um ihn später vergleichen zu können",
+                )}
+              >
+                {t("Stand festhalten")}
+              </Button>
               <Button variant="default" onClick={() => setMehr(true)}>
                 {t("Prüfpunkte hinzufügen")}
               </Button>
@@ -782,6 +793,13 @@ export function AuditDetailPage() {
         </Table.ScrollContainer>
       </Card>
 
+      <NeuerStand
+        vid={vid}
+        opened={stand}
+        onClose={() => setStand(false)}
+        vorschlag={t("Stand {{audit}}", { audit: a.titel })}
+        auditId={a.id}
+      />
       <ErgebnisDrawer
         punkt={offen}
         detail={d}

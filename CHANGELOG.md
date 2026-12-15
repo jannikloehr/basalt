@@ -4,6 +4,10 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Stände eines Informationsverbunds: festhalten (auch aus einem Audit), unveränderlich mit Prüfsumme in der Hash-Kette, Vergleich mit einem anderen Stand oder mit heute (Kennzahlen, Zielobjekte, Schutzbedarf, Umsetzung, Risiken; Export PDF/Word/Excel/CSV), Download als Basalt-Archiv, Trend seit dem letzten Stand in der Management Summary.
+- Korrektur: Der Basalt-Archiv-Export eines Verbunds ohne eigene Katalogauswahl enthielt keine Umsetzungen, Ausnahmen und Risiko-Anforderungen (Standardkatalog fehlte).
+- Härtung: Die Laufzeitrolle darf Kettenkopf, Archiv-Checkpoints, Zeitstempel und Weitergaben nicht mehr ändern oder löschen; die Default-Privilegien hatten das zugelassen.
+
 - Nachverfolgung von Audit-Feststellungen (ISO/IEC 27001 10.2): Zuweisung an eine Person, Ursache, Umsetzung, Wirksamkeitsprüfung durch die Auditseite (nicht durch die umsetzende Person), Liste über alle Audits, Einbindung in Meine Aufgaben, Cockpit, Erinnerungen und Kalender-Abo; Spalte „Nachverfolgung“ in der Auditcheckliste.
 
 ## [1.1.0] – 2026-12-15

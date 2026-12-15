@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"cmp"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/jannikloehr/basalt/backend/internal/registry"
 	"github.com/jannikloehr/basalt/backend/internal/report"
@@ -175,6 +177,19 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if typ == "management" {
+		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+			st, err := q.LetzterVerbundStand(r.Context(), db.LetzterVerbundStandParams{TenantID: sc.TenantID, VerbundID: vid})
+			if errors.Is(err, pgx.ErrNoRows) {
+				return nil
+			}
+			dto := toStandDTO(st)
+			b.letzterStand = &dto
+			return err
+		}); !s.handleLadeFehler(w, r, err) {
+			return
+		}
+	}
 	switch typ {
 	case "management":
 		b.management(doc)
@@ -293,6 +308,8 @@ type reportBuilder struct {
 	np      *NetzplanResponse      // loaded for A.1
 	// nachweise: file names of the evidence per "<ziel|verbund>:<anforderung>" (A.4).
 	nachweise map[string][]string
+	// letzterStand: the latest Stand, for the trend in the management summary.
+	letzterStand *StandDTO
 }
 
 func nachweisSchluessel(ziel *uuid.UUID, anf uuid.UUID) string {
@@ -1046,6 +1063,36 @@ func (b *reportBuilder) management(doc *report.Dokument) {
 		}},
 		{Titel: "Umsetzung nach Bereichen", Absaetze: []string{"Bereiche mit dem niedrigsten Umsetzungsgrad zuerst (grün umgesetzt, blau entbehrlich, gelb teilweise, rot nicht umgesetzt)."},
 			Balken: balken, Tabellen: []report.Tabelle{bereichTab}},
+	}
+	if st := b.letzterStand; st != nil {
+		k := st.Kennzahlen
+		datum := st.ErstelltAm.Format("02.01.2006")
+		satz := fmt.Sprintf("Seit dem Stand „%s“ vom %s ist der Umsetzungsgrad unverändert bei %d %%.", st.Titel, datum, g)
+		switch {
+		case g > k.Umsetzungsgrad:
+			satz = fmt.Sprintf("Seit dem Stand „%s“ vom %s ist der Umsetzungsgrad von %d %% auf %d %% gestiegen.", st.Titel, datum, k.Umsetzungsgrad, g)
+		case g < k.Umsetzungsgrad:
+			satz = fmt.Sprintf("Seit dem Stand „%s“ vom %s ist der Umsetzungsgrad von %d %% auf %d %% gesunken.", st.Titel, datum, k.Umsetzungsgrad, g)
+		}
+		zeile := func(titel string, vorher, jetzt int) []report.Zelle {
+			d := jetzt - vorher
+			txt := "±0"
+			if d > 0 {
+				txt = fmt.Sprintf("+%d", d)
+			} else if d < 0 {
+				txt = fmt.Sprint(d)
+			}
+			return []report.Zelle{{Text: titel}, {Text: fmt.Sprint(vorher)}, {Text: fmt.Sprint(jetzt)}, {Text: txt}}
+		}
+		trend := report.Tabelle{Titel: "Entwicklung seit dem letzten Stand", Spalten: []string{"Kennzahl", "Ausgangsstand", "heute", "Veränderung"},
+			Breiten: []int{6, 3, 3, 3}, BlattName: "Trend", Zeilen: [][]report.Zelle{
+				zeile("Umsetzungsgrad (%)", k.Umsetzungsgrad, g),
+				zeile("MUSS nicht umgesetzt", k.MussNichtUmgesetzt, len(luecken)),
+				zeile("noch nicht bewertet", k.Check.Offen, s.Offen),
+				zeile("Objekte mit Schutzbedarf „sehr hoch“", k.SehrHoherSchutzbedarf, sehrHoch),
+			}}
+		abs = append(abs, report.Abschnitt{Titel: "Entwicklung seit dem letzten Stand",
+			Absaetze: []string{satz}, Tabellen: []report.Tabelle{trend}})
 	}
 	if len(gap.Zeilen) > 0 {
 		abs = append(abs, report.Abschnitt{Titel: "Entscheidungsbedarf", Absaetze: []string{"Die folgenden verbindlichen Anforderungen sind nicht umgesetzt. Die Leitung entscheidet über Ressourcen oder die bewusste Übernahme des Risikos."}, Tabellen: []report.Tabelle{gap}})

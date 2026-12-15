@@ -34,4 +34,5 @@ DELETE FROM zielobjekt WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
 SELECT (SELECT count(*) FROM zielobjekt z WHERE z.tenant_id = @tenant_id AND z.verbund_id = @verbund_id)::int AS zielobjekte,
        (SELECT count(*) FROM beziehung b WHERE b.tenant_id = @tenant_id AND b.verbund_id = @verbund_id)::int AS beziehungen,
        (SELECT count(*) FROM umsetzung u WHERE u.tenant_id = @tenant_id AND u.verbund_id = @verbund_id)::int AS umsetzungen,
-       (SELECT count(*) FROM risiko r WHERE r.tenant_id = @tenant_id AND r.verbund_id = @verbund_id)::int AS risiken;
+       (SELECT count(*) FROM risiko r WHERE r.tenant_id = @tenant_id AND r.verbund_id = @verbund_id)::int AS risiken,
+       (SELECT count(*) FROM verbund_stand s WHERE s.tenant_id = @tenant_id AND s.verbund_id = @verbund_id)::int AS staende;
