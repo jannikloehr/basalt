@@ -127,9 +127,14 @@ func (s *Server) importStruktur(w http.ResponseWriter, r *http.Request) {
 	}
 	var rows [][]string
 	var zeichnung []string // notes from reading a drawing
-	if drawio.IstDrawio(hdr.Filename, data) {
+	switch {
+	case strings.HasSuffix(strings.ToLower(hdr.Filename), ".vsd"):
+		err = errors.New("Das ältere Visio-Format .vsd ist nicht lesbar – bitte in Visio als .vsdx speichern")
+	case drawio.IstVisio(hdr.Filename, data):
+		rows, zeichnung, err = drawio.ZeilenVisio(data, maxStrukturZeilen)
+	case drawio.IstDrawio(hdr.Filename, data):
 		rows, zeichnung, err = drawio.Zeilen(data, maxStrukturZeilen)
-	} else {
+	default:
 		rows, err = catalog.Zeilen(hdr.Filename, data, maxStrukturZeilen+1, 64)
 	}
 	if err != nil {

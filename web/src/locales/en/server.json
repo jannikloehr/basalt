@@ -13,6 +13,7 @@
   "Beziehungsarten:": "Relationship types:",
   "Business-Impact-Analyse": "Business impact analysis",
   "Das am <b>{{zeit}}</b> von {{name}} gelöschte Objekt wird mit seinem letzten Stand und seiner ursprünglichen ID wiederhergestellt.": "The object deleted on <b>{{zeit}}</b> by {{name}} is restored with its last state and its original ID.",
+  "Das ältere Visio-Format .vsd ist nicht lesbar – bitte in Visio als .vsdx speichern": "The older Visio format .vsd cannot be read – please save it as .vsdx in Visio",
   "Der Check ist vollständig, wenn alle zugeordneten Anforderungen bewertet sind.": "The check is complete when all assigned requirements are assessed.",
   "Der Informationsverbund muss seine Zielobjekte enthalten.": "The information domain must contain its target objects.",
   "Der Schutzbedarf wird bei Prozessen und Informationen festgelegt und von dort vererbt.": "Protection requirements are determined for processes and information and inherited from there.",

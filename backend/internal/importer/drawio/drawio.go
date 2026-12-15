@@ -1,4 +1,5 @@
-// Package drawio reads a network plan drawn in draw.io (diagrams.net) into
+// Package drawio reads a network plan drawn in draw.io (diagrams.net) or
+// Visio (.vsdx, see visio.go) into
 // the rows of the structure import: shapes become target objects, containers
 // (swimlanes, groups) networks, shapes inside a container are connected to
 // that network, lines between systems "communicate with". Basalt's own
@@ -128,7 +129,7 @@ func typAusForm(style, label string, container bool) (typ string, geraten bool) 
 		return "ics_system", false
 	case has("firewall", "router", "switch", "hub", "bridge", "access_point", "accesspoint", "wireless", "load_balancer", "loadbalancer", "printer", "drucker", "camera", "kamera", "sensor", "iot"):
 		return "geraet", false
-	case has("cloud", "internet", "wolke"):
+	case has("cloud", "internet", "wolke", "ethernet"):
 		return "netz", false
 	case has("server", "database", "datenbank", "storage", "mainframe", "pc", "desktop", "laptop", "notebook", "workstation", "client", "computer", "mobile", "phone", "tablet", "virtual", "vm"):
 		return "it_system", false
@@ -210,6 +211,12 @@ func Zeilen(data []byte, maxZeilen int) ([][]string, []string, error) {
 		c.bKuerzel, c.bName, c.bTyp = o.BKuerzel, o.BName, o.BTyp
 		cells = append(cells, c)
 	}
+	return ausZellen(cells, maxZeilen, hinweise)
+}
+
+// ausZellen turns the shapes and lines of a drawing (draw.io or Visio,
+// converted to cells) into rows of the structure import.
+func ausZellen(cells []cell, maxZeilen int, hinweise []string) ([][]string, []string, error) {
 	byID := map[string]*cell{}
 	kinder := map[string]int{}
 	for i := range cells {

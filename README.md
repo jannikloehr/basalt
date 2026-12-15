@@ -105,7 +105,6 @@ Bewusst zurückgestellt:
 
 Kleinere offene Punkte:
 
-- Netzplan: Visio direkt lesen (heute über draw.io als Zwischenschritt).
 - verinice.veo-Import: Linknamen der Grundschutz-Domäne an einem Export mit Verknüpfungen prüfen.
 - Musterverbünde aus IT-Grundschutz-Profilen: Die Profile nennen keine Lizenz und werden deshalb nicht mitgeliefert.
 

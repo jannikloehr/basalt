@@ -34,9 +34,7 @@ export function StrukturImport({
   const api = useApi();
   const qc = useQueryClient();
   const [datei, setDatei] = useState<File | null>(null);
-  const [vorschau, setVorschau] = useState<StrukturImportErgebnis | null>(
-    null,
-  );
+  const [vorschau, setVorschau] = useState<StrukturImportErgebnis | null>(null);
   const lauf = useMutation({
     mutationFn: (probelauf: boolean) =>
       api.importStruktur(vid, datei!, probelauf),
@@ -81,12 +79,13 @@ export function StrukturImport({
       <Stack>
         <Text size="sm">
           {t(
-            "CSV oder Excel, z. B. ein Export aus der CMDB, dem Inventar oder einem Netzwerkscan. Pflichtspalten: Name und Typ. Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie Netz, Raum, Läuft auf, Hängt ab von und Kommuniziert mit (legen Beziehungen an). Auch ein Netzplan aus draw.io: Formen werden Zielobjekte, Container Netze, Linien Verbindungen.",
+            "CSV oder Excel, z. B. ein Export aus der CMDB, dem Inventar oder einem Netzwerkscan. Pflichtspalten: Name und Typ. Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie Netz, Raum, Läuft auf, Hängt ab von und Kommuniziert mit (legen Beziehungen an). Auch ein Netzplan aus draw.io oder Visio (.vsdx): Formen werden Zielobjekte, Container Netze, Linien Verbindungen.",
           )}
         </Text>
         <Code block>
-          CMDB-ID;Name;Typ;Anzahl;Netz;Raum{"\n"}CI-17;srv-db01;Server;;Server-LAN;RZ
-          1{"\n"}CI-42;Clients Büro;Client;40;Büro-LAN;
+          CMDB-ID;Name;Typ;Anzahl;Netz;Raum{"\n"}
+          CI-17;srv-db01;Server;;Server-LAN;RZ 1{"\n"}CI-42;Clients
+          Büro;Client;40;Büro-LAN;
         </Code>
         <Text size="xs" c="dimmed">
           {t(
@@ -95,7 +94,7 @@ export function StrukturImport({
         </Text>
         <FileInput
           label={t("Datei")}
-          accept=".csv,.xlsx,.drawio,.xml"
+          accept=".csv,.xlsx,.drawio,.xml,.vsdx"
           leftSection={<IconFileImport size={16} />}
           value={datei}
           onChange={(f) => {
