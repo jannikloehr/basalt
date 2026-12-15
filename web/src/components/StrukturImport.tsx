@@ -81,7 +81,7 @@ export function StrukturImport({
       <Stack>
         <Text size="sm">
           {t(
-            "CSV oder Excel, z. B. ein Export aus der CMDB, dem Inventar oder einem Netzwerkscan. Pflichtspalten: Name und Typ. Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie Netz, Raum, Läuft auf und Hängt ab von (legen Beziehungen an).",
+            "CSV oder Excel, z. B. ein Export aus der CMDB, dem Inventar oder einem Netzwerkscan. Pflichtspalten: Name und Typ. Optional: CMDB-ID, Kürzel, Beschreibung, Anzahl, Verantwortlich sowie Netz, Raum, Läuft auf, Hängt ab von und Kommuniziert mit (legen Beziehungen an). Auch ein Netzplan aus draw.io: Formen werden Zielobjekte, Container Netze, Linien Verbindungen.",
           )}
         </Text>
         <Code block>
@@ -95,7 +95,7 @@ export function StrukturImport({
         </Text>
         <FileInput
           label={t("Datei")}
-          accept=".csv,.xlsx"
+          accept=".csv,.xlsx,.drawio,.xml"
           leftSection={<IconFileImport size={16} />}
           value={datei}
           onChange={(f) => {

@@ -478,10 +478,10 @@ func (s *Server) putBeziehung(w http.ResponseWriter, r *http.Request) {
 // --- Export: draw.io and SVG ---------------------------------------------------
 
 type netzBox struct {
-	id, label, sub, farbe string
-	x, y, w, h            float64
-	parent                string
-	container             bool
+	id, typ, label, sub, farbe string
+	x, y, w, h                 float64
+	parent                     string
+	container                  bool
 }
 
 var zoneFarbe = map[string]string{"extern": "#B23A48", "dmz": "#C77D1A", "management": "#7B4BB7", "server": "#3044AF", "intern": "#2F6F8F", "client": "#2F8F6B", "ot": "#8A6D3B"}
@@ -510,7 +510,7 @@ func (p *NetzplanResponse) boxen() ([]netzBox, map[string]netzBox) {
 		if k.Anzahl > 1 {
 			sub += fmt.Sprintf(" · %d×", k.Anzahl)
 		}
-		b := netzBox{id: k.ID.String(), label: strings.TrimSpace(k.Kuerzel + " " + k.Name), sub: sub, farbe: "#5A6472", x: pos.X, y: pos.Y, w: nKnotenB, h: nKnotenH}
+		b := netzBox{id: k.ID.String(), typ: k.Typ, label: strings.TrimSpace(k.Kuerzel + " " + k.Name), sub: sub, farbe: "#5A6472", x: pos.X, y: pos.Y, w: nKnotenB, h: nKnotenH}
 		ax, ay := pos.X, pos.Y
 		if len(k.Netze) > 0 {
 			b.parent = k.Netze[0].String()
@@ -541,11 +541,12 @@ func (p *NetzplanResponse) drawio(titel string) []byte {
 		}
 		label := xmlEsc(x.label + "\n" + x.sub)
 		if x.container {
-			fmt.Fprintf(&b, `<mxCell id="n%s" value="%s" style="swimlane;whiteSpace=wrap;html=0;startSize=40;rounded=1;fillColor=%s;fontColor=#FFFFFF;swimlaneFillColor=#F7F8FA;strokeColor=%s;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell>`,
+			fmt.Fprintf(&b, `<mxCell id="n%s" value="%s" style="swimlane;whiteSpace=wrap;html=0;startSize=40;rounded=1;fillColor=%s;fontColor=#FFFFFF;swimlaneFillColor=#F7F8FA;strokeColor=%s;basalt=netz;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell>`,
 				x.id, label, x.farbe, x.farbe, parent, x.x, x.y, x.w, x.h)
 		} else {
-			fmt.Fprintf(&b, `<mxCell id="n%s" value="%s" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=%s;fontSize=11;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell>`,
-				x.id, label, x.farbe, parent, x.x, x.y, x.w, x.h)
+			// basalt=<type>: a re-import of the plan knows the object type.
+			fmt.Fprintf(&b, `<mxCell id="n%s" value="%s" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=%s;fontSize=11;basalt=%s;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell>`,
+				x.id, label, x.farbe, xmlEsc(x.typ), parent, x.x, x.y, x.w, x.h)
 		}
 	}
 	for _, v := range p.Verbindungen {

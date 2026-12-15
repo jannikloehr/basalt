@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/basalt/backend/internal/importer/drawio"
 	"github.com/jannikloehr/basalt/backend/internal/registry"
 	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
@@ -45,6 +46,8 @@ var spaltenNamen = map[string]string{
 	"raum": "raum", "room": "raum", "standort": "raum",
 	"läuft auf": "laeuft_auf", "laeuft auf": "laeuft_auf", "runs on": "laeuft_auf",
 	"hängt ab von": "abhaengig_von", "haengt ab von": "abhaengig_von", "depends on": "abhaengig_von",
+	"kommuniziert mit": "kommuniziert_mit", "communicates with": "kommuniziert_mit",
+	"basalt-id": "basaltid",
 }
 
 // typAliase: common names of exports for the object types.
@@ -84,9 +87,13 @@ type StrukturImportErgebnis struct {
 type strukturZeile struct {
 	nr                                                int
 	extern, kuerzel, name, typ, beschreibung, verantw string
+	basaltID                                          uuid.UUID // Basalt's own export (draw.io)
 	anzahl                                            int32
 	rel                                               map[string][]string // relation key → references
 }
+
+// relSpalten: reference columns that create relations.
+var relSpalten = []string{"netz", "raum", "laeuft_auf", "abhaengig_von", "kommuniziert_mit"}
 
 var reListe = regexp.MustCompile(`\s*[,;|\n]\s*`)
 
@@ -118,12 +125,19 @@ func (s *Server) importStruktur(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusRequestEntityTooLarge, "Datei zu groß (höchstens 32 MB)")
 		return
 	}
-	rows, err := catalog.Zeilen(hdr.Filename, data, maxStrukturZeilen+1, 64)
+	var rows [][]string
+	var zeichnung []string // notes from reading a drawing
+	if drawio.IstDrawio(hdr.Filename, data) {
+		rows, zeichnung, err = drawio.Zeilen(data, maxStrukturZeilen)
+	} else {
+		rows, err = catalog.Zeilen(hdr.Filename, data, maxStrukturZeilen+1, 64)
+	}
 	if err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	zeilen, warn, uebersprungen, err := strukturZeilen(rows)
+	warn = append(zeichnung, warn...)
 	if err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -229,7 +243,10 @@ func strukturZeilen(rows [][]string) ([]strukturZeile, []string, int, error) {
 				z.anzahl = int32(n)
 			}
 		}
-		for _, f := range []string{"netz", "raum", "laeuft_auf", "abhaengig_von"} {
+		if id, err := uuid.Parse(feld(row, "basaltid", 40)); err == nil {
+			z.basaltID = id
+		}
+		for _, f := range relSpalten {
 			for _, x := range reListe.Split(feld(row, f, 2000), -1) {
 				if x = strings.TrimSpace(x); x != "" && utf8.RuneCountInString(x) <= 200 {
 					z.rel[f] = append(z.rel[f], x)
@@ -248,6 +265,8 @@ func beziehungFuer(spalte, quellTyp string) string {
 	switch {
 	case spalte == "netz":
 		return "angebunden_an"
+	case spalte == "kommuniziert_mit":
+		return "kommuniziert_mit"
 	case spalte == "raum":
 		return "befindet_sich_in"
 	case quellTyp == "geschaeftsprozess":
@@ -307,8 +326,10 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 		n := strings.ToLower(o.Name)
 		byName[n] = slices.DeleteFunc(byName[n], func(x *db.Zielobjekt) bool { return x == o })
 	}
+	byID := map[uuid.UUID]*db.Zielobjekt{}
 	for i := range objs {
 		index(&objs[i])
+		byID[objs[i].ID] = &objs[i]
 	}
 	// Kürzel named in the file are reserved: generated ones never take them.
 	reserviert := map[string]bool{}
@@ -337,6 +358,8 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 	for i, z := range zeilen {
 		var o *db.Zielobjekt
 		switch {
+		case z.basaltID != uuid.Nil && byID[z.basaltID] != nil:
+			o = byID[z.basaltID]
 		case z.extern != "" && byExt[z.extern] != nil:
 			o = byExt[z.extern]
 		case z.kuerzel != "" && byKuerzel[strings.ToLower(z.kuerzel)] != nil && !fremdeID(byKuerzel[strings.ToLower(z.kuerzel)], z.extern):
@@ -384,6 +407,10 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 			}
 			o = &neu
 			index(o)
+			byID[o.ID] = o
+			if z.basaltID != uuid.Nil {
+				byID[z.basaltID] = o // references to a deleted object of an own export
+			}
 			res.Neu++
 		} else {
 			// Empty cells keep the value in Basalt.
@@ -447,6 +474,11 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 	}
 	// finde resolves a reference among the objects the relation may point to.
 	finde := func(ref string, passt func(*db.Zielobjekt) bool) *db.Zielobjekt {
+		if id, err := uuid.Parse(ref); err == nil {
+			if o := byID[id]; o != nil && passt(o) {
+				return o
+			}
+		}
 		if o := byExt[ref]; o != nil && passt(o) {
 			return o
 		}
@@ -468,7 +500,7 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 		if ids[i] == uuid.Nil {
 			continue
 		}
-		for _, spalte := range []string{"netz", "raum", "laeuft_auf", "abhaengig_von"} {
+		for _, spalte := range relSpalten {
 			typ := beziehungFuer(spalte, z.typ)
 			bt, _ := registry.BeziehungstypByKey(typ)
 			for _, ref := range z.rel[spalte] {
@@ -478,8 +510,8 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 					continue
 				}
 				key := ids[i].String() + ziel.ID.String() + typ
-				if vorhanden[key] {
-					continue
+				if vorhanden[key] || (typ == "kommuniziert_mit" && vorhanden[ziel.ID.String()+ids[i].String()+typ]) {
+					continue // communication counts in both directions
 				}
 				if slices.Contains(vererbung, typ) {
 					if ziel.ID == ids[i] || erreicht(ziel.ID, ids[i]) {

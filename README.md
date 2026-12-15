@@ -105,7 +105,7 @@ Bewusst zurückgestellt:
 
 Kleinere offene Punkte:
 
-- Netzplan: Import aus draw.io oder Visio.
+- Netzplan: Visio direkt lesen (heute über draw.io als Zwischenschritt).
 - Berater-Bibliothek: gekennzeichnete Branchen-Vorlagen, Aktualisieren abgeleiteter Verbünde.
 - verinice.veo-Import: Linknamen der Grundschutz-Domäne an einem Export mit Verknüpfungen prüfen.
 - Musterverbünde aus IT-Grundschutz-Profilen: Die Profile nennen keine Lizenz und werden deshalb nicht mitgeliefert.

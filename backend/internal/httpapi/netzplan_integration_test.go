@@ -108,6 +108,37 @@ func TestNetzplan(t *testing.T) {
 			t.Errorf("netzplan report %s: %d", f, c)
 		}
 	}
+	// The draw.io export comes back: into the same Verbund without change,
+	// into a new one as the same plan.
+	c, res, raw := uploadStruktur(t, ts, "alice", vid, "netzplan.drawio", string(drawio), false)
+	if c != 200 || res.Neu != 0 || res.Aktualisiert != 0 || res.Beziehungen != 0 {
+		t.Errorf("drawio into same Verbund: %d %s", c, raw)
+	}
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Netz aus draw.io"}`)
+	vid2 := mustJSON[Verbund](t, code, 201, body).ID.String()
+	c, res, raw = uploadStruktur(t, ts, "alice", vid2, "netzplan.drawio", string(drawio), false)
+	if c != 200 || res.Neu != 6 {
+		t.Fatalf("drawio into new Verbund: %d %s", c, raw)
+	}
+	alt, neu := load(), func() NetzplanResponse {
+		code, body := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid2+"/netzplan", "")
+		return mustJSON[NetzplanResponse](t, code, 200, body)
+	}()
+	kommAlt, kommNeu := 0, 0
+	for _, v := range alt.Verbindungen {
+		if v.Typ == "kommuniziert_mit" {
+			kommAlt++
+		}
+	}
+	for _, v := range neu.Verbindungen {
+		if v.Typ == "kommuniziert_mit" {
+			kommNeu++
+		}
+	}
+	if len(neu.Netze) != len(alt.Netze) || len(neu.Knoten) != len(alt.Knoten) || kommNeu != kommAlt || len(neu.Verbindungen) != len(alt.Verbindungen) {
+		t.Errorf("plan from drawio: netze %d/%d knoten %d/%d verbindungen %d/%d", len(neu.Netze), len(alt.Netze), len(neu.Knoten), len(alt.Knoten), len(neu.Verbindungen), len(alt.Verbindungen))
+	}
+
 	// A.1 contains the bereinigte Netzplan (BSI 200-2).
 	if c, b := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/strukturanalyse?format=xlsx", ""); c != 200 {
 		t.Errorf("A.1: %d", c)
