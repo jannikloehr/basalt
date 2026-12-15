@@ -597,6 +597,7 @@ export interface RisikoObjekt {
   manuell: boolean | null;
   manuellGrund: string;
   gefaehrdungen: RisikoGefaehrdung[];
+  anzahlGefaehrdungen: number;
   bewertet: number;
   offeneRisiken: number;
   hoechsteKategorie: number;
@@ -608,6 +609,8 @@ export interface Risikoanalyse {
   anforderungen: Record<string, CheckAnforderung>;
   gefaehrdungen: Record<string, string>;
   statistik: Record<string, number>;
+  /** Object whose threats are included when trimmed. */
+  ziel?: string;
 }
 
 export type Ampel = "gruen" | "gelb" | "rot" | "info";
@@ -1791,8 +1794,13 @@ export function createApi(getToken: () => string | undefined) {
     },
     anforderung: (id: string) =>
       request<Anforderung>("GET", `/anforderungen/${id}`),
-    modellierung: (vid: string) =>
-      request<Modellierung>("GET", `/verbuende/${vid}/modellierung`),
+    /** ziel: entries of this target only ("verbund", an id or "keins" for
+     * just the statistics); without it the whole Verbund. */
+    modellierung: (vid: string, ziel?: string) =>
+      request<Modellierung>(
+        "GET",
+        `/verbuende/${vid}/modellierung${ziel ? `?ziel=${encodeURIComponent(ziel)}` : ""}`,
+      ),
     putUmsetzung: (vid: string, u: UmsetzungInput) =>
       request<Umsetzung>("PUT", `/verbuende/${vid}/umsetzung`, u),
     bulkUmsetzung: (
@@ -2386,8 +2394,17 @@ export function createApi(getToken: () => string | undefined) {
         risiken: number;
         staende: number;
       }>("GET", `/verbuende/${vid}/inhalt`),
-    risikoanalyse: (vid: string) =>
-      request<Risikoanalyse>("GET", `/verbuende/${vid}/risikoanalyse`),
+    /** Threats of one object only (ziel) or of the object a risk belongs
+     * to (risiko); the list gets counts for all objects. */
+    risikoanalyse: (vid: string, f: { ziel?: string; risiko?: string } = {}) => {
+      const qs = new URLSearchParams(
+        Object.entries(f).filter(([, v]) => v) as [string, string][],
+      );
+      return request<Risikoanalyse>(
+        "GET",
+        `/verbuende/${vid}/risikoanalyse${qs.size ? `?${qs}` : ""}`,
+      );
+    },
     putRisiko: (vid: string, r: RisikoInput) =>
       request<Risiko>("PUT", `/verbuende/${vid}/risiken`, r),
     deleteRisiko: (id: string, reason: string) =>

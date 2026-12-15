@@ -176,15 +176,18 @@ type RisikoGefaehrdung struct {
 }
 
 type RisikoObjekt struct {
-	ZielobjektID   *uuid.UUID          `json:"zielobjektId"` // null = Informationsverbund
-	Erforderlich   bool                `json:"erforderlich"`
-	Gruende        []string            `json:"gruende"`
-	Manuell        *bool               `json:"manuell"` // manual decision (include/exclude)
-	ManuellGrund   string              `json:"manuellGrund"`
-	Gefaehrdungen  []RisikoGefaehrdung `json:"gefaehrdungen"`
-	Bewertet       int                 `json:"bewertet"`
-	OffeneRisiken  int                 `json:"offeneRisiken"` // above acceptance and not treated
-	HoechsteKlasse int                 `json:"hoechsteKategorie"`
+	ZielobjektID  *uuid.UUID          `json:"zielobjektId"` // null = Informationsverbund
+	Erforderlich  bool                `json:"erforderlich"`
+	Gruende       []string            `json:"gruende"`
+	Manuell       *bool               `json:"manuell"` // manual decision (include/exclude)
+	ManuellGrund  string              `json:"manuellGrund"`
+	Gefaehrdungen []RisikoGefaehrdung `json:"gefaehrdungen"`
+	// AnzahlGefaehrdungen is set even when the response carries the threats
+	// of another object only (?ziel=).
+	AnzahlGefaehrdungen int `json:"anzahlGefaehrdungen"`
+	Bewertet            int `json:"bewertet"`
+	OffeneRisiken       int `json:"offeneRisiken"` // above acceptance and not treated
+	HoechsteKlasse      int `json:"hoechsteKategorie"`
 }
 
 type RisikoanalyseResponse struct {
@@ -193,6 +196,9 @@ type RisikoanalyseResponse struct {
 	Anforderungen map[uuid.UUID]CheckAnforderung `json:"anforderungen"`
 	Gefaehrdungen map[string]string              `json:"gefaehrdungen"` // Kennung → Titel (elementary threats)
 	Statistik     map[string]int                 `json:"statistik"`
+	// Ziel: the object whose threats are included when the response was
+	// trimmed (?ziel= or ?risiko=); "" = none or the whole Verbund.
+	Ziel string `json:"ziel,omitempty"`
 }
 
 func (s *Server) getRisikoanalyse(w http.ResponseWriter, r *http.Request) {
@@ -200,47 +206,112 @@ func (s *Server) getRisikoanalyse(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	ziel, ok := zielParameter(w, r)
+	if !ok {
+		return
+	}
+	var risikoID uuid.UUID
+	if x := r.URL.Query().Get("risiko"); x != "" {
+		id, err := uuid.Parse(x)
+		if err != nil {
+			writeProblem(w, http.StatusBadRequest, "risiko: ID erwartet")
+			return
+		}
+		risikoID = id
+	}
 	var res *RisikoanalyseResponse
+	var risiken []db.Risiko
 	err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
 		var err error
-		res, err = ladeRisikoanalyse(r, q, vid)
+		res, risiken, err = ladeRisikoanalyseMit(r, q, vid)
 		return err
 	})
 	if !s.handleLadeFehler(w, r, err) {
 		return
 	}
+	if risikoID != uuid.Nil {
+		// Deep link to a risk: the object it belongs to.
+		ziel = "keins"
+		for _, x := range risiken {
+			if x.ID == risikoID {
+				ziel = zielKey(x.ZielobjektID)
+				break
+			}
+		}
+	}
+	if ziel != "" {
+		risikoAuszug(res, risiken, ziel)
+	}
 	writeJSON(w, http.StatusOK, res)
 }
 
+// risikoAuszug keeps the threats of one object only (10,000 objects: 118 MB
+// as a whole); the list needs just the counts per object.
+func risikoAuszug(res *RisikoanalyseResponse, risiken []db.Risiko, ziel string) {
+	anf := map[uuid.UUID]CheckAnforderung{}
+	nimm := func(id uuid.UUID) {
+		if a, ok := res.Anforderungen[id]; ok {
+			anf[id] = a
+		}
+	}
+	for i := range res.Objekte {
+		o := &res.Objekte[i]
+		if zielKeyPtr(o.ZielobjektID) != ziel {
+			o.Gefaehrdungen = []RisikoGefaehrdung{}
+			continue
+		}
+		res.Ziel = ziel
+		for _, g := range o.Gefaehrdungen {
+			for _, m := range g.Massnahmen {
+				nimm(m.AnforderungID)
+			}
+		}
+	}
+	for _, x := range risiken {
+		if zielKey(x.ZielobjektID) == ziel {
+			for _, id := range x.AnforderungIds {
+				nimm(id)
+			}
+		}
+	}
+	res.Anforderungen = anf
+}
+
 func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*RisikoanalyseResponse, error) {
+	res, _, err := ladeRisikoanalyseMit(r, q, vid)
+	return res, err
+}
+
+// ladeRisikoanalyseMit also returns the stored risks.
+func ladeRisikoanalyseMit(r *http.Request, q db.Querier, vid uuid.UUID) (*RisikoanalyseResponse, []db.Risiko, error) {
 	ctx := r.Context()
 	sc := scope(r)
 	if v, err := q.GetVerbund(ctx, db.GetVerbundParams{TenantID: sc.TenantID, ID: vid}); err != nil {
-		return nil, err
+		return nil, nil, err
 	} else if ich, err := meineRechte(r, q, v); err != nil {
-		return nil, err
+		return nil, nil, err
 	} else if !ich.Erlaubt("grundschutz") {
-		return nil, errRegelwerk // risk analysis after BSI 200-3
+		return nil, nil, errRegelwerk // risk analysis after BSI 200-3
 	}
 	d, err := ladeVerbundDatenIn(r, q, vid)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	matrix, err := ladeMatrix(r, q, sc.TenantID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	risiken, err := q.ListRisiken(ctx, db.ListRisikenParams{TenantID: sc.TenantID, VerbundID: vid})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	manuell, err := q.ListRisikoObjekte(ctx, db.ListRisikoObjekteParams{TenantID: sc.TenantID, VerbundID: vid})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	titelRows, err := q.ListGefaehrdungsTitel(ctx)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	titel := map[string]string{}
 	for k, v := range risiko.Elementare {
@@ -255,7 +326,7 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 	}
 	gefRows, err := q.ListAnforderungGefaehrdungen(ctx, ids)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	gefVon := map[uuid.UUID]db.ListAnforderungGefaehrdungenRow{}
 	for _, g := range gefRows {
@@ -275,8 +346,10 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 		man[m.ZielobjektID] = m
 	}
 	risikoVon := map[string]db.Risiko{}
+	risikenVon := map[string][]db.Risiko{} // by object key
 	for _, x := range risiken {
 		risikoVon[zielKey(x.ZielobjektID)+"|"+x.Gefaehrdung] = x
+		risikenVon[zielKey(x.ZielobjektID)] = append(risikenVon[zielKey(x.ZielobjektID)], x)
 	}
 
 	// "No Baustein" (200-3: objects not covered by the Kompendium) counts
@@ -336,11 +409,9 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 			}
 		}
 		// plus threats assessed manually.
-		for _, x := range risiken {
-			if zielKey(x.ZielobjektID) == key {
-				if _, ok := massn[x.Gefaehrdung]; !ok {
-					massn[x.Gefaehrdung] = nil
-				}
+		for _, x := range risikenVon[key] {
+			if _, ok := massn[x.Gefaehrdung]; !ok {
+				massn[x.Gefaehrdung] = nil
 			}
 		}
 		ks := make([]string, 0, len(massn))
@@ -382,6 +453,7 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 		if ro.Erforderlich {
 			res.Statistik["objekte_erforderlich"]++
 		}
+		ro.AnzahlGefaehrdungen = len(ro.Gefaehrdungen)
 		res.Statistik["risiken"] += ro.Bewertet
 		res.Statistik["offen"] += ro.OffeneRisiken
 		res.Objekte = append(res.Objekte, ro)
@@ -393,7 +465,7 @@ func ladeRisikoanalyse(r *http.Request, q db.Querier, vid uuid.UUID) (*Risikoana
 			}
 		}
 	}
-	return res, nil
+	return res, risiken, nil
 }
 
 var grundwertName = map[string]string{"vertraulichkeit": "Vertraulichkeit", "integritaet": "Integrität", "verfuegbarkeit": "Verfügbarkeit"}

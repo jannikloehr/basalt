@@ -32,7 +32,12 @@ import {
   IconPlus,
   IconSearch,
 } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import {
   canWrite,
@@ -80,7 +85,13 @@ export function CheckPage() {
   const qc = useQueryClient();
   const { data: me } = useMe();
   const writable = canWrite(me);
-  const [ziel, setZiel] = useState<string>("verbund");
+  // Deep link from "Meine Aufgaben": ?ziel=<id|verbund>&anforderung=<id>
+  const such = useSearch({ strict: false }) as {
+    ziel?: string;
+    anforderung?: string;
+  };
+  const [ziel, setZiel] = useState<string>(such.ziel || "verbund");
+  const [zielSuche, setZielSuche] = useState("");
   const [statusFilter, setStatusFilter] = useState("alle");
   const [bereich, setBereich] = useState<string | null>(null);
   const [modalverb, setModalverb] = useState<string | null>(null);
@@ -89,19 +100,18 @@ export function CheckPage() {
   const [offen, setOffen] = useState<CheckEintrag | null>(null);
   const [zustaendig, setZustaendig] = useState<string | null>(null);
   const { name: benutzerName } = useBenutzer();
-  // Deep link from "Meine Aufgaben": ?ziel=<id|verbund>&anforderung=<id>
-  const such = useSearch({ strict: false }) as {
-    ziel?: string;
-    anforderung?: string;
-  };
   const [bulkEntbehrlich, setBulkEntbehrlich] = useState(false);
   const [hinzufuegen, setHinzufuegen] = useState(false);
   const [katalogeOffen, setKatalogeOffen] = useState(false);
 
+  // Only the selected target carries its entries (large Verbünde); the
+  // list keeps showing while the next target loads.
   const mq = useQuery({
-    queryKey: ["verbuende", vid, "modellierung"],
-    queryFn: () => api.modellierung(vid),
+    queryKey: ["verbuende", vid, "modellierung", ziel],
+    queryFn: () => api.modellierung(vid, ziel),
+    placeholderData: keepPreviousData,
   });
+  const laedtZiel = mq.isPlaceholderData;
   const objekte = useQuery({
     queryKey: ["verbuende", vid, "zielobjekte"],
     queryFn: () => api.listZielobjekte(vid),
@@ -129,6 +139,19 @@ export function CheckPage() {
       );
     });
   }, [m, byId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Target list: searchable and paged (thousands of objects).
+  const zielListe = useMemo(() => {
+    const q = zielSuche.trim().toLowerCase();
+    if (!q) return ziele;
+    return ziele.filter((z) => {
+      const o = z.zielobjektId ? byId.get(z.zielobjektId) : undefined;
+      return !o || `${o.kuerzel} ${o.name}`.toLowerCase().includes(q);
+    });
+  }, [ziele, zielSuche, byId]);
+  const { eintraege: zielSeite, leiste: zielLeiste } = useSeiten(zielListe, [
+    zielSuche,
+  ]);
 
   const aktuell = ziele.find((z) => zielKey(z.zielobjektId) === ziel);
   const objekt = aktuell?.zielobjektId
@@ -196,17 +219,25 @@ export function CheckPage() {
     zustaendig,
   ]);
 
-  // Open the requirement from a deep link once the data is there.
+  // Open the requirement from a deep link once its target is loaded (once
+  // per link).
+  const link = such.anforderung
+    ? `${such.ziel || "verbund"}:${such.anforderung}`
+    : null;
+  const [verlinkt, setVerlinkt] = useState<string | null>(null);
   useEffect(() => {
-    if (!m || !such.anforderung) return;
+    if (!link || verlinkt === link) return;
     const zk = such.ziel || "verbund";
+    if (ziel !== zk) {
+      setZiel(zk);
+      return;
+    }
+    if (!m || laedtZiel) return;
     const z = m.ziele.find((x) => (x.zielobjektId ?? "verbund") === zk);
     const e = z?.eintraege.find((x) => x.anforderungId === such.anforderung);
-    if (z && e) {
-      setZiel(zk);
-      setOffen(e);
-    }
-  }, [m, such.anforderung, such.ziel]);
+    if (e) setOffen(e);
+    setVerlinkt(link);
+  }, [m, laedtZiel, link, verlinkt, ziel, such.anforderung, such.ziel]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["verbuende", vid, "modellierung"] });
@@ -408,8 +439,19 @@ export function CheckPage() {
       <Grid gap="lg">
         <Grid.Col span={{ base: 12, md: 4, xl: 3 }}>
           <Card p="xs">
+            {ziele.length > 25 && (
+              <TextInput
+                size="xs"
+                mb="xs"
+                leftSection={<IconSearch size={14} />}
+                placeholder={t("Zielobjekt suchen")}
+                aria-label={t("Zielobjekt suchen")}
+                value={zielSuche}
+                onChange={(e) => setZielSuche(e.currentTarget.value)}
+              />
+            )}
             <ScrollArea.Autosize mah="calc(100vh - 280px)">
-              {ziele.map((z) => {
+              {zielSeite.map((z) => {
                 const o = z.zielobjektId ? byId.get(z.zielobjektId) : undefined;
                 const g = umsetzungsgrad(z.statistik);
                 return (
@@ -457,11 +499,13 @@ export function CheckPage() {
                 );
               })}
             </ScrollArea.Autosize>
+            <Blaettern {...zielLeiste} />
           </Card>
         </Grid.Col>
 
         <Grid.Col span={{ base: 12, md: 8, xl: 9 }}>
-          {aktuell && (
+          {laedtZiel && <Loader />}
+          {aktuell && !laedtZiel && (
             <Stack>
               <Group justify="space-between">
                 <Title order={3} size="h4">

@@ -566,5 +566,6 @@
   "Kompromittierungsindikatoren": "Indicators of compromise",
   "Lessons Learned": "Lessons learned",
   "Auswirkungen": "Impact",
-  "Art. 33 DSGVO, vorsichtig ab Entdeckung gerechnet: an die Datenschutz-Aufsichtsbehörde, sofern ein Risiko für Betroffene besteht": "Art. 33 GDPR, counted conservatively from discovery: to the data protection authority, unless there is no risk for the persons concerned"
+  "Art. 33 DSGVO, vorsichtig ab Entdeckung gerechnet: an die Datenschutz-Aufsichtsbehörde, sofern ein Risiko für Betroffene besteht": "Art. 33 GDPR, counted conservatively from discovery: to the data protection authority, unless there is no risk for the persons concerned",
+  "Zielobjekt suchen": "Search target object"
 }

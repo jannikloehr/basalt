@@ -32,9 +32,16 @@ import {
 import {
   IconAlertTriangle,
   IconPlus,
+  IconSearch,
   IconShieldCheck,
 } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Blaettern, useSeiten } from "../../components/Blaettern";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import {
   canWrite,
@@ -132,10 +139,26 @@ export function RisikoPage() {
   const [neu, setNeu] = useState(false);
   const [manuell, setManuell] = useState(false);
   const [ansicht, setAnsicht] = useState("gefaehrdungen");
+  const [zielSuche, setZielSuche] = useState("");
 
+  // Deep link to a risk (comments): the server names its object.
+  const such = useSearch({ strict: false }) as { risiko?: string };
+  const [verlinkt, setVerlinkt] = useState<string | null>(null);
+  const linkOffen = !!such.risiko && verlinkt !== such.risiko;
+  // Only the selected object carries its threats (large Verbünde); the
+  // list keeps showing while the next object loads.
+  const anfrage = linkOffen
+    ? { risiko: such.risiko }
+    : { ziel: ziel ?? "keins" };
   const q = useQuery({
-    queryKey: ["verbuende", vid, "risikoanalyse"],
-    queryFn: () => api.risikoanalyse(vid),
+    queryKey: [
+      "verbuende",
+      vid,
+      "risikoanalyse",
+      anfrage.risiko ? `risiko:${anfrage.risiko}` : anfrage.ziel,
+    ],
+    queryFn: () => api.risikoanalyse(vid, anfrage),
+    placeholderData: keepPreviousData,
   });
   const objekte = useQuery({
     queryKey: ["verbuende", vid, "zielobjekte"],
@@ -170,21 +193,27 @@ export function RisikoPage() {
   }, [liste, ziel]);
 
   // Deep link: open the risk a comment belongs to (once per link).
-  const such = useSearch({ strict: false }) as { risiko?: string };
-  const [verlinkt, setVerlinkt] = useState<string | null>(null);
   useEffect(() => {
-    if (!d || !such.risiko || verlinkt === such.risiko) return;
-    for (const o of d.objekte) {
-      const g = o.gefaehrdungen.find((x) => x.risiko?.id === such.risiko);
-      if (g) {
-        setAlle(true);
-        setZiel(key(o.zielobjektId));
-        setOffen(g);
-        break;
-      }
+    if (!d || !linkOffen || q.isPlaceholderData) return;
+    if (d.ziel) {
+      const o = d.objekte.find((x) => key(x.zielobjektId) === d.ziel);
+      const g = o?.gefaehrdungen.find((x) => x.risiko?.id === such.risiko);
+      setAlle(true);
+      setZiel(d.ziel);
+      if (g) setOffen(g);
     }
-    setVerlinkt(such.risiko);
-  }, [d, such.risiko, verlinkt]);
+    setVerlinkt(such.risiko!);
+  }, [d, linkOffen, q.isPlaceholderData, such.risiko]);
+
+  const gefiltert = useMemo(() => {
+    const s = zielSuche.trim().toLowerCase();
+    if (!s) return liste;
+    return liste.filter((o) => {
+      const z = o.zielobjektId ? byId.get(o.zielobjektId) : undefined;
+      return !z || `${z.kuerzel} ${z.name}`.toLowerCase().includes(s);
+    });
+  }, [liste, zielSuche, byId]);
+  const { eintraege: seite, leiste } = useSeiten(gefiltert, [zielSuche, alle]);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["verbuende", vid, "risikoanalyse"] });
@@ -195,7 +224,12 @@ export function RisikoPage() {
   if (q.error) return <Fehler error={q.error} />;
   if (!d) return null;
   const m = d.matrix;
-  const aktuell = d.objekte.find((o) => key(o.zielobjektId) === ziel);
+  // The threats are those of d.ziel only; until the selected object is
+  // loaded, its entry has none.
+  const laedt = q.isPlaceholderData || d.ziel !== ziel;
+  const aktuell = laedt
+    ? undefined
+    : d.objekte.find((o) => key(o.zielobjektId) === ziel);
   const name = (o: RisikoObjekt) => {
     if (!o.zielobjektId) return t("Informationsverbund (übergreifend)");
     const z = byId.get(o.zielobjektId);
@@ -241,6 +275,17 @@ export function RisikoPage() {
               checked={alle}
               onChange={(e) => setAlle(e.currentTarget.checked)}
             />
+            {liste.length > 25 && (
+              <TextInput
+                size="xs"
+                mb="xs"
+                leftSection={<IconSearch size={14} />}
+                placeholder={t("Zielobjekt suchen")}
+                aria-label={t("Zielobjekt suchen")}
+                value={zielSuche}
+                onChange={(e) => setZielSuche(e.currentTarget.value)}
+              />
+            )}
             <ScrollArea.Autosize mah="70vh">
               {liste.length === 0 && (
                 <Text size="sm" c="dimmed" p="xs">
@@ -249,7 +294,7 @@ export function RisikoPage() {
                   )}
                 </Text>
               )}
-              {liste.map((o) => {
+              {seite.map((o) => {
                 const z = o.zielobjektId ? byId.get(o.zielobjektId) : undefined;
                 return (
                   <NavLink
@@ -264,7 +309,7 @@ export function RisikoPage() {
                       )
                     }
                     label={name(o)}
-                    description={`${o.bewertet}/${o.gefaehrdungen.length} bewertet${o.erforderlich ? "" : " · kein Bedarf"}`}
+                    description={`${o.bewertet}/${o.anzahlGefaehrdungen} bewertet${o.erforderlich ? "" : " · kein Bedarf"}`}
                     rightSection={
                       o.hoechsteKategorie > 0 ? (
                         <KategorieBadge m={m} k={o.hoechsteKategorie} />
@@ -274,9 +319,11 @@ export function RisikoPage() {
                 );
               })}
             </ScrollArea.Autosize>
+            <Blaettern {...leiste} />
           </Card>
         </Grid.Col>
         <Grid.Col span={{ base: 12, md: 8, lg: 9 }}>
+          {laedt && liste.length > 0 && <Loader />}
           {aktuell && (
             <Stack>
               <Card>

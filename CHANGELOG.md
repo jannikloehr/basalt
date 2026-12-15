@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Große Informationsverbünde: Modellierung und Risikoanalyse laden nur noch das ausgewählte Zielobjekt mit allen Einträgen, für die übrigen nur Kennzahlen (10.000 Zielobjekte: 54 MB → 2,5 MB bzw. 118 MB → 2,4 MB je Abruf); die Zielobjektliste ist durchsuchbar und seitenweise. API: `GET …/modellierung?ziel=<id|verbund|keins>`, `GET …/risikoanalyse?ziel=…` bzw. `?risiko=<id>`; ohne Parameter wie bisher der ganze Verbund.
 - Härtung: Der Keycloak-Service-Account für die Gruppenanlage (`provisioning-client.sh`) erhält kein „Full scope allowed“ mehr, sondern nur die drei benötigten Rollen als Scope-Mapping. Bestehende Installationen: Skript erneut ausführen.
 
 ## [1.3.0] – 2026-12-15

@@ -76,6 +76,9 @@ func TestLast(t *testing.T) {
 	messen("Modellierung", "/modellierung")
 	messen("Methodik-Check", "/methodik")
 	messen("Risikoanalyse", "/risikoanalyse")
+	// What the UI loads: one target object, counts for the rest.
+	messen("Modellierung ?ziel", "/modellierung?ziel=verbund")
+	messen("Risikoanalyse ?ziel", "/risikoanalyse?ziel=verbund")
 	for _, r := range []string{"check?format=xlsx", "modellierung?format=xlsx", "check?format=docx"} {
 		messen("Report "+strings.SplitN(r, "?", 2)[0]+" "+strings.SplitN(r, "=", 2)[1], "/reports/"+r)
 	}

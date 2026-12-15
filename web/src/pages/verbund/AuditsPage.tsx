@@ -253,8 +253,8 @@ function AuditForm({
   const api = useApi();
   const qc = useQueryClient();
   const m = useQuery({
-    queryKey: ["verbuende", vid, "modellierung"],
-    queryFn: () => api.modellierung(vid),
+    queryKey: ["verbuende", vid, "modellierung", "keins"],
+    queryFn: () => api.modellierung(vid, "keins"),
     enabled: opened,
   });
   // Only the editable fields: the server rejects unknown fields.

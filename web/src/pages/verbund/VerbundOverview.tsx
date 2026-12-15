@@ -58,8 +58,8 @@ export function VerbundOverview() {
     queryFn: () => api.schutzbedarf(id),
   });
   const { data: mod } = useQuery({
-    queryKey: ["verbuende", id, "modellierung"],
-    queryFn: () => api.modellierung(id),
+    queryKey: ["verbuende", id, "modellierung", "keins"],
+    queryFn: () => api.modellierung(id, "keins"),
   });
   const { data: regel } = useQuery({
     queryKey: ["verbuende", id, "module"],

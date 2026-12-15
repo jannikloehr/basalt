@@ -120,6 +120,57 @@ func TestRisikoanalyse(t *testing.T) {
 		t.Errorf("own threat sorted last: %s", a.Gefaehrdungen[len(a.Gefaehrdungen)-1].Kennung)
 	}
 
+	// Trimmed to one object (large Verbünde): counts for all, threats and
+	// requirements only for the selected object.
+	auszug := func(query string) RisikoanalyseResponse {
+		t.Helper()
+		code, body := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/risikoanalyse?"+query, "")
+		return mustJSON[RisikoanalyseResponse](t, code, 200, body)
+	}
+	x := auszug("ziel=" + app)
+	if x.Ziel != app || len(obj(x, app).Gefaehrdungen) != len(a.Gefaehrdungen) || obj(x, app).AnzahlGefaehrdungen != len(a.Gefaehrdungen) {
+		t.Errorf("ziel=app: ziel=%q %d threats", x.Ziel, len(obj(x, app).Gefaehrdungen))
+	}
+	if s := obj(x, srv); len(s.Gefaehrdungen) != 0 || s.AnzahlGefaehrdungen != obj(res, srv).AnzahlGefaehrdungen || s.AnzahlGefaehrdungen == 0 {
+		t.Errorf("other object not trimmed or count lost: %d/%d", len(s.Gefaehrdungen), s.AnzahlGefaehrdungen)
+	}
+	if x.Statistik["risiken"] != res.Statistik["risiken"] || len(x.Anforderungen) == 0 || len(x.Anforderungen) > len(res.Anforderungen) {
+		t.Errorf("statistics/requirements: %v, %d of %d", x.Statistik, len(x.Anforderungen), len(res.Anforderungen))
+	}
+	if x := auszug("risiko=" + r1.ID.String()); x.Ziel != app || len(obj(x, app).Gefaehrdungen) == 0 {
+		t.Errorf("risiko deep link: ziel=%q", x.Ziel)
+	}
+	if x := auszug("ziel=keins"); x.Ziel != "" || len(obj(x, app).Gefaehrdungen) != 0 || len(x.Anforderungen) != 0 {
+		t.Errorf("ziel=keins: %q", x.Ziel)
+	}
+	if c, _ := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/risikoanalyse?ziel=x", ""); c != 400 {
+		t.Errorf("invalid ziel: %d", c)
+	}
+	code, body = do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/modellierung", "")
+	voll := mustJSON[ModellierungResponse](t, code, 200, body)
+	code, body = do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/modellierung?ziel="+app, "")
+	mx := mustJSON[ModellierungResponse](t, code, 200, body)
+	if len(mx.Ziele) != len(voll.Ziele) || mx.Statistik != voll.Statistik || len(mx.Anforderungen) != len(voll.Anforderungen) {
+		t.Errorf("modellierung?ziel: %d ziele, statistik %+v", len(mx.Ziele), mx.Statistik)
+	}
+	for i, z := range mx.Ziele {
+		if z.Statistik != voll.Ziele[i].Statistik {
+			t.Errorf("statistik of %v changed", z.ZielobjektID)
+		}
+		if istApp := z.ZielobjektID != nil && z.ZielobjektID.String() == app; istApp != (len(z.Eintraege) > 0) {
+			t.Errorf("entries of %v: %d", z.ZielobjektID, len(z.Eintraege))
+		}
+	}
+	for k := range mx.Umsetzung {
+		if !strings.HasPrefix(k, app+":") {
+			t.Errorf("umsetzung of another object: %s", k)
+		}
+	}
+	code, body = do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/modellierung?ziel=keins", "")
+	if mk := mustJSON[ModellierungResponse](t, code, 200, body); len(mk.Anforderungen) != 0 || len(mk.Umsetzung) != 0 || mk.Statistik != voll.Statistik {
+		t.Errorf("modellierung?ziel=keins: %d anforderungen", len(mk.Anforderungen))
+	}
+
 	// Matrix: own configuration; acceptance limit 2 closes the open risk.
 	m := res.Matrix
 	m.AkzeptanzBis = 3

@@ -225,11 +225,73 @@ func (s *Server) getModellierung(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	ziel, ok := zielParameter(w, r)
+	if !ok {
+		return
+	}
 	d, err := s.ladeVerbundDaten(r, vid)
 	if !s.handleLadeFehler(w, r, err) {
 		return
 	}
-	writeJSON(w, http.StatusOK, d.Modellierung)
+	if ziel == "" {
+		writeJSON(w, http.StatusOK, d.Modellierung)
+		return
+	}
+	writeJSON(w, http.StatusOK, modellierungAuszug(d.Modellierung, ziel))
+}
+
+// zielParameter reads ?ziel= (a target object id, "verbund" or "keins").
+// Empty means the whole Verbund in one response (reports, MCP, older
+// clients).
+func zielParameter(w http.ResponseWriter, r *http.Request) (string, bool) {
+	z := r.URL.Query().Get("ziel")
+	if z == "" || z == "verbund" || z == "keins" {
+		return z, true
+	}
+	id, err := uuid.Parse(z)
+	if err != nil {
+		writeProblem(w, http.StatusBadRequest, "ziel: Zielobjekt-ID, „verbund“ oder „keins“ erwartet")
+		return "", false
+	}
+	return id.String(), true
+}
+
+// modellierungAuszug trims the modelling for the UI of large Verbünde
+// (10,000 objects: 54 MB as a whole): every target keeps its categories and
+// statistics for the list, but only the selected one ("keins": none)
+// carries its entries and implementation. Requirements are needed for
+// "add requirement" and are bounded by the catalogues, not the objects.
+func modellierungAuszug(m ModellierungResponse, ziel string) ModellierungResponse {
+	ziele := make([]CheckZiel, len(m.Ziele))
+	for i, z := range m.Ziele {
+		if ziel != zielKeyPtr(z.ZielobjektID) {
+			z.Eintraege = []CheckEintrag{}
+			z.Ausgeschlossen = []CheckAusnahme{}
+			z.BausteinAusschluesse = []CheckBausteinAusschluss{}
+		}
+		ziele[i] = z
+	}
+	m.Ziele = ziele
+	ums := map[string]UmsetzungDTO{}
+	if ziel != "keins" {
+		praefix := ziel + ":"
+		for k, v := range m.Umsetzung {
+			if strings.HasPrefix(k, praefix) {
+				ums[k] = v
+			}
+		}
+	} else {
+		m.Anforderungen = map[uuid.UUID]CheckAnforderung{}
+	}
+	m.Umsetzung = ums
+	return m
+}
+
+func zielKeyPtr(id *uuid.UUID) string {
+	if id == nil {
+		return "verbund"
+	}
+	return id.String()
 }
 
 // handleLadeFehler writes the error response for ladeVerbundDaten; it

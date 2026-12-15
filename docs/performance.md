@@ -49,13 +49,15 @@ Diese Seite beschreibt, welche Optimierungen in Basalt eingebaut sind, wie man s
 |---|---|---|
 | Strukturanalyse | ~40 ms | 3,5 MB |
 | Schutzbedarf | ~60 ms | 6 MB |
-| Modellierung | ~290 ms (vorher 1,3 s) | 54 MB |
-| Methodik-Check | ~730 ms (vorher 2,8 s) | 0,2 MB |
-| Risikoanalyse | ~690 ms (vorher 1,75 s) | 118 MB |
+| Modellierung, ganzer Verbund | ~290 ms (vorher 1,3 s) | 54 MB |
+| Modellierung, ein Zielobjekt (Oberfläche) | ~150 ms | 2,5 MB |
+| Methodik-Check | ~770 ms (vorher 2,8 s) | 0,2 MB |
+| Risikoanalyse, ganzer Verbund | ~720 ms (vorher 1,75 s) | 118 MB |
+| Risikoanalyse, ein Zielobjekt (Oberfläche) | ~420 ms | 2,4 MB |
 | Cockpit | ~730 ms (vorher 3,0 s) | – |
 | Report Check XLSX / DOCX | ~4,4 s / ~1,9 s | 13 / 15 MB |
 
-Die Verbesserung kam aus einer quadratischen Suche beim Aufbau der Modellierung (`check.go`). **Bekannte Grenze:** Modellierung und Risikoanalyse liefern den ganzen Verbund in einer Antwort. Ab einigen tausend Objekten wird die Seite im Browser träge, obwohl die Kompression die Übertragung auf etwa ein Zehntel drückt. Für so große Verbünde empfiehlt sich die Gruppierung gleichartiger Objekte (BSI 200-2, Kap. 8.1.4) oder eine serverseitige Seitenaufteilung (offen im PLAN).
+Die Verbesserung kam aus einer quadratischen Suche beim Aufbau der Modellierung (`check.go`). Die Oberfläche lädt in Modellierung und Risikoanalyse nur das ausgewählte Zielobjekt mit seinen Einträgen bzw. Gefährdungen, für alle anderen nur Kennzahlen (`?ziel=`); die Zielobjektliste ist durchsuchbar und seitenweise. Berechnet wird weiterhin der ganze Verbund, damit Zahlen in Oberfläche und Reports übereinstimmen; die Antwortzeit hängt deshalb weiter von der Größe ab. Ohne Parameter liefern beide Abrufe wie bisher den ganzen Verbund (Reports, MCP, eigene Skripte). Für sehr große Verbünde bleibt die Gruppierung gleichartiger Objekte (BSI 200-2, Kap. 8.1.4) der methodisch bessere Weg.
 
 ## Stellschrauben für den Betrieb
 
