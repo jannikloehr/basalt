@@ -3,6 +3,7 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -194,6 +195,17 @@ func TestArchivAudits(t *testing.T) {
 		f.GeprueftAm == nil || f.ZugewiesenAn != "" || *f.Termin != "2026-01-31" {
 		t.Errorf("finding: %+v", f)
 	}
+	// A consultant imports the checklist without results and findings.
+	c, res, s = uploadArchiv(t, ts, "ben", raw, false)
+	if c != 200 || !strings.Contains(strings.Join(res.Warnungen, "|"), "Prüfergebnis") {
+		t.Fatalf("consultant import: %d %s", c, s)
+	}
+	code, raw3 := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/export", "")
+	for _, p := range mustJSON[Archiv](t, code, 200, raw3).Audits[0].Pruefpunkte {
+		if p.Ergebnis != "offen" || p.Verfolgung != "offen" || p.GeprueftVon != "" {
+			t.Errorf("result imported by a consultant: %+v", p)
+		}
+	}
 	// The same person cannot have implemented and checked the effectiveness.
 	gefaelscht := bytes.Replace(raw, []byte(`"geprueftVon": "uta"`), []byte(`"geprueftVon": "eve"`), 1)
 	if bytes.Equal(gefaelscht, raw) {
@@ -236,6 +248,15 @@ func TestArchivRisikoFreigabe(t *testing.T) {
 	if neu == nil || neu.Freigabe != "erteilt" || neu.FreigabeVon != "alice" || neu.FreigabeAm == nil || !neu.FreigabeAm.Equal(*frei.FreigabeAm) || neu.FreigabeKommentar != "einverstanden" {
 		t.Errorf("approval after import: %+v", neu)
 	}
+	// A consultant may import but not approve: the approval stays out.
+	if c, res, s := uploadArchiv(t, ts, "ben", raw, true); c != 200 || res.Zaehler["freigaben"] != 0 || !strings.Contains(strings.Join(res.Warnungen, "|"), "Risikofreigabe") {
+		t.Errorf("consultant import of an approval: %d %s", c, s)
+	}
+	// A rejection needs a comment, as in the application.
+	ohne := bytes.Replace(bytes.Replace(raw, []byte(`"freigabe": "erteilt"`), []byte(`"freigabe": "abgelehnt"`), 1), []byte(`"freigabeKommentar": "einverstanden"`), []byte(`"freigabeKommentar": ""`), 1)
+	if c, res, _ := uploadArchiv(t, ts, "alice", ohne, true); c != 200 || res.Zaehler["freigaben"] != 0 {
+		t.Errorf("rejection without comment taken over: %d %+v", c, res.Zaehler)
+	}
 	// Approved by the person who last changed it: not taken over.
 	selbst := bytes.Replace(raw, []byte(`"freigabeVon": "alice"`), []byte(`"freigabeVon": "eve"`), 1)
 	if c, res, s := uploadArchiv(t, ts, "alice", selbst, true); c != 200 || res.Zaehler["freigaben"] != 0 || !strings.Contains(strings.Join(res.Warnungen, "|"), "Vier-Augen") {
@@ -277,6 +298,26 @@ func TestArchivKommentare(t *testing.T) {
 	c, res, s := uploadArchiv(t, ts, "alice", raw, false)
 	if c != 200 || res.Zaehler["kommentare"] != 3 {
 		t.Fatalf("import: %d %s", c, s)
+	}
+	// Hand-made comments: a target missing for its kind, an unknown kind and
+	// a reply to a reply are skipped, the import still succeeds.
+	var ar Archiv
+	_ = json.Unmarshal(raw, &ar)
+	erst := ar.Kommentare[0].Erstellt
+	antwortID := ""
+	for _, k := range ar.Kommentare {
+		if k.AntwortAuf != "" {
+			antwortID = k.ID
+		}
+	}
+	ar.Kommentare = append(ar.Kommentare,
+		ArchivKommentar{ID: "x1", Objekt: "zielobjekt", Text: "ohne Ziel", Erstellt: erst},
+		ArchivKommentar{ID: "x2", Objekt: "geheim", Text: "unbekannt", Erstellt: erst},
+		ArchivKommentar{ID: "x3", Objekt: "verbund", AntwortAuf: antwortID, Text: "Antwort auf Antwort", Erstellt: erst},
+		ArchivKommentar{ID: "x4", Objekt: "verbund", Text: "gültig", Erstellt: erst})
+	kaputt, _ := json.Marshal(ar)
+	if c, r2, s := uploadArchiv(t, ts, "alice", kaputt, false); c != 200 || r2.Zaehler["kommentare"] != 4 {
+		t.Errorf("hand-made comments: %d %s", c, s)
 	}
 	neu := "/api/v1/verbuende/" + res.VerbundID.String() + "/kommentare"
 	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/modellierung", "")

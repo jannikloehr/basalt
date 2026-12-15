@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/jannikloehr/basalt/backend/internal/auth"
 	"github.com/jannikloehr/basalt/backend/internal/catalog"
 	"github.com/jannikloehr/basalt/backend/internal/registry"
 	"github.com/jannikloehr/basalt/backend/internal/store"
@@ -785,7 +786,7 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(a.Objekte) > 100000 || len(a.Beziehungen) > 500000 || len(a.Umsetzung) > 2000000 ||
-		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 100000 || len(a.Audits) > 1000 || len(a.Kommentare) > 200000 {
+		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 20000 || len(a.Audits) > 1000 || pruefpunkteGesamt(a) > 200000 || len(a.Kommentare) > 200000 {
 		writeProblem(w, http.StatusUnprocessableEntity, "Archiv zu groß")
 		return
 	}
@@ -884,6 +885,7 @@ type archivImporter struct {
 	katalogID map[string]uuid.UUID
 	// risiko, pruefpunkt: new ids by archive reference (comments).
 	risiko, pruefpunkt map[string]uuid.UUID
+	freigabenOhneRecht int
 }
 
 func (im *archivImporter) warn(format string, args ...any) {
@@ -1266,13 +1268,20 @@ func (im *archivImporter) freigabe(id uuid.UUID, x ArchivRisiko) error {
 	if x.Freigabe == "" {
 		return nil
 	}
+	// Only who may approve in the application takes approvals over: the
+	// names in an archive prove nothing about who actually approved.
+	if !principal(im.r).HasAnyRole(auth.ApproveRoles...) {
+		im.freigabenOhneRecht++
+		return nil
+	}
 	if (x.Freigabe != "erteilt" && x.Freigabe != "abgelehnt") || x.Behandlung != "akzeptanz" || x.FreigabeVon == "" || x.FreigabeAm == nil ||
-		x.GeaendertVon == "" || x.FreigabeVon == x.GeaendertVon || utf8.RuneCountInString(x.FreigabeKommentar) > 2000 {
+		x.GeaendertVon == "" || x.FreigabeVon == x.GeaendertVon || utf8.RuneCountInString(x.FreigabeKommentar) > 2000 ||
+		(x.Freigabe == "abgelehnt" && strings.TrimSpace(x.FreigabeKommentar) == "") {
 		im.warn("Freigabe des Risikos %s nicht übernommen: unvollständig oder nicht im Vier-Augen-Prinzip", truncateRunes(x.Gefaehrdung, 80))
 		return nil
 	}
-	if err := im.q.RisikoFreigabeArchiv(im.r.Context(), db.RisikoFreigabeArchivParams{TenantID: im.sc.TenantID, ID: id, UpdatedBy: x.GeaendertVon,
-		Freigabe: x.Freigabe, FreigabeVon: x.FreigabeVon, FreigabeAm: zeitTs(x.FreigabeAm), FreigabeKommentar: x.FreigabeKommentar}); err != nil {
+	if err := im.q.RisikoFreigabeArchiv(im.r.Context(), db.RisikoFreigabeArchivParams{TenantID: im.sc.TenantID, ID: id, UpdatedBy: truncateRunes(x.GeaendertVon, 200),
+		Freigabe: x.Freigabe, FreigabeVon: truncateRunes(x.FreigabeVon, 200), FreigabeAm: zeitTs(x.FreigabeAm), FreigabeKommentar: x.FreigabeKommentar}); err != nil {
 		return err
 	}
 	im.res.Zaehler["freigaben"]++
@@ -1286,7 +1295,11 @@ func (im *archivImporter) freigabe(id uuid.UUID, x ArchivRisiko) error {
 // mails for them.
 func (im *archivImporter) audits() error {
 	ctx := im.r.Context()
-	zuweisungen := 0
+	zuweisungen, ohneErgebnis := 0, 0
+	// Results and the follow-up of findings come over only for people who
+	// record them in the application (audit side); otherwise the checklist
+	// alone.
+	ergebnisse := principal(im.r).HasAnyRole(auth.AuditResultRoles...)
 	for _, x := range im.a.Audits {
 		beginn, e1 := parseDate(x.Beginn)
 		ende, e2 := parseDate(x.Ende)
@@ -1318,11 +1331,15 @@ func (im *archivImporter) audits() error {
 			if p.ZugewiesenAn != "" {
 				zuweisungen++
 			}
+			if !ergebnisse && (cmpOr(p.Ergebnis, "offen") != "offen" || cmpOr(p.Verfolgung, "offen") != "offen" || p.Feststellung != "" || p.Wirksamkeit != "") {
+				ohneErgebnis++
+				p = ArchivPruefpunkt{ID: p.ID, Zielobjekt: p.Zielobjekt, Anforderung: p.Anforderung, Stichprobe: p.Stichprobe}
+			}
 			pid, err := im.q.InsertAuditPruefpunktArchiv(ctx, db.InsertAuditPruefpunktArchivParams{TenantID: im.sc.TenantID, AuditID: av.ID, VerbundID: im.vid,
 				ZielobjektID: zid, AnforderungID: aid, Stichprobe: p.Stichprobe, Ergebnis: cmpOr(p.Ergebnis, "offen"), Feststellung: p.Feststellung,
 				Massnahme: p.Massnahme, Verantwortlich: p.Verantwortlich, Termin: termin, Verfolgung: cmpOr(p.Verfolgung, "offen"), Ursache: p.Ursache,
-				UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: p.UmgesetztVon, UmgesetztAm: zeitTs(p.UmgesetztAm), Wirksamkeit: p.Wirksamkeit,
-				GeprueftVon: p.GeprueftVon, GeprueftAm: zeitTs(p.GeprueftAm), UpdatedBy: im.user})
+				UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: truncateRunes(p.UmgesetztVon, 200), UmgesetztAm: zeitTs(p.UmgesetztAm), Wirksamkeit: p.Wirksamkeit,
+				GeprueftVon: truncateRunes(p.GeprueftVon, 200), GeprueftAm: zeitTs(p.GeprueftAm), UpdatedBy: im.user})
 			if err != nil {
 				if c := pgCode(err); c == pgCheckViolation || c == pgUniqueViolation {
 					return archivFehler{"Audit „" + truncateRunes(x.Titel, 80) + "“: Prüfpunkt " + p.Anforderung.Kennung + " ist unvollständig oder widersprüchlich (z. B. Abweichung ohne Text oder Wirksamkeit von derselben Person geprüft, die umgesetzt hat)"}
@@ -1338,13 +1355,22 @@ func (im *archivImporter) audits() error {
 	if zuweisungen > 0 {
 		im.warn("%d Zuweisung(en) von Feststellungen nicht übernommen: bitte unter „Feststellungen“ neu zuweisen", zuweisungen)
 	}
+	if ohneErgebnis > 0 {
+		im.warn("%d Prüfergebnis(se) und Feststellungen nicht übernommen: Ergebnisse übernehmen nur ISB, Administration oder Auditoren", ohneErgebnis)
+	}
+	if im.freigabenOhneRecht > 0 {
+		im.warn("%d Risikofreigabe(n) nicht übernommen: Freigaben übernehmen nur ISB oder Administration", im.freigabenOhneRecht)
+	}
 	return nil
 }
 
-// kommentare imports comments after the objects they refer to; replies
-// after their root. Comments whose object is missing are skipped.
+// kommentare imports comments after the objects they refer to. Everything
+// is checked here, not by the table constraints: an error there would abort
+// the whole import transaction. A reply belongs to its root comment: it
+// takes the root's object, and replies to replies are skipped.
 func (im *archivImporter) kommentare() error {
 	ctx := im.r.Context()
+	wurzeln := map[string]db.InsertKommentarArchivParams{} // archive id → params of the imported root
 	neu := map[string]uuid.UUID{}
 	ref := func(m map[string]uuid.UUID, r string) (pgtype.UUID, bool) {
 		if r == "" {
@@ -1355,35 +1381,60 @@ func (im *archivImporter) kommentare() error {
 	}
 	for _, x := range im.a.Kommentare {
 		text := strings.TrimSpace(x.Text)
-		zid, ok1 := im.zid(x.Zielobjekt)
-		rid, ok2 := ref(im.risiko, x.Risiko)
-		pid, ok3 := ref(im.pruefpunkt, x.Pruefpunkt)
-		antwort, ok4 := ref(neu, x.AntwortAuf)
-		aid := pgtype.UUID{}
-		ok5 := true
-		if x.Anforderung != nil {
-			id, ok := im.anf[*x.Anforderung]
-			aid, ok5 = pgtype.UUID{Bytes: id, Valid: ok}, ok
-		}
-		if !ok1 || !ok2 || !ok3 || !ok4 || !ok5 || text == "" || utf8.RuneCountInString(text) > 4000 || x.Erstellt.IsZero() {
+		if text == "" || utf8.RuneCountInString(text) > 4000 || x.Erstellt.IsZero() {
 			im.res.Uebersprungen++
 			continue
 		}
-		id, err := im.q.InsertKommentarArchiv(ctx, db.InsertKommentarArchivParams{TenantID: im.sc.TenantID, VerbundID: im.vid, Objekt: x.Objekt,
-			ZielobjektID: zid, AnforderungID: aid, RisikoID: rid, PruefpunktID: pid, AntwortAuf: antwort, Text: text,
-			Erledigt: x.Erledigt && x.AntwortAuf == "", ErledigtVon: truncateRunes(x.ErledigtVon, 200), ErledigtAm: zeitTs(x.ErledigtAm),
-			AutorName: truncateRunes(x.Autor, 200), CreatedAt: x.Erstellt})
-		if err != nil {
-			if pgCode(err) == pgCheckViolation {
+		par := db.InsertKommentarArchivParams{TenantID: im.sc.TenantID, VerbundID: im.vid, Text: text,
+			AutorName: truncateRunes(x.Autor, 200), CreatedAt: x.Erstellt}
+		if x.AntwortAuf != "" {
+			root, ok := wurzeln[x.AntwortAuf]
+			if !ok {
 				im.res.Uebersprungen++
 				continue
 			}
+			par.Objekt, par.ZielobjektID, par.AnforderungID, par.RisikoID, par.PruefpunktID =
+				root.Objekt, root.ZielobjektID, root.AnforderungID, root.RisikoID, root.PruefpunktID
+			par.AntwortAuf = pgtype.UUID{Bytes: neu[x.AntwortAuf], Valid: true}
+		} else {
+			zid, ok1 := im.zid(x.Zielobjekt)
+			rid, ok2 := ref(im.risiko, x.Risiko)
+			pid, ok3 := ref(im.pruefpunkt, x.Pruefpunkt)
+			aid, ok4 := pgtype.UUID{}, true
+			if x.Anforderung != nil {
+				id, ok := im.anf[*x.Anforderung]
+				aid, ok4 = pgtype.UUID{Bytes: id, Valid: ok}, ok
+			}
+			// The target the kind of comment needs (as the table requires).
+			ziel := map[string]bool{"verbund": true, "umsetzung": aid.Valid, "zielobjekt": zid.Valid, "risiko": rid.Valid, "pruefpunkt": pid.Valid}
+			if !ok1 || !ok2 || !ok3 || !ok4 || !ziel[x.Objekt] {
+				im.res.Uebersprungen++
+				continue
+			}
+			par.Objekt, par.ZielobjektID, par.AnforderungID, par.RisikoID, par.PruefpunktID = x.Objekt, zid, aid, rid, pid
+			if x.Erledigt {
+				par.Erledigt, par.ErledigtVon, par.ErledigtAm = true, truncateRunes(x.ErledigtVon, 200), zeitTs(x.ErledigtAm)
+			}
+		}
+		id, err := im.q.InsertKommentarArchiv(ctx, par)
+		if err != nil {
 			return err
 		}
 		neu[x.ID] = id
+		if x.AntwortAuf == "" {
+			wurzeln[x.ID] = par
+		}
 		im.res.Zaehler["kommentare"]++
 	}
 	return nil
+}
+
+func pruefpunkteGesamt(a Archiv) int {
+	n := 0
+	for _, x := range a.Audits {
+		n += len(x.Pruefpunkte)
+	}
+	return n
 }
 
 func zeitTs(t *time.Time) pgtype.Timestamptz {
