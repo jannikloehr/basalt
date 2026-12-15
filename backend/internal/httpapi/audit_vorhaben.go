@@ -648,10 +648,20 @@ func (s *Server) updatePruefpunkt(w http.ResponseWriter, r *http.Request) {
 		if !darfErgebnis && (alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung) {
 			return errNurAuditseite
 		}
-		// A closed finding documents the checked state: reopen it first.
-		if alt.Verfolgung == "geschlossen" && istFeststellung(alt.Ergebnis, alt.Massnahme) &&
-			(alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung || alt.Massnahme != in.Massnahme) {
-			return errFeststellungGeschlossen
+		if istFeststellung(alt.Ergebnis, alt.Massnahme) {
+			// A closed finding documents the checked state: reopen it first.
+			if alt.Verfolgung == "geschlossen" &&
+				(alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung || alt.Massnahme != in.Massnahme) {
+				return errFeststellungGeschlossen
+			}
+			// While the effectiveness is checked, the finding stays as it is.
+			if alt.Verfolgung == "umgesetzt" && (alt.Ergebnis != in.Ergebnis || alt.Feststellung != in.Feststellung || alt.Massnahme != in.Massnahme) {
+				return errFeststellungUmgesetzt
+			}
+			// A finding in follow-up does not silently stop being one.
+			if inVerfolgung(alt) && !istFeststellung(in.Ergebnis, in.Massnahme) {
+				return errFeststellungAufgeben
+			}
 		}
 		p, err = q.UpdateAuditPruefpunkt(r.Context(), db.UpdateAuditPruefpunktParams{Ergebnis: in.Ergebnis, Feststellung: in.Feststellung,
 			Massnahme: in.Massnahme, Verantwortlich: in.Verantwortlich, Termin: termin, UpdatedBy: principal(r).Username,
@@ -669,8 +679,8 @@ func (s *Server) updatePruefpunkt(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusNotFound, "checkpoint not found")
 	case errors.Is(err, errNurAuditseite):
 		writeProblem(w, http.StatusForbidden, "Ergebnis und Feststellung erfassen nur Auditoren und der ISB")
-	case errors.Is(err, errFeststellungGeschlossen):
-		writeProblem(w, http.StatusConflict, errFeststellungGeschlossen.Error())
+	case errors.Is(err, errFeststellungGeschlossen), errors.Is(err, errFeststellungUmgesetzt), errors.Is(err, errFeststellungAufgeben):
+		writeProblem(w, http.StatusConflict, err.Error())
 	case errors.Is(err, errVersionConflict):
 		writeProblem(w, http.StatusConflict, "checkpoint was modified by someone else; reload and retry")
 	case err != nil:
@@ -696,7 +706,7 @@ func (s *Server) deletePruefpunkt(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		// A finding in follow-up is not deleted silently.
-		if istFeststellung(alt.Ergebnis, alt.Massnahme) && alt.Verfolgung != "geschlossen" && (alt.Verfolgung != "offen" || alt.ZugewiesenAn != "") {
+		if istFeststellung(alt.Ergebnis, alt.Massnahme) && inVerfolgung(alt) {
 			return errFeststellungInVerfolgung
 		}
 		n, err = q.DeleteAuditPruefpunkt(r.Context(), db.DeleteAuditPruefpunktParams{TenantID: sc.TenantID, ID: id})

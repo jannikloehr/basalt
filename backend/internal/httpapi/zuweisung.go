@@ -199,8 +199,16 @@ func (s *Server) meineAufgaben(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		fs, err := meineFeststellungen(r.Context(), q, sc.TenantID, p.Username, heute)
+		if err != nil {
+			return err
+		}
 		out = append(out, fs...)
-		return err
+		if p.HasAnyRole(auth.AuditResultRoles...) {
+			pr, err := zurPruefung(r.Context(), q, sc.TenantID, p.Username)
+			out = append(out, pr...)
+			return err
+		}
+		return nil
 	})
 	// By due date (none last), findings and requirements mixed.
 	slices.SortStableFunc(out, func(a, b Aufgabe) int {

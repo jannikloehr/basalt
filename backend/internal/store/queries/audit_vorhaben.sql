@@ -96,10 +96,33 @@ JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
 JOIN informationsverbund v ON v.id = p.verbund_id AND v.tenant_id = p.tenant_id
 JOIN anforderung an ON an.id = p.anforderung_id
 LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
-WHERE p.tenant_id = @tenant_id AND p.zugewiesen_an = @username AND p.verfolgung <> 'geschlossen'
+WHERE p.tenant_id = @tenant_id AND p.zugewiesen_an = @username AND p.verfolgung IN ('offen', 'in_umsetzung')
   AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
 ORDER BY p.termin NULLS LAST, an.kennung
 LIMIT 500;
+
+-- name: FeststellungenZurPruefung :many
+-- Implemented findings waiting for the effectiveness check, for the audit
+-- side; not those the person implemented (four eyes).
+SELECT p.id, p.audit_id, p.verbund_id, v.name AS verbund, a.titel AS audit_titel, p.zielobjekt_id,
+       COALESCE(z.kuerzel, '')::text AS zielobjekt_kuerzel, COALESCE(z.name, '')::text AS zielobjekt,
+       p.anforderung_id, an.kennung, an.titel, p.ergebnis, p.verfolgung, p.termin
+FROM audit_pruefpunkt p
+JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
+JOIN informationsverbund v ON v.id = p.verbund_id AND v.tenant_id = p.tenant_id
+JOIN anforderung an ON an.id = p.anforderung_id
+LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
+WHERE p.tenant_id = @tenant_id AND p.verfolgung = 'umgesetzt' AND p.umgesetzt_von <> @username
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+ORDER BY p.umgesetzt_am, an.kennung
+LIMIT 500;
+
+-- name: FeststellungenInVerfolgungAmZielobjekt :one
+-- Findings in follow-up that deleting the target object would remove.
+SELECT count(*)::int FROM audit_pruefpunkt p
+WHERE p.tenant_id = @tenant_id AND p.zielobjekt_id = @zielobjekt_id AND p.verfolgung <> 'geschlossen'
+  AND (p.verfolgung <> 'offen' OR p.zugewiesen_an <> '')
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''));
 
 -- name: OffeneFeststellungenImAudit :one
 SELECT count(*)::int FROM audit_pruefpunkt p

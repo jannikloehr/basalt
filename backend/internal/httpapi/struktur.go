@@ -341,9 +341,20 @@ func (s *Server) deleteZielobjekt(w http.ResponseWriter, r *http.Request) {
 	sc.Reason = changeReason(r)
 	var n int64
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) (err error) {
+		// Audit findings in follow-up would go with the object (cascade).
+		if k, err := q.FeststellungenInVerfolgungAmZielobjekt(r.Context(), db.FeststellungenInVerfolgungAmZielobjektParams{
+			TenantID: sc.TenantID, ZielobjektID: pgtype.UUID{Bytes: id, Valid: true}}); err != nil {
+			return err
+		} else if k > 0 {
+			return fmt.Errorf("%w: %d", errFeststellungenAmObjekt, k)
+		}
 		n, err = q.DeleteZielobjekt(r.Context(), db.DeleteZielobjektParams{TenantID: sc.TenantID, ID: id})
 		return err
 	})
+	if errors.Is(err, errFeststellungenAmObjekt) {
+		writeProblem(w, http.StatusConflict, "Am Zielobjekt hängen Audit-Feststellungen in Nachverfolgung; erst schließen oder zurücksetzen")
+		return
+	}
 	if err != nil {
 		s.internalError(w, r, err)
 		return

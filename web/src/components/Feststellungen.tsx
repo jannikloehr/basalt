@@ -65,8 +65,13 @@ export function ErgebnisBadge({ ergebnis }: { ergebnis: AuditErgebnis }) {
   );
 }
 
-const datum = (s: string | null) =>
-  s ? new Date(s).toLocaleDateString(locale()) : "";
+/** Date for display; a plain YYYY-MM-DD is a local calendar day. */
+const datum = (s: string | null) => {
+  if (!s) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s);
+  return d.toLocaleDateString(locale());
+};
 
 /**
  * Follow-up of a finding: person in charge, cause, implementation and the

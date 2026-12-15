@@ -48,9 +48,10 @@ Haupt- und Nebenabweichungen sowie Hinweise mit Korrekturmaßnahme werden nachve
 
 - **Zuständig in Basalt:** eine Person mit Bearbeitungsrecht am Verbund. Sie bekommt eine E-Mail, sieht die Feststellung in *Meine Aufgaben* und im Cockpit, in der Erinnerung und im Kalender-Abo. Das Feld *Verantwortlich* bleibt für Externe, etwa einen Dienstleister.
 - **Status:** offen → in Umsetzung → umgesetzt. Für *umgesetzt* beschreibst du, was getan wurde, und bei einer Abweichung die **Ursache**.
-- **Wirksam, schließen:** Auditoren, ISB oder Administration halten das Ergebnis der **Wirksamkeitsprüfung** fest und schließen die Feststellung. Wer die Maßnahme umgesetzt hat, kann ihre Wirksamkeit nicht selbst bestätigen. Eine geschlossene Feststellung ändert sich nicht mehr; bei Bedarf **wieder öffnen**.
+- **Wirksam, schließen:** Sobald eine Maßnahme umgesetzt ist, verschwindet sie aus den Aufgaben der zuständigen Person und erscheint bei Auditoren, ISB und Administration unter *Meine Aufgaben* und in der Erinnerung als „Wirksamkeit prüfen“. Sie halten das Ergebnis der **Wirksamkeitsprüfung** fest und schließen die Feststellung. Ursache und Umsetzung bleiben dabei, wie gemeldet; wer die Maßnahme umgesetzt hat (oder ihren Bericht zuletzt geändert hat), kann ihre Wirksamkeit nicht selbst bestätigen.
+- Eine Feststellung in Nachverfolgung bleibt eine: Ergebnis oder Maßnahme lassen sich nicht so ändern, dass sie verschwindet, solange Status oder Zuweisung gesetzt sind. Während die Wirksamkeit geprüft wird, ist sie eingefroren; geschlossen erst recht. Bei Bedarf **wieder öffnen** (zurück auf „in Umsetzung“, die alte Wirksamkeitsprüfung bleibt im Änderungsprotokoll).
 
-Die Seite *Audits* zeigt unter der Liste alle Feststellungen aus allen Audits des Verbunds, standardmäßig die offenen, mit überfälligen Terminen in Rot. So beginnt das nächste Audit mit dem Stand der letzten Feststellungen. Ein Audit mit offenen Feststellungen lässt sich nicht löschen.
+Die Seite *Audits* zeigt unter der Liste alle Feststellungen aus allen Audits des Verbunds, standardmäßig die offenen, mit überfälligen Terminen in Rot. So beginnt das nächste Audit mit dem Stand der letzten Feststellungen. Ein Audit mit offenen Feststellungen lässt sich nicht löschen, ebenso wenig ein Zielobjekt, an dem eine Feststellung in Nachverfolgung hängt.
 
 ## Checkliste exportieren
 

@@ -103,6 +103,11 @@ type Querier interface {
 	EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error)
 	EntferneVerbundKatalog(ctx context.Context, arg EntferneVerbundKatalogParams) error
 	EntscheideAccessReviewEintrag(ctx context.Context, arg EntscheideAccessReviewEintragParams) (AccessReviewEintrag, error)
+	// Findings in follow-up that deleting the target object would remove.
+	FeststellungenInVerfolgungAmZielobjekt(ctx context.Context, arg FeststellungenInVerfolgungAmZielobjektParams) (int32, error)
+	// Implemented findings waiting for the effectiveness check, for the audit
+	// side; not those the person implemented (four eyes).
+	FeststellungenZurPruefung(ctx context.Context, arg FeststellungenZurPruefungParams) ([]FeststellungenZurPruefungRow, error)
 	// Approval or rejection of an accepted risk (four-eyes check in the handler).
 	FreigabeRisiko(ctx context.Context, arg FreigabeRisikoParams) (Risiko, error)
 	FuegeVerbundKatalogHinzu(ctx context.Context, arg FuegeVerbundKatalogHinzuParams) error

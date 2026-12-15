@@ -898,7 +898,7 @@ function ErgebnisDrawer({
     >
       {punkt && (
         <ErgebnisForm
-          key={punkt.id + punkt.version}
+          key={punkt.id}
           punkt={punkt}
           auditId={detail.audit.id}
           titel={detail.anforderungen[punkt.anforderungId]?.titel ?? ""}
@@ -928,6 +928,14 @@ function ErgebnisForm({
   const api = useApi();
   const qc = useQueryClient();
   const [f, setF] = useState(punkt);
+  // A saved follow-up raises the version; keep the unsaved edits here.
+  useEffect(() => {
+    setF((alt) => ({
+      ...alt,
+      version: punkt.version,
+      verfolgung: punkt.verfolgung,
+    }));
+  }, [punkt.version, punkt.verfolgung]);
   const abweichung =
     f.ergebnis === "nebenabweichung" || f.ergebnis === "hauptabweichung";
   const speichern = useMutation({

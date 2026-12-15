@@ -102,6 +102,100 @@ func (q *Queries) DeleteAuditVorhaben(ctx context.Context, arg DeleteAuditVorhab
 	return result.RowsAffected(), nil
 }
 
+const feststellungenInVerfolgungAmZielobjekt = `-- name: FeststellungenInVerfolgungAmZielobjekt :one
+SELECT count(*)::int FROM audit_pruefpunkt p
+WHERE p.tenant_id = $1 AND p.zielobjekt_id = $2 AND p.verfolgung <> 'geschlossen'
+  AND (p.verfolgung <> 'offen' OR p.zugewiesen_an <> '')
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+`
+
+type FeststellungenInVerfolgungAmZielobjektParams struct {
+	TenantID     string      `json:"tenantId"`
+	ZielobjektID pgtype.UUID `json:"zielobjektId"`
+}
+
+// Findings in follow-up that deleting the target object would remove.
+func (q *Queries) FeststellungenInVerfolgungAmZielobjekt(ctx context.Context, arg FeststellungenInVerfolgungAmZielobjektParams) (int32, error) {
+	row := q.db.QueryRow(ctx, feststellungenInVerfolgungAmZielobjekt, arg.TenantID, arg.ZielobjektID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const feststellungenZurPruefung = `-- name: FeststellungenZurPruefung :many
+SELECT p.id, p.audit_id, p.verbund_id, v.name AS verbund, a.titel AS audit_titel, p.zielobjekt_id,
+       COALESCE(z.kuerzel, '')::text AS zielobjekt_kuerzel, COALESCE(z.name, '')::text AS zielobjekt,
+       p.anforderung_id, an.kennung, an.titel, p.ergebnis, p.verfolgung, p.termin
+FROM audit_pruefpunkt p
+JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
+JOIN informationsverbund v ON v.id = p.verbund_id AND v.tenant_id = p.tenant_id
+JOIN anforderung an ON an.id = p.anforderung_id
+LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
+WHERE p.tenant_id = $1 AND p.verfolgung = 'umgesetzt' AND p.umgesetzt_von <> $2
+  AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
+ORDER BY p.umgesetzt_am, an.kennung
+LIMIT 500
+`
+
+type FeststellungenZurPruefungParams struct {
+	TenantID string `json:"tenantId"`
+	Username string `json:"username"`
+}
+
+type FeststellungenZurPruefungRow struct {
+	ID                uuid.UUID   `json:"id"`
+	AuditID           uuid.UUID   `json:"auditId"`
+	VerbundID         uuid.UUID   `json:"verbundId"`
+	Verbund           string      `json:"verbund"`
+	AuditTitel        string      `json:"auditTitel"`
+	ZielobjektID      pgtype.UUID `json:"zielobjektId"`
+	ZielobjektKuerzel string      `json:"zielobjektKuerzel"`
+	Zielobjekt        string      `json:"zielobjekt"`
+	AnforderungID     uuid.UUID   `json:"anforderungId"`
+	Kennung           string      `json:"kennung"`
+	Titel             string      `json:"titel"`
+	Ergebnis          string      `json:"ergebnis"`
+	Verfolgung        string      `json:"verfolgung"`
+	Termin            pgtype.Date `json:"termin"`
+}
+
+// Implemented findings waiting for the effectiveness check, for the audit
+// side; not those the person implemented (four eyes).
+func (q *Queries) FeststellungenZurPruefung(ctx context.Context, arg FeststellungenZurPruefungParams) ([]FeststellungenZurPruefungRow, error) {
+	rows, err := q.db.Query(ctx, feststellungenZurPruefung, arg.TenantID, arg.Username)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []FeststellungenZurPruefungRow
+	for rows.Next() {
+		var i FeststellungenZurPruefungRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AuditID,
+			&i.VerbundID,
+			&i.Verbund,
+			&i.AuditTitel,
+			&i.ZielobjektID,
+			&i.ZielobjektKuerzel,
+			&i.Zielobjekt,
+			&i.AnforderungID,
+			&i.Kennung,
+			&i.Titel,
+			&i.Ergebnis,
+			&i.Verfolgung,
+			&i.Termin,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAuditPruefpunkt = `-- name: GetAuditPruefpunkt :one
 SELECT id, tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung, massnahme, verantwortlich, termin, version, updated_by, updated_at, zugewiesen_an, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit, geprueft_von, geprueft_am FROM audit_pruefpunkt WHERE tenant_id = $1 AND id = $2
 `
@@ -545,7 +639,7 @@ JOIN audit_vorhaben a ON a.id = p.audit_id AND a.tenant_id = p.tenant_id
 JOIN informationsverbund v ON v.id = p.verbund_id AND v.tenant_id = p.tenant_id
 JOIN anforderung an ON an.id = p.anforderung_id
 LEFT JOIN zielobjekt z ON z.id = p.zielobjekt_id
-WHERE p.tenant_id = $1 AND p.zugewiesen_an = $2 AND p.verfolgung <> 'geschlossen'
+WHERE p.tenant_id = $1 AND p.zugewiesen_an = $2 AND p.verfolgung IN ('offen', 'in_umsetzung')
   AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''))
 ORDER BY p.termin NULLS LAST, an.kennung
 LIMIT 500

@@ -24,6 +24,11 @@ import (
 // recorded, and the audit side closes it after checking its effectiveness.
 // The person who implemented it cannot confirm its effectiveness.
 
+// inVerfolgung: the follow-up of a finding has started and is not closed.
+func inVerfolgung(p db.AuditPruefpunkt) bool {
+	return p.Verfolgung != "geschlossen" && (p.Verfolgung != "offen" || p.ZugewiesenAn != "")
+}
+
 // istFeststellung: the checkpoint result needs a follow-up.
 func istFeststellung(ergebnis, massnahme string) bool {
 	return ergebnis == "nebenabweichung" || ergebnis == "hauptabweichung" || (ergebnis == "hinweis" && massnahme != "")
@@ -120,6 +125,9 @@ func (s *Server) listFeststellungen(w http.ResponseWriter, r *http.Request) {
 var (
 	errKeineFeststellung        = errors.New("Nachverfolgt werden nur Abweichungen und Hinweise mit Maßnahme")
 	errFeststellungInVerfolgung = errors.New("Die Feststellung wird nachverfolgt; schließen oder Zuweisung und Status zurücksetzen, dann löschen")
+	errFeststellungUmgesetzt    = errors.New("Die Maßnahme ist umgesetzt und wartet auf die Wirksamkeitsprüfung; Ergebnis, Feststellung und Maßnahme erst nach Zurücksetzen auf „in Umsetzung“ ändern")
+	errFeststellungAufgeben     = errors.New("Die Feststellung wird nachverfolgt; damit sie keine Feststellung mehr ist, erst Status auf „offen“ setzen und die Zuweisung aufheben")
+	errFeststellungenAmObjekt   = errors.New("findings in follow-up")
 	errFeststellungGeschlossen  = errors.New("Die Feststellung ist geschlossen; zum Ändern wieder öffnen")
 )
 
@@ -182,6 +190,11 @@ func (s *Server) updateVerfolgung(w http.ResponseWriter, r *http.Request) {
 			GeprueftVon: alt.GeprueftVon, GeprueftAm: alt.GeprueftAm}
 		jetzt := pgtype.Timestamptz{Time: time.Now(), Valid: true}
 		gruende := []string{}
+		// Only the audit side records the effectiveness check.
+		if !auditseite && in.Wirksamkeit != alt.Wirksamkeit {
+			return verfolgungFehler{http.StatusForbidden, "Die Wirksamkeitsprüfung halten Auditoren, ISB oder Administration fest"}
+		}
+		textGeaendert := in.Ursache != alt.Ursache || in.UmsetzungVermerk != alt.UmsetzungVermerk
 		switch {
 		case alt.Verfolgung == "geschlossen" && in.Verfolgung == "geschlossen":
 			return verfolgungFehler{http.StatusConflict, "Die Feststellung ist geschlossen; zum Ändern wieder öffnen"}
@@ -190,7 +203,11 @@ func (s *Server) updateVerfolgung(w http.ResponseWriter, r *http.Request) {
 			if !auditseite {
 				return verfolgungFehler{http.StatusForbidden, "Wieder öffnen können nur Auditoren, ISB und Administration"}
 			}
-			par.GeprueftVon, par.GeprueftAm = "", pgtype.Timestamptz{}
+			if in.Verfolgung != "offen" && in.Verfolgung != "in_umsetzung" {
+				return verfolgungFehler{http.StatusUnprocessableEntity, "Eine wieder geöffnete Feststellung ist offen oder in Umsetzung"}
+			}
+			// The earlier check stays in the change log; a new one follows.
+			par.GeprueftVon, par.GeprueftAm, par.Wirksamkeit = "", pgtype.Timestamptz{}, ""
 			gruende = append(gruende, "Feststellung wieder geöffnet")
 		case in.Verfolgung == "geschlossen":
 			if !auditseite {
@@ -205,6 +222,10 @@ func (s *Server) updateVerfolgung(w http.ResponseWriter, r *http.Request) {
 			if strings.EqualFold(alt.UmgesetztVon, p.Username) {
 				return verfolgungFehler{http.StatusForbidden, "Die Wirksamkeit prüft jemand anderes als die Person, die die Maßnahme umgesetzt hat"}
 			}
+			// The check confirms what was reported, unchanged.
+			if textGeaendert {
+				return verfolgungFehler{http.StatusUnprocessableEntity, "Beim Schließen bleiben Ursache und Umsetzung unverändert"}
+			}
 			par.GeprueftVon, par.GeprueftAm = p.Username, jetzt
 			gruende = append(gruende, "Wirksamkeit geprüft, Feststellung geschlossen")
 		}
@@ -217,9 +238,14 @@ func (s *Server) updateVerfolgung(w http.ResponseWriter, r *http.Request) {
 				return verfolgungFehler{http.StatusUnprocessableEntity, "Gib die Ursache der Abweichung an"}
 			}
 		}
-		if in.Verfolgung == "umgesetzt" && alt.Verfolgung != "umgesetzt" {
+		switch {
+		case in.Verfolgung == "umgesetzt" && alt.Verfolgung != "umgesetzt":
 			par.UmgesetztVon, par.UmgesetztAm = p.Username, jetzt
 			gruende = append(gruende, "Maßnahme umgesetzt")
+		case in.Verfolgung == "umgesetzt" && textGeaendert:
+			// Whoever writes the report is the one who implemented it.
+			par.UmgesetztVon, par.UmgesetztAm = p.Username, jetzt
+			gruende = append(gruende, "Umsetzung geändert")
 		}
 		if in.Verfolgung == "offen" || in.Verfolgung == "in_umsetzung" {
 			par.UmgesetztVon, par.UmgesetztAm = "", pgtype.Timestamptz{}
@@ -278,6 +304,20 @@ func (s *Server) updateVerfolgung(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, pruefpunktDTO(neu))
 	}
+}
+
+// zurPruefung: implemented findings for the effectiveness check, as tasks
+// of the audit side.
+func zurPruefung(ctx context.Context, q db.Querier, tenant, username string) ([]Aufgabe, error) {
+	rows, err := q.FeststellungenZurPruefung(ctx, db.FeststellungenZurPruefungParams{TenantID: tenant, Username: username})
+	out := make([]Aufgabe, 0, len(rows))
+	for _, f := range rows {
+		out = append(out, Aufgabe{Typ: "feststellung", VerbundID: f.VerbundID, Verbund: f.Verbund, ZielobjektID: uuidPtr(f.ZielobjektID),
+			Zielobjekt: strings.TrimSpace(f.ZielobjektKuerzel + " " + f.Zielobjekt), AnforderungID: f.AnforderungID,
+			Kennung: f.Kennung, Titel: f.Titel, Status: f.Verfolgung, Termin: dateStr(f.Termin),
+			AuditID: &f.AuditID, AuditTitel: f.AuditTitel, PruefpunktID: &f.ID, Ergebnis: f.Ergebnis})
+	}
+	return out, err
 }
 
 func cmpOrListe(xs []string, ersatz string) []string {
