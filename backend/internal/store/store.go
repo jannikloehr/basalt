@@ -253,3 +253,45 @@ func (s *Store) AuditKoepfe(ctx context.Context) ([]db.AuditKopf, error) {
 
 // PoolStat reports the connection pool state for the metrics endpoint.
 func (s *Store) PoolStat() *pgxpool.Stat { return s.pool.Stat() }
+
+// OffenerKopf is a chain head without a time stamp yet.
+type OffenerKopf struct {
+	TenantID string
+	LetzteID int64
+	Hash     []byte
+	Anzahl   int64
+}
+
+// AuditZeitstempelOffen lists the chain heads that moved since their last
+// time stamp (SECURITY DEFINER function; sqlc cannot type its columns).
+func (s *Store) AuditZeitstempelOffen(ctx context.Context) ([]OffenerKopf, error) {
+	rows, err := s.pool.Query(ctx, "SELECT tenant_id, letzte_id, hash, anzahl FROM audit_zeitstempel_offen()")
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[OffenerKopf])
+}
+
+// AuditZeitstempelSpeichern stores a time stamp (0: nothing stored).
+func (s *Store) AuditZeitstempelSpeichern(ctx context.Context, p db.AuditZeitstempelSpeichernParams) (int64, error) {
+	return db.New(s.pool).AuditZeitstempelSpeichern(ctx, p)
+}
+
+// MitSperre runs fn while holding the advisory lock key, unless another
+// replica holds it; then it returns false without running fn.
+func (s *Store) MitSperre(ctx context.Context, key int64, fn func() error) (bool, error) {
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer conn.Release()
+	var ok bool
+	if err := conn.QueryRow(ctx, "SELECT pg_try_advisory_lock($1)", key).Scan(&ok); err != nil || !ok {
+		return false, err
+	}
+	defer func() {
+		// Background context: release the lock even if ctx was cancelled.
+		_, _ = conn.Exec(context.Background(), "SELECT pg_advisory_unlock($1)", key)
+	}()
+	return true, fn()
+}

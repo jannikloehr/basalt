@@ -126,6 +126,18 @@ type AuditVorhaben struct {
 	UpdatedAt time.Time   `json:"updatedAt"`
 }
 
+type AuditZeitstempel struct {
+	ID        int64     `json:"id"`
+	TenantID  string    `json:"tenantId"`
+	LetzteID  int64     `json:"letzteId"`
+	Hash      []byte    `json:"hash"`
+	Anzahl    int64     `json:"anzahl"`
+	GenTime   time.Time `json:"genTime"`
+	TsaUrl    string    `json:"tsaUrl"`
+	Antwort   []byte    `json:"antwort"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
 type BausteinAusschluss struct {
 	ID           uuid.UUID   `json:"id"`
 	TenantID     string      `json:"tenantId"`

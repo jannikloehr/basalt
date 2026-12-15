@@ -75,6 +75,21 @@ spec:
             - { name: GRC_MFA_PFLICHT, value: {{ .Values.api.mfaPflicht | quote }} }
             - { name: GRC_MCP, value: {{ ternary "an" "aus" .Values.api.mcp.enabled | quote }} }
             - { name: GRC_AUDIT_ANCHOR_INTERVAL, value: {{ .Values.api.auditAnchorInterval | quote }} }
+            {{- with .Values.api.timestamp }}
+            {{- if .url }}
+            - { name: GRC_TSA_URL, value: {{ .url | quote }} }
+            - { name: GRC_TSA_INTERVAL, value: {{ .interval | quote }} }
+            {{- if .caSecret }}
+            - { name: GRC_TSA_CA, value: /etc/grc/tsa-ca/ca.pem }
+            {{- end }}
+            {{- with .credentialsSecret }}
+            - name: GRC_TSA_USER
+              valueFrom: { secretKeyRef: { name: {{ . }}, key: username } }
+            - name: GRC_TSA_PASSWORD
+              valueFrom: { secretKeyRef: { name: {{ . }}, key: password } }
+            {{- end }}
+            {{- end }}
+            {{- end }}
             {{- if .Values.api.metrics.enabled }}
             - { name: GRC_METRICS_ADDR, value: ":{{ .Values.api.metrics.port }}" }
             {{- end }}
@@ -132,17 +147,30 @@ spec:
             {{- if .Values.gotenberg.enabled }}
             - { name: GRC_GOTENBERG_URL, value: "http://{{ include "grc.fullname" . }}-gotenberg:3000" }
             {{- end }}
-          {{- with .Values.database.caSecret }}
-          volumeMounts: [{ name: db-ca, mountPath: /etc/grc/db-ca, readOnly: true }]
+          {{- $tsaCA := and .Values.api.timestamp.url .Values.api.timestamp.caSecret }}
+          {{- if or .Values.database.caSecret $tsaCA }}
+          volumeMounts:
+            {{- if .Values.database.caSecret }}
+            - { name: db-ca, mountPath: /etc/grc/db-ca, readOnly: true }
+            {{- end }}
+            {{- if $tsaCA }}
+            - { name: tsa-ca, mountPath: /etc/grc/tsa-ca, readOnly: true }
+            {{- end }}
           {{- end }}
           readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5 }
           livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10 }
           resources: {{- toYaml .Values.api.resources | nindent 12 }}
           {{- include "grc.containerSecurity" . | nindent 10 }}
-      {{- with .Values.database.caSecret }}
+      {{- if or .Values.database.caSecret (and .Values.api.timestamp.url .Values.api.timestamp.caSecret) }}
       volumes:
+        {{- with .Values.database.caSecret }}
         - name: db-ca
           secret: { secretName: {{ . }} }
+        {{- end }}
+        {{- if and .Values.api.timestamp.url .Values.api.timestamp.caSecret }}
+        - name: tsa-ca
+          secret: { secretName: {{ .Values.api.timestamp.caSecret }}, items: [{ key: ca.pem, path: ca.pem }] }
+        {{- end }}
       {{- end }}
 ---
 apiVersion: v1

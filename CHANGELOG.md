@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+- RFC-3161-Zeitstempel für das Änderungsprotokoll: Ein Zeitstempeldienst (`GRC_TSA_URL`, Helm `api.timestamp`) signiert neue Kettenköpfe; das Änderungsprotokoll zeigt, ob die Kette noch zu den Stempeln passt, und bietet Antwort und Daten für `openssl ts -verify` an.
+
 ## [1.0.2] – 2026-12-14
 
 - Release: Helm-Chart wird signiert (cosign fehlte die Anmeldung an der Registry). 1.0.1 hat Images, aber ein unsigniertes Chart.

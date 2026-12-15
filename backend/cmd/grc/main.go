@@ -38,6 +38,7 @@ import (
 	"github.com/jannikloehr/basalt/backend/internal/mail"
 	"github.com/jannikloehr/basalt/backend/internal/report"
 	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/zeitstempel"
 )
 
 // version is set at build time: -ldflags "-X main.version=1.2.3".
@@ -275,8 +276,23 @@ func serve(ctx context.Context, log *slog.Logger) error {
 		}
 	}
 	go httpapi.AuditAnkern(ctx, st, log, anker)
+	// RFC 3161 time stamps of the chain heads (optional, GRC_TSA_URL).
+	var tsa *zeitstempel.Client
+	if u := os.Getenv("GRC_TSA_URL"); u != "" {
+		if tsa, err = zeitstempel.New(u, os.Getenv("GRC_TSA_CA")); err != nil {
+			return err
+		}
+		tsa.Benutzer, tsa.Passwort = os.Getenv("GRC_TSA_USER"), os.Getenv("GRC_TSA_PASSWORD")
+		intervall := 24 * time.Hour
+		if v := os.Getenv("GRC_TSA_INTERVAL"); v != "" {
+			if intervall, err = time.ParseDuration(v); err != nil || intervall < time.Minute {
+				return fmt.Errorf("GRC_TSA_INTERVAL: mindestens 1m (%v)", err)
+			}
+		}
+		go httpapi.AuditZeitstempeln(ctx, st, tsa, log, intervall)
+	}
 	api.Options = httpapi.Options{TenantGroupPrefix: cfg.TenantGroupPrefix, TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit,
-		MFAPflicht: os.Getenv("GRC_MFA_PFLICHT") == "true", MCPAus: os.Getenv("GRC_MCP") == "aus"}
+		MFAPflicht: os.Getenv("GRC_MFA_PFLICHT") == "true", MCPAus: os.Getenv("GRC_MCP") == "aus", Zeitstempel: tsa}
 	api.Options.KeycloakRealm = cfg.KeycloakRealm
 	if cfg.KeycloakAdminURL != "" {
 		if cfg.KeycloakClientID == "" || cfg.KeycloakClientSecret == "" {

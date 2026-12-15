@@ -40,6 +40,7 @@ import {
   RestoreDialog,
 } from "../components/History";
 import { Fehler } from "../components/Fehler";
+import { AuditZeitstempelAbschnitt } from "../components/AuditZeitstempel";
 
 const PAGE = 50;
 
@@ -163,6 +164,7 @@ export function AuditLogPage() {
           "Jede Änderung wird mit Benutzer, Zeitpunkt sowie Stand vorher und nachher protokolliert. Einträge können nicht geändert oder gelöscht werden.",
         )}
       </Text>
+      <AuditZeitstempelAbschnitt />
 
       <Group>
         <Select

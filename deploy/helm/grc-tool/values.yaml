@@ -61,6 +61,15 @@ api:
     enabled: true
   # Report the head of the audit hash chain to the log/SIEM (0 = off).
   auditAnchorInterval: 1h
+  # RFC 3161 time stamps of the audit chain heads (off without url). Each
+  # head that moved is stamped once per interval. For audits in Germany a
+  # qualified time stamp service (eIDAS) is the strongest proof.
+  timestamp:
+    url: ""                # e.g. https://tsa.example.com/tsr (http works too: the answer is signed)
+    interval: 24h
+    caSecret: ""           # Secret with key ca.pem: roots of the TSA certificate
+    credentialsSecret: ""  # Secret with keys username/password, if the TSA needs an account
+    port: 443              # egress port to the TSA (NetworkPolicy)
   # Prometheus metrics on a separate port (GRC_METRICS_ADDR), never via the
   # ingress. With networkPolicy.enabled only monitoringNamespaceSelector may
   # scrape it.

@@ -1079,6 +1079,28 @@ export interface AuditFilter {
   limit?: number;
 }
 
+export type ZeitstempelStatus =
+  "bestaetigt" | "abweichung" | "fehlt" | "archiviert" | "token_ungueltig";
+
+/** RFC 3161 time stamp of an audit chain head. */
+export interface AuditZeitstempel {
+  id: number;
+  letzteId: number;
+  hash: string;
+  anzahl: number;
+  zeit: string;
+  tsa: string;
+  status: ZeitstempelStatus;
+  /** "geprueft": TSA certificate checked against the configured roots. */
+  kette?: "geprueft" | "ungeprueft";
+}
+
+export interface AuditZeitstempelListe {
+  aktiv: boolean;
+  tsa?: string;
+  eintraege: AuditZeitstempel[];
+}
+
 export interface ChainVerification {
   events: number;
   valid: boolean;
@@ -1428,6 +1450,17 @@ export function createApi(getToken: () => string | undefined) {
         version,
       }),
     verifyAudit: () => request<ChainVerification>("GET", "/audit/verify"),
+    auditZeitstempel: () =>
+      request<AuditZeitstempelListe>("GET", "/audit/zeitstempel"),
+    auditZeitstempelLaden: (
+      z: AuditZeitstempel,
+      teil: "stempel.tsr" | "daten.txt",
+    ) =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/audit/zeitstempel/${z.id}/${teil}`,
+        `basalt-zeitstempel-${z.letzteId}.${teil === "stempel.tsr" ? "tsr" : "txt"}`,
+      ),
     registry: () => request<Registry>("GET", "/objekttypen"),
     kataloge: () =>
       request<{

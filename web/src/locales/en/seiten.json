@@ -458,5 +458,22 @@
   "Neue Adresse erzeugen": "Create new address",
   "Adresse erzeugen": "Create address",
   "Abo widerrufen": "Revoke subscription",
-  "Eine neue Adresse ersetzt die alte sofort.": "A new address replaces the old one immediately."
+  "Eine neue Adresse ersetzt die alte sofort.": "A new address replaces the old one immediately.",
+  "#{{id}}, {{anzahl}} Einträge": "#{{id}}, {{anzahl}} entries",
+  "Abweichung gefunden": "Mismatch found",
+  "Alle Zeitstempel": "All time stamps",
+  "Daten": "Data",
+  "Dienst": "Service",
+  "Eintrag fehlt": "Entry missing",
+  "Kette weicht ab": "Chain differs",
+  "Kettenstand": "Chain position",
+  "Unabhängig prüfbar: Antwort und Daten herunterladen, dann openssl ts -verify -in <Antwort> -data <Daten> -CAfile <Zertifikat der TSA>.": "Verifiable independently: download response and data, then openssl ts -verify -in <response> -data <data> -CAfile <TSA certificate>.",
+  "Zeitstempel (RFC 3161)": "Time stamps (RFC 3161)",
+  "Zeitstempel ausblenden": "Hide time stamps",
+  "Zeitstempel ungültig": "Time stamp invalid",
+  "Zertifikat nicht gegen CA geprüft": "certificate not checked against a CA",
+  "archiviert": "archived",
+  "kein Zeitstempeldienst mehr eingerichtet": "no time stamp service configured any more",
+  "noch keiner; {{tsa}} stempelt den nächsten Kettenstand": "none yet; {{tsa}} stamps the next chain position",
+  "zuletzt {{zeit}} von {{tsa}}, Eintrag #{{id}}": "last {{zeit}} by {{tsa}}, entry #{{id}}"
 }

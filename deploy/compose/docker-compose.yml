@@ -78,6 +78,10 @@ services:
       GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
       # E-mail into Mailpit (development: no TLS, no real delivery).
       # Mailbox: http://localhost:8025
+      # RFC 3161 time stamps of the audit chain (off when empty), e.g.
+      # GRC_TSA_URL=https://freetsa.org/tsr docker compose up -d api
+      GRC_TSA_URL: ${GRC_TSA_URL:-}
+      GRC_TSA_INTERVAL: ${GRC_TSA_INTERVAL:-24h}
       GRC_SMTP_HOST: mailpit
       GRC_SMTP_PORT: "1025"
       GRC_SMTP_TLS: none

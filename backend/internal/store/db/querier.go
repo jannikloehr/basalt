@@ -24,6 +24,8 @@ type Querier interface {
 	AnforderungsNamen(ctx context.Context, ids []uuid.UUID) ([]AnforderungsNamenRow, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
+	// 0 when nothing was stored (head moved meanwhile or already stamped).
+	AuditZeitstempelSpeichern(ctx context.Context, arg AuditZeitstempelSpeichernParams) (int64, error)
 	// Time-limited entries that end within the next @tage days (still valid
 	// today). For the reminder job; run with AlleVerbuende so restricted
 	// Verbünde are included.
@@ -114,6 +116,7 @@ type Querier interface {
 	GetAuditKopf(ctx context.Context, tenantID string) (AuditKopf, error)
 	GetAuditPruefpunkt(ctx context.Context, arg GetAuditPruefpunktParams) (AuditPruefpunkt, error)
 	GetAuditVorhaben(ctx context.Context, arg GetAuditVorhabenParams) (AuditVorhaben, error)
+	GetAuditZeitstempel(ctx context.Context, arg GetAuditZeitstempelParams) (AuditZeitstempel, error)
 	GetBenutzer(ctx context.Context, arg GetBenutzerParams) (GetBenutzerRow, error)
 	GetBeziehung(ctx context.Context, arg GetBeziehungParams) (Beziehung, error)
 	GetBrandingByID(ctx context.Context, arg GetBrandingByIDParams) (Branding, error)
@@ -186,6 +189,9 @@ type Querier interface {
 	ListAuditKoepfe(ctx context.Context) ([]AuditKopf, error)
 	ListAuditPruefpunkte(ctx context.Context, arg ListAuditPruefpunkteParams) ([]AuditPruefpunkt, error)
 	ListAuditVorhaben(ctx context.Context, arg ListAuditVorhabenParams) ([]ListAuditVorhabenRow, error)
+	// Time stamps with the hash the chain holds today at the stamped position
+	// (event, or the archiving checkpoint that replaced it).
+	ListAuditZeitstempel(ctx context.Context, arg ListAuditZeitstempelParams) ([]ListAuditZeitstempelRow, error)
 	ListAusnahmen(ctx context.Context, arg ListAusnahmenParams) ([]ModellierungAusnahme, error)
 	ListBausteinAusschluesse(ctx context.Context, arg ListBausteinAusschluesseParams) ([]BausteinAusschluss, error)
 	ListBcmRessourcen(ctx context.Context, arg ListBcmRessourcenParams) ([]BcmRessource, error)

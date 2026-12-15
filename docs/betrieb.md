@@ -72,6 +72,7 @@ Der Betreiber braucht keine Mitgliedschaft in einem Kunden-Mandanten, um das Reg
 | api | PostgreSQL | 5432/TCP (TLS) | Datenhaltung |
 | api | Keycloak | 8080/8443/TCP | JWKS (Schlüssel für die Token-Prüfung) |
 | api | gotenberg | 3000/TCP | PDF-Erzeugung |
+| api | Zeitstempeldienst (TSA) | `api.timestamp.port`, Standard 443/TCP | RFC-3161-Zeitstempel, nur mit `api.timestamp.url` |
 | Prometheus (Namespace `networkPolicy.monitoringNamespaceSelector`) | api | 9090/TCP | Metriken, nur mit `api.metrics.enabled` |
 | alle | kube-dns | 53/UDP+TCP | Namensauflösung |
 | gotenberg | – | – | **kein** ausgehender Verkehr |
@@ -135,6 +136,29 @@ Kalender-Apps rufen `GET /api/v1/kalender/<geheimnis>.ics` ohne Anmeldung ab; di
 ## Externe Verankerung des Änderungsprotokolls
 
 Der API-Server meldet den Kopf der Hash-Kette je Mandant (letzte Ereignis-ID, Hash, Anzahl) beim Start und danach im Abstand von `GRC_AUDIT_ANCHOR_INTERVAL` (Standard `1h`, `0` schaltet ab) als Sicherheitsereignis `audit_anker` ins Log. Wird das Log unveränderlich ins SIEM übernommen, lässt sich eine nachträglich neu berechnete Kette erkennen: Der aktuelle Kopf (`GET /api/v1/audit/anker`) muss mit dem zuletzt protokollierten übereinstimmen oder auf ihm aufbauen (höhere ID, `GET /api/v1/audit/verify` fehlerfrei).
+
+### RFC-3161-Zeitstempel
+
+Zusätzlich zum SIEM kann ein Zeitstempeldienst (Time Stamp Authority, TSA) jeden neuen Kettenkopf signieren. Damit ist belegt, dass das Änderungsprotokoll zu diesem Zeitpunkt genau so aussah, unabhängig von Log und Datenbank: Rechnet jemand die Kette nachträglich neu, auch mit Superuser-Rechten, passt der signierte Hash nicht mehr.
+
+| Variable | Helm | Bedeutung |
+|---|---|---|
+| `GRC_TSA_URL` | `api.timestamp.url` | Adresse des Dienstes; leer schaltet ab. http genügt, die Antwort ist signiert. |
+| `GRC_TSA_INTERVAL` | `api.timestamp.interval` | Abstand der Runden (Standard `24h`, mindestens `1m`). Je Runde wird jeder Mandant gestempelt, dessen Kopf sich bewegt hat. |
+| `GRC_TSA_CA` | `api.timestamp.caSecret` (Schlüssel `ca.pem`) | Wurzelzertifikate des Dienstes. Ohne sie prüft Basalt nur die Signatur mit dem mitgelieferten Zertifikat („Zertifikat nicht gegen CA geprüft“). |
+| `GRC_TSA_USER`, `GRC_TSA_PASSWORD` | `api.timestamp.credentialsSecret` (`username`, `password`) | für Dienste mit Konto (Basic Auth) |
+
+Für Prüfungen in Deutschland ist ein **qualifizierter Zeitstempeldienst nach eIDAS** (z. B. von einem Vertrauensdiensteanbieter der EU-Vertrauensliste) der stärkste Nachweis; zum Ausprobieren genügen freie Dienste wie `https://freetsa.org/tsr` oder `http://timestamp.digicert.com`. An den Dienst geht nur ein SHA-256-Hash, keine Inhalte.
+
+Bei mehreren Repliken fragt nur eine den Dienst an (Advisory Lock). Ist der Dienst nicht erreichbar, steht `audit time stamp failed` im Log, und die nächste Runde versucht es erneut. Jeder gespeicherte Stempel erscheint als Sicherheitsereignis `audit_zeitstempel`.
+
+**Prüfen ohne Basalt:** Im Änderungsprotokoll unter *Alle Zeitstempel* je Stempel *Antwort* (`.tsr`) und *Daten* (`.txt`) herunterladen. Die Daten sind der Text `basalt-audit-v1|<Mandant>|<Ereignis-ID>|<Hash hex>`.
+
+```sh
+openssl ts -verify -in basalt-zeitstempel-123.tsr -data basalt-zeitstempel-123.txt -CAfile tsa-ca.pem
+```
+
+Basalt vergleicht jeden Stempel zusätzlich mit der Kette, wie sie heute in der Datenbank steht: **bestätigt** (gleicher Hash an derselben Stelle), **Kette weicht ab** oder **Eintrag fehlt** (Manipulation), **archiviert** (mit `grc audit-archiv` ausgelagert; der Stempel bestätigt dann die Archivdatei). Stempel bleiben bei der Archivierung erhalten; das Offboarding eines Mandanten löscht sie mit.
 
 ## Zwei-Faktor-Anmeldung
 

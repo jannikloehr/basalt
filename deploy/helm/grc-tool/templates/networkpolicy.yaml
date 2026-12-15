@@ -84,6 +84,11 @@ spec:
             matchLabels: {{- include "grc.selector" (dict "root" . "component" "gotenberg") | nindent 14 }}
       ports:
         - port: 3000
+    {{- if .Values.api.timestamp.url }}
+    # RFC 3161 time stamp authority (outside the cluster).
+    - ports:
+        - port: {{ .Values.api.timestamp.port }}
+    {{- end }}
     {{- if .Values.mail.host }}
     # SMTP relay (outside the cluster, address not known in advance).
     - ports:

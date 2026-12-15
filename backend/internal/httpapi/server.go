@@ -26,6 +26,7 @@ import (
 	"github.com/jannikloehr/basalt/backend/internal/report"
 	"github.com/jannikloehr/basalt/backend/internal/store"
 	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/basalt/backend/internal/zeitstempel"
 )
 
 // TxRunner runs fn in a tenant- and actor-scoped transaction (implemented by store.Store).
@@ -104,6 +105,9 @@ type Options struct {
 	Keycloak *keycloak.Provisioner
 	// AppURL is the public address of the web app, for links in e-mails.
 	AppURL string
+	// Zeitstempel is the RFC 3161 time stamp authority for the audit chain
+	// (nil = off); its roots also check stored time stamps.
+	Zeitstempel *zeitstempel.Client
 }
 
 func New(tx TxRunner, pinger Pinger, v auth.Verifier, log *slog.Logger) *Server {
@@ -363,6 +367,9 @@ func (s *Server) Routes() http.Handler {
 			r.Get("/", s.listAudit)
 			r.Get("/verify", s.verifyAudit)
 			r.Get("/anker", s.getAuditAnker)
+			r.Get("/zeitstempel", s.listAuditZeitstempel)
+			r.Get("/zeitstempel/{id}/stempel.tsr", s.getAuditZeitstempelAntwort)
+			r.Get("/zeitstempel/{id}/daten.txt", s.getAuditZeitstempelDaten)
 		})
 	})
 	return r
