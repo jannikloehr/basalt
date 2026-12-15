@@ -24,6 +24,22 @@ func TestWebhookZiele(t *testing.T) {
 		"fe80::1":         {false, false},
 		"0.0.0.0":         {false, false},
 		"224.0.0.1":       {false, false},
+		// IPv6 forms carrying an IPv4 address are judged by it.
+		"64:ff9b::a9fe:a9fe":                   {false, false}, // NAT64 → 169.254.169.254
+		"64:ff9b::a00:5":                       {false, true},  // NAT64 → 10.0.0.5
+		"64:ff9b::5db8:d822":                   {true, true},   // NAT64 → public
+		"64:ff9b:1::a00:1":                     {false, true},
+		"2002:a00:1::1":                        {false, true}, // 6to4 → 10.0.0.1
+		"2001:0:4136:e378:8000:63bf:f5ff:fffe": {false, true}, // Teredo → 10.0.0.1
+		"::a00:1":                              {false, true}, // IPv4-compatible
+		// Metadata and reserved addresses: never.
+		"fd00:ec2::254":   {false, false},
+		"100.100.100.200": {false, false},
+		"168.63.129.16":   {false, false},
+		"0.1.2.3":         {false, false},
+		"255.255.255.255": {false, false},
+		"198.18.0.1":      {false, false},
+		"fec0::1":         {false, false},
 	} {
 		ip := netip.MustParseAddr(adr)
 		s.Options.WebhookIntern = false

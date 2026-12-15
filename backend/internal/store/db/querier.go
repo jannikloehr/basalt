@@ -26,6 +26,7 @@ type Querier interface {
 	AnforderungsNamen(ctx context.Context, ids []uuid.UUID) ([]AnforderungsNamenRow, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
+	AnzahlWebhooks(ctx context.Context, tenantID string) (int64, error)
 	ApiTokenAufloesen(ctx context.Context, tokenSha256 []byte) (ApiTokenAufloesenRow, error)
 	// 0 when nothing was stored (head moved meanwhile or already stamped).
 	AuditZeitstempelSpeichern(ctx context.Context, arg AuditZeitstempelSpeichernParams) (int64, error)
@@ -40,6 +41,9 @@ type Querier interface {
 	BewertungenNachKatalog(ctx context.Context, arg BewertungenNachKatalogParams) ([]BewertungenNachKatalogRow, error)
 	// Bulk change of status (last write wins; every row is audited).
 	BulkStatusUmsetzung(ctx context.Context, arg BulkStatusUmsetzungParams) (Umsetzung, error)
+	// The same lock record_change takes: no change event of the tenant is
+	// pending while the start cursor is read.
+	ChangeEventSperre(ctx context.Context, tenantID string) error
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
 	CreateAccessReview(ctx context.Context, arg CreateAccessReviewParams) (AccessReview, error)
 	CreateAccessReviewEintrag(ctx context.Context, arg CreateAccessReviewEintragParams) error

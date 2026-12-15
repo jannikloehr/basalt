@@ -81,7 +81,8 @@ func Offboarding(ctx context.Context, url, mandant, von string, daten, audit io.
 		h := sha256.New()
 		out := io.MultiWriter(daten, h)
 		for _, t := range tabellen {
-			rs, err := tx.Query(ctx, fmt.Sprintf(`SELECT json_build_object('tabelle', $2::text, 'zeile', to_jsonb(x))::text FROM %s x WHERE tenant_id = $1`,
+			// Secrets (webhook signing keys, token checksums) are not exported.
+			rs, err := tx.Query(ctx, fmt.Sprintf(`SELECT json_build_object('tabelle', $2::text, 'zeile', to_jsonb(x) - 'geheimnis' - 'token_sha256')::text FROM %s x WHERE tenant_id = $1`,
 				pgx.Identifier{t}.Sanitize()), mandant, t)
 			if err != nil {
 				return err

@@ -68,8 +68,13 @@ func ArchiviereAudit(ctx context.Context, url, mandant string, stichtag time.Tim
 		}
 		var hash []byte
 		// The newest event always stays: the next event links to its hash.
+		// Events an active webhook has not delivered yet stay as well
+		// (switched-off webhooks do not hold back the archiving).
 		err := tx.QueryRow(ctx, `SELECT id, hash FROM change_event WHERE tenant_id = $1 AND occurred_at < $2
-			AND id < (SELECT max(id) FROM change_event WHERE tenant_id = $1) ORDER BY id DESC LIMIT 1`,
+			AND id < (SELECT max(id) FROM change_event WHERE tenant_id = $1)
+			AND id <= coalesce((SELECT min(z.cursor) FROM webhook_zustellung z JOIN webhook w ON w.id = z.webhook_id
+			                    WHERE z.tenant_id = $1 AND w.aktiv), 9223372036854775807)
+			ORDER BY id DESC LIMIT 1`,
 			mandant, stichtag).Scan(&res.BisID, &hash)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return errProbe // nothing to archive

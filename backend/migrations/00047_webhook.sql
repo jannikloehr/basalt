@@ -66,8 +66,8 @@ GRANT SELECT, INSERT, UPDATE ON webhook_zustellung TO grc_runtime; -- deleted wi
 -- a tenant (FORCE RLS hides them otherwise).
 -- +goose StatementBegin
 CREATE FUNCTION webhook_mandanten() RETURNS SETOF text
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public AS $$
-    SELECT DISTINCT tenant_id FROM webhook WHERE aktiv;
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+    SELECT DISTINCT tenant_id FROM public.webhook WHERE aktiv;
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION webhook_mandanten() FROM PUBLIC;

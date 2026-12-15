@@ -90,8 +90,29 @@ spec:
         - port: {{ .Values.api.timestamp.port }}
     {{- end }}
     {{- with .Values.api.webhooks.egressPorts }}
-    # Webhook receivers (outside the cluster, addresses not known in advance).
-    - ports:
+    # Webhook receivers (addresses not known in advance). Without
+    # api.webhooks.internal only public addresses; link-local (cloud
+    # metadata) never. The app checks every connection as well.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.0.0/16
+              {{- if not $.Values.api.webhooks.internal }}
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              {{- end }}
+        - ipBlock:
+            cidr: ::/0
+            except:
+              - fe80::/10
+              {{- if not $.Values.api.webhooks.internal }}
+              - fc00::/7
+              {{- end }}
+      ports:
         {{- range . }}
         - port: {{ . }}
         {{- end }}

@@ -31,7 +31,7 @@ Verlässt die Person, die einen Token angelegt hat, die Organisation, bleibt der
 
 ## Webhooks
 
-Ein Webhook meldet Änderungen an eine Adresse des anderen Systems, etwa damit die CMDB erfährt, dass ein Zielobjekt angelegt wurde, oder das Ticketsystem, dass sich ein Umsetzungsstand geändert hat. Beim Anlegen gibst du einen Namen, die Adresse (https) und auf Wunsch die **Objekttypen** an, die gemeldet werden sollen (ohne Auswahl: alle).
+Ein Webhook meldet Änderungen an eine Adresse des anderen Systems, etwa damit die CMDB erfährt, dass ein Zielobjekt angelegt wurde, oder das Ticketsystem, dass sich ein Umsetzungsstand geändert hat. Beim Anlegen gibst du einen Namen, die Adresse (https) und auf Wunsch die **Objekttypen** an, die gemeldet werden sollen (ohne Auswahl: alle). Je Mandant sind höchstens zehn Webhooks möglich.
 
 **Was gemeldet wird:** nur *welches* Objekt *welchen Typs* in *welchem Informationsverbund* angelegt, geändert oder gelöscht wurde – keine Inhalte und nicht, wer es geändert hat. Das Änderungsprotokoll mit Namen sehen nur ISB, Administration und Auditoren; ein Webhook darf das nicht umgehen. Einzelheiten holt das andere System mit einem API-Token und dessen Rechten. Gemeldet werden nur Inhalte von Informationsverbünden (Verbund, Zielobjekte, Beziehungen, Schutzbedarf, Umsetzung, Nachweise, Risiken, Audits, BCM, TISAX, SoA, Stände); Sicherheitsvorfälle, Gruppen, Kommentare und Einstellungen nie. **Eingeschränkte Informationsverbünde werden nicht gemeldet**, maßgeblich ist der Stand bei der Zustellung.
 
@@ -43,7 +43,7 @@ Eine Meldung sieht so aus (mehrere Änderungen in einer Anfrage, höchstens 100)
   "zustellung": "b81e…",
   "typ": "ereignisse",
   "ereignisse": [
-    {"id": 4711, "zeit": "2026-12-15T13:05:12Z", "typ": "zielobjekt",
+    {"id": "5f1c0a…", "zeit": "2026-12-15T13:05:12Z", "typ": "zielobjekt",
      "objektId": "9a0d…", "aktion": "create", "verbundId": "51c7…"}
   ]
 }
@@ -51,9 +51,9 @@ Eine Meldung sieht so aus (mehrere Änderungen in einer Anfrage, höchstens 100)
 
 **Signatur:** Jede Anfrage trägt den Header `X-Basalt-Signatur: t=<Unix-Zeit>,v1=<HMAC>`. Das andere System berechnet HMAC-SHA256 mit dem Geheimnis über `<Unix-Zeit>.<Anfragetext>`, vergleicht in konstanter Zeit und verwirft Anfragen mit alter Zeit (z. B. älter als fünf Minuten). Das Geheimnis wird nur beim Anlegen angezeigt; zum Wechseln legst du den Webhook neu an.
 
-**Zustellung:** Basalt schickt Änderungen alle 30 Sekunden und erwartet eine Antwort 2xx innerhalb von zehn Sekunden; Weiterleitungen werden nicht verfolgt. Schlägt die Zustellung fehl, versucht Basalt es mit wachsendem Abstand erneut (1, 2, 4 … Minuten, höchstens sechs Stunden) und schaltet den Webhook nach 15 Fehlversuchen in Folge ab (nach etwa zwei Tagen). Beim Wiedereinschalten werden die aufgelaufenen Änderungen nachgeliefert. Eine Änderung kann ausnahmsweise doppelt ankommen; das andere System erkennt das an der `id`. **Test** schickt sofort eine Meldung vom Typ `ping`.
+**Zustellung:** Basalt schickt Änderungen alle 30 Sekunden (bei Rückstand mehrere Anfragen nacheinander) und erwartet eine Antwort 2xx innerhalb von fünf Sekunden; Weiterleitungen werden nicht verfolgt. Schlägt die Zustellung fehl, versucht Basalt es mit wachsendem Abstand erneut (1, 2, 4 … Minuten, höchstens sechs Stunden) und schaltet den Webhook nach 15 Fehlversuchen in Folge ab (nach etwa zwei Tagen). Beim Wiedereinschalten werden die aufgelaufenen Änderungen nachgeliefert. Eine Änderung kann ausnahmsweise doppelt ankommen; das andere System erkennt das an der `id` (eine Kennung ohne Reihenfolge; die Reihenfolge ergibt sich aus der Zeit). Fehlermeldungen nennen nur die Art des Fehlers (z. B. „Zeitüberschreitung“, „TLS-Fehler“, „Antwort 503“); Einzelheiten stehen im Server-Log. Wird das Änderungsprotokoll archiviert (Löschkonzept), bleiben Änderungen, die ein aktiver Webhook noch nicht zugestellt hat, erhalten; für abgeschaltete Webhooks gilt das nicht. Wird ein Verbund in den Sekunden zwischen Lesen und Senden eingeschränkt, kann eine letzte Meldung noch hinausgehen. **Test** schickt sofort eine Meldung vom Typ `ping`.
 
-**Ziele:** Adressen im eigenen Netz (private Adressen, localhost) und http sind nur erlaubt, wenn der Betrieb das freigibt (`GRC_WEBHOOK_INTERN`, siehe [Betriebshandbuch](../betrieb.md)); Link-lokale Adressen (Cloud-Metadaten) nie. Geprüft wird bei jeder Verbindung, nach der Namensauflösung. Schreibe keine Geheimnisse in die Adresse: Sie steht im Änderungsprotokoll.
+**Ziele:** Adressen im eigenen Netz (private Adressen, localhost) und http sind nur erlaubt, wenn der Betrieb das freigibt (`GRC_WEBHOOK_INTERN`, siehe [Betriebshandbuch](../betrieb.md)); Link-lokale Adressen, bekannte Metadatendienste der Cloud-Anbieter und reservierte Adressen nie; IPv6-Formen mit eingebetteter IPv4-Adresse (NAT64, 6to4, Teredo) werden nach dieser beurteilt. Geprüft wird bei jeder Verbindung, nach der Namensauflösung. Schreibe keine Geheimnisse in die Adresse: Sie steht im Änderungsprotokoll.
 
 ## Sicherheitshinweise
 

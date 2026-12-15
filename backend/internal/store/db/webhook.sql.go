@@ -57,6 +57,28 @@ func (q *Queries) AktiveWebhooks(ctx context.Context, tenantID string) ([]Aktive
 	return items, nil
 }
 
+const anzahlWebhooks = `-- name: AnzahlWebhooks :one
+SELECT count(*) FROM webhook WHERE tenant_id = $1
+`
+
+func (q *Queries) AnzahlWebhooks(ctx context.Context, tenantID string) (int64, error) {
+	row := q.db.QueryRow(ctx, anzahlWebhooks, tenantID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const changeEventSperre = `-- name: ChangeEventSperre :exec
+SELECT pg_advisory_xact_lock(hashtextextended('change_event:' || $1::text, 0))
+`
+
+// The same lock record_change takes: no change event of the tenant is
+// pending while the start cursor is read.
+func (q *Queries) ChangeEventSperre(ctx context.Context, tenantID string) error {
+	_, err := q.db.Exec(ctx, changeEventSperre, tenantID)
+	return err
+}
+
 const createWebhook = `-- name: CreateWebhook :one
 INSERT INTO webhook (tenant_id, name, url, ereignisse, created_by)
 VALUES ($1, $2, $3, $4, $5)

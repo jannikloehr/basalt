@@ -72,3 +72,11 @@ RETURNING fehler;
 -- name: WebhookAbschalten :exec
 UPDATE webhook SET aktiv = false, version = version + 1, updated_at = now()
 WHERE tenant_id = @tenant_id AND id = @id;
+
+-- name: AnzahlWebhooks :one
+SELECT count(*) FROM webhook WHERE tenant_id = @tenant_id;
+
+-- name: ChangeEventSperre :exec
+-- The same lock record_change takes: no change event of the tenant is
+-- pending while the start cursor is read.
+SELECT pg_advisory_xact_lock(hashtextextended('change_event:' || @tenant_id::text, 0));

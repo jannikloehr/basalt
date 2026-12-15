@@ -203,6 +203,14 @@ func TestWebhooks(t *testing.T) {
 		t.Errorf("gefilterter Typ zugestellt: %d", emp.anzahl())
 	}
 
+	// A PUT without object types keeps the filter.
+	code, body = do(t, ts, "alice", "GET", "/api/v1/webhooks", "")
+	hook = mustJSON[[]Webhook](t, code, 200, body)[0]
+	code, body = do(t, ts, "alice", "PUT", "/api/v1/webhooks/"+hook.ID.String(), `{"name":"CMDB neu","url":"`+ziel.URL+`/hook","version":`+strconv.Itoa(int(hook.Version))+`}`)
+	if h := mustJSON[Webhook](t, code, 200, body); len(h.Ereignisse) != 1 || h.Ereignisse[0] != "risiko" {
+		t.Errorf("Filter ohne Angabe verändert: %+v", h.Ereignisse)
+	}
+
 	// Test delivery.
 	code, body = do(t, ts, "alice", "POST", "/api/v1/webhooks/"+hook.ID.String()+"/test", "")
 	if r := mustJSON[WebhookTest](t, code, 200, body); !r.OK {
@@ -256,6 +264,15 @@ func TestWebhooks(t *testing.T) {
 	var n int
 	if err := admin.QueryRow(ctx, `SELECT count(*) FROM change_event WHERE coalesce(after::text, '') || coalesce(before::text, '') LIKE '%whsec_%'`).Scan(&n); err != nil || n != 0 {
 		t.Errorf("Geheimnis im Änderungsprotokoll: %d %v", n, err)
+	}
+	// At most webhookMaxJeMandant per tenant.
+	for i := 1; i < webhookMaxJeMandant; i++ {
+		if c, b := do(t, ts, "alice", "POST", "/api/v1/webhooks", `{"name":"W`+strconv.Itoa(i)+`","url":"`+ziel.URL+`/x"}`); c != 201 {
+			t.Fatalf("Webhook %d: %d %s", i, c, b)
+		}
+	}
+	if c, _ := do(t, ts, "alice", "POST", "/api/v1/webhooks", `{"name":"zu viel","url":"`+ziel.URL+`/x"}`); c != 422 {
+		t.Errorf("Obergrenze: %d", c)
 	}
 	if c, _ := do(t, ts, "alice", "DELETE", "/api/v1/webhooks/"+hook.ID.String(), ""); c != 204 {
 		t.Errorf("löschen: %d", c)

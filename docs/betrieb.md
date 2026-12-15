@@ -143,9 +143,9 @@ ISB und Administration richten Webhooks unter *Verwaltung → Schnittstellen* ei
 |---|---|---|
 | `GRC_WEBHOOK_INTERVALL` | `api.webhooks.interval` | Abstand der Zustellrunden (Standard `30s`, mindestens `5s`). |
 | `GRC_WEBHOOK_INTERN` | `api.webhooks.internal` | `an` erlaubt Empfänger im eigenen Netz (private Adressen, localhost) und http. Link-lokale Adressen (Cloud-Metadaten 169.254.0.0/16) bleiben gesperrt. |
-| – | `api.webhooks.egressPorts` | Ports der Empfänger für die NetworkPolicy (z. B. `[443]`); leer heißt: Zustellung blockiert. |
+| – | `api.webhooks.egressPorts` | Ports der Empfänger für die NetworkPolicy (z. B. `[443]`); leer heißt: Zustellung blockiert. Freigegeben werden nur öffentliche Adressen, mit `api.webhooks.internal` auch private; Link-lokal nie. |
 
-Ein Proxy aus der Umgebung (`HTTPS_PROXY`) wird für Webhooks nicht verwendet, damit die Zielprüfung die tatsächlich angesprochene Adresse sieht.
+Je Mandant und Runde hat die Zustellung höchstens 30 Sekunden, damit ein Mandant mit langsamen Empfängern die anderen nicht aufhält. Ein Proxy aus der Umgebung (`HTTPS_PROXY`) wird für Webhooks nicht verwendet, damit die Zielprüfung die tatsächlich angesprochene Adresse sieht.
 
 ## Externe Verankerung des Änderungsprotokolls
 
