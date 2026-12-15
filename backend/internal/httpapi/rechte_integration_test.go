@@ -85,6 +85,15 @@ func TestRLSOhneFunktionJeZeile(t *testing.T) {
 			if art != "RESTRICTIVE" {
 				t.Errorf("%s.%s is %s", tab, pol, art)
 			}
+			// Write policies must check the right to edit, not just to see
+			// (easy to lose when writing the sub-select by hand).
+			schreibend := regexp.MustCompile(`_(aendern|einfuegen|loeschen)$`).MatchString(pol)
+			// Passing on needs read access only; a Stand's content belongs to a
+			// Stand, whose creation already checks the right to edit.
+			nurSehen := (tab == "verbund_weitergabe" || tab == "verbund_stand_inhalt") && pol == "verbund_einfuegen"
+			if schreibend && !nurSehen && !strings.Contains(ausdruck, "verbund_zugriff(") && !strings.Contains(ausdruck, "NOT true") {
+				t.Errorf("%s.%s does not check the right to edit", tab, pol)
+			}
 		}
 	}
 	if err := rows.Err(); err != nil {
