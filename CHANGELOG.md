@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Korrektur: Verbund aus einer mitgelieferten Vorlage anlegen scheiterte mit „invalid JSON body“ (leere Quell-Angaben wurden abgewiesen).
 - Berater-Bibliothek: Zuordnungen eines Katalogs (zu mitgelieferten Katalogen) werden mitkopiert; eine neuere Version in der Quelle wird als Aktualisierung angezeigt.
 - Export nach verinice (VNA): Zielobjekte in Gruppen, Schutzbedarf mit Methode und Begründung, Abhängigkeiten, Modellierung und Umsetzungsstand aller Kataloge; gültig gegen die verinice-Schemas, Namen aus dem verinice-Typmodell; erneuter Import in verinice aktualisiert. Der Import in verinice selbst ist noch nicht bestätigt.
 - Korrektur VNA-Import: Kern-Absicherung (`bp_itnetwork_qualifier_high`, in verinice „KERN“) wurde nicht erkannt.

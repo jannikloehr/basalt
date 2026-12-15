@@ -59,7 +59,7 @@ type VorlageInput struct {
 	// Mitgeliefert: key of a shipped template (instead of a tenant source).
 	Mitgeliefert    string    `json:"mitgeliefert"`
 	QuelleMandant   string    `json:"quelleMandant"`
-	QuelleVerbundID uuid.UUID `json:"quelleVerbundId"`
+	QuelleVerbundID leereUUID `json:"quelleVerbundId"`
 	Name            string    `json:"name"`
 	// Optional parts that may describe the source client.
 	Schutzbedarf bool `json:"schutzbedarf"` // protection needs with justification
@@ -68,6 +68,18 @@ type VorlageInput struct {
 }
 
 var errKeinVollzugriff = errors.New("no full access")
+
+// leereUUID accepts an empty string (or null) as "no id": clients send
+// quelleVerbundId "" with a shipped template.
+type leereUUID uuid.UUID
+
+func (o *leereUUID) UnmarshalJSON(b []byte) error {
+	if s := string(b); s == `""` || s == "null" {
+		*o = leereUUID(uuid.Nil)
+		return nil
+	}
+	return json.Unmarshal(b, (*uuid.UUID)(o))
+}
 
 const begruendungAusVorlage = "Aus Vorlage übernommen – Begründung prüfen und anpassen"
 
@@ -158,7 +170,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	if in.Name == "" || utf8.RuneCountInString(in.Name) > 200 ||
-		(in.Mitgeliefert == "" && (in.QuelleMandant == "" || in.QuelleVerbundID == uuid.Nil)) {
+		(in.Mitgeliefert == "" && (in.QuelleMandant == "" || uuid.UUID(in.QuelleVerbundID) == uuid.Nil)) {
 		writeProblem(w, http.StatusBadRequest, "name (max. 200 characters) and either mitgeliefert or quelleMandant and quelleVerbundId are required")
 		return
 	}
@@ -182,7 +194,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	rq := r.WithContext(auth.WithPrincipal(r.Context(), pq))
 	var a *Archiv
 	err = s.tx.InTenant(r.Context(), scope(rq), func(q db.Querier) error {
-		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: in.QuelleMandant, ID: in.QuelleVerbundID})
+		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: in.QuelleMandant, ID: uuid.UUID(in.QuelleVerbundID)})
 		if err != nil {
 			return err
 		}
@@ -193,7 +205,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 		if !ich.Erlaubt("") {
 			return errKeinVollzugriff
 		}
-		a, err = exportArchiv(rq, q, in.QuelleVerbundID)
+		a, err = exportArchiv(rq, q, uuid.UUID(in.QuelleVerbundID))
 		return err
 	})
 	switch {
@@ -242,7 +254,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 		s.weitergabeVermerken(rq, in, quellName, in.QuelleMandant != ziel.TenantID)
 	}
 	s.log.Info("security", "event", "verbund_aus_vorlage", "sub", ziel.ActorSub, "tenant", ziel.TenantID,
-		"quelle_mandant", in.QuelleMandant, "quelle_verbund", in.QuelleVerbundID, "probelauf", in.Probelauf,
+		"quelle_mandant", in.QuelleMandant, "quelle_verbund", uuid.UUID(in.QuelleVerbundID), "probelauf", in.Probelauf,
 		"schutzbedarf", in.Schutzbedarf, "details", in.Details, "request_id", middleware.GetReqID(r.Context()))
 	status := http.StatusCreated
 	if in.Probelauf {
@@ -254,7 +266,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 func (s *Server) vorlageVerweigert(r *http.Request, in VorlageInput, grund string) {
 	p := principal(r)
 	s.log.Warn("security", "event", "authz_denied", "reason", "vorlage: "+grund, "sub", p.Subject, "tenant", p.TenantID,
-		"quelle_mandant", in.QuelleMandant, "quelle_verbund", in.QuelleVerbundID, "request_id", middleware.GetReqID(r.Context()))
+		"quelle_mandant", in.QuelleMandant, "quelle_verbund", uuid.UUID(in.QuelleVerbundID), "request_id", middleware.GetReqID(r.Context()))
 }
 
 // vorlageFiltern removes everything that describes the source client's
@@ -319,11 +331,11 @@ func (s *Server) weitergabeVermerken(rq *http.Request, in VorlageInput, name str
 	sc := scope(rq)
 	sc.Reason = "Verbund als Vorlage verwendet"
 	err := s.tx.InTenant(rq.Context(), sc, func(q db.Querier) error {
-		return q.CreateVerbundWeitergabe(rq.Context(), db.CreateVerbundWeitergabeParams{TenantID: in.QuelleMandant, VerbundID: in.QuelleVerbundID,
+		return q.CreateVerbundWeitergabe(rq.Context(), db.CreateVerbundWeitergabeParams{TenantID: in.QuelleMandant, VerbundID: uuid.UUID(in.QuelleVerbundID),
 			VerbundName: truncateRunes(name, 200), Art: "vorlage", AndererMandant: anderer, Umfang: umfang, CreatedBy: sc.Username})
 	})
 	if err != nil {
-		s.log.Error("weitergabe not recorded", "err", err, "tenant", in.QuelleMandant, "verbund", in.QuelleVerbundID,
+		s.log.Error("weitergabe not recorded", "err", err, "tenant", in.QuelleMandant, "verbund", uuid.UUID(in.QuelleVerbundID),
 			"request_id", middleware.GetReqID(rq.Context()))
 	}
 }

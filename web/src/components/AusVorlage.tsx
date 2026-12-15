@@ -88,8 +88,8 @@ export function AusVorlage({
         ?.verbuende.find((v) => v.id === verbundId)?.vorlage;
   const eingabe = (probelauf: boolean): VorlageInput => ({
     mitgeliefert: mitgeliefert ? verbundId : undefined,
-    quelleMandant: mitgeliefert ? "" : mandant,
-    quelleVerbundId: mitgeliefert ? "" : verbundId,
+    quelleMandant: mitgeliefert ? undefined : mandant,
+    quelleVerbundId: mitgeliefert ? undefined : verbundId,
     name: name.trim(),
     schutzbedarf,
     details,

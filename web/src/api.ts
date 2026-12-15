@@ -674,8 +674,8 @@ export interface VorlagenAntwort {
 
 export interface VorlageInput {
   mitgeliefert?: string;
-  quelleMandant: string;
-  quelleVerbundId: string;
+  quelleMandant?: string;
+  quelleVerbundId?: string;
   name: string;
   schutzbedarf: boolean;
   details: boolean;

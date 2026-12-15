@@ -285,6 +285,10 @@ func TestVerbundAusVorlage(t *testing.T) {
 	if v := mustJSON[Verbund](t, code, 200, body); v.Herkunft == nil || v.Herkunft.Art != "mitgeliefert" || v.MeinZugriff != "bearbeiten" {
 		t.Errorf("shipped template herkunft: %+v zugriff %q", v.Herkunft, v.MeinZugriff)
 	}
+	// The dialog sends the unused source fields as empty strings.
+	if c, b := do(t, ts, "eve", "POST", "/api/v1/verbuende/aus-vorlage", `{"mitgeliefert":"`+qs.Mitgeliefert[0].Schluessel+`","quelleMandant":"","quelleVerbundId":"","name":"Tischlerei Probe","schutzbedarf":false,"details":false,"probelauf":true}`); c != 200 {
+		t.Errorf("shipped template with empty source fields: %d %s", c, b)
+	}
 	if c, _ := do(t, ts, "eve", "POST", "/api/v1/verbuende/aus-vorlage", `{"mitgeliefert":"../../etc/passwd","name":"X"}`); c != 404 {
 		t.Errorf("path traversal: %d", c)
 	}
