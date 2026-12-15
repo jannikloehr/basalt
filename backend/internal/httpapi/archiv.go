@@ -870,6 +870,8 @@ type Herkunft struct {
 	Herausgeber string `json:"herausgeber,omitempty"`
 	Version     string `json:"version,omitempty"`
 	Quelle      string `json:"quelle,omitempty"`
+	// QuelleVerbund: the template Verbund in the same tenant (not shown).
+	QuelleVerbund uuid.UUID `json:"-"`
 }
 
 type archivFehler struct{ msg string }
@@ -949,7 +951,8 @@ func (im *archivImporter) run() error {
 	}
 	if h := im.opt.Herkunft; h != nil {
 		if err := im.q.CreateVerbundHerkunft(im.r.Context(), db.CreateVerbundHerkunftParams{TenantID: im.sc.TenantID, VerbundID: v.ID,
-			Art: h.Art, Titel: h.Titel, Herausgeber: h.Herausgeber, ProfilVersion: h.Version, Quelle: h.Quelle, CreatedBy: im.user}); err != nil {
+			Art: h.Art, Titel: h.Titel, Herausgeber: h.Herausgeber, ProfilVersion: h.Version, Quelle: h.Quelle,
+			QuelleVerbundID: pgtype.UUID{Bytes: h.QuelleVerbund, Valid: h.QuelleVerbund != uuid.Nil}, CreatedBy: im.user}); err != nil {
 			return err
 		}
 	}

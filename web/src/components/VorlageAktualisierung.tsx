@@ -20,8 +20,16 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
     enabled: canWrite(me),
     staleTime: 5 * 60_000,
   });
+  // The preview (a dry run of the import) only when a newer version exists.
+  const p = useQuery({
+    queryKey: ["verbuende", vid, "vorlage-aktualisierung", "vorschau"],
+    queryFn: () => api.vorlageAktualisierung(vid, true),
+    enabled: canWrite(me) && !!q.data?.verfuegbar,
+    staleTime: 5 * 60_000,
+  });
   const uebernehmen = useMutation({
-    mutationFn: () => api.vorlageAktualisierungUebernehmen(vid),
+    mutationFn: (version: string) =>
+      api.vorlageAktualisierungUebernehmen(vid, version),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ["verbuende", vid] });
       notifications.show({
@@ -36,10 +44,15 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
         ),
       });
     },
-    onError: (e) =>
-      notifications.show({ color: "red", message: tServer(e.message) }),
+    onError: (e) => {
+      // e.g. the template changed meanwhile: show the current preview.
+      void qc.invalidateQueries({
+        queryKey: ["verbuende", vid, "vorlage-aktualisierung"],
+      });
+      notifications.show({ color: "red", message: tServer(e.message) });
+    },
   });
-  const a = q.data;
+  const a = p.data?.verfuegbar ? p.data : q.data;
   if (!a?.verfuegbar) return null;
   const v = a.vorschau;
   const nichtsNeu = !!v && v.neu === 0 && v.beziehungen === 0;
@@ -74,7 +87,7 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
           <Button
             size="xs"
             loading={uebernehmen.isPending}
-            onClick={() => uebernehmen.mutate()}
+            onClick={() => uebernehmen.mutate(a.versionNeu ?? "")}
           >
             {nichtsNeu
               ? t("Als aktuell markieren")

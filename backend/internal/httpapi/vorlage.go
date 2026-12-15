@@ -231,6 +231,7 @@ func (s *Server) postAusVorlage(w http.ResponseWriter, r *http.Request) {
 	// same tenant (another client's names must not appear here).
 	if vl := a.Vorlage; vl != nil && herkunft.Art == "mandant" {
 		herkunft.Titel, herkunft.Herausgeber, herkunft.Version, herkunft.Quelle = vl.Titel, vl.Herausgeber, vl.Version, vl.Quelle
+		herkunft.QuelleVerbund = uuid.UUID(in.QuelleVerbundID)
 	}
 	a.Vorlage = nil // the copy is a Verbund, not a template
 	vorlageFiltern(a, in)

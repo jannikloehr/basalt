@@ -625,16 +625,17 @@ type VerbundGruppeBerechtigung struct {
 }
 
 type VerbundHerkunft struct {
-	TenantID      string    `json:"tenantId"`
-	VerbundID     uuid.UUID `json:"verbundId"`
-	Art           string    `json:"art"`
-	Titel         string    `json:"titel"`
-	Herausgeber   string    `json:"herausgeber"`
-	ProfilVersion string    `json:"profilVersion"`
-	Quelle        string    `json:"quelle"`
-	ID            uuid.UUID `json:"id"`
-	CreatedBy     string    `json:"createdBy"`
-	CreatedAt     time.Time `json:"createdAt"`
+	TenantID        string      `json:"tenantId"`
+	VerbundID       uuid.UUID   `json:"verbundId"`
+	Art             string      `json:"art"`
+	Titel           string      `json:"titel"`
+	Herausgeber     string      `json:"herausgeber"`
+	ProfilVersion   string      `json:"profilVersion"`
+	Quelle          string      `json:"quelle"`
+	ID              uuid.UUID   `json:"id"`
+	CreatedBy       string      `json:"createdBy"`
+	CreatedAt       time.Time   `json:"createdAt"`
+	QuelleVerbundID pgtype.UUID `json:"quelleVerbundId"`
 }
 
 type VerbundKatalog struct {

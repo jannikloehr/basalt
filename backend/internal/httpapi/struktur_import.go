@@ -247,7 +247,7 @@ func strukturZeilen(rows [][]string) ([]strukturZeile, []string, int, error) {
 			z.basaltID = id
 		}
 		for _, f := range relSpalten {
-			for _, x := range reListe.Split(feld(row, f, 2000), -1) {
+			for _, x := range reListe.Split(feld(row, f, 50000), -1) {
 				if x = strings.TrimSpace(x); x != "" && utf8.RuneCountInString(x) <= 200 {
 					z.rel[f] = append(z.rel[f], x)
 				}

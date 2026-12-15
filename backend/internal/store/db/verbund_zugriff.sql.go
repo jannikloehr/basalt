@@ -118,20 +118,21 @@ func (q *Queries) BefristungenBald(ctx context.Context, arg BefristungenBaldPara
 }
 
 const createVerbundHerkunft = `-- name: CreateVerbundHerkunft :exec
-INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO verbund_herkunft (tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, quelle_verbund_id, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (tenant_id, verbund_id) DO NOTHING
 `
 
 type CreateVerbundHerkunftParams struct {
-	TenantID      string    `json:"tenantId"`
-	VerbundID     uuid.UUID `json:"verbundId"`
-	Art           string    `json:"art"`
-	Titel         string    `json:"titel"`
-	Herausgeber   string    `json:"herausgeber"`
-	ProfilVersion string    `json:"profilVersion"`
-	Quelle        string    `json:"quelle"`
-	CreatedBy     string    `json:"createdBy"`
+	TenantID        string      `json:"tenantId"`
+	VerbundID       uuid.UUID   `json:"verbundId"`
+	Art             string      `json:"art"`
+	Titel           string      `json:"titel"`
+	Herausgeber     string      `json:"herausgeber"`
+	ProfilVersion   string      `json:"profilVersion"`
+	Quelle          string      `json:"quelle"`
+	QuelleVerbundID pgtype.UUID `json:"quelleVerbundId"`
+	CreatedBy       string      `json:"createdBy"`
 }
 
 func (q *Queries) CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHerkunftParams) error {
@@ -143,6 +144,7 @@ func (q *Queries) CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHe
 		arg.Herausgeber,
 		arg.ProfilVersion,
 		arg.Quelle,
+		arg.QuelleVerbundID,
 		arg.CreatedBy,
 	)
 	return err
@@ -222,7 +224,7 @@ func (q *Queries) DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVor
 }
 
 const getVerbundHerkunft = `-- name: GetVerbundHerkunft :one
-SELECT tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, id, created_by, created_at FROM verbund_herkunft WHERE tenant_id = $1 AND verbund_id = $2
+SELECT tenant_id, verbund_id, art, titel, herausgeber, profil_version, quelle, id, created_by, created_at, quelle_verbund_id FROM verbund_herkunft WHERE tenant_id = $1 AND verbund_id = $2
 `
 
 type GetVerbundHerkunftParams struct {
@@ -244,6 +246,7 @@ func (q *Queries) GetVerbundHerkunft(ctx context.Context, arg GetVerbundHerkunft
 		&i.ID,
 		&i.CreatedBy,
 		&i.CreatedAt,
+		&i.QuelleVerbundID,
 	)
 	return i, err
 }

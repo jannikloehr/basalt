@@ -1734,15 +1734,17 @@ export function createApi(getToken: () => string | undefined) {
       request<VorlageMeta>("PUT", `/verbuende/${id}/vorlage`, v),
     deleteVorlage: (id: string) =>
       request<void>("DELETE", `/verbuende/${id}/vorlage`),
-    vorlageAktualisierung: (vid: string) =>
+    vorlageAktualisierung: (vid: string, vorschau = false) =>
       request<VorlageAktualisierung>(
         "GET",
-        `/verbuende/${vid}/vorlage-aktualisierung`,
+        `/verbuende/${vid}/vorlage-aktualisierung${vorschau ? "?vorschau=1" : ""}`,
       ),
-    vorlageAktualisierungUebernehmen: (vid: string) =>
+    /** Takes over the version shown in the preview (409 if it changed). */
+    vorlageAktualisierungUebernehmen: (vid: string, versionNeu: string) =>
       request<VorlageAktualisierung>(
         "POST",
         `/verbuende/${vid}/vorlage-aktualisierung`,
+        { versionNeu },
       ),
     ausVorlage: (v: VorlageInput) =>
       request<ArchivImportErgebnis>("POST", "/verbuende/aus-vorlage", v),
@@ -2311,12 +2313,14 @@ export function createApi(getToken: () => string | undefined) {
         `${kuerzel}.oscal.json`,
       ),
     katalogAusMandant: (quelleMandant: string, katalogId: string) =>
-      request<
-        Katalog & { zuordnungen: number; zuordnungenOhneZiel: number }
-      >("POST", "/kataloge/aus-mandant", {
-        quelleMandant,
-        katalogId,
-      }),
+      request<Katalog & { zuordnungen: number; zuordnungenOhneZiel: number }>(
+        "POST",
+        "/kataloge/aus-mandant",
+        {
+          quelleMandant,
+          katalogId,
+        },
+      ),
     importKatalog: async (
       datei: File,
       felder: Record<string, string>,
@@ -2461,9 +2465,12 @@ export function createApi(getToken: () => string | undefined) {
       prozess?: string | null,
     ) => {
       const qs = prozess ? `?prozess=${encodeURIComponent(prozess)}` : "";
-      const res = await fetch(`/api/v1/verbuende/${vid}/netzplan.${format}${qs}`, {
-        headers: { ...authHeaders(getToken()) },
-      });
+      const res = await fetch(
+        `/api/v1/verbuende/${vid}/netzplan.${format}${qs}`,
+        {
+          headers: { ...authHeaders(getToken()) },
+        },
+      );
       if (!res.ok) throw new ApiError(res.status, res.statusText);
       const m = /filename\*=UTF-8''([^;]+)/.exec(
         res.headers.get("Content-Disposition") ?? "",
@@ -2487,7 +2494,10 @@ export function createApi(getToken: () => string | undefined) {
       }>("GET", `/verbuende/${vid}/inhalt`),
     /** Threats of one object only (ziel) or of the object a risk belongs
      * to (risiko); the list gets counts for all objects. */
-    risikoanalyse: (vid: string, f: { ziel?: string; risiko?: string } = {}) => {
+    risikoanalyse: (
+      vid: string,
+      f: { ziel?: string; risiko?: string } = {},
+    ) => {
       const qs = new URLSearchParams(
         Object.entries(f).filter(([, v]) => v) as [string, string][],
       );

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -33,19 +34,39 @@ func TestVorlageAktualisierung(t *testing.T) {
 	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+src+"/vorlage", `{"titel":"Handwerk","herausgeber":"Beratung","version":"1.1"}`); c != 200 {
 		t.Fatalf("vorlage 1.1: %d %s", c, b)
 	}
+	// Another template of the same title with a higher version is not the
+	// template this Verbund came from.
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Anderes Muster"}`)
+	fremd := mustJSON[Verbund](t, code, 201, body).ID.String()
+	if c, b := do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+fremd+"/vorlage", `{"titel":"Handwerk","herausgeber":"Beratung","version":"2.0"}`); c != 200 {
+		t.Fatalf("other template: %d %s", c, b)
+	}
+	// The check alone is cheap (no preview) …
 	code, body = do(t, ts, "alice", "GET", pfad, "")
+	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); !a.Verfuegbar || a.VersionNeu != "1.1" || a.Vorschau != nil {
+		t.Fatalf("check: %s", body)
+	}
+	// … the preview on request.
+	code, body = do(t, ts, "alice", "GET", pfad+"?vorschau=1", "")
 	a := mustJSON[VorlageAktualisierung](t, code, 200, body)
 	if !a.Verfuegbar || a.VersionHier != "1.0" || a.VersionNeu != "1.1" || a.Vorschau == nil || a.Vorschau.Neu != 1 || a.Vorschau.Beziehungen != 1 {
-		t.Fatalf("check: %s", body)
+		t.Fatalf("preview: %s", body)
 	}
 	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+ziel+"/zielobjekte", "")
 	if n := len(mustJSON[[]Zielobjekt](t, code, 200, body)); n != 3 {
 		t.Fatalf("preview wrote: %d objects", n)
 	}
-	if c, _ := do(t, ts, "bob", "POST", pfad, ""); c != 403 {
+	if c, _ := do(t, ts, "bob", "POST", pfad, `{"versionNeu":"1.1"}`); c != 403 {
 		t.Errorf("reader takes over: %d", c)
 	}
-	code, body = do(t, ts, "alice", "POST", pfad, "")
+	if c, _ := do(t, ts, "alice", "POST", pfad, ""); c != 400 {
+		t.Errorf("take over without version: %d", c)
+	}
+	// The preview showed 1.1; a template changed meanwhile is not taken blindly.
+	if c, _ := do(t, ts, "alice", "POST", pfad, `{"versionNeu":"1.0.9"}`); c != 409 {
+		t.Errorf("take over other version: %d", c)
+	}
+	code, body = do(t, ts, "alice", "POST", pfad, `{"versionNeu":"1.1"}`)
 	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); a.Vorschau == nil || a.Vorschau.Neu != 1 || a.Vorschau.Probelauf {
 		t.Fatalf("take over: %s", body)
 	}
@@ -61,7 +82,17 @@ func TestVorlageAktualisierung(t *testing.T) {
 	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); a.Verfuegbar {
 		t.Errorf("still offered after take-over: %s", body)
 	}
-	if c, _ := do(t, ts, "alice", "POST", pfad, ""); c != 409 {
+	if c, _ := do(t, ts, "alice", "POST", pfad, `{"versionNeu":"1.1"}`); c != 409 {
 		t.Errorf("second take-over: %d", c)
+	}
+}
+
+// Relation types the structure import does not carry are named.
+func TestVorlageZeilenWarnung(t *testing.T) {
+	a := &Archiv{Objekte: []ArchivObjekt{{ID: "a", Typ: "anwendung", Name: "App"}, {ID: "p", Typ: "person", Name: "Pia"}},
+		Beziehungen: []ArchivBeziehung{{Quelle: "p", Ziel: "a", Typ: "verantwortlich_fuer"}}}
+	rows, warn := vorlageZeilen(a)
+	if len(rows) != 3 || len(warn) != 1 || !strings.Contains(warn[0], "verantwortlich_fuer") {
+		t.Errorf("%q %q", rows, warn)
 	}
 }
