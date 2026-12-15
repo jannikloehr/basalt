@@ -4,7 +4,9 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
-- API-Tokens für Integrationen (CMDB, Ticketsystem, Skripte, MCP): je Mandant, Rolle Lesen oder Bearbeiten, höchstens ein Jahr gültig, nur einmal angezeigt (gespeichert wird die SHA-256-Prüfsumme), Widerruf endgültig; Tokens sehen keine eingeschränkten Informationsverbünde und keine persönlichen Funktionen; Änderungen stehen im Änderungsprotokoll unter dem Namen des Tokens. Verwaltung → Schnittstellen.
+- API-Tokens für Integrationen (CMDB, Ticketsystem, Skripte, MCP): je Mandant, Rolle Lesen (streng lesend) oder Bearbeiten, höchstens ein Jahr gültig (auch in der Datenbank erzwungen), nur einmal angezeigt (gespeichert wird die SHA-256-Prüfsumme, außerhalb des Änderungsprotokolls), Widerruf endgültig; Tokens sehen und erzeugen keine eingeschränkten Informationsverbünde und nutzen keine persönlichen Funktionen; Änderungen stehen im Änderungsprotokoll unter dem Namen des Tokens; Sperre nach wiederholten Fehlversuchen je Adresse. Verwaltung → Schnittstellen.
+- Webhooks: Meldung von Änderungen an Inhalten von Informationsverbünden (Objekttyp, ID, Aktion, Verbund – ohne Inhalte und Personen), HMAC-SHA256-Signatur, Filter nach Objekttyp, Zustellung mindestens einmal mit wachsendem Abstand und Abschalten nach 15 Fehlversuchen, Testmeldung; eingeschränkte Verbünde werden nicht gemeldet; Zielprüfung bei jeder Verbindung (keine Link-lokalen, interne Adressen nur mit `GRC_WEBHOOK_INTERN`). Helm: `api.webhooks`.
+- Härtung: Benutzernamen mit „#“ aus dem Identity Provider werden abgewiesen (reserviert für Integrationen); `kalender_abo_aufloesen` mit geschütztem `search_path`.
 
 ## [1.2.0] – 2026-12-15
 

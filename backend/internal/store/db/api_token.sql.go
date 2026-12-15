@@ -37,15 +37,14 @@ func (q *Queries) ApiTokenAufloesen(ctx context.Context, tokenSha256 []byte) (Ap
 }
 
 const createApiToken = `-- name: CreateApiToken :one
-INSERT INTO api_token (tenant_id, name, token_sha256, anzeige, rolle, gueltig_bis, created_by, created_by_name)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO api_token (tenant_id, name, anzeige, rolle, gueltig_bis, created_by, created_by_name)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id, name, anzeige, rolle, gueltig_bis, created_by, created_by_name, created_at, widerrufen_am, widerrufen_von, zuletzt, version
 `
 
 type CreateApiTokenParams struct {
 	TenantID      string    `json:"tenantId"`
 	Name          string    `json:"name"`
-	TokenSha256   []byte    `json:"tokenSha256"`
 	Anzeige       string    `json:"anzeige"`
 	Rolle         string    `json:"rolle"`
 	GueltigBis    time.Time `json:"gueltigBis"`
@@ -72,7 +71,6 @@ func (q *Queries) CreateApiToken(ctx context.Context, arg CreateApiTokenParams) 
 	row := q.db.QueryRow(ctx, createApiToken,
 		arg.TenantID,
 		arg.Name,
-		arg.TokenSha256,
 		arg.Anzeige,
 		arg.Rolle,
 		arg.GueltigBis,
@@ -95,6 +93,21 @@ func (q *Queries) CreateApiToken(ctx context.Context, arg CreateApiTokenParams) 
 		&i.Version,
 	)
 	return i, err
+}
+
+const createApiTokenPruefsumme = `-- name: CreateApiTokenPruefsumme :exec
+INSERT INTO api_token_pruefsumme (token_id, tenant_id, token_sha256) VALUES ($1, $2, $3)
+`
+
+type CreateApiTokenPruefsummeParams struct {
+	TokenID     uuid.UUID `json:"tokenId"`
+	TenantID    string    `json:"tenantId"`
+	TokenSha256 []byte    `json:"tokenSha256"`
+}
+
+func (q *Queries) CreateApiTokenPruefsumme(ctx context.Context, arg CreateApiTokenPruefsummeParams) error {
+	_, err := q.db.Exec(ctx, createApiTokenPruefsumme, arg.TokenID, arg.TenantID, arg.TokenSha256)
+	return err
 }
 
 const listApiToken = `-- name: ListApiToken :many

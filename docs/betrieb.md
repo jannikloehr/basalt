@@ -133,6 +133,18 @@ Kalender-Apps rufen `GET /api/v1/kalender/<geheimnis>.ics` ohne Anmeldung ab; di
 - Images werden per Digest gepinnt. Signaturen vor dem Deployment prüfen (siehe SECURITY.md), z. B. per Kyverno- oder Policy-Controller-Regel.
 - Datenbank-Migrationen laufen automatisch im Init-Container. Vor Major-Updates ein Backup anlegen.
 
+## Webhooks
+
+ISB und Administration richten Webhooks unter *Verwaltung → Schnittstellen* ein (Handbuch Kapitel 16). Der API-Server stellt sie zu; bei mehreren Replikas übernimmt das jeweils eine (Advisory Lock).
+
+| Variable | Helm | Bedeutung |
+|---|---|---|
+| `GRC_WEBHOOK_INTERVALL` | `api.webhooks.interval` | Abstand der Zustellrunden (Standard `30s`, mindestens `5s`). |
+| `GRC_WEBHOOK_INTERN` | `api.webhooks.internal` | `an` erlaubt Empfänger im eigenen Netz (private Adressen, localhost) und http. Link-lokale Adressen (Cloud-Metadaten 169.254.0.0/16) bleiben gesperrt. |
+| – | `api.webhooks.egressPorts` | Ports der Empfänger für die NetworkPolicy (z. B. `[443]`); leer heißt: Zustellung blockiert. |
+
+Ein Proxy aus der Umgebung (`HTTPS_PROXY`) wird für Webhooks nicht verwendet, damit die Zielprüfung die tatsächlich angesprochene Adresse sieht.
+
 ## Externe Verankerung des Änderungsprotokolls
 
 Der API-Server meldet den Kopf der Hash-Kette je Mandant (letzte Ereignis-ID, Hash, Anzahl) beim Start und danach im Abstand von `GRC_AUDIT_ANCHOR_INTERVAL` (Standard `1h`, `0` schaltet ab) als Sicherheitsereignis `audit_anker` ins Log. Wird das Log unveränderlich ins SIEM übernommen, lässt sich eine nachträglich neu berechnete Kette erkennen: Der aktuelle Kopf (`GET /api/v1/audit/anker`) muss mit dem zuletzt protokollierten übereinstimmen oder auf ihm aufbauen (höhere ID, `GET /api/v1/audit/verify` fehlerfrei).

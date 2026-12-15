@@ -122,6 +122,7 @@ var (
 	errNotAccess     = errors.New("token is not an access token")
 	errAZP           = errors.New("token was issued to a client that is not allowed")
 	errTooOld        = errors.New("token is older than the allowed maximum age")
+	errReservedName  = errors.New("user name starting with # is reserved")
 )
 
 // Policy holds token checks beyond signature, issuer, audience and expiry.
@@ -168,6 +169,11 @@ var tenantRoles = []string{RoleAdmin, RoleISB, RoleEditor, RoleBerater, RoleAudi
 // several, the client selects one per request (Select). Which tenants count
 // depends on the deployment model (Betrieb.Resolve).
 func principalFromClaims(c claims, tenantPrefix string) (Principal, error) {
+	// "#…" names integrations (API tokens, webhook delivery); a person
+	// with such a name would inherit their entries.
+	if strings.HasPrefix(c.PreferredUsername, "#") {
+		return Principal{}, errReservedName
+	}
 	realm := slices.DeleteFunc(slices.Clone(c.RealmAccess.Roles), func(r string) bool { return !slices.Contains(tenantRoles, r) })
 	byID := map[string]*Mandant{}
 	var order []string

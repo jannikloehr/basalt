@@ -294,6 +294,15 @@ func serve(ctx context.Context, log *slog.Logger) error {
 	api.Options = httpapi.Options{TenantGroupPrefix: cfg.TenantGroupPrefix, TrustedProxies: cfg.TrustedProxies, RateLimit: cfg.RateLimit,
 		MFAPflicht: os.Getenv("GRC_MFA_PFLICHT") == "true", MCPAus: os.Getenv("GRC_MCP") == "aus", Zeitstempel: tsa}
 	api.Options.KeycloakRealm = cfg.KeycloakRealm
+	// Webhooks: receivers in the own network only when allowed.
+	api.Options.WebhookIntern = os.Getenv("GRC_WEBHOOK_INTERN") == "an"
+	webhookIntervall := 30 * time.Second
+	if v := os.Getenv("GRC_WEBHOOK_INTERVALL"); v != "" {
+		if webhookIntervall, err = time.ParseDuration(v); err != nil || webhookIntervall < 5*time.Second {
+			return fmt.Errorf("GRC_WEBHOOK_INTERVALL: mindestens 5s (%v)", err)
+		}
+	}
+	go api.Webhooks(ctx, webhookIntervall)
 	if cfg.KeycloakAdminURL != "" {
 		if cfg.KeycloakClientID == "" || cfg.KeycloakClientSecret == "" {
 			return errors.New("GRC_KEYCLOAK_ADMIN_URL needs GRC_KEYCLOAK_CLIENT_ID and GRC_KEYCLOAK_CLIENT_SECRET")

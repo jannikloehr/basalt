@@ -74,7 +74,6 @@ type ApiToken struct {
 	ID            uuid.UUID          `json:"id"`
 	TenantID      string             `json:"tenantId"`
 	Name          string             `json:"name"`
-	TokenSha256   []byte             `json:"tokenSha256"`
 	Anzeige       string             `json:"anzeige"`
 	Rolle         string             `json:"rolle"`
 	GueltigBis    time.Time          `json:"gueltigBis"`
@@ -85,6 +84,12 @@ type ApiToken struct {
 	WiderrufenVon string             `json:"widerrufenVon"`
 	Zuletzt       pgtype.Timestamptz `json:"zuletzt"`
 	Version       int32              `json:"version"`
+}
+
+type ApiTokenPruefsumme struct {
+	TokenID     uuid.UUID `json:"tokenId"`
+	TenantID    string    `json:"tenantId"`
+	TokenSha256 []byte    `json:"tokenSha256"`
 }
 
 type AuditCheckpoint struct {
@@ -723,6 +728,30 @@ type VorfallMeldung struct {
 	Aktenzeichen    string    `json:"aktenzeichen"`
 	Inhalt          string    `json:"inhalt"`
 	CreatedAt       time.Time `json:"createdAt"`
+}
+
+type Webhook struct {
+	ID         uuid.UUID `json:"id"`
+	TenantID   string    `json:"tenantId"`
+	Name       string    `json:"name"`
+	Url        string    `json:"url"`
+	Ereignisse []string  `json:"ereignisse"`
+	Aktiv      bool      `json:"aktiv"`
+	Version    int32     `json:"version"`
+	CreatedBy  string    `json:"createdBy"`
+	CreatedAt  time.Time `json:"createdAt"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+}
+
+type WebhookZustellung struct {
+	WebhookID        uuid.UUID          `json:"webhookId"`
+	TenantID         string             `json:"tenantId"`
+	Geheimnis        string             `json:"geheimnis"`
+	Cursor           int64              `json:"cursor"`
+	Fehler           int32              `json:"fehler"`
+	LetzterFehler    string             `json:"letzterFehler"`
+	LetzterVersuch   pgtype.Timestamptz `json:"letzterVersuch"`
+	LetzteZustellung pgtype.Timestamptz `json:"letzteZustellung"`
 }
 
 type Zielobjekt struct {

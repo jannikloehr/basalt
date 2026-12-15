@@ -70,6 +70,15 @@ api:
     caSecret: ""           # Secret with key ca.pem: roots of the TSA certificate
     credentialsSecret: ""  # Secret with keys username/password, if the TSA needs an account
     port: 443              # egress port to the TSA (NetworkPolicy)
+  # Webhooks (Verwaltung → Schnittstellen): Basalt calls receivers set up by
+  # ISB/administration. With networkPolicy.enabled, egress needs the
+  # receivers' ports here (empty = webhooks cannot be delivered).
+  webhooks:
+    interval: 30s
+    # Allow receivers in the own network (private addresses, loopback) and
+    # plain http. Link-local addresses (cloud metadata) stay blocked.
+    internal: false
+    egressPorts: []         # e.g. [443]
   # Prometheus metrics on a separate port (GRC_METRICS_ADDR), never via the
   # ingress. With networkPolicy.enabled only monitoringNamespaceSelector may
   # scrape it.

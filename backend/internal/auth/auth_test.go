@@ -27,6 +27,7 @@ func TestPrincipalFromClaims(t *testing.T) {
 		{"role subgroup is a tenant", base("/tenants/acme/berater"), "acme", nil},
 		{"deeper subgroup is not a tenant", base("/tenants/acme/isb/x"), "", nil},
 		{"empty tenant name", base("/tenants/"), "", nil},
+		{"reserved user name", func() claims { c := base("/tenants/acme"); c.PreferredUsername = "#api-token:x"; return c }(), "", errReservedName},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

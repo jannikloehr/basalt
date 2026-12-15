@@ -206,7 +206,7 @@ func (s *Server) createVerbund(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	switch {
-	case errors.Is(err, errKeinAnforderungskatalog), errors.Is(err, errVorgehensweiseFehlt):
+	case errors.Is(err, errKeinAnforderungskatalog), errors.Is(err, errVorgehensweiseFehlt), errors.Is(err, errTokenBeschraenkt):
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	case errors.Is(err, pgx.ErrNoRows):

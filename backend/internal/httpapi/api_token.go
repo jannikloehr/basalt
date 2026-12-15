@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"net"
 	"net/http"
 	"slices"
 	"strings"
@@ -34,15 +35,24 @@ const (
 	apiTokenLaenge  = len(apiTokenPraefix) + 43 // 32 random bytes, base64url
 	// apiTokenJeMinute limits requests per token, independent of the IP.
 	apiTokenJeMinute = 300
-	apiTokenMaxTage  = 365
+	// apiTokenFehlversuche: failed token sign-ins per client address and
+	// minute before further attempts are refused.
+	apiTokenFehlversuche = 30
+	apiTokenMaxTage      = 365
 )
 
 var apiTokenRollen = []string{auth.RoleReader, auth.RoleEditor}
 
 // apiTokenGesperrt are paths a token may not use: personal settings,
 // calendar subscription and test mails belong to people; setup and the
-// tenant register to the operator.
-var apiTokenGesperrt = []string{"/api/v1/me/", "/api/v1/einrichtung", "/api/v1/plattform", "/api/v1/api-token"}
+// tenant register to the operator; Verbünde from templates are created
+// restricted to their creator, which a token cannot be.
+var apiTokenGesperrt = []string{"/api/v1/me/", "/api/v1/einrichtung", "/api/v1/plattform", "/api/v1/api-token",
+	"/api/v1/webhooks", "/api/v1/verbuende/aus-vorlage"}
+
+// apiTokenLesend are the changing requests a reader token may make: the
+// MCP endpoint reads via POST. Everything else changing needs editor.
+var apiTokenLesend = []string{"/api/v1/mcp"}
 
 type ApiToken struct {
 	ID            uuid.UUID  `json:"id"`
@@ -123,12 +133,15 @@ func (s *Server) createApiToken(w http.ResponseWriter, r *http.Request) {
 	sc.Reason = "API-Token angelegt"
 	var out ApiToken
 	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
-		t, err := q.CreateApiToken(r.Context(), db.CreateApiTokenParams{TenantID: sc.TenantID, Name: in.Name, TokenSha256: sum[:],
+		t, err := q.CreateApiToken(r.Context(), db.CreateApiTokenParams{TenantID: sc.TenantID, Name: in.Name,
 			Anzeige: token[:len(apiTokenPraefix)+6], Rolle: in.Rolle,
 			GueltigBis: time.Now().Add(time.Duration(in.GueltigTage) * 24 * time.Hour),
 			CreatedBy:  p.Username, CreatedByName: truncateRunes(sc.ActorName, 200)})
+		if err != nil {
+			return err
+		}
 		out = apiTokenDTO(db.ListApiTokenRow(t))
-		return err
+		return q.CreateApiTokenPruefsumme(r.Context(), db.CreateApiTokenPruefsummeParams{TokenID: t.ID, TenantID: sc.TenantID, TokenSha256: sum[:]})
 	})
 	if err != nil {
 		s.internalError(w, r, err)
@@ -176,6 +189,9 @@ func (s *Server) mitApiToken(next, sonst http.Handler) http.Handler {
 			s.log.Warn("security", "event", "rate_limited", "scope", "api_token", "sub", principal(r).Subject)
 			writeProblem(w, http.StatusTooManyRequests, "too many requests")
 		}))(next)
+	// Failed attempts per client address: unknown tokens each cost a
+	// database lookup, independent of the general limit.
+	fehlversuche := httprate.NewRateLimiter(apiTokenFehlversuche, time.Minute)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "+apiTokenPraefix)
 		if !ok {
@@ -183,7 +199,18 @@ func (s *Server) mitApiToken(next, sonst http.Handler) http.Handler {
 			return
 		}
 		token = apiTokenPraefix + token
+		client, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			client = r.RemoteAddr
+		}
+		// OnLimit counts up to the limit, so "reached" is the signal.
+		if _, rate, _ := fehlversuche.Status(client); rate >= apiTokenFehlversuche {
+			s.log.Warn("security", "event", "rate_limited", "scope", "api_token_fehlversuche", "remote", r.RemoteAddr)
+			writeProblem(w, http.StatusTooManyRequests, "too many requests")
+			return
+		}
 		abgelehnt := func(status int, grund, detail string) {
+			fehlversuche.OnLimit(w, r, client)
 			s.log.Warn("security", "event", "authn_failed", "reason", grund, "method", r.Method, "path", r.URL.Path,
 				"remote", r.RemoteAddr, "request_id", middleware.GetReqID(r.Context()))
 			writeProblem(w, status, detail)
@@ -209,7 +236,13 @@ func (s *Server) mitApiToken(next, sonst http.Handler) http.Handler {
 			abgelehnt(http.StatusForbidden, "api_token: anderer Mandant", auth.ErrUnknownTenant.Error())
 			return
 		}
-		if slices.ContainsFunc(apiTokenGesperrt, func(pfx string) bool { return strings.HasPrefix(r.URL.Path, pfx) }) {
+		gesperrt := slices.ContainsFunc(apiTokenGesperrt, func(pfx string) bool { return strings.HasPrefix(r.URL.Path, pfx) })
+		// A reader token is read-only, also where people with the reader
+		// role may write (e.g. recording an incident).
+		if p.Roles[0] == auth.RoleReader && r.Method != http.MethodGet && r.Method != http.MethodHead && !slices.Contains(apiTokenLesend, r.URL.Path) {
+			gesperrt = true
+		}
+		if gesperrt {
 			s.log.Warn("security", "event", "authz_denied", "sub", p.Subject, "tenant", p.TenantID,
 				"method", r.Method, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
 			writeProblem(w, http.StatusForbidden, "Mit einem API-Token nicht möglich")
@@ -237,6 +270,9 @@ func (s *Server) apiTokenPrincipal(r *http.Request, token string) (auth.Principa
 		return err
 	}); err != nil {
 		return auth.Principal{}, err
+	}
+	if !slices.Contains(apiTokenRollen, t.Rolle) {
+		return auth.Principal{}, pgx.ErrNoRows // never more than the table allows
 	}
 	p := auth.Principal{
 		Subject: "api-token:" + t.ID.String(),

@@ -358,10 +358,17 @@ var (
 	errRegelwerk = errors.New("framework not in scope")
 )
 
+// errTokenBeschraenkt: API tokens never see restricted Verbünde, so they
+// cannot create one (they would have to list themselves).
+var errTokenBeschraenkt = errors.New("Ein API-Token kann keinen eingeschränkten Informationsverbund anlegen")
+
 // beschraenkeNeuenVerbund restricts a newly created Verbund to its creator
 // (unless the creator sees all Verbünde anyway, then nobody else is listed).
 func beschraenkeNeuenVerbund(r *http.Request, q db.Querier, tenant string, vid uuid.UUID) error {
 	p := principal(r)
+	if p.APIToken {
+		return errTokenBeschraenkt
+	}
 	if !p.HasAnyRole(auth.AlleVerbuendeRoles...) {
 		if err := q.InsertVerbundBerechtigung(r.Context(), db.InsertVerbundBerechtigungParams{TenantID: tenant, VerbundID: vid,
 			Username: p.Username, Zugriff: "bearbeiten", Regelwerke: []string{}, CreatedBy: p.Username}); err != nil {

@@ -76,6 +76,8 @@ type Server struct {
 	Mail *basaltmail.Postausgang
 
 	erwaehnungMu      sync.Mutex
+	webhookOnce       sync.Once
+	webhookHTTP       *http.Client
 	erwaehnungZuletzt map[string]time.Time // throttle of mention mails
 }
 
@@ -105,6 +107,10 @@ type Options struct {
 	Keycloak *keycloak.Provisioner
 	// AppURL is the public address of the web app, for links in e-mails.
 	AppURL string
+	// WebhookIntern allows webhook receivers in the own network (loopback,
+	// private addresses) and plain http. Link-local addresses (cloud
+	// metadata) stay blocked.
+	WebhookIntern bool
 	// Zeitstempel is the RFC 3161 time stamp authority for the audit chain
 	// (nil = off); its roots also check stored time stamps.
 	Zeitstempel *zeitstempel.Client
@@ -229,6 +235,12 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.DeleteRoles...)).Get("/api-token", s.listApiToken)
 		r.With(s.requireRole(auth.DeleteRoles...)).Post("/api-token", s.createApiToken)
 		r.With(s.requireRole(auth.DeleteRoles...)).Delete("/api-token/{id}", s.deleteApiToken)
+		r.With(s.requireRole(auth.DeleteRoles...)).Get("/webhooks", s.listWebhooks)
+		r.With(s.requireRole(auth.DeleteRoles...)).Get("/webhooks/typen", s.getWebhookTypen)
+		r.With(s.requireRole(auth.DeleteRoles...)).Post("/webhooks", s.createWebhook)
+		r.With(s.requireRole(auth.DeleteRoles...)).Put("/webhooks/{id}", s.updateWebhook)
+		r.With(s.requireRole(auth.DeleteRoles...)).Delete("/webhooks/{id}", s.deleteWebhook)
+		r.With(s.requireRole(auth.DeleteRoles...), httprate.LimitByIP(10, time.Minute)).Post("/webhooks/{id}/test", s.testWebhook)
 		if !s.Options.MCPAus {
 			r.With(s.requireLeseRolle(auth.ReadRoles...)).Handle("/mcp", s.mcpHandler())
 		}

@@ -1,14 +1,14 @@
 # 16 Schnittstellen
 
-*Verwaltung → Schnittstellen* (ISB und Administration): andere Systeme an Basalt anbinden, etwa eine CMDB, ein Ticketsystem, ein SIEM oder eigene Skripte. Sie nutzen dieselbe REST-API unter `/api/v1` wie die Oberfläche, und die MCP-Schnittstelle für KI-Assistenten ([mcp.md](../mcp.md)).
+*Verwaltung → Schnittstellen* (ISB und Administration): andere Systeme an Basalt anbinden, etwa eine CMDB, ein Ticketsystem, ein SIEM oder eigene Skripte. Mit einem **API-Token** fragen sie Basalt ab oder schreiben hinein – über dieselbe REST-API unter `/api/v1` wie die Oberfläche oder die MCP-Schnittstelle für KI-Assistenten ([mcp.md](../mcp.md)). Mit einem **Webhook** meldet Basalt ihnen Änderungen.
 
 ## API-Tokens
 
 Ein API-Token ist ein Geheimnis, mit dem sich ein anderes System bei Basalt anmeldet, ohne Person und ohne Keycloak. Beim Anlegen legst du fest:
 
 - **Name:** wofür der Token gedacht ist, z. B. „CMDB-Abgleich“. Unter diesem Namen erscheinen seine Änderungen im Änderungsprotokoll („API-Token „CMDB-Abgleich““).
-- **Rolle:** *Lesen* (wie die Rolle Leser) oder *Bearbeiten* (wie Bearbeiter: Strukturanalyse, Umsetzung, Nachweise, Risiken dokumentieren). Rollen mit Zugriff auf alles (ISB, Administration, Auditor) gibt es für Tokens nicht.
-- **Gültigkeit:** 30 Tage bis ein Jahr. Danach muss ein neuer Token angelegt werden.
+- **Rolle:** *Lesen* oder *Bearbeiten* (wie Bearbeiter: Strukturanalyse, Umsetzung, Nachweise, Risiken dokumentieren). Ein Lese-Token ändert nichts, auch dort nicht, wo Personen mit der Rolle Leser etwas erfassen dürfen (z. B. Sicherheitsvorfälle). Rollen mit Zugriff auf alles (ISB, Administration, Auditor) gibt es für Tokens nicht.
+- **Gültigkeit:** bis zu einem Jahr (Auswahl 30 Tage bis ein Jahr). Danach muss ein neuer Token angelegt werden.
 
 Der Token wird **nur einmal** angezeigt. Basalt speichert nur eine Prüfsumme (SHA-256); geht der Token verloren, legst du einen neuen an und widerrufst den alten. Das andere System schickt ihn bei jeder Anfrage im Header mit:
 
@@ -19,15 +19,41 @@ curl -H "Authorization: Bearer bas_…" https://basalt.example.org/api/v1/verbue
 ### Was ein Token darf
 
 - Er gehört zu **einem Mandanten**; der Header `X-Mandant` kann keinen anderen wählen.
-- **Eingeschränkte Informationsverbünde sieht er nicht**, auch wenn die Person, die ihn angelegt hat, Zugriff hat. Sollen Daten eines eingeschränkten Verbunds angebunden werden, hebe die Einschränkung bewusst auf oder nutze die Oberfläche.
+- **Eingeschränkte Informationsverbünde sieht er nicht**, auch wenn die Person, die ihn angelegt hat, Zugriff hat. Er kann auch keinen eingeschränkten Verbund anlegen und keinen Verbund aus einer Vorlage (die sind zunächst eingeschränkt). Sollen Daten eines eingeschränkten Verbunds angebunden werden, hebe die Einschränkung bewusst auf oder nutze die Oberfläche.
 - Persönliche Funktionen (Einstellungen, Kalender-Abo, Testmail), die Verwaltung von Tokens sowie Ersteinrichtung und Betrieb sind mit einem Token gesperrt.
-- Je Token höchstens 300 Anfragen pro Minute; zusätzlich gilt das allgemeine Limit je IP-Adresse.
+- Je Token höchstens 300 Anfragen pro Minute; zusätzlich gilt das allgemeine Limit je IP-Adresse. Nach 30 fehlgeschlagenen Anmeldungen mit Token in einer Minute weist Basalt weitere Versuche von dieser Adresse kurz ab.
 
 ### Widerrufen
 
 **Widerrufen** sperrt den Token sofort. Widerrufene und abgelaufene Tokens bleiben in der Liste stehen (mit Datum), damit das Änderungsprotokoll sie weiter zuordnen kann; ein Widerruf lässt sich nicht zurücknehmen. Anlegen und Widerrufen stehen im Änderungsprotokoll, die einzelnen Abrufe nicht – die Liste zeigt nur, wann der Token zuletzt genutzt wurde.
 
 Verlässt die Person, die einen Token angelegt hat, die Organisation, bleibt der Token gültig: Er gehört zur Anbindung, nicht zur Person. Prüfe die Liste deshalb regelmäßig und widerrufe, was nicht mehr gebraucht wird.
+
+## Webhooks
+
+Ein Webhook meldet Änderungen an eine Adresse des anderen Systems, etwa damit die CMDB erfährt, dass ein Zielobjekt angelegt wurde, oder das Ticketsystem, dass sich ein Umsetzungsstand geändert hat. Beim Anlegen gibst du einen Namen, die Adresse (https) und auf Wunsch die **Objekttypen** an, die gemeldet werden sollen (ohne Auswahl: alle).
+
+**Was gemeldet wird:** nur *welches* Objekt *welchen Typs* in *welchem Informationsverbund* angelegt, geändert oder gelöscht wurde – keine Inhalte und nicht, wer es geändert hat. Das Änderungsprotokoll mit Namen sehen nur ISB, Administration und Auditoren; ein Webhook darf das nicht umgehen. Einzelheiten holt das andere System mit einem API-Token und dessen Rechten. Gemeldet werden nur Inhalte von Informationsverbünden (Verbund, Zielobjekte, Beziehungen, Schutzbedarf, Umsetzung, Nachweise, Risiken, Audits, BCM, TISAX, SoA, Stände); Sicherheitsvorfälle, Gruppen, Kommentare und Einstellungen nie. **Eingeschränkte Informationsverbünde werden nicht gemeldet**, maßgeblich ist der Stand bei der Zustellung.
+
+Eine Meldung sieht so aus (mehrere Änderungen in einer Anfrage, höchstens 100):
+
+```json
+{
+  "webhook": "3f2c…",
+  "zustellung": "b81e…",
+  "typ": "ereignisse",
+  "ereignisse": [
+    {"id": 4711, "zeit": "2026-12-15T13:05:12Z", "typ": "zielobjekt",
+     "objektId": "9a0d…", "aktion": "create", "verbundId": "51c7…"}
+  ]
+}
+```
+
+**Signatur:** Jede Anfrage trägt den Header `X-Basalt-Signatur: t=<Unix-Zeit>,v1=<HMAC>`. Das andere System berechnet HMAC-SHA256 mit dem Geheimnis über `<Unix-Zeit>.<Anfragetext>`, vergleicht in konstanter Zeit und verwirft Anfragen mit alter Zeit (z. B. älter als fünf Minuten). Das Geheimnis wird nur beim Anlegen angezeigt; zum Wechseln legst du den Webhook neu an.
+
+**Zustellung:** Basalt schickt Änderungen alle 30 Sekunden und erwartet eine Antwort 2xx innerhalb von zehn Sekunden; Weiterleitungen werden nicht verfolgt. Schlägt die Zustellung fehl, versucht Basalt es mit wachsendem Abstand erneut (1, 2, 4 … Minuten, höchstens sechs Stunden) und schaltet den Webhook nach 15 Fehlversuchen in Folge ab (nach etwa zwei Tagen). Beim Wiedereinschalten werden die aufgelaufenen Änderungen nachgeliefert. Eine Änderung kann ausnahmsweise doppelt ankommen; das andere System erkennt das an der `id`. **Test** schickt sofort eine Meldung vom Typ `ping`.
+
+**Ziele:** Adressen im eigenen Netz (private Adressen, localhost) und http sind nur erlaubt, wenn der Betrieb das freigibt (`GRC_WEBHOOK_INTERN`, siehe [Betriebshandbuch](../betrieb.md)); Link-lokale Adressen (Cloud-Metadaten) nie. Geprüft wird bei jeder Verbindung, nach der Namensauflösung. Schreibe keine Geheimnisse in die Adresse: Sie steht im Änderungsprotokoll.
 
 ## Sicherheitshinweise
 

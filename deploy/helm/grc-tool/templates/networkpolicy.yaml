@@ -89,6 +89,13 @@ spec:
     - ports:
         - port: {{ .Values.api.timestamp.port }}
     {{- end }}
+    {{- with .Values.api.webhooks.egressPorts }}
+    # Webhook receivers (outside the cluster, addresses not known in advance).
+    - ports:
+        {{- range . }}
+        - port: {{ . }}
+        {{- end }}
+    {{- end }}
     {{- if .Values.mail.host }}
     # SMTP relay (outside the cluster, address not known in advance).
     - ports:

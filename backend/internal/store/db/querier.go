@@ -16,6 +16,7 @@ type Querier interface {
 	AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogParams) error
 	AddVorfallBezug(ctx context.Context, arg AddVorfallBezugParams) error
 	AktiveMandanten(ctx context.Context) ([]string, error)
+	AktiveWebhooks(ctx context.Context, tenantID string) ([]AktiveWebhooksRow, error)
 	AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error)
 	AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error)
 	// Access entries of one person for all Verbünde of a tenant (lists).
@@ -43,6 +44,7 @@ type Querier interface {
 	CreateAccessReview(ctx context.Context, arg CreateAccessReviewParams) (AccessReview, error)
 	CreateAccessReviewEintrag(ctx context.Context, arg CreateAccessReviewEintragParams) error
 	CreateApiToken(ctx context.Context, arg CreateApiTokenParams) (CreateApiTokenRow, error)
+	CreateApiTokenPruefsumme(ctx context.Context, arg CreateApiTokenPruefsummeParams) error
 	CreateAuditVorhaben(ctx context.Context, arg CreateAuditVorhabenParams) (AuditVorhaben, error)
 	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
 	CreateBausteinAusschluss(ctx context.Context, arg CreateBausteinAusschlussParams) (BausteinAusschluss, error)
@@ -61,6 +63,9 @@ type Querier interface {
 	CreateVerbundWeitergabe(ctx context.Context, arg CreateVerbundWeitergabeParams) error
 	CreateVorfall(ctx context.Context, arg CreateVorfallParams) (Vorfall, error)
 	CreateVorfallMeldung(ctx context.Context, arg CreateVorfallMeldungParams) (VorfallMeldung, error)
+	CreateWebhook(ctx context.Context, arg CreateWebhookParams) (uuid.UUID, error)
+	// The cursor starts at the current end of the change log: no history.
+	CreateWebhookZustellung(ctx context.Context, arg CreateWebhookZustellungParams) error
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
 	DeleteAuditPruefpunkt(ctx context.Context, arg DeleteAuditPruefpunktParams) (int64, error)
@@ -104,6 +109,7 @@ type Querier interface {
 	DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVorlageParams) (int64, error)
 	DeleteVerbundZielobjekte(ctx context.Context, arg DeleteVerbundZielobjekteParams) error
 	DeleteVorfallBezug(ctx context.Context, arg DeleteVorfallBezugParams) (int64, error)
+	DeleteWebhook(ctx context.Context, arg DeleteWebhookParams) (int64, error)
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
 	// Own threats assessed in risk analyses of the tenant.
 	EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error)
@@ -154,6 +160,7 @@ type Querier interface {
 	GetVerbundStandInhalt(ctx context.Context, arg GetVerbundStandInhaltParams) ([]byte, error)
 	GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlageParams) (VerbundVorlage, error)
 	GetVorfall(ctx context.Context, arg GetVorfallParams) (Vorfall, error)
+	GetWebhook(ctx context.Context, arg GetWebhookParams) (GetWebhookRow, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
 	// Groups that follow the identity provider, with the person's membership.
 	IdpGruppen(ctx context.Context, arg IdpGruppenParams) ([]IdpGruppenRow, error)
@@ -270,6 +277,7 @@ type Querier interface {
 	// Only Verbünde the caller may see (row level security).
 	ListVorfallBezuege(ctx context.Context, arg ListVorfallBezuegeParams) ([]ListVorfallBezuegeRow, error)
 	ListVorfallMeldungen(ctx context.Context, arg ListVorfallMeldungenParams) ([]VorfallMeldung, error)
+	ListWebhooks(ctx context.Context, tenantID string) ([]ListWebhooksRow, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockAccessReview(ctx context.Context, arg LockAccessReviewParams) (AccessReview, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
@@ -356,6 +364,7 @@ type Querier interface {
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
 	UpdateVorfall(ctx context.Context, arg UpdateVorfallParams) (Vorfall, error)
+	UpdateWebhook(ctx context.Context, arg UpdateWebhookParams) (int64, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
 	UpsertBenutzer(ctx context.Context, arg UpsertBenutzerParams) error
 	UpsertNis2(ctx context.Context, arg UpsertNis2Params) (Nis2Betroffenheit, error)
@@ -373,6 +382,15 @@ type Querier interface {
 	VerbundRechteVon(ctx context.Context, arg VerbundRechteVonParams) ([]VerbundRechteVonRow, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)
+	WebhookAbschalten(ctx context.Context, arg WebhookAbschaltenParams) error
+	// Thin events after the cursor, with the Verbund they belong to.
+	WebhookEreignisse(ctx context.Context, arg WebhookEreignisseParams) ([]WebhookEreignisseRow, error)
+	WebhookFehlerZuruecksetzen(ctx context.Context, arg WebhookFehlerZuruecksetzenParams) error
+	WebhookFehlgeschlagen(ctx context.Context, arg WebhookFehlgeschlagenParams) (int32, error)
+	WebhookGeheimnis(ctx context.Context, arg WebhookGeheimnisParams) (string, error)
+	WebhookMandanten(ctx context.Context) ([]string, error)
+	// Only forward: a run that read an older cursor cannot move it back.
+	WebhookZugestellt(ctx context.Context, arg WebhookZugestelltParams) error
 	WiderrufeApiToken(ctx context.Context, arg WiderrufeApiTokenParams) (int64, error)
 	// True if adding quelle → ziel to the inheritance graph closes a cycle,
 	// i.e. quelle is already reachable from ziel.

@@ -75,6 +75,8 @@ spec:
             - { name: GRC_MFA_PFLICHT, value: {{ .Values.api.mfaPflicht | quote }} }
             - { name: GRC_MCP, value: {{ ternary "an" "aus" .Values.api.mcp.enabled | quote }} }
             - { name: GRC_AUDIT_ANCHOR_INTERVAL, value: {{ .Values.api.auditAnchorInterval | quote }} }
+            - { name: GRC_WEBHOOK_INTERVALL, value: {{ .Values.api.webhooks.interval | quote }} }
+            - { name: GRC_WEBHOOK_INTERN, value: {{ ternary "an" "aus" .Values.api.webhooks.internal | quote }} }
             {{- with .Values.api.timestamp }}
             {{- if .url }}
             - { name: GRC_TSA_URL, value: {{ .url | quote }} }

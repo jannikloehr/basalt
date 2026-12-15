@@ -1450,6 +1450,30 @@ export interface ApiToken {
   token?: string; // only right after creating
 }
 
+export interface Webhook {
+  id: string;
+  name: string;
+  url: string;
+  ereignisse: string[];
+  aktiv: boolean;
+  version: number;
+  createdBy: string;
+  createdAt: string;
+  fehler: number;
+  letzterFehler: string;
+  letzterVersuch: string | null;
+  letzteZustellung: string | null;
+  geheimnis?: string; // only right after creating
+}
+
+export interface WebhookEingabe {
+  name: string;
+  url: string;
+  ereignisse: string[];
+  aktiv?: boolean;
+  version?: number;
+}
+
 export interface KatalogUpdateEintrag {
   kennung: string;
   titel: string;
@@ -1908,6 +1932,18 @@ export function createApi(getToken: () => string | undefined) {
     }) => request<ApiToken>("POST", "/api-token", t),
     apiTokenWiderrufen: (id: string) =>
       request<void>("DELETE", `/api-token/${id}`),
+    webhooks: () => request<Webhook[]>("GET", "/webhooks"),
+    webhookTypen: () => request<string[]>("GET", "/webhooks/typen"),
+    webhookAnlegen: (w: WebhookEingabe) =>
+      request<Webhook>("POST", "/webhooks", w),
+    webhookAendern: (id: string, w: WebhookEingabe) =>
+      request<Webhook>("PUT", `/webhooks/${id}`, w),
+    webhookLoeschen: (id: string) => request<void>("DELETE", `/webhooks/${id}`),
+    webhookTesten: (id: string) =>
+      request<{ ok: boolean; status?: number; fehler?: string }>(
+        "POST",
+        `/webhooks/${id}/test`,
+      ),
     setEinstellungen: (e: Record<string, unknown>) =>
       request<Record<string, unknown>>("PUT", "/me/einstellungen", e),
     katalogUpdates: (vid: string) =>
@@ -2515,4 +2551,10 @@ export const ENTITY_LABELS: Record<string, string> = {
   nachweis: "Nachweis",
   baustein_ausschluss: "Baustein-Entscheidung",
   verbund_weitergabe: "Weitergabe (Export, Vorlage)",
+  verbund_stand: "Stand",
+  vorfall: "Sicherheitsvorfall",
+  vorfall_bezug: "Vorfall-Bezug",
+  vorfall_meldung: "Vorfall-Meldung",
+  api_token: "API-Token",
+  webhook: "Webhook",
 };

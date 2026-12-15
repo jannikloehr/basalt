@@ -153,10 +153,17 @@ func TestErsteinrichtungDienstleister(t *testing.T) {
 	if c, _ := doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende", ""); c != 200 {
 		t.Errorf("globex via header: %d", c)
 	}
-	// Deactivated tenants grant nothing.
+	tok := jsonVon[ApiToken](t, 201)(doMandant(t, ts, "kai", "globex", "POST", "/api/v1/api-token", `{"name":"CMDB","rolle":"reader"}`))
+	if c, _ := do(t, ts, tok.Token, "GET", "/api/v1/verbuende", ""); c != 200 {
+		t.Errorf("API token of an active tenant: %d", c)
+	}
+	// Deactivated tenants grant nothing, also to their API tokens.
 	jsonVon[RegisterMandant](t, 200)(do(t, ts, "op", "PUT", "/api/v1/plattform/mandanten/globex", `{"name":"Globex","aktiv":false,"version":1}`))
 	if c, _ := doMandant(t, ts, "kai", "globex", "GET", "/api/v1/verbuende", ""); c != 403 {
 		t.Errorf("deactivated tenant: %d", c)
+	}
+	if c, _ := do(t, ts, tok.Token, "GET", "/api/v1/verbuende", ""); c != 403 {
+		t.Errorf("API token of a deactivated tenant: %d", c)
 	}
 	if c, _ := do(t, ts, "op", "PUT", "/api/v1/plattform/mandanten/globex", `{"name":"Globex","aktiv":true,"version":1}`); c != 409 {
 		t.Errorf("stale version: %d", c)

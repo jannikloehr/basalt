@@ -92,11 +92,29 @@ func TestApiToken(t *testing.T) {
 		res.Body.Close()
 	}
 
+	// A reader token is read-only, also where human readers may write.
+	if c, _ := do(t, ts, leser.Token, "POST", "/api/v1/vorfaelle", `{"titel":"x","entdecktAm":"2026-12-01T10:00:00Z"}`); c != 403 {
+		t.Errorf("Lese-Token erfasst Vorfall: %d", c)
+	}
+	if c, _ := do(t, ts, leser.Token, "POST", "/api/v1/mcp", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`); c == 403 || c == 401 {
+		t.Errorf("Lese-Token MCP: %d", c)
+	}
+
 	// An editor token writes; the change log names the token.
 	code, body = do(t, ts, "frank", "POST", "/api/v1/api-token", `{"name":"Sync","rolle":"editor"}`)
 	editor := mustJSON[ApiToken](t, code, 201, body)
 	if c, b := do(t, ts, editor.Token, "POST", "/api/v1/verbuende", `{"name":"Aus der CMDB"}`); c != 201 {
 		t.Fatalf("Editor-Token: %d %s", c, b)
+	}
+	// It cannot create restricted Verbünde (it would have to list itself).
+	if c, _ := do(t, ts, editor.Token, "POST", "/api/v1/verbuende", `{"name":"Geheim","zugriffBeschraenkt":true}`); c != 422 {
+		t.Errorf("Token legt eingeschränkten Verbund an: %d", c)
+	}
+	if c, _ := do(t, ts, editor.Token, "POST", "/api/v1/verbuende/aus-vorlage", `{"mitgeliefert":"beispiel-handwerk"}`); c != 403 {
+		t.Errorf("Token legt Verbund aus Vorlage an: %d", c)
+	}
+	if err := admin.QueryRow(ctx, `SELECT count(*) FROM verbund_berechtigung WHERE username LIKE '#%'`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("Token in Zugriffslisten: %d %v", n, err)
 	}
 	var akteur string
 	if err := admin.QueryRow(ctx, `SELECT actor_name FROM change_event WHERE entity_type = 'informationsverbund' ORDER BY id DESC LIMIT 1`).Scan(&akteur); err != nil || akteur != "API-Token „Sync“" {
@@ -126,6 +144,9 @@ func TestApiToken(t *testing.T) {
 	if nachher != vorher+1 {
 		t.Errorf("Änderungsprotokoll: %d → %d", vorher, nachher)
 	}
+	if err := admin.QueryRow(ctx, `SELECT count(*) FROM change_event WHERE entity_type = 'api_token' AND (after ? 'token_sha256' OR before ? 'token_sha256')`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("Prüfsumme im Änderungsprotokoll: %d %v", n, err)
+	}
 	if _, err := admin.Exec(ctx, `UPDATE api_token SET gueltig_bis = now() - interval '1 second' WHERE id = '`+editor.ID.String()+`'`); err != nil {
 		t.Fatal(err)
 	}
@@ -146,9 +167,24 @@ func TestApiToken(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, sql := range []string{`UPDATE api_token SET rolle = 'editor'`, `UPDATE api_token SET gueltig_bis = now() + interval '1 day'`,
+		`INSERT INTO api_token (tenant_id, name, anzeige, rolle, gueltig_bis, created_by, created_at) VALUES ('acme', 'x', 'x', 'reader', now() + interval '50 years', 'x', now() + interval '50 years')`,
+		`UPDATE api_token_pruefsumme SET token_sha256 = token_sha256`,
 		`UPDATE api_token SET widerrufen_am = NULL, widerrufen_von = ''`, `UPDATE api_token SET widerrufen_von = 'x' WHERE widerrufen_am IS NOT NULL`, `DELETE FROM api_token`} {
 		if _, err := app.Exec(ctx, sql); err == nil || !strings.Contains(err.Error(), "revoked tokens cannot be changed") && !strings.Contains(err.Error(), "permission denied") {
 			t.Errorf("%s: %v", sql, err)
 		}
+	}
+
+	// Repeated failed attempts from one address are refused before the
+	// lookup (last: the limit also hits valid tokens from that address).
+	gesperrt := false
+	for range apiTokenFehlversuche + 2 {
+		if c, _ := do(t, ts, apiTokenPraefix+strings.Repeat("B", 43), "GET", "/api/v1/verbuende", ""); c == 429 {
+			gesperrt = true
+			break
+		}
+	}
+	if !gesperrt {
+		t.Errorf("keine Sperre nach %d Fehlversuchen", apiTokenFehlversuche)
 	}
 }
