@@ -34,6 +34,12 @@ Du kannst mehrere Brandings speichern, z. B. eines je Kunde, wenn du als Beratun
 
 | Format | Zweck |
 |---|---|
-| Basalt-Archiv (JSON) | verlustfreie Sicherung bzw. Umzug in eine andere Basalt-Instanz, mit Nachweisdateien (bis 40 MB zusammen, darüber nur die Angaben zum Nachweis; das Archiv sagt dann, welche fehlen); Import unter *Import → Archiv*. Vorlagen und Musterverbünde nehmen nie Nachweise mit |
+| Basalt-Archiv (JSON) | Sicherung bzw. Umzug in eine andere Basalt-Instanz (siehe unten); Import unter *Import → Archiv* |
 | OSCAL System Security Plan | Austausch mit anderen GRC-Werkzeugen (OSCAL 1.1.3) |
 | OSCAL Plan of Action and Milestones | offene Maßnahmen im OSCAL-Format |
+
+**Was das Basalt-Archiv enthält:** Struktur, Schutzbedarf, Kataloge (eigene mit Inhalt), Modellierung mit Ausnahmen, Umsetzung, Nachweisdateien (bis 40 MB zusammen, darüber nur die Angaben zum Nachweis; das Archiv sagt, welche fehlen), Risiken mit Freigabe, BCM (BIA und Ressourcen), Anwendbarkeitserklärung, TISAX-Reifegrade, Netzplan-Layout, Audits mit Prüfpunkten und Verfolgung der Feststellungen sowie Kommentare.
+
+Bewusst **nicht** enthalten: das Änderungsprotokoll (es gehört zur Instanz und ist hash-verkettet), Stände, Zugriffsrechte, Zuweisungen von Feststellungen und @-Erwähnungen. Namen und Benutzernamen können in einer anderen Instanz andere Personen sein; Zugriffe und Zuweisungen vergibst du nach dem Import neu. Ein eingeschränkter Verbund ist nach dem Import zunächst nur für dich sichtbar (und für alle, die sämtliche Verbünde sehen). Namen in Audits, Freigaben und Kommentaren bleiben als Text erhalten. Beim Import gelten dieselben Regeln wie bei der Eingabe: Eine Wirksamkeitsprüfung oder Risikofreigabe durch die Person, die selbst umgesetzt bzw. zuletzt geändert hat, wird nicht übernommen. Im Änderungsprotokoll steht der Import unter deinem Namen.
+
+Vorlagen und Musterverbünde nehmen nur Struktur und Modellierung mit (auf Wunsch Schutzbedarf und Beschreibungen), nie Umsetzung, Risiken, BCM, Audits, Kommentare oder Nachweise.

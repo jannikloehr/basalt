@@ -276,6 +276,7 @@ func vorlageFiltern(a *Archiv, in VorlageInput) {
 	a.Soa = nil
 	a.Tisax = nil
 	a.Audits = nil
+	a.Kommentare = nil
 	a.Hinweise = nil
 	for i := range a.Objekte {
 		o := &a.Objekte[i]

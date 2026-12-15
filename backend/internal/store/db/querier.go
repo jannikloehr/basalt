@@ -172,12 +172,16 @@ type Querier interface {
 	// Checkpoint with result and follow-up from a Basalt archive: the table
 	// constraints check the finding (text for deviations, four-eyes check of
 	// effectiveness) exactly like the follow-up in the application.
-	InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) error
+	InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) (uuid.UUID, error)
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
 	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
 	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
 	InsertGruppenMitglied(ctx context.Context, arg InsertGruppenMitgliedParams) error
 	InsertKommentar(ctx context.Context, arg InsertKommentarParams) (Kommentar, error)
+	// Comment from a Basalt archive: author name and dates as recorded; no
+	// author username and no mentions (another instance has other people, a
+	// mention would put it on someone's task list).
+	InsertKommentarArchiv(ctx context.Context, arg InsertKommentarArchivParams) (uuid.UUID, error)
 	InsertNachweis(ctx context.Context, arg InsertNachweisParams) (InsertNachweisRow, error)
 	InsertNachweisDatei(ctx context.Context, arg InsertNachweisDateiParams) error
 	InsertNetzplanLayout(ctx context.Context, arg InsertNetzplanLayoutParams) (NetzplanLayout, error)
@@ -249,6 +253,8 @@ type Querier interface {
 	ListKataloge(ctx context.Context) ([]Katalog, error)
 	// Comments on one object (root comments and their replies).
 	ListKommentare(ctx context.Context, arg ListKommentareParams) ([]Kommentar, error)
+	// All comments of a Verbund for the Basalt archive, roots before replies.
+	ListKommentareVerbund(ctx context.Context, arg ListKommentareVerbundParams) ([]Kommentar, error)
 	ListMailEmpfaenger(ctx context.Context, tenantID string) ([]ListMailEmpfaengerRow, error)
 	ListMandantRegister(ctx context.Context) ([]Mandant, error)
 	// Mappings where this requirement is source or target. The BSI Kompendium

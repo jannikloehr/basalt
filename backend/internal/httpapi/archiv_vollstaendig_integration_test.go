@@ -242,3 +242,63 @@ func TestArchivRisikoFreigabe(t *testing.T) {
 		t.Errorf("self-approval: %d %s", c, s)
 	}
 }
+
+// Comments travel with author name, date and thread, without usernames and
+// mentions (no tasks for other people); a Stand does not keep them.
+func TestArchivKommentare(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	if err := catalog.ImportBundled(context.Background(), tdb.OwnerURL, slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []string{"uta", "eve"} {
+		do(t, ts, u, "GET", "/api/v1/me", "")
+	}
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Werk"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/modellierung", "")
+	aid := mustJSON[ModellierungResponse](t, code, 200, body).Ziele[0].Eintraege[0].AnforderungID.String()
+	base := "/api/v1/verbuende/" + vid + "/kommentare"
+	code, body = do(t, ts, "uta", "POST", base, `{"objekt":"umsetzung","anforderungId":"`+aid+`","text":"@eve Wo liegt der Nachweis?"}`)
+	k := mustJSON[KommentarDTO](t, code, 201, body)
+	code, body = do(t, ts, "eve", "POST", base, `{"antwortAuf":"`+k.ID.String()+`","text":"Im Ordner Richtlinien."}`)
+	mustJSON[KommentarDTO](t, code, 201, body)
+	if c, _ := do(t, ts, "uta", "POST", "/api/v1/kommentare/"+k.ID.String()+"/erledigt", `{"erledigt":true}`); c != 200 {
+		t.Fatalf("erledigt: %d", c)
+	}
+	code, raw := do(t, ts, "eve", "PUT", "/api/v1/verbuende/"+vid+"/risiken", `{"gefaehrdung":"G 0.1","haeufigkeit":2,"auswirkung":2,"behandlung":"offen"}`)
+	r := mustJSON[RisikoDTO](t, code, 200, raw)
+	code, body = do(t, ts, "alice", "POST", base, `{"objekt":"risiko","risikoId":"`+r.ID.String()+`","text":"@uta Bitte bewerten"}`)
+	mustJSON[KommentarDTO](t, code, 201, body)
+
+	code, raw = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/export", "")
+	if a := mustJSON[Archiv](t, code, 200, raw); len(a.Kommentare) != 3 {
+		t.Fatalf("export: %+v", a.Kommentare)
+	}
+	c, res, s := uploadArchiv(t, ts, "alice", raw, false)
+	if c != 200 || res.Zaehler["kommentare"] != 3 {
+		t.Fatalf("import: %d %s", c, s)
+	}
+	neu := "/api/v1/verbuende/" + res.VerbundID.String() + "/kommentare"
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/modellierung", "")
+	aid2 := mustJSON[ModellierungResponse](t, code, 200, body).Ziele[0].Eintraege[0].AnforderungID.String()
+	code, body = do(t, ts, "alice", "GET", neu+"?objekt=umsetzung&anforderung="+aid2, "")
+	l := mustJSON[[]KommentarDTO](t, code, 200, body)
+	if len(l) != 2 || l[0].AutorName != "Uta Auditorin" || !l[0].Erledigt || !l[0].CreatedAt.Equal(k.CreatedAt) || len(l[0].Erwaehnt) != 0 || l[0].Autor != "" ||
+		l[1].AntwortAuf == nil || *l[1].AntwortAuf != l[0].ID {
+		t.Errorf("thread after import: %+v", l)
+	}
+	// No task for uta from the imported mention.
+	code, body = do(t, ts, "uta", "GET", "/api/v1/rueckfragen", "")
+	for _, rf := range mustJSON[[]Rueckfrage](t, code, 200, body) {
+		if rf.VerbundID.String() == res.VerbundID.String() {
+			t.Errorf("imported mention creates a task: %+v", rf)
+		}
+	}
+	// A Stand records the state, not the discussion.
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/staende", `{"titel":"Stand"}`)
+	st := mustJSON[StandDTO](t, code, 201, body)
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/staende/"+st.ID.String()+"/archiv", "")
+	if a := mustJSON[Archiv](t, code, 200, body); len(a.Kommentare) != 0 {
+		t.Errorf("Stand with comments: %d", len(a.Kommentare))
+	}
+}

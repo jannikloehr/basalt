@@ -64,6 +64,7 @@ type Archiv struct {
 	Soa                  []ArchivSoa                `json:"soa,omitempty"`
 	Tisax                []ArchivTisax              `json:"tisax,omitempty"`
 	Audits               []ArchivAudit              `json:"audits,omitempty"`
+	Kommentare           []ArchivKommentar          `json:"kommentare,omitempty"`
 	// Netzplan: saved layout, positions by archive object id.
 	Netzplan     map[string]NetzPosition `json:"netzplan,omitempty"`
 	Risikomatrix *RisikoMatrixDTO        `json:"risikomatrix,omitempty"` // informative, not imported
@@ -220,6 +221,7 @@ type ArchivUmsetzung struct {
 }
 
 type ArchivRisiko struct {
+	ID              string   `json:"id,omitempty"` // archive-local reference (comments)
 	Zielobjekt      string   `json:"zielobjekt,omitempty"`
 	Gefaehrdung     string   `json:"gefaehrdung"`
 	Titel           string   `json:"titel,omitempty"`
@@ -301,6 +303,7 @@ type ArchivAudit struct {
 }
 
 type ArchivPruefpunkt struct {
+	ID               string     `json:"id,omitempty"`         // archive-local reference (comments)
 	Zielobjekt       string     `json:"zielobjekt,omitempty"` // empty = Verbund
 	Anforderung      AnfRef     `json:"anforderung"`
 	Stichprobe       bool       `json:"stichprobe,omitempty"`
@@ -319,6 +322,24 @@ type ArchivPruefpunkt struct {
 	GeprueftAm       *time.Time `json:"geprueftAm,omitempty"`
 	// ZugewiesenAn is exported for information and not imported.
 	ZugewiesenAn string `json:"zugewiesenAn,omitempty"`
+}
+
+// ArchivKommentar is a comment or reply with the author's name; usernames
+// and mentions are not carried.
+type ArchivKommentar struct {
+	ID          string     `json:"id"`
+	Objekt      string     `json:"objekt"`
+	Zielobjekt  string     `json:"zielobjekt,omitempty"`
+	Anforderung *AnfRef    `json:"anforderung,omitempty"`
+	Risiko      string     `json:"risiko,omitempty"`
+	Pruefpunkt  string     `json:"pruefpunkt,omitempty"`
+	AntwortAuf  string     `json:"antwortAuf,omitempty"`
+	Text        string     `json:"text"`
+	Autor       string     `json:"autor,omitempty"`
+	Erstellt    time.Time  `json:"erstellt"`
+	Erledigt    bool       `json:"erledigt,omitempty"`
+	ErledigtVon string     `json:"erledigtVon,omitempty"`
+	ErledigtAm  *time.Time `json:"erledigtAm,omitempty"`
 }
 
 // --- Export ------------------------------------------------------------------
@@ -474,7 +495,7 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		return nil, err
 	}
 	for _, x := range rs {
-		ar := ArchivRisiko{Zielobjekt: uuidStr(x.ZielobjektID), Gefaehrdung: x.Gefaehrdung, Titel: x.Titel, Beschreibung: x.Beschreibung, Grundwerte: x.Grundwerte,
+		ar := ArchivRisiko{ID: x.ID.String(), Zielobjekt: uuidStr(x.ZielobjektID), Gefaehrdung: x.Gefaehrdung, Titel: x.Titel, Beschreibung: x.Beschreibung, Grundwerte: x.Grundwerte,
 			Haeufigkeit: int2(x.Haeufigkeit), Auswirkung: int2(x.Auswirkung), Behandlung: x.Behandlung, Massnahmen: x.Massnahmen,
 			HaeufigkeitRest: int2(x.HaeufigkeitRest), AuswirkungRest: int2(x.AuswirkungRest), Begruendung: x.Begruendung,
 			Verantwortlich: x.Verantwortlich, Termin: dateStr(x.Termin), GeaendertVon: x.UpdatedBy, Freigabe: x.Freigabe,
@@ -563,7 +584,7 @@ func exportModule(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv, ref m
 				ohne++
 				continue
 			}
-			aa.Pruefpunkte = append(aa.Pruefpunkte, ArchivPruefpunkt{Zielobjekt: uuidStr(p.ZielobjektID), Anforderung: ar, Stichprobe: p.Stichprobe,
+			aa.Pruefpunkte = append(aa.Pruefpunkte, ArchivPruefpunkt{ID: p.ID.String(), Zielobjekt: uuidStr(p.ZielobjektID), Anforderung: ar, Stichprobe: p.Stichprobe,
 				Ergebnis: p.Ergebnis, Feststellung: p.Feststellung, Massnahme: p.Massnahme, Verantwortlich: p.Verantwortlich, Termin: dateStr(p.Termin),
 				Verfolgung: p.Verfolgung, Ursache: p.Ursache, UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: p.UmgesetztVon,
 				UmgesetztAm: zeitPtr(p.UmgesetztAm), Wirksamkeit: p.Wirksamkeit, GeprueftVon: p.GeprueftVon, GeprueftAm: zeitPtr(p.GeprueftAm),
@@ -573,6 +594,23 @@ func exportModule(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv, ref m
 	}
 	if ohne > 0 {
 		a.Hinweise = append(a.Hinweise, fmt.Sprintf("%d Prüfpunkt(e) zu Anforderungen aus Katalogen, die dem Verbund nicht zugeordnet sind, fehlen im Archiv.", ohne))
+	}
+	ks, err := q.ListKommentareVerbund(ctx, db.ListKommentareVerbundParams{TenantID: t, VerbundID: vid})
+	if err != nil {
+		return err
+	}
+	for _, x := range ks {
+		k := ArchivKommentar{ID: x.ID.String(), Objekt: x.Objekt, Zielobjekt: uuidStr(x.ZielobjektID), Risiko: uuidStr(x.RisikoID),
+			Pruefpunkt: uuidStr(x.PruefpunktID), AntwortAuf: uuidStr(x.AntwortAuf), Text: x.Text, Autor: x.AutorName, Erstellt: x.CreatedAt,
+			Erledigt: x.Erledigt, ErledigtVon: x.ErledigtVon, ErledigtAm: zeitPtr(x.ErledigtAm)}
+		if x.AnforderungID.Valid {
+			ar, ok := ref[uuid.UUID(x.AnforderungID.Bytes)]
+			if !ok {
+				continue
+			}
+			k.Anforderung = &ar
+		}
+		a.Kommentare = append(a.Kommentare, k)
 	}
 	l, err := q.GetNetzplanLayout(ctx, db.GetNetzplanLayoutParams{TenantID: t, VerbundID: vid})
 	switch {
@@ -740,7 +778,7 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(a.Objekte) > 100000 || len(a.Beziehungen) > 500000 || len(a.Umsetzung) > 2000000 ||
-		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 100000 || len(a.Audits) > 1000 {
+		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 100000 || len(a.Audits) > 1000 || len(a.Kommentare) > 200000 {
 		writeProblem(w, http.StatusUnprocessableEntity, "Archiv zu groß")
 		return
 	}
@@ -837,6 +875,8 @@ type archivImporter struct {
 	typ  map[string]string
 	// katalogID: catalogs of the new Verbund by Kürzel.
 	katalogID map[string]uuid.UUID
+	// risiko, pruefpunkt: new ids by archive reference (comments).
+	risiko, pruefpunkt map[string]uuid.UUID
 }
 
 func (im *archivImporter) warn(format string, args ...any) {
@@ -899,6 +939,7 @@ func (im *archivImporter) run() error {
 	}
 
 	im.obj, im.typ = map[string]uuid.UUID{}, map[string]string{}
+	im.risiko, im.pruefpunkt = map[string]uuid.UUID{}, map[string]uuid.UUID{}
 	for _, o := range a.Objekte {
 		if _, ok := registry.ObjekttypByKey(o.Typ); !ok || strings.TrimSpace(o.Name) == "" || o.ID == "" {
 			im.warn("Zielobjekt %q (Typ %s) übersprungen", o.Name, o.Typ)
@@ -1070,6 +1111,9 @@ func (im *archivImporter) run() error {
 			return err
 		}
 		im.res.Zaehler["risiken"]++
+		if x.ID != "" {
+			im.risiko[x.ID] = neu.ID
+		}
 		if err := im.freigabe(neu.ID, x); err != nil {
 			return err
 		}
@@ -1171,6 +1215,9 @@ func (im *archivImporter) module() error {
 	if err := im.audits(); err != nil {
 		return err
 	}
+	if err := im.kommentare(); err != nil {
+		return err
+	}
 	if len(a.Netzplan) > 0 {
 		// Positions belong to objects: new ids, unknown ones dropped.
 		pos := map[string]NetzPosition{}
@@ -1253,21 +1300,70 @@ func (im *archivImporter) audits() error {
 			if p.ZugewiesenAn != "" {
 				zuweisungen++
 			}
-			if err := im.q.InsertAuditPruefpunktArchiv(ctx, db.InsertAuditPruefpunktArchivParams{TenantID: im.sc.TenantID, AuditID: av.ID, VerbundID: im.vid,
+			pid, err := im.q.InsertAuditPruefpunktArchiv(ctx, db.InsertAuditPruefpunktArchivParams{TenantID: im.sc.TenantID, AuditID: av.ID, VerbundID: im.vid,
 				ZielobjektID: zid, AnforderungID: aid, Stichprobe: p.Stichprobe, Ergebnis: cmpOr(p.Ergebnis, "offen"), Feststellung: p.Feststellung,
 				Massnahme: p.Massnahme, Verantwortlich: p.Verantwortlich, Termin: termin, Verfolgung: cmpOr(p.Verfolgung, "offen"), Ursache: p.Ursache,
 				UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: p.UmgesetztVon, UmgesetztAm: zeitTs(p.UmgesetztAm), Wirksamkeit: p.Wirksamkeit,
-				GeprueftVon: p.GeprueftVon, GeprueftAm: zeitTs(p.GeprueftAm), UpdatedBy: im.user}); err != nil {
+				GeprueftVon: p.GeprueftVon, GeprueftAm: zeitTs(p.GeprueftAm), UpdatedBy: im.user})
+			if err != nil {
 				if c := pgCode(err); c == pgCheckViolation || c == pgUniqueViolation {
 					return archivFehler{"Audit „" + truncateRunes(x.Titel, 80) + "“: Prüfpunkt " + p.Anforderung.Kennung + " ist unvollständig oder widersprüchlich (z. B. Abweichung ohne Text oder Wirksamkeit von derselben Person geprüft, die umgesetzt hat)"}
 				}
 				return err
 			}
 			im.res.Zaehler["pruefpunkte"]++
+			if p.ID != "" {
+				im.pruefpunkt[p.ID] = pid
+			}
 		}
 	}
 	if zuweisungen > 0 {
 		im.warn("%d Zuweisung(en) von Feststellungen nicht übernommen: bitte unter „Feststellungen“ neu zuweisen", zuweisungen)
+	}
+	return nil
+}
+
+// kommentare imports comments after the objects they refer to; replies
+// after their root. Comments whose object is missing are skipped.
+func (im *archivImporter) kommentare() error {
+	ctx := im.r.Context()
+	neu := map[string]uuid.UUID{}
+	ref := func(m map[string]uuid.UUID, r string) (pgtype.UUID, bool) {
+		if r == "" {
+			return pgtype.UUID{}, true
+		}
+		id, ok := m[r]
+		return pgtype.UUID{Bytes: id, Valid: ok}, ok
+	}
+	for _, x := range im.a.Kommentare {
+		text := strings.TrimSpace(x.Text)
+		zid, ok1 := im.zid(x.Zielobjekt)
+		rid, ok2 := ref(im.risiko, x.Risiko)
+		pid, ok3 := ref(im.pruefpunkt, x.Pruefpunkt)
+		antwort, ok4 := ref(neu, x.AntwortAuf)
+		aid := pgtype.UUID{}
+		ok5 := true
+		if x.Anforderung != nil {
+			id, ok := im.anf[*x.Anforderung]
+			aid, ok5 = pgtype.UUID{Bytes: id, Valid: ok}, ok
+		}
+		if !ok1 || !ok2 || !ok3 || !ok4 || !ok5 || text == "" || utf8.RuneCountInString(text) > 4000 || x.Erstellt.IsZero() {
+			im.res.Uebersprungen++
+			continue
+		}
+		id, err := im.q.InsertKommentarArchiv(ctx, db.InsertKommentarArchivParams{TenantID: im.sc.TenantID, VerbundID: im.vid, Objekt: x.Objekt,
+			ZielobjektID: zid, AnforderungID: aid, RisikoID: rid, PruefpunktID: pid, AntwortAuf: antwort, Text: text,
+			Erledigt: x.Erledigt && x.AntwortAuf == "", ErledigtVon: truncateRunes(x.ErledigtVon, 200), ErledigtAm: zeitTs(x.ErledigtAm),
+			AutorName: truncateRunes(x.Autor, 200), CreatedAt: x.Erstellt})
+		if err != nil {
+			if pgCode(err) == pgCheckViolation {
+				im.res.Uebersprungen++
+				continue
+			}
+			return err
+		}
+		neu[x.ID] = id
+		im.res.Zaehler["kommentare"]++
 	}
 	return nil
 }

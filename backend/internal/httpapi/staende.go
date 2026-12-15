@@ -123,6 +123,8 @@ func aktuellerStand(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, Stan
 	if err != nil {
 		return nil, StandKennzahlen{}, err
 	}
+	// A Stand records the state of the ISMS, not the discussion about it.
+	a.Kommentare = nil
 	d, err := ladeVerbundDatenIn(r, q, vid)
 	if err != nil {
 		return nil, StandKennzahlen{}, err

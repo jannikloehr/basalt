@@ -298,13 +298,14 @@ func (q *Queries) InsertAuditPruefpunkt(ctx context.Context, arg InsertAuditPrue
 	return err
 }
 
-const insertAuditPruefpunktArchiv = `-- name: InsertAuditPruefpunktArchiv :exec
+const insertAuditPruefpunktArchiv = `-- name: InsertAuditPruefpunktArchiv :one
 INSERT INTO audit_pruefpunkt (tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung,
     massnahme, verantwortlich, termin, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit,
     geprueft_von, geprueft_am, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
     $9, $10, $11, $12, $13, $14, $15, $16,
     $17, $18, $19, $20)
+RETURNING id
 `
 
 type InsertAuditPruefpunktArchivParams struct {
@@ -333,8 +334,8 @@ type InsertAuditPruefpunktArchivParams struct {
 // Checkpoint with result and follow-up from a Basalt archive: the table
 // constraints check the finding (text for deviations, four-eyes check of
 // effectiveness) exactly like the follow-up in the application.
-func (q *Queries) InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) error {
-	_, err := q.db.Exec(ctx, insertAuditPruefpunktArchiv,
+func (q *Queries) InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, insertAuditPruefpunktArchiv,
 		arg.TenantID,
 		arg.AuditID,
 		arg.VerbundID,
@@ -356,7 +357,9 @@ func (q *Queries) InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAud
 		arg.GeprueftAm,
 		arg.UpdatedBy,
 	)
-	return err
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const kommendeAudits = `-- name: KommendeAudits :many

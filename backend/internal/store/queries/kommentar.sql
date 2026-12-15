@@ -62,3 +62,19 @@ LIMIT 200;
 UPDATE kommentar u SET anforderung_id = n.id, version = u.version + 1, updated_at = now()
 FROM anforderung a JOIN anforderung n ON n.kennung = a.kennung AND n.katalog_id = @neu_katalog
 WHERE a.id = u.anforderung_id AND a.katalog_id = @alt_katalog AND u.tenant_id = @tenant_id AND u.verbund_id = @verbund_id;
+
+-- name: ListKommentareVerbund :many
+-- All comments of a Verbund for the Basalt archive, roots before replies.
+SELECT * FROM kommentar WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
+ORDER BY (antwort_auf IS NOT NULL), created_at, id;
+
+-- name: InsertKommentarArchiv :one
+-- Comment from a Basalt archive: author name and dates as recorded; no
+-- author username and no mentions (another instance has other people, a
+-- mention would put it on someone's task list).
+INSERT INTO kommentar (tenant_id, verbund_id, objekt, zielobjekt_id, anforderung_id, risiko_id, pruefpunkt_id,
+                       antwort_auf, text, erwaehnt, erledigt, erledigt_von, erledigt_am, autor, autor_name, created_at, updated_at)
+VALUES (@tenant_id, @verbund_id, @objekt, sqlc.narg(zielobjekt_id), sqlc.narg(anforderung_id), sqlc.narg(risiko_id),
+        sqlc.narg(pruefpunkt_id), sqlc.narg(antwort_auf), @text, '{}', @erledigt, @erledigt_von, sqlc.narg(erledigt_am), '', @autor_name,
+        @created_at, @created_at)
+RETURNING id;

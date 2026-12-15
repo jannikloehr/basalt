@@ -158,6 +158,57 @@ func (q *Queries) InsertKommentar(ctx context.Context, arg InsertKommentarParams
 	return i, err
 }
 
+const insertKommentarArchiv = `-- name: InsertKommentarArchiv :one
+INSERT INTO kommentar (tenant_id, verbund_id, objekt, zielobjekt_id, anforderung_id, risiko_id, pruefpunkt_id,
+                       antwort_auf, text, erwaehnt, erledigt, erledigt_von, erledigt_am, autor, autor_name, created_at, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6,
+        $7, $8, $9, '{}', $10, $11, $12, '', $13,
+        $14, $14)
+RETURNING id
+`
+
+type InsertKommentarArchivParams struct {
+	TenantID      string             `json:"tenantId"`
+	VerbundID     uuid.UUID          `json:"verbundId"`
+	Objekt        string             `json:"objekt"`
+	ZielobjektID  pgtype.UUID        `json:"zielobjektId"`
+	AnforderungID pgtype.UUID        `json:"anforderungId"`
+	RisikoID      pgtype.UUID        `json:"risikoId"`
+	PruefpunktID  pgtype.UUID        `json:"pruefpunktId"`
+	AntwortAuf    pgtype.UUID        `json:"antwortAuf"`
+	Text          string             `json:"text"`
+	Erledigt      bool               `json:"erledigt"`
+	ErledigtVon   string             `json:"erledigtVon"`
+	ErledigtAm    pgtype.Timestamptz `json:"erledigtAm"`
+	AutorName     string             `json:"autorName"`
+	CreatedAt     time.Time          `json:"createdAt"`
+}
+
+// Comment from a Basalt archive: author name and dates as recorded; no
+// author username and no mentions (another instance has other people, a
+// mention would put it on someone's task list).
+func (q *Queries) InsertKommentarArchiv(ctx context.Context, arg InsertKommentarArchivParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, insertKommentarArchiv,
+		arg.TenantID,
+		arg.VerbundID,
+		arg.Objekt,
+		arg.ZielobjektID,
+		arg.AnforderungID,
+		arg.RisikoID,
+		arg.PruefpunktID,
+		arg.AntwortAuf,
+		arg.Text,
+		arg.Erledigt,
+		arg.ErledigtVon,
+		arg.ErledigtAm,
+		arg.AutorName,
+		arg.CreatedAt,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const listKommentare = `-- name: ListKommentare :many
 SELECT id, tenant_id, verbund_id, objekt, zielobjekt_id, anforderung_id, risiko_id, pruefpunkt_id, antwort_auf, text, erwaehnt, erledigt, erledigt_von, erledigt_am, autor, autor_name, version, created_at, updated_at FROM kommentar
 WHERE tenant_id = $1 AND verbund_id = $2 AND objekt = $3
@@ -190,6 +241,57 @@ func (q *Queries) ListKommentare(ctx context.Context, arg ListKommentareParams) 
 		arg.RisikoID,
 		arg.PruefpunktID,
 	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Kommentar
+	for rows.Next() {
+		var i Kommentar
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.VerbundID,
+			&i.Objekt,
+			&i.ZielobjektID,
+			&i.AnforderungID,
+			&i.RisikoID,
+			&i.PruefpunktID,
+			&i.AntwortAuf,
+			&i.Text,
+			&i.Erwaehnt,
+			&i.Erledigt,
+			&i.ErledigtVon,
+			&i.ErledigtAm,
+			&i.Autor,
+			&i.AutorName,
+			&i.Version,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listKommentareVerbund = `-- name: ListKommentareVerbund :many
+SELECT id, tenant_id, verbund_id, objekt, zielobjekt_id, anforderung_id, risiko_id, pruefpunkt_id, antwort_auf, text, erwaehnt, erledigt, erledigt_von, erledigt_am, autor, autor_name, version, created_at, updated_at FROM kommentar WHERE tenant_id = $1 AND verbund_id = $2
+ORDER BY (antwort_auf IS NOT NULL), created_at, id
+`
+
+type ListKommentareVerbundParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+// All comments of a Verbund for the Basalt archive, roots before replies.
+func (q *Queries) ListKommentareVerbund(ctx context.Context, arg ListKommentareVerbundParams) ([]Kommentar, error) {
+	rows, err := q.db.Query(ctx, listKommentareVerbund, arg.TenantID, arg.VerbundID)
 	if err != nil {
 		return nil, err
 	}
