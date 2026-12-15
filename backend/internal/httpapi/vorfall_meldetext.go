@@ -241,7 +241,7 @@ func vorfallBericht(v VorfallDTO, von string, b report.Branding) *report.Dokumen
 		grundwerte = append(grundwerte, grundwertName[g])
 	}
 	entdeckt := v.EntdecktAm
-	stamm := report.Tabelle{Titel: "Angaben", Spalten: []string{"Merkmal", "Wert"}, Breiten: []int{4, 9}, BlattName: "Angaben", Zeilen: [][]report.Zelle{
+	stamm := report.Tabelle{Titel: "Angaben", Spalten: []string{"Merkmal", "Angabe"}, Breiten: []int{4, 9}, BlattName: "Angaben", Zeilen: [][]report.Zelle{
 		{{Text: "Beschreibung"}, {Text: v.Beschreibung}},
 		{{Text: "Kategorie"}, {Text: vorfallKategorien[v.Kategorie]}},
 		{{Text: "Entdeckt am"}, {Text: zeitText(&entdeckt)}},
@@ -259,7 +259,7 @@ func vorfallBericht(v VorfallDTO, von string, b report.Branding) *report.Dokumen
 	}
 	abs := []report.Abschnitt{{Titel: "Überblick", Tabellen: []report.Tabelle{stamm}}}
 	if len(v.Fristen) > 0 {
-		t := report.Tabelle{Titel: "Meldefristen", Spalten: []string{"Meldung", "fällig", "übermittelt", "Status"}, Breiten: []int{6, 3, 3, 3}, BlattName: "Fristen"}
+		t := report.Tabelle{Titel: "Meldefristen", Spalten: []string{"Art der Meldung", "fällig", "übermittelt", "Status"}, Breiten: []int{6, 3, 3, 3}, BlattName: "Meldefristen"}
 		for _, f := range v.Fristen {
 			ton := report.TonKein
 			switch f.Status {
@@ -281,7 +281,7 @@ func vorfallBericht(v VorfallDTO, von string, b report.Branding) *report.Dokumen
 		abs = append(abs, report.Abschnitt{Titel: "Meldefristen", Tabellen: []report.Tabelle{t}})
 	}
 	if len(v.Meldungen) > 0 {
-		t := report.Tabelle{Titel: "Übermittelte Meldungen", Spalten: []string{"Meldung", "übermittelt", "durch", "an", "Aktenzeichen"},
+		t := report.Tabelle{Titel: "Übermittelte Meldungen", Spalten: []string{"Art der Meldung", "übermittelt", "übermittelt durch", "übermittelt an", "Aktenzeichen"},
 			Breiten: []int{5, 3, 2, 3, 3}, BlattName: "Meldungen"}
 		for _, m := range v.Meldungen {
 			am := m.UebermitteltAm
@@ -298,7 +298,7 @@ func vorfallBericht(v VorfallDTO, von string, b report.Branding) *report.Dokumen
 		abs = append(abs, report.Abschnitt{Titel: "Betroffene Bereiche", Tabellen: []report.Tabelle{t}})
 	}
 	// Free texts as table cells: they are the organisation's content.
-	bewertung := report.Tabelle{Titel: "Bewertung und Maßnahmen", Spalten: []string{"Merkmal", "Inhalt"}, Breiten: []int{4, 9}, BlattName: "Bewertung"}
+	bewertung := report.Tabelle{Titel: "Bewertung und Maßnahmen", Spalten: []string{"Merkmal", "Angabe"}, Breiten: []int{4, 9}, BlattName: "Bewertung"}
 	for _, x := range []struct{ titel, text string }{
 		{"Auswirkungen", v.Auswirkungen}, {"Kompromittierungsindikatoren", v.Indikatoren}, {"Ursache", v.Ursache},
 		{"Maßnahmen", v.Massnahmen}, {"Lessons Learned", v.LessonsLearned},

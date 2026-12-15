@@ -115,6 +115,14 @@ func TestVorfaelle(t *testing.T) {
 		t.Errorf("Abschlussfrist ab Meldung: %+v", f)
 	}
 
+	// The authority has the case: significance and the reported moment of
+	// awareness stay.
+	if c, _ := erh("alice", `{"erheblich":false,"begruendung":"doch nicht"}`); c != 409 {
+		t.Errorf("Erheblichkeit nach Meldung zurückgenommen: %d", c)
+	}
+	if c, _ := erh("alice", `{"erheblich":true,"begruendung":"x","kenntnisAm":"`+time.Now().Add(-2*time.Hour).UTC().Format(time.RFC3339)+`"}`); c != 409 {
+		t.Errorf("Kenntnis nach Meldung verschoben: %d", c)
+	}
 	// Open periods: banner and portfolio.
 	code, body = do(t, ts, "alice", "GET", "/api/v1/vorfaelle/fristen", "")
 	if s := string(body); code != 200 || !strings.Contains(s, `"art":"abschlussmeldung"`) || !strings.Contains(s, `"art":"dsgvo"`) {

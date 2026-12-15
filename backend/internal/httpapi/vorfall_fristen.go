@@ -106,7 +106,9 @@ func meldefristen(v fristVorfall, jetzt time.Time) []VorfallFrist {
 		}
 	}
 	if v.Personenbezogen {
-		frist("dsgvo", zeitp(v.EntdecktAm.Add(72*time.Hour)), "Art. 33 DSGVO: an die Datenschutz-Aufsichtsbehörde, sofern ein Risiko für Betroffene besteht")
+		// Conservative: from discovering the incident (Art. 33 counts from
+		// becoming aware of the personal data breach, which may be later).
+		frist("dsgvo", zeitp(v.EntdecktAm.Add(72*time.Hour)), "Art. 33 DSGVO, vorsichtig ab Entdeckung gerechnet: an die Datenschutz-Aufsichtsbehörde, sofern ein Risiko für Betroffene besteht")
 	}
 	return out
 }

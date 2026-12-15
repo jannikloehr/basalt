@@ -536,13 +536,14 @@ function Erheblichkeit({ v, verwalten }: { v: Vorfall; verwalten: boolean }) {
   useEffect(() => {
     setWahl(v.erheblich === null ? "offen" : v.erheblich ? "ja" : "nein");
     setBegruendung(v.erheblichBegruendung);
-  }, [v.version, v.erheblich, v.erheblichBegruendung]);
+    if (v.kenntnisAm) setKenntnis(alsLokal(v.kenntnisAm));
+  }, [v.version, v.erheblich, v.erheblichBegruendung, v.kenntnisAm]);
   const speichern = useMutation({
     mutationFn: () =>
       api.erheblichkeit(v.id, {
         erheblich: wahl === "offen" ? null : wahl === "ja",
         begruendung,
-        kenntnisAm: wahl === "ja" ? ausLokal(kenntnis) : null,
+        kenntnisAm: wahl === "ja" && kenntnis ? ausLokal(kenntnis) : null,
         version: v.version,
       }),
     onSuccess: (x) => {
@@ -569,7 +570,13 @@ function Erheblichkeit({ v, verwalten }: { v: Vorfall; verwalten: boolean }) {
         <>
           <SegmentedControl
             value={wahl}
-            onChange={setWahl}
+            onChange={(w) => {
+              // Undecided before: awareness defaults to now, not to when
+              // the page was opened.
+              if (w === "ja" && !v.kenntnisAm)
+                setKenntnis(alsLokal(new Date().toISOString()));
+              setWahl(w);
+            }}
             data={[
               { value: "offen", label: t("noch offen") },
               { value: "ja", label: t("erheblich") },
@@ -950,7 +957,7 @@ function MeldungModal({
     mutationFn: () =>
       api.vorfallMeldung(v.id, {
         art,
-        uebermitteltAm: ausLokal(am),
+        uebermitteltAm: am ? ausLokal(am) : undefined,
         empfaenger,
         aktenzeichen,
         inhalt,

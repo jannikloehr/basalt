@@ -10,9 +10,8 @@ export function VorfallFristenHinweis() {
   const { t } = useTranslation();
   const api = useApi();
   const { data: me } = useMe();
-  const sichtbar =
-    !!me?.tenantId &&
-    !!me.roles?.some((r) => ["grc-admin", "isb", "auditor"].includes(r));
+  // The server lists the incidents the person sees (also as responsible).
+  const sichtbar = !!me?.tenantId;
   const q = useQuery({
     queryKey: ["vorfall-fristen"],
     queryFn: api.vorfallFristen,

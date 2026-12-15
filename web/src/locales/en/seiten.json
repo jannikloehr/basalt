@@ -565,5 +565,6 @@
   "Was ändert sich dauerhaft? Ggf. als Risiko oder Anforderung im betroffenen Informationsverbund übernehmen.": "What changes for good? If needed, take it over as a risk or requirement in the affected information domain.",
   "Kompromittierungsindikatoren": "Indicators of compromise",
   "Lessons Learned": "Lessons learned",
-  "Auswirkungen": "Impact"
+  "Auswirkungen": "Impact",
+  "Art. 33 DSGVO, vorsichtig ab Entdeckung gerechnet: an die Datenschutz-Aufsichtsbehörde, sofern ein Risiko für Betroffene besteht": "Art. 33 GDPR, counted conservatively from discovery: to the data protection authority, unless there is no risk for the persons concerned"
 }

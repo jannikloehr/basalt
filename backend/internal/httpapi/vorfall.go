@@ -403,6 +403,18 @@ func (s *Server) updateVorfall(w http.ResponseWriter, r *http.Request) {
 		if in.EntdecktAm != nil {
 			entdeckt = *in.EntdecktAm
 		}
+		if !entdeckt.Equal(alt.EntdecktAm) {
+			if alt.KenntnisAm.Valid && entdeckt.After(alt.KenntnisAm.Time) {
+				return verfolgungFehler{http.StatusUnprocessableEntity, "Die Entdeckung kann nicht nach der Kenntnis vom erheblichen Vorfall liegen"}
+			}
+			ms, err := q.ListVorfallMeldungen(r.Context(), db.ListVorfallMeldungenParams{TenantID: sc.TenantID, VorfallID: id})
+			if err != nil {
+				return err
+			}
+			if slices.ContainsFunc(ms, func(m db.VorfallMeldung) bool { return m.Art == "dsgvo" }) {
+				return verfolgungFehler{http.StatusConflict, "Nach der Meldung an die Datenschutz-Aufsicht bleibt der gemeldete Zeitpunkt der Entdeckung"}
+			}
+		}
 		abgeschlossen := alt.AbgeschlossenAm
 		switch {
 		case in.Status == "abgeschlossen" && alt.Status != "abgeschlossen":
@@ -477,6 +489,19 @@ func (s *Server) putErheblichkeit(w http.ResponseWriter, r *http.Request) {
 		alt, err := ladeVorfall(r, q, id)
 		if err != nil {
 			return err
+		}
+		ms, err := q.ListVorfallMeldungen(r.Context(), db.ListVorfallMeldungenParams{TenantID: sc.TenantID, VorfallID: id})
+		if err != nil {
+			return err
+		}
+		gemeldet := slices.ContainsFunc(ms, func(m db.VorfallMeldung) bool { return m.Art != "dsgvo" })
+		// The authority has the case: the remaining reports stay due, and
+		// the reported moment of awareness stays as reported.
+		if gemeldet && !(in.Erheblich != nil && *in.Erheblich) {
+			return verfolgungFehler{http.StatusConflict, "Es wurden bereits Meldungen nach § 32 BSIG übermittelt; die Erheblichkeit lässt sich nicht mehr zurücknehmen"}
+		}
+		if gemeldet && in.KenntnisAm != nil && alt.KenntnisAm.Valid && !in.KenntnisAm.Equal(alt.KenntnisAm.Time) {
+			return verfolgungFehler{http.StatusConflict, "Nach übermittelten Meldungen bleibt der gemeldete Zeitpunkt der Kenntnisnahme"}
 		}
 		par := db.SetVorfallErheblichkeitParams{TenantID: sc.TenantID, ID: id, Version: in.Version, ErheblichBegruendung: in.Begruendung}
 		grund := "Erheblichkeit offen"
@@ -674,6 +699,10 @@ func (s *Server) vorfallMelden(r *http.Request, v VorfallDTO, anlass string) {
 	_ = s.tx.InTenant(ctx, scope(r), func(q db.Querier) error {
 		es, err := q.ListMailEmpfaenger(ctx, p.TenantID)
 		for _, e := range es {
+			// Roles are as of the last sign-in: people who left get nothing.
+			if time.Since(e.ZuletztAktiv) > inaktivNach {
+				continue
+			}
 			if slices.ContainsFunc(e.Rollen, func(x string) bool { return slices.Contains(vorfallVerwalter, x) }) || e.Username == v.Zustaendig {
 				empfaenger = append(empfaenger, e.Username)
 			}

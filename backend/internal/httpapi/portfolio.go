@@ -301,6 +301,8 @@ func ICalendar(ts []PortfolioTermin, jetzt time.Time) string {
 			titel = "Frist: " + titel
 		case "access_review":
 			titel = "Fällig: " + titel
+		case "meldung":
+			titel = "Meldefrist: " + titel + " – " + t.Detail
 		default:
 			titel = "Audit: " + titel
 		}
@@ -319,7 +321,7 @@ func ICalendar(ts []PortfolioTermin, jetzt time.Time) string {
 		}
 		beschr += "\nStatus: " + t.Status
 		zeile("DESCRIPTION:" + icalText(beschr))
-		zeile("CATEGORIES:" + icalText(map[string]string{"audit": "Audit", "massnahme": "Frist", "access_review": "Access Review"}[t.Typ]))
+		zeile("CATEGORIES:" + icalText(map[string]string{"audit": "Audit", "massnahme": "Frist", "access_review": "Access Review", "meldung": "Meldefrist"}[t.Typ]))
 		zeile("TRANSP:TRANSPARENT")
 		zeile("END:VEVENT")
 	}

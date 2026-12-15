@@ -1560,7 +1560,7 @@ export function createApi(getToken: () => string | undefined) {
       id: string,
       m: {
         art: MeldungArt;
-        uebermitteltAm: string;
+        uebermitteltAm?: string;
         empfaenger: string;
         aktenzeichen: string;
         inhalt: string;
