@@ -63,6 +63,7 @@ type Archiv struct {
 	BcmRessourcen        []ArchivBcmRessource       `json:"bcmRessourcen,omitempty"`
 	Soa                  []ArchivSoa                `json:"soa,omitempty"`
 	Tisax                []ArchivTisax              `json:"tisax,omitempty"`
+	Audits               []ArchivAudit              `json:"audits,omitempty"`
 	// Netzplan: saved layout, positions by archive object id.
 	Netzplan     map[string]NetzPosition `json:"netzplan,omitempty"`
 	Risikomatrix *RisikoMatrixDTO        `json:"risikomatrix,omitempty"` // informative, not imported
@@ -277,6 +278,42 @@ type ArchivTisax struct {
 	Bemerkung   string `json:"bemerkung,omitempty"`
 }
 
+// ArchivAudit is an audit with its checklist and the follow-up of findings.
+// Names (auditor, implemented/checked by) are historical text; task
+// assignments are not carried (another instance has other people).
+type ArchivAudit struct {
+	Titel       string             `json:"titel"`
+	Art         string             `json:"art"`
+	Katalog     string             `json:"katalog,omitempty"` // Kürzel
+	Beginn      *string            `json:"beginn,omitempty"`
+	Ende        *string            `json:"ende,omitempty"`
+	Auditor     string             `json:"auditor,omitempty"`
+	Umfang      string             `json:"umfang,omitempty"`
+	Status      string             `json:"status"`
+	Pruefpunkte []ArchivPruefpunkt `json:"pruefpunkte,omitempty"`
+}
+
+type ArchivPruefpunkt struct {
+	Zielobjekt       string     `json:"zielobjekt,omitempty"` // empty = Verbund
+	Anforderung      AnfRef     `json:"anforderung"`
+	Stichprobe       bool       `json:"stichprobe,omitempty"`
+	Ergebnis         string     `json:"ergebnis"`
+	Feststellung     string     `json:"feststellung,omitempty"`
+	Massnahme        string     `json:"massnahme,omitempty"`
+	Verantwortlich   string     `json:"verantwortlich,omitempty"`
+	Termin           *string    `json:"termin,omitempty"`
+	Verfolgung       string     `json:"verfolgung,omitempty"`
+	Ursache          string     `json:"ursache,omitempty"`
+	UmsetzungVermerk string     `json:"umsetzungVermerk,omitempty"`
+	UmgesetztVon     string     `json:"umgesetztVon,omitempty"`
+	UmgesetztAm      *time.Time `json:"umgesetztAm,omitempty"`
+	Wirksamkeit      string     `json:"wirksamkeit,omitempty"`
+	GeprueftVon      string     `json:"geprueftVon,omitempty"`
+	GeprueftAm       *time.Time `json:"geprueftAm,omitempty"`
+	// ZugewiesenAn is exported for information and not imported.
+	ZugewiesenAn string `json:"zugewiesenAn,omitempty"`
+}
+
 // --- Export ------------------------------------------------------------------
 
 func uuidStr(u pgtype.UUID) string {
@@ -453,14 +490,14 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		return nil, err
 	}
 	a.Risikomatrix = &m
-	if err := exportModule(r, q, vid, a, ref); err != nil {
+	if err := exportModule(r, q, vid, a, ref, kuerzel); err != nil {
 		return nil, err
 	}
 	return a, nil
 }
 
 // exportModule adds BCM, SoA, TISAX and the network plan layout.
-func exportModule(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv, ref map[uuid.UUID]AnfRef) error {
+func exportModule(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv, ref map[uuid.UUID]AnfRef, kuerzel map[uuid.UUID]string) error {
 	ctx := r.Context()
 	t := scope(r).TenantID
 	bias, err := q.ListBia(ctx, db.ListBiaParams{TenantID: t, VerbundID: vid})
@@ -497,6 +534,37 @@ func exportModule(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv, ref m
 		if ar, ok := ref[x.AnforderungID]; ok {
 			a.Tisax = append(a.Tisax, ArchivTisax{Anforderung: ar, Reifegrad: int2(x.Reifegrad), Bemerkung: x.Bemerkung})
 		}
+	}
+	audits, err := q.ListAuditVorhaben(ctx, db.ListAuditVorhabenParams{TenantID: t, VerbundID: vid})
+	if err != nil {
+		return err
+	}
+	ohne := 0
+	for _, x := range audits {
+		aa := ArchivAudit{Titel: x.Titel, Art: x.Art, Beginn: dateStr(x.Beginn), Ende: dateStr(x.Ende), Auditor: x.Auditor, Umfang: x.Umfang, Status: x.Status}
+		if x.KatalogID.Valid {
+			aa.Katalog = kuerzel[uuid.UUID(x.KatalogID.Bytes)]
+		}
+		pps, err := q.ListAuditPruefpunkte(ctx, db.ListAuditPruefpunkteParams{TenantID: t, AuditID: x.ID})
+		if err != nil {
+			return err
+		}
+		for _, p := range pps {
+			ar, ok := ref[p.AnforderungID]
+			if !ok {
+				ohne++
+				continue
+			}
+			aa.Pruefpunkte = append(aa.Pruefpunkte, ArchivPruefpunkt{Zielobjekt: uuidStr(p.ZielobjektID), Anforderung: ar, Stichprobe: p.Stichprobe,
+				Ergebnis: p.Ergebnis, Feststellung: p.Feststellung, Massnahme: p.Massnahme, Verantwortlich: p.Verantwortlich, Termin: dateStr(p.Termin),
+				Verfolgung: p.Verfolgung, Ursache: p.Ursache, UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: p.UmgesetztVon,
+				UmgesetztAm: zeitPtr(p.UmgesetztAm), Wirksamkeit: p.Wirksamkeit, GeprueftVon: p.GeprueftVon, GeprueftAm: zeitPtr(p.GeprueftAm),
+				ZugewiesenAn: p.ZugewiesenAn})
+		}
+		a.Audits = append(a.Audits, aa)
+	}
+	if ohne > 0 {
+		a.Hinweise = append(a.Hinweise, fmt.Sprintf("%d Prüfpunkt(e) zu Anforderungen aus Katalogen, die dem Verbund nicht zugeordnet sind, fehlen im Archiv.", ohne))
 	}
 	l, err := q.GetNetzplanLayout(ctx, db.GetNetzplanLayoutParams{TenantID: t, VerbundID: vid})
 	switch {
@@ -664,7 +732,7 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(a.Objekte) > 100000 || len(a.Beziehungen) > 500000 || len(a.Umsetzung) > 2000000 ||
-		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 100000 {
+		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 100000 || len(a.Audits) > 1000 {
 		writeProblem(w, http.StatusUnprocessableEntity, "Archiv zu groß")
 		return
 	}
@@ -759,6 +827,8 @@ type archivImporter struct {
 	obj  map[string]uuid.UUID
 	anf  map[AnfRef]uuid.UUID
 	typ  map[string]string
+	// katalogID: catalogs of the new Verbund by Kürzel.
+	katalogID map[string]uuid.UUID
 }
 
 func (im *archivImporter) warn(format string, args ...any) {
@@ -1086,6 +1156,9 @@ func (im *archivImporter) module() error {
 		}
 		im.res.Zaehler["tisax"]++
 	}
+	if err := im.audits(); err != nil {
+		return err
+	}
 	if len(a.Netzplan) > 0 {
 		// Positions belong to objects: new ids, unknown ones dropped.
 		pos := map[string]NetzPosition{}
@@ -1109,6 +1182,71 @@ func (im *archivImporter) module() error {
 	return nil
 }
 
+// audits imports audits with their checklists. The table constraints check
+// the findings (text for deviations; effectiveness checked by a person other
+// than the implementer). Assignments are not taken over: in another
+// instance the username may be someone else, and it would create tasks and
+// mails for them.
+func (im *archivImporter) audits() error {
+	ctx := im.r.Context()
+	zuweisungen := 0
+	for _, x := range im.a.Audits {
+		beginn, e1 := parseDate(x.Beginn)
+		ende, e2 := parseDate(x.Ende)
+		if e1 != nil || e2 != nil {
+			return archivFehler{"ungültiges Datum im Audit „" + truncateRunes(x.Titel, 80) + "“"}
+		}
+		kat := pgtype.UUID{}
+		if id, ok := im.katalogID[x.Katalog]; ok && x.Katalog != "" {
+			kat = pgtype.UUID{Bytes: id, Valid: true}
+		}
+		av, err := im.q.CreateAuditVorhaben(ctx, db.CreateAuditVorhabenParams{TenantID: im.sc.TenantID, VerbundID: im.vid, Titel: truncateRunes(x.Titel, 200),
+			Art: x.Art, KatalogID: kat, Beginn: beginn, Ende: ende, Auditor: truncateRunes(x.Auditor, 200), Umfang: truncateRunes(x.Umfang, 4000),
+			Status: x.Status, CreatedBy: im.user})
+		if err != nil {
+			return err
+		}
+		im.res.Zaehler["audits"]++
+		for _, p := range x.Pruefpunkte {
+			zid, ok1 := im.zid(p.Zielobjekt)
+			aid, ok2 := im.anf[p.Anforderung]
+			if !ok1 || !ok2 {
+				im.res.Uebersprungen++
+				continue
+			}
+			termin, err := parseDate(p.Termin)
+			if err != nil {
+				return archivFehler{"ungültiges Datum in einem Prüfpunkt"}
+			}
+			if p.ZugewiesenAn != "" {
+				zuweisungen++
+			}
+			if err := im.q.InsertAuditPruefpunktArchiv(ctx, db.InsertAuditPruefpunktArchivParams{TenantID: im.sc.TenantID, AuditID: av.ID, VerbundID: im.vid,
+				ZielobjektID: zid, AnforderungID: aid, Stichprobe: p.Stichprobe, Ergebnis: cmpOr(p.Ergebnis, "offen"), Feststellung: p.Feststellung,
+				Massnahme: p.Massnahme, Verantwortlich: p.Verantwortlich, Termin: termin, Verfolgung: cmpOr(p.Verfolgung, "offen"), Ursache: p.Ursache,
+				UmsetzungVermerk: p.UmsetzungVermerk, UmgesetztVon: p.UmgesetztVon, UmgesetztAm: zeitTs(p.UmgesetztAm), Wirksamkeit: p.Wirksamkeit,
+				GeprueftVon: p.GeprueftVon, GeprueftAm: zeitTs(p.GeprueftAm), UpdatedBy: im.user}); err != nil {
+				if c := pgCode(err); c == pgCheckViolation || c == pgUniqueViolation {
+					return archivFehler{"Audit „" + truncateRunes(x.Titel, 80) + "“: Prüfpunkt " + p.Anforderung.Kennung + " ist unvollständig oder widersprüchlich (z. B. Abweichung ohne Text oder Wirksamkeit von derselben Person geprüft, die umgesetzt hat)"}
+				}
+				return err
+			}
+			im.res.Zaehler["pruefpunkte"]++
+		}
+	}
+	if zuweisungen > 0 {
+		im.warn("%d Zuweisung(en) von Feststellungen nicht übernommen: bitte unter „Feststellungen“ neu zuweisen", zuweisungen)
+	}
+	return nil
+}
+
+func zeitTs(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: *t, Valid: true}
+}
+
 // kataloge resolves the catalogs: system catalogs by Kürzel (current
 // version), own catalogs by Kürzel and version or – if missing – created
 // from the archive content.
@@ -1119,6 +1257,7 @@ func (im *archivImporter) kataloge() error {
 		return err
 	}
 	im.anf = map[AnfRef]uuid.UUID{}
+	im.katalogID = map[string]uuid.UUID{}
 	tenant := pgtype.Text{String: im.sc.TenantID, Valid: true}
 	for _, ak := range im.a.Kataloge {
 		var treffer *db.Katalog
@@ -1155,6 +1294,7 @@ func (im *archivImporter) kataloge() error {
 			treffer = &k
 			im.res.Kataloge = append(im.res.Kataloge, k.Titel+" (neu angelegt)")
 		}
+		im.katalogID[ak.Kuerzel] = treffer.ID
 		if err := im.q.AddVerbundKatalog(ctx, db.AddVerbundKatalogParams{TenantID: im.sc.TenantID, VerbundID: im.vid, KatalogID: treffer.ID, CreatedBy: im.user}); err != nil {
 			return err
 		}

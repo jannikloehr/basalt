@@ -128,3 +128,14 @@ WHERE p.tenant_id = @tenant_id AND p.zielobjekt_id = @zielobjekt_id AND p.verfol
 SELECT count(*)::int FROM audit_pruefpunkt p
 WHERE p.tenant_id = @tenant_id AND p.audit_id = @audit_id AND p.verfolgung <> 'geschlossen'
   AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''));
+
+-- name: InsertAuditPruefpunktArchiv :exec
+-- Checkpoint with result and follow-up from a Basalt archive: the table
+-- constraints check the finding (text for deviations, four-eyes check of
+-- effectiveness) exactly like the follow-up in the application.
+INSERT INTO audit_pruefpunkt (tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung,
+    massnahme, verantwortlich, termin, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit,
+    geprueft_von, geprueft_am, updated_by)
+VALUES (@tenant_id, @audit_id, @verbund_id, sqlc.narg(zielobjekt_id), @anforderung_id, @stichprobe, @ergebnis, @feststellung,
+    @massnahme, @verantwortlich, sqlc.narg(termin), @verfolgung, @ursache, @umsetzung_vermerk, @umgesetzt_von, sqlc.narg(umgesetzt_am),
+    @wirksamkeit, @geprueft_von, sqlc.narg(geprueft_am), @updated_by);

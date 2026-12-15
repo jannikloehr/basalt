@@ -298,6 +298,67 @@ func (q *Queries) InsertAuditPruefpunkt(ctx context.Context, arg InsertAuditPrue
 	return err
 }
 
+const insertAuditPruefpunktArchiv = `-- name: InsertAuditPruefpunktArchiv :exec
+INSERT INTO audit_pruefpunkt (tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung,
+    massnahme, verantwortlich, termin, verfolgung, ursache, umsetzung_vermerk, umgesetzt_von, umgesetzt_am, wirksamkeit,
+    geprueft_von, geprueft_am, updated_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+    $9, $10, $11, $12, $13, $14, $15, $16,
+    $17, $18, $19, $20)
+`
+
+type InsertAuditPruefpunktArchivParams struct {
+	TenantID         string             `json:"tenantId"`
+	AuditID          uuid.UUID          `json:"auditId"`
+	VerbundID        uuid.UUID          `json:"verbundId"`
+	ZielobjektID     pgtype.UUID        `json:"zielobjektId"`
+	AnforderungID    uuid.UUID          `json:"anforderungId"`
+	Stichprobe       bool               `json:"stichprobe"`
+	Ergebnis         string             `json:"ergebnis"`
+	Feststellung     string             `json:"feststellung"`
+	Massnahme        string             `json:"massnahme"`
+	Verantwortlich   string             `json:"verantwortlich"`
+	Termin           pgtype.Date        `json:"termin"`
+	Verfolgung       string             `json:"verfolgung"`
+	Ursache          string             `json:"ursache"`
+	UmsetzungVermerk string             `json:"umsetzungVermerk"`
+	UmgesetztVon     string             `json:"umgesetztVon"`
+	UmgesetztAm      pgtype.Timestamptz `json:"umgesetztAm"`
+	Wirksamkeit      string             `json:"wirksamkeit"`
+	GeprueftVon      string             `json:"geprueftVon"`
+	GeprueftAm       pgtype.Timestamptz `json:"geprueftAm"`
+	UpdatedBy        string             `json:"updatedBy"`
+}
+
+// Checkpoint with result and follow-up from a Basalt archive: the table
+// constraints check the finding (text for deviations, four-eyes check of
+// effectiveness) exactly like the follow-up in the application.
+func (q *Queries) InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) error {
+	_, err := q.db.Exec(ctx, insertAuditPruefpunktArchiv,
+		arg.TenantID,
+		arg.AuditID,
+		arg.VerbundID,
+		arg.ZielobjektID,
+		arg.AnforderungID,
+		arg.Stichprobe,
+		arg.Ergebnis,
+		arg.Feststellung,
+		arg.Massnahme,
+		arg.Verantwortlich,
+		arg.Termin,
+		arg.Verfolgung,
+		arg.Ursache,
+		arg.UmsetzungVermerk,
+		arg.UmgesetztVon,
+		arg.UmgesetztAm,
+		arg.Wirksamkeit,
+		arg.GeprueftVon,
+		arg.GeprueftAm,
+		arg.UpdatedBy,
+	)
+	return err
+}
+
 const kommendeAudits = `-- name: KommendeAudits :many
 SELECT a.id, a.verbund_id, v.name AS verbund, a.titel, a.art, a.beginn, a.ende, a.auditor, a.status
 FROM audit_vorhaben a

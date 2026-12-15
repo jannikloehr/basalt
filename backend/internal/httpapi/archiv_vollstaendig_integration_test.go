@@ -3,8 +3,10 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/jannikloehr/basalt/backend/internal/catalog"
@@ -136,5 +138,68 @@ func TestArchivModule(t *testing.T) {
 	kaputt := bytes.Replace(raw, []byte(`"rto": 12`), []byte(`"rto": 9999`), 1)
 	if c, _, s := uploadArchiv(t, ts, "alice", kaputt, true); c != 422 {
 		t.Errorf("invalid BIA accepted: %d %s", c, s)
+	}
+}
+
+// Audits travel with checklist and follow-up of findings; assignments do
+// not (other instance, other people); a hand-made archive cannot fake a
+// four-eyes effectiveness check.
+func TestArchivAudits(t *testing.T) {
+	ts, tdb := newDBServer(t)
+	if err := catalog.ImportBundled(context.Background(), tdb.OwnerURL, slog.New(slog.NewTextHandler(io.Discard, nil))); err != nil {
+		t.Fatal(err)
+	}
+	do(t, ts, "eve", "GET", "/api/v1/me", "")
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Werk"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	code, body = do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/audit-vorhaben", `{"titel":"Internes Audit","art":"intern","auditor":"Frau Prüf","auswahl":{"modus":"alle"}}`)
+	audit := mustJSON[AuditDTO](t, code, 201, body)
+	code, body = do(t, ts, "alice", "GET", "/api/v1/audit-vorhaben/"+audit.ID.String(), "")
+	detail := mustJSON[AuditDetail](t, code, 200, body)
+	p := detail.Pruefpunkte[0]
+	pp := "/api/v1/audit-pruefpunkte/" + p.ID.String()
+	version := p.Version
+	schritt := func(token, pfad, json string) {
+		t.Helper()
+		c, b := do(t, ts, token, "PUT", pfad, strings.Replace(json, "}", fmt.Sprintf(`,"version":%d}`, version), 1))
+		version = mustJSON[PruefpunktDTO](t, c, 200, b).Version
+	}
+	schritt("uta", pp, `{"ergebnis":"nebenabweichung","feststellung":"Schulung fehlt","massnahme":"Schulung nachholen","termin":"2026-01-31"}`)
+	schritt("alice", pp+"/verfolgung", `{"zugewiesenAn":"eve","verfolgung":"offen"}`)
+	schritt("eve", pp+"/verfolgung", `{"zugewiesenAn":"eve","verfolgung":"umgesetzt","ursache":"Kein Plan","umsetzungVermerk":"Schulung am 10.01."}`)
+	schritt("uta", pp+"/verfolgung", `{"zugewiesenAn":"eve","verfolgung":"geschlossen","ursache":"Kein Plan","umsetzungVermerk":"Schulung am 10.01.","wirksamkeit":"Stichprobe belegt"}`)
+
+	code, raw := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/export", "")
+	a := mustJSON[Archiv](t, code, 200, raw)
+	if len(a.Audits) != 1 || len(a.Audits[0].Pruefpunkte) != len(detail.Pruefpunkte) {
+		t.Fatalf("audits: %+v", a.Audits)
+	}
+	c, res, s := uploadArchiv(t, ts, "alice", raw, false)
+	if c != 200 || res.Zaehler["audits"] != 1 || res.Zaehler["pruefpunkte"] != len(detail.Pruefpunkte) || !strings.Contains(strings.Join(res.Warnungen, "|"), "Zuweisung") {
+		t.Fatalf("import: %d %s", c, s)
+	}
+	code, raw2 := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/export", "")
+	a2 := mustJSON[Archiv](t, code, 200, raw2)
+	au := a2.Audits[0]
+	if au.Titel != "Internes Audit" || au.Auditor != "Frau Prüf" || au.Status != a.Audits[0].Status {
+		t.Errorf("audit: %+v", au)
+	}
+	var f *ArchivPruefpunkt
+	for i := range au.Pruefpunkte {
+		if au.Pruefpunkte[i].Ergebnis == "nebenabweichung" {
+			f = &au.Pruefpunkte[i]
+		}
+	}
+	if f == nil || f.Verfolgung != "geschlossen" || f.UmgesetztVon != "eve" || f.GeprueftVon != "uta" || f.Wirksamkeit != "Stichprobe belegt" ||
+		f.GeprueftAm == nil || f.ZugewiesenAn != "" || *f.Termin != "2026-01-31" {
+		t.Errorf("finding: %+v", f)
+	}
+	// The same person cannot have implemented and checked the effectiveness.
+	gefaelscht := bytes.Replace(raw, []byte(`"geprueftVon": "uta"`), []byte(`"geprueftVon": "eve"`), 1)
+	if bytes.Equal(gefaelscht, raw) {
+		t.Fatal("test archive without geprueftVon")
+	}
+	if c, _, s := uploadArchiv(t, ts, "alice", gefaelscht, true); c != 422 || !strings.Contains(s, "Prüfpunkt") {
+		t.Errorf("faked four-eyes check accepted: %d %s", c, s)
 	}
 }

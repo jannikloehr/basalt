@@ -169,6 +169,10 @@ type Querier interface {
 	// Groups that follow the identity provider, with the person's membership.
 	IdpGruppen(ctx context.Context, arg IdpGruppenParams) ([]IdpGruppenRow, error)
 	InsertAuditPruefpunkt(ctx context.Context, arg InsertAuditPruefpunktParams) error
+	// Checkpoint with result and follow-up from a Basalt archive: the table
+	// constraints check the finding (text for deviations, four-eyes check of
+	// effectiveness) exactly like the follow-up in the application.
+	InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) error
 	InsertBcmRessource(ctx context.Context, arg InsertBcmRessourceParams) (BcmRessource, error)
 	InsertBia(ctx context.Context, arg InsertBiaParams) (Bium, error)
 	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
