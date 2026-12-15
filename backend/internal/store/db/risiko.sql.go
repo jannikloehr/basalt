@@ -561,6 +561,39 @@ func (q *Queries) OffeneFreigaben(ctx context.Context, tenantID string) ([]Offen
 	return items, nil
 }
 
+const risikoFreigabeArchiv = `-- name: RisikoFreigabeArchiv :exec
+UPDATE risiko
+SET updated_by = $1, freigabe = $2, freigabe_von = $3, freigabe_am = $4,
+    freigabe_kommentar = $5
+WHERE tenant_id = $6 AND id = $7 AND behandlung = 'akzeptanz'
+`
+
+type RisikoFreigabeArchivParams struct {
+	UpdatedBy         string             `json:"updatedBy"`
+	Freigabe          string             `json:"freigabe"`
+	FreigabeVon       string             `json:"freigabeVon"`
+	FreigabeAm        pgtype.Timestamptz `json:"freigabeAm"`
+	FreigabeKommentar string             `json:"freigabeKommentar"`
+	TenantID          string             `json:"tenantId"`
+	ID                uuid.UUID          `json:"id"`
+}
+
+// Approval from a Basalt archive with its original date and the person who
+// last changed the risk (four-eyes check in the importer). Only meta
+// columns change, so the trigger keeps the approval.
+func (q *Queries) RisikoFreigabeArchiv(ctx context.Context, arg RisikoFreigabeArchivParams) error {
+	_, err := q.db.Exec(ctx, risikoFreigabeArchiv,
+		arg.UpdatedBy,
+		arg.Freigabe,
+		arg.FreigabeVon,
+		arg.FreigabeAm,
+		arg.FreigabeKommentar,
+		arg.TenantID,
+		arg.ID,
+	)
+	return err
+}
+
 const updateRisiko = `-- name: UpdateRisiko :one
 UPDATE risiko
 SET titel = $1, beschreibung = $2, grundwerte = $3,

@@ -203,3 +203,42 @@ func TestArchivAudits(t *testing.T) {
 		t.Errorf("faked four-eyes check accepted: %d %s", c, s)
 	}
 }
+
+// The approval of an accepted risk travels with its date; one that breaks
+// the four-eyes principle is not taken over.
+func TestArchivRisikoFreigabe(t *testing.T) {
+	ts, _ := newDBServer(t)
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Risiken"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	code, raw := do(t, ts, "eve", "PUT", "/api/v1/verbuende/"+vid+"/risiken", `{"gefaehrdung":"G 0.1","haeufigkeit":2,"auswirkung":2,"behandlung":"akzeptanz","begruendung":"Restrisiko tragbar"}`)
+	r := mustJSON[RisikoDTO](t, code, 200, raw)
+	code, raw = do(t, ts, "alice", "POST", "/api/v1/risiken/"+r.ID.String()+"/freigabe", `{"entscheidung":"erteilt","kommentar":"einverstanden","version":`+itoa(int(r.Version))+`}`)
+	frei := mustJSON[RisikoDTO](t, code, 200, raw)
+
+	code, raw = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/export", "")
+	a := mustJSON[Archiv](t, code, 200, raw)
+	if x := a.Risiken[0]; x.Freigabe != "erteilt" || x.FreigabeVon != "alice" || x.GeaendertVon != "eve" {
+		t.Fatalf("export: %+v", x)
+	}
+	c, res, s := uploadArchiv(t, ts, "alice", raw, false)
+	if c != 200 || res.Zaehler["freigaben"] != 1 {
+		t.Fatalf("import: %d %s", c, s)
+	}
+	code, raw2 := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+res.VerbundID.String()+"/risikoanalyse", "")
+	var neu *RisikoDTO
+	for _, o := range mustJSON[RisikoanalyseResponse](t, code, 200, raw2).Objekte {
+		for _, g := range o.Gefaehrdungen {
+			if g.Risiko != nil {
+				neu = g.Risiko
+			}
+		}
+	}
+	if neu == nil || neu.Freigabe != "erteilt" || neu.FreigabeVon != "alice" || neu.FreigabeAm == nil || !neu.FreigabeAm.Equal(*frei.FreigabeAm) || neu.FreigabeKommentar != "einverstanden" {
+		t.Errorf("approval after import: %+v", neu)
+	}
+	// Approved by the person who last changed it: not taken over.
+	selbst := bytes.Replace(raw, []byte(`"freigabeVon": "alice"`), []byte(`"freigabeVon": "eve"`), 1)
+	if c, res, s := uploadArchiv(t, ts, "alice", selbst, true); c != 200 || res.Zaehler["freigaben"] != 0 || !strings.Contains(strings.Join(res.Warnungen, "|"), "Vier-Augen") {
+		t.Errorf("self-approval: %d %s", c, s)
+	}
+}

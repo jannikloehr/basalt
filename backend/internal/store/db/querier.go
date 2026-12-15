@@ -323,6 +323,10 @@ type Querier interface {
 	RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error)
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
+	// Approval from a Basalt archive with its original date and the person who
+	// last changed the risk (four-eyes check in the importer). Only meta
+	// columns change, so the trigger keeps the approval.
+	RisikoFreigabeArchiv(ctx context.Context, arg RisikoFreigabeArchivParams) error
 	SetBrandingLogo(ctx context.Context, arg SetBrandingLogoParams) error
 	SetEinstellungen(ctx context.Context, arg SetEinstellungenParams) (int64, error)
 	SetKatalogAnzahl(ctx context.Context, arg SetKatalogAnzahlParams) error

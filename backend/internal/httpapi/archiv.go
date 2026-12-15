@@ -235,6 +235,13 @@ type ArchivRisiko struct {
 	Begruendung     string   `json:"begruendung,omitempty"`
 	Verantwortlich  string   `json:"verantwortlich,omitempty"`
 	Termin          *string  `json:"termin,omitempty"`
+	// Approval of an accepted risk (BSI 200-3) with the person who last
+	// changed it: the importer checks the four-eyes principle again.
+	GeaendertVon      string     `json:"geaendertVon,omitempty"`
+	Freigabe          string     `json:"freigabe,omitempty"`
+	FreigabeVon       string     `json:"freigabeVon,omitempty"`
+	FreigabeAm        *time.Time `json:"freigabeAm,omitempty"`
+	FreigabeKommentar string     `json:"freigabeKommentar,omitempty"`
 }
 
 type ArchivRisikoObjekt struct {
@@ -470,7 +477,8 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		ar := ArchivRisiko{Zielobjekt: uuidStr(x.ZielobjektID), Gefaehrdung: x.Gefaehrdung, Titel: x.Titel, Beschreibung: x.Beschreibung, Grundwerte: x.Grundwerte,
 			Haeufigkeit: int2(x.Haeufigkeit), Auswirkung: int2(x.Auswirkung), Behandlung: x.Behandlung, Massnahmen: x.Massnahmen,
 			HaeufigkeitRest: int2(x.HaeufigkeitRest), AuswirkungRest: int2(x.AuswirkungRest), Begruendung: x.Begruendung,
-			Verantwortlich: x.Verantwortlich, Termin: dateStr(x.Termin)}
+			Verantwortlich: x.Verantwortlich, Termin: dateStr(x.Termin), GeaendertVon: x.UpdatedBy, Freigabe: x.Freigabe,
+			FreigabeVon: x.FreigabeVon, FreigabeAm: zeitPtr(x.FreigabeAm), FreigabeKommentar: x.FreigabeKommentar}
 		for _, id := range x.AnforderungIds {
 			if r, ok := ref[id]; ok {
 				ar.Anforderungen = append(ar.Anforderungen, r)
@@ -1054,13 +1062,17 @@ func (im *archivImporter) run() error {
 		hr, _ := stufe(in.HaeufigkeitRest)
 		ar, _ := stufe(in.AuswirkungRest)
 		termin, _ := parseDate(in.Termin)
-		if _, err := im.q.InsertRisiko(ctx, db.InsertRisikoParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid, Gefaehrdung: in.Gefaehrdung,
+		neu, err := im.q.InsertRisiko(ctx, db.InsertRisikoParams{TenantID: im.sc.TenantID, VerbundID: v.ID, ZielobjektID: zid, Gefaehrdung: in.Gefaehrdung,
 			Titel: in.Titel, Beschreibung: in.Beschreibung, Grundwerte: in.Grundwerte, Haeufigkeit: h, Auswirkung: au, Behandlung: in.Behandlung,
 			Massnahmen: in.Massnahmen, AnforderungIds: in.AnforderungIDs, HaeufigkeitRest: hr, AuswirkungRest: ar, Begruendung: in.Begruendung,
-			Verantwortlich: in.Verantwortlich, Termin: termin, CreatedBy: im.user}); err != nil {
+			Verantwortlich: in.Verantwortlich, Termin: termin, CreatedBy: im.user})
+		if err != nil {
 			return err
 		}
 		im.res.Zaehler["risiken"]++
+		if err := im.freigabe(neu.ID, x); err != nil {
+			return err
+		}
 	}
 	for _, x := range a.RisikoObjekte {
 		zid, ok := im.obj[x.Zielobjekt]
@@ -1179,6 +1191,26 @@ func (im *archivImporter) module() error {
 		}
 		im.res.Zaehler["netzplan"] = len(pos)
 	}
+	return nil
+}
+
+// freigabe takes over the approval of an accepted risk as recorded – only
+// if it is complete and given by someone other than the person who last
+// changed the risk (four-eyes principle, as in the application).
+func (im *archivImporter) freigabe(id uuid.UUID, x ArchivRisiko) error {
+	if x.Freigabe == "" {
+		return nil
+	}
+	if (x.Freigabe != "erteilt" && x.Freigabe != "abgelehnt") || x.Behandlung != "akzeptanz" || x.FreigabeVon == "" || x.FreigabeAm == nil ||
+		x.GeaendertVon == "" || x.FreigabeVon == x.GeaendertVon || utf8.RuneCountInString(x.FreigabeKommentar) > 2000 {
+		im.warn("Freigabe des Risikos %s nicht übernommen: unvollständig oder nicht im Vier-Augen-Prinzip", truncateRunes(x.Gefaehrdung, 80))
+		return nil
+	}
+	if err := im.q.RisikoFreigabeArchiv(im.r.Context(), db.RisikoFreigabeArchivParams{TenantID: im.sc.TenantID, ID: id, UpdatedBy: x.GeaendertVon,
+		Freigabe: x.Freigabe, FreigabeVon: x.FreigabeVon, FreigabeAm: zeitTs(x.FreigabeAm), FreigabeKommentar: x.FreigabeKommentar}); err != nil {
+		return err
+	}
+	im.res.Zaehler["freigaben"]++
 	return nil
 }
 

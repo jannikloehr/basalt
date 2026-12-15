@@ -111,3 +111,12 @@ GROUP BY g.kennung;
 SELECT gefaehrdung, max(titel)::text AS titel, count(*)::int AS risiken
 FROM risiko WHERE tenant_id = @tenant_id AND gefaehrdung NOT LIKE 'G 0.%'
 GROUP BY gefaehrdung;
+
+-- name: RisikoFreigabeArchiv :exec
+-- Approval from a Basalt archive with its original date and the person who
+-- last changed the risk (four-eyes check in the importer). Only meta
+-- columns change, so the trigger keeps the approval.
+UPDATE risiko
+SET updated_by = @updated_by, freigabe = @freigabe, freigabe_von = @freigabe_von, freigabe_am = @freigabe_am,
+    freigabe_kommentar = @freigabe_kommentar
+WHERE tenant_id = @tenant_id AND id = @id AND behandlung = 'akzeptanz';
