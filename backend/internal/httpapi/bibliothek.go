@@ -6,8 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
@@ -240,6 +240,17 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 					return err
 				}
 				listen = append(listen, l)
+				// Mappings of the attached list (e.g. threats ↔ another
+				// catalog) travel as well; one between catalog and list once.
+				lm, err := q.EigeneMappingsFuer(r.Context(), db.EigeneMappingsFuerParams{TenantID: in.QuelleMandant, Kuerzel: g.Kuerzel})
+				if err != nil {
+					return err
+				}
+				for _, m := range lm {
+					if !slices.ContainsFunc(mappings, func(x db.KatalogMapping) bool { return x.ID == m.ID }) {
+						mappings = append(mappings, m)
+					}
+				}
 			}
 		}
 		return nil
@@ -260,13 +271,23 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 		if neu, err = katalogSchreiben(r.Context(), q, ziel.TenantID, haupt, tenant, "Berater-Bibliothek"); err != nil {
 			return err
 		}
+		system := map[string]bool{haupt.Kuerzel: true}
+		for _, l := range listen {
+			gk, err := katalogSchreiben(r.Context(), q, ziel.TenantID, l, tenant, "Berater-Bibliothek")
+			if err != nil {
+				return err
+			}
+			if err := q.SetZuKatalog(r.Context(), db.SetZuKatalogParams{ZuKatalogID: pgtype.UUID{Bytes: neu.ID, Valid: true}, ID: gk.ID, TenantID: ziel.TenantID}); err != nil {
+				return err
+			}
+			system[l.Kuerzel] = true
+		}
 		// Mappings travel when their other side exists here as well: the
-		// catalog itself or a shipped catalog (e.g. ISO 27001, GS++).
+		// catalog, its lists or a shipped catalog (e.g. ISO 27001, GS++).
 		ks, err := q.ListKataloge(r.Context())
 		if err != nil {
 			return err
 		}
-		system := map[string]bool{haupt.Kuerzel: true}
 		for _, k := range ks {
 			if !k.TenantID.Valid {
 				system[k.Kuerzel] = true
@@ -283,15 +304,6 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			zuordnungen++
-		}
-		for _, l := range listen {
-			gk, err := katalogSchreiben(r.Context(), q, ziel.TenantID, l, tenant, "Berater-Bibliothek")
-			if err != nil {
-				return err
-			}
-			if err := q.SetZuKatalog(r.Context(), db.SetZuKatalogParams{ZuKatalogID: pgtype.UUID{Bytes: neu.ID, Valid: true}, ID: gk.ID, TenantID: ziel.TenantID}); err != nil {
-				return err
-			}
 		}
 		neu, err = q.GetKatalog(r.Context(), neu.ID) // with the requirement count
 		return err
@@ -317,24 +329,72 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 	}{toKatalog(neu), zuordnungen, ohneZiel})
 }
 
-// versionVergleich compares catalog versions numerically where possible
-// ("1.10" > "1.9", "2023" > "2022"); otherwise as text.
+// versionVergleich compares versions in runs of digits and of other
+// characters: numbers numerically ("1.10" > "1.9", "v10" > "v2", "2023" >
+// "2022"), text case-insensitively; trailing zeros do not count ("1.0" ==
+// "1.0.0").
 func versionVergleich(a, b string) int {
-	ta, tb := strings.FieldsFunc(a, versionTrenner), strings.FieldsFunc(b, versionTrenner)
-	for i := 0; i < len(ta) && i < len(tb); i++ {
-		na, ea := strconv.Atoi(ta[i])
-		nb, eb := strconv.Atoi(tb[i])
-		switch {
-		case ea == nil && eb == nil && na != nb:
-			return cmp.Compare(na, nb)
-		case (ea != nil || eb != nil) && ta[i] != tb[i]:
-			return strings.Compare(ta[i], tb[i])
+	ta, tb := versionTeile(a), versionTeile(b)
+	for i := 0; i < len(ta) || i < len(tb); i++ {
+		x, y := "0", "0" // a missing part counts as zero
+		if i < len(ta) {
+			x = ta[i]
+		}
+		if i < len(tb) {
+			y = tb[i]
+		}
+		if c := versionTeilVergleich(x, y); c != 0 {
+			return c
 		}
 	}
-	return cmp.Compare(len(ta), len(tb))
+	return 0
 }
 
-func versionTrenner(r rune) bool { return r == '.' || r == '-' || r == ' ' || r == '_' }
+func versionTeilVergleich(x, y string) int {
+	zx, zy := x[0] >= '0' && x[0] <= '9', y[0] >= '0' && y[0] <= '9'
+	switch {
+	case zx && zy:
+		// Numerically, also beyond int range: without leading zeros the
+		// longer number is the larger.
+		x, y = strings.TrimLeft(x, "0"), strings.TrimLeft(y, "0")
+		return cmp.Or(cmp.Compare(len(x), len(y)), strings.Compare(x, y))
+	case zx != zy:
+		if zx {
+			return 1 // "1.1" > "1.beta"
+		}
+		return -1
+	}
+	return strings.Compare(strings.ToLower(x), strings.ToLower(y))
+}
+
+// versionTeile splits a version into runs of digits and of letters;
+// separators (".", "-", " ", "_" …) only separate.
+func versionTeile(v string) []string {
+	var out []string
+	start, art := -1, 0
+	for i, r := range v + "." {
+		a := 0
+		switch {
+		case r >= '0' && r <= '9':
+			a = 1
+		case unicode.IsLetter(r):
+			a = 2
+		}
+		if a != art && start >= 0 {
+			out = append(out, v[start:i])
+			start = -1
+		}
+		if a != 0 && start < 0 {
+			start = i
+		}
+		art = a
+	}
+	// Trailing zeros do not count.
+	for len(out) > 0 && strings.Trim(out[len(out)-1], "0") == "" && out[len(out)-1][0] == '0' {
+		out = out[:len(out)-1]
+	}
+	return out
+}
 
 // postBrandingAusMandant copies a branding (with logo) from another tenant
 // the person manages. The copy is independent (the first branding of a

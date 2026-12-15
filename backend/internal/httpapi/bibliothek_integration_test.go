@@ -41,6 +41,18 @@ func TestBeraterBibliothek(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The attached threat list has mappings too: to Grundschutz++ and to
+	// its own catalogue (the latter is found from both sides, counted once).
+	var liste string
+	if err := admin.QueryRow(context.Background(), `SELECT kuerzel FROM katalog WHERE zu_katalog_id = $1`, kat.Katalog.ID).Scan(&liste); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range [][2]string{{liste, "GSPP"}, {kat.Katalog.Kuerzel, liste}} {
+		if _, err := admin.Exec(context.Background(), `INSERT INTO katalog_mapping (tenant_id, quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung)
+			VALUES ('acme', $1, 'G.1', $2, 'Z.1', 'intersects-with')`, m[0], m[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	// Listed in globex, not yet present there.
 	code, body := doMandant(t, ts, "isa", "globex", "GET", "/api/v1/kataloge/bibliothek", "")
@@ -64,7 +76,7 @@ func TestBeraterBibliothek(t *testing.T) {
 
 	code, body = doMandant(t, ts, "isa", "globex", "POST", "/api/v1/kataloge/aus-mandant", kopie)
 	neu := mustJSON[Katalog](t, code, 201, body)
-	if z := mustJSON[struct{ Zuordnungen, ZuordnungenOhneZiel int }](t, code, 201, body); z.Zuordnungen != 1 || z.ZuordnungenOhneZiel != 1 {
+	if z := mustJSON[struct{ Zuordnungen, ZuordnungenOhneZiel int }](t, code, 201, body); z.Zuordnungen != 3 || z.ZuordnungenOhneZiel != 1 {
 		t.Errorf("mappings: %+v", z)
 	}
 	var n int
