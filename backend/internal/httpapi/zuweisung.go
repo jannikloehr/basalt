@@ -65,7 +65,7 @@ func meineFeststellungen(ctx context.Context, q db.Querier, tenant, username, he
 
 // merkeBenutzer refreshes the directory entry of the signed-in person.
 func (s *Server) merkeBenutzer(r *http.Request, p auth.Principal) {
-	if p.TenantID == "" || p.Username == "" {
+	if p.TenantID == "" || p.Username == "" || p.APIToken {
 		return
 	}
 	rollen := slices.DeleteFunc(slices.Clone(p.Roles), func(x string) bool { return !slices.Contains(auth.ReadRoles, x) })

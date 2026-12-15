@@ -24,6 +24,7 @@ import {
   IconBuilding,
   IconUserShield,
   IconUsersGroup,
+  IconPlugConnected,
   IconGauge,
   IconBuildingFactory2,
   IconChartDots3,
@@ -503,6 +504,11 @@ function VerwaltungNav({
       to: "/gruppen",
       label: t("Gruppen"),
       icon: IconUsersGroup,
+    },
+    canDelete(me) && {
+      to: "/schnittstellen",
+      label: t("Schnittstellen"),
+      icon: IconPlugConnected,
     },
     me?.tenantId && {
       to: "/einstellungen",

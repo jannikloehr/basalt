@@ -25,6 +25,7 @@ type Querier interface {
 	AnforderungsNamen(ctx context.Context, ids []uuid.UUID) ([]AnforderungsNamenRow, error)
 	// Erasure request: replace the display name; the chain hashes only actor_sub.
 	AnonymizeActor(ctx context.Context, arg AnonymizeActorParams) (int64, error)
+	ApiTokenAufloesen(ctx context.Context, tokenSha256 []byte) (ApiTokenAufloesenRow, error)
 	// 0 when nothing was stored (head moved meanwhile or already stamped).
 	AuditZeitstempelSpeichern(ctx context.Context, arg AuditZeitstempelSpeichernParams) (int64, error)
 	// Time-limited entries that end within the next @tage days (still valid
@@ -41,6 +42,7 @@ type Querier interface {
 	CountZielobjekteByTyp(ctx context.Context, arg CountZielobjekteByTypParams) ([]CountZielobjekteByTypRow, error)
 	CreateAccessReview(ctx context.Context, arg CreateAccessReviewParams) (AccessReview, error)
 	CreateAccessReviewEintrag(ctx context.Context, arg CreateAccessReviewEintragParams) error
+	CreateApiToken(ctx context.Context, arg CreateApiTokenParams) (CreateApiTokenRow, error)
 	CreateAuditVorhaben(ctx context.Context, arg CreateAuditVorhabenParams) (AuditVorhaben, error)
 	CreateAusnahme(ctx context.Context, arg CreateAusnahmeParams) (ModellierungAusnahme, error)
 	CreateBausteinAusschluss(ctx context.Context, arg CreateBausteinAusschlussParams) (BausteinAusschluss, error)
@@ -203,6 +205,7 @@ type Querier interface {
 	ListAnforderungen(ctx context.Context, arg ListAnforderungenParams) ([]ListAnforderungenRow, error)
 	ListAnforderungenByIDs(ctx context.Context, ids []uuid.UUID) ([]ListAnforderungenByIDsRow, error)
 	ListAnforderungenVoll(ctx context.Context, katalogIds []uuid.UUID) ([]Anforderung, error)
+	ListApiToken(ctx context.Context, tenantID string) ([]ListApiTokenRow, error)
 	ListAuditKoepfe(ctx context.Context) ([]AuditKopf, error)
 	ListAuditPruefpunkte(ctx context.Context, arg ListAuditPruefpunkteParams) ([]AuditPruefpunkt, error)
 	ListAuditVorhaben(ctx context.Context, arg ListAuditVorhabenParams) ([]ListAuditVorhabenRow, error)
@@ -370,6 +373,7 @@ type Querier interface {
 	VerbundRechteVon(ctx context.Context, arg VerbundRechteVonParams) ([]VerbundRechteVonRow, error)
 	// Recomputes every hash and checks the link to its predecessor.
 	VerifyChangeChain(ctx context.Context, tenantID string) (VerifyChangeChainRow, error)
+	WiderrufeApiToken(ctx context.Context, arg WiderrufeApiTokenParams) (int64, error)
 	// True if adding quelle → ziel to the inheritance graph closes a cycle,
 	// i.e. quelle is already reachable from ziel.
 	WouldCreateCycle(ctx context.Context, arg WouldCreateCycleParams) (bool, error)

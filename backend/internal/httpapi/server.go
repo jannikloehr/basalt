@@ -164,7 +164,9 @@ func (s *Server) Routes() http.Handler {
 		// (kalender_abo.go).
 		mitToken := auth.Middleware(s.verifier, s.resolveBetrieb, s.log, writeProblem)
 		r.Use(func(next http.Handler) http.Handler {
-			geprueft := mitToken(next)
+			// API tokens of integrations (api_token.go), otherwise the
+			// sign-in token.
+			geprueft := s.mitApiToken(next, mitToken(next))
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if strings.HasPrefix(r.URL.Path, kalenderAboPfad) && r.Method == http.MethodGet {
 					next.ServeHTTP(w, r)
@@ -224,6 +226,9 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/nachweise/{id}/datei", s.downloadNachweis)
 		r.With(s.requireRole(auth.WriteRoles...)).Delete("/nachweise/{id}", s.deleteNachweis)
 		r.With(s.requireRole(auth.ApproveRoles...)).Post("/risiken/{id}/freigabe", s.putRisikoFreigabe)
+		r.With(s.requireRole(auth.DeleteRoles...)).Get("/api-token", s.listApiToken)
+		r.With(s.requireRole(auth.DeleteRoles...)).Post("/api-token", s.createApiToken)
+		r.With(s.requireRole(auth.DeleteRoles...)).Delete("/api-token/{id}", s.deleteApiToken)
 		if !s.Options.MCPAus {
 			r.With(s.requireLeseRolle(auth.ReadRoles...)).Handle("/mcp", s.mcpHandler())
 		}

@@ -70,6 +70,23 @@ type Anforderung struct {
 	Sort                 int32           `json:"sort"`
 }
 
+type ApiToken struct {
+	ID            uuid.UUID          `json:"id"`
+	TenantID      string             `json:"tenantId"`
+	Name          string             `json:"name"`
+	TokenSha256   []byte             `json:"tokenSha256"`
+	Anzeige       string             `json:"anzeige"`
+	Rolle         string             `json:"rolle"`
+	GueltigBis    time.Time          `json:"gueltigBis"`
+	CreatedBy     string             `json:"createdBy"`
+	CreatedByName string             `json:"createdByName"`
+	CreatedAt     time.Time          `json:"createdAt"`
+	WiderrufenAm  pgtype.Timestamptz `json:"widerrufenAm"`
+	WiderrufenVon string             `json:"widerrufenVon"`
+	Zuletzt       pgtype.Timestamptz `json:"zuletzt"`
+	Version       int32              `json:"version"`
+}
+
 type AuditCheckpoint struct {
 	ID           int64     `json:"id"`
 	TenantID     string    `json:"tenantId"`

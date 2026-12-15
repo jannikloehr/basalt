@@ -1435,6 +1435,21 @@ export interface KalenderAbo {
   url?: string; // only right after creating
 }
 
+export interface ApiToken {
+  id: string;
+  name: string;
+  anzeige: string;
+  rolle: "reader" | "editor";
+  gueltigBis: string;
+  createdBy: string;
+  createdByName: string;
+  createdAt: string;
+  widerrufenAm: string | null;
+  widerrufenVon: string;
+  zuletzt: string | null;
+  token?: string; // only right after creating
+}
+
 export interface KatalogUpdateEintrag {
   kennung: string;
   titel: string;
@@ -1885,6 +1900,14 @@ export function createApi(getToken: () => string | undefined) {
     kalenderAbo: () => request<KalenderAbo>("GET", "/me/kalender-abo"),
     kalenderAboAnlegen: () => request<KalenderAbo>("POST", "/me/kalender-abo"),
     kalenderAboWiderrufen: () => request<void>("DELETE", "/me/kalender-abo"),
+    apiTokens: () => request<ApiToken[]>("GET", "/api-token"),
+    apiTokenAnlegen: (t: {
+      name: string;
+      rolle: ApiToken["rolle"];
+      gueltigTage: number;
+    }) => request<ApiToken>("POST", "/api-token", t),
+    apiTokenWiderrufen: (id: string) =>
+      request<void>("DELETE", `/api-token/${id}`),
     setEinstellungen: (e: Record<string, unknown>) =>
       request<Record<string, unknown>>("PUT", "/me/einstellungen", e),
     katalogUpdates: (vid: string) =>

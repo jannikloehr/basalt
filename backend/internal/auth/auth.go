@@ -78,6 +78,9 @@ type Principal struct {
 	// AMR lists the authentication methods of the session (RFC 8176),
 	// e.g. "pwd", "otp".
 	AMR []string `json:"amr"`
+	// APIToken: an integration authenticated with a Basalt API token, not
+	// a person (no personal settings, no directory entry).
+	APIToken bool `json:"apiToken,omitempty"`
 }
 
 // MFARoles must have authenticated with a second factor when MFA is enforced.

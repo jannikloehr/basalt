@@ -30,6 +30,7 @@ func TestRechteNurLesen(t *testing.T) {
 		"nachweis_datei":       {"SELECT", "INSERT", "DELETE"},
 		"vorfall":              {"SELECT", "INSERT", "UPDATE"},
 		"vorfall_meldung":      {"SELECT", "INSERT"},
+		"api_token":            {"SELECT", "INSERT"}, // UPDATE only of the revocation columns
 	}
 	for tabelle, ok := range erlaubt {
 		for _, recht := range []string{"SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"} {
