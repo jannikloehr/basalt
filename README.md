@@ -106,7 +106,7 @@ Bewusst zurückgestellt:
 Kleinere offene Punkte:
 
 - Export: verinice-VNA-Export; draw.io-Netzplan im Report A.1.
-- Netzplan: Import aus draw.io oder Visio, Übernahme aus CMDB oder Netzwerkscans, Ansicht je Geschäftsprozess.
+- Netzplan: Import aus draw.io oder Visio, Übernahme aus CMDB oder Netzwerkscans.
 - Berater-Bibliothek: Katalog-Zuordnungen mitnehmen, Hinweis auf eine neuere Version in der Quelle, gekennzeichnete Branchen-Vorlagen, Aktualisieren abgeleiteter Verbünde.
 - verinice.veo-Import: Linknamen der Grundschutz-Domäne an einem Export mit Verknüpfungen prüfen.
 - Musterverbünde aus IT-Grundschutz-Profilen: Die Profile nennen keine Lizenz und werden deshalb nicht mitgeliefert.

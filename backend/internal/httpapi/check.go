@@ -302,6 +302,8 @@ func (s *Server) handleLadeFehler(w http.ResponseWriter, r *http.Request, err er
 		return true
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
+	case errors.Is(err, errAusschnitt):
+		writeProblem(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, errRegelwerk):
 		writeProblem(w, http.StatusForbidden, "Dieses Regelwerk ist für dich in diesem Informationsverbund nicht freigegeben")
 	case errors.Is(err, propagation.ErrCycle):

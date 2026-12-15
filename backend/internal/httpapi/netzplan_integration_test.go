@@ -109,4 +109,30 @@ func TestNetzplan(t *testing.T) {
 	if code != 200 || !strings.Contains(string(svg), "&lt;b&gt;") || strings.Count(string(svg), "<line") != 3 {
 		t.Errorf("svg: %d %s", code, strconv.Itoa(strings.Count(string(svg), "<line")))
 	}
+
+	// Section for a business process: only what it depends on (web server
+	// via the application), the networks it sits in, connections among them.
+	gp := mk("geschaeftsprozess", "Auftragsannahme", `{}`)
+	app := mk("anwendung", "Shop", `{}`)
+	rel(gp, app, "nutzt", `{}`)
+	rel(app, web, "laeuft_auf", `{}`)
+	code, body = do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan?prozess="+gp, "")
+	a := mustJSON[NetzplanResponse](t, code, 200, body)
+	if a.Ausschnitt == nil || a.Ausschnitt.Name == "" || len(a.Knoten) != 1 || a.Knoten[0].ID.String() != web || len(a.Netze) != 2 {
+		t.Fatalf("section: %+v", a)
+	}
+	for _, v := range a.Verbindungen {
+		if v.Quelle.String() == db || v.Ziel.String() == db || v.Quelle.String() == inet {
+			t.Errorf("connection outside the section: %+v", v)
+		}
+	}
+	code, drawio2 := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan.drawio?prozess="+gp, "")
+	if code != 200 || !strings.Contains(string(drawio2), "Webserver") || strings.Contains(string(drawio2), "Datenbank") {
+		t.Errorf("drawio section: %d", code)
+	}
+	for _, x := range []string{"kaputt", "00000000-0000-0000-0000-000000000001"} {
+		if c, _ := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan?prozess="+x, ""); c != 400 {
+			t.Errorf("prozess=%s: %d", x, c)
+		}
+	}
 }

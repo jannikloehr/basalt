@@ -813,6 +813,8 @@ export interface NetzPosition {
 }
 
 export interface Netzplan {
+  /** Set when the plan shows only what one object depends on. */
+  ausschnitt?: { id: string; name: string; typ: string };
   netze: NetzSegment[];
   knoten: NetzKnoten[];
   verbindungen: NetzVerbindung[];
@@ -2371,8 +2373,12 @@ export function createApi(getToken: () => string | undefined) {
         `/verbuende/${vid}/soa/${control}`,
         e,
       ),
-    netzplan: (vid: string) =>
-      request<Netzplan>("GET", `/verbuende/${vid}/netzplan`),
+    /** prozess: only what this object depends on (section). */
+    netzplan: (vid: string, prozess?: string | null) =>
+      request<Netzplan>(
+        "GET",
+        `/verbuende/${vid}/netzplan${prozess ? `?prozess=${encodeURIComponent(prozess)}` : ""}`,
+      ),
     putNetzplanLayout: (
       vid: string,
       positionen: Record<string, NetzPosition>,
@@ -2395,8 +2401,13 @@ export function createApi(getToken: () => string | undefined) {
         attribute,
         version,
       }),
-    downloadNetzplan: async (vid: string, format: "drawio" | "svg") => {
-      const res = await fetch(`/api/v1/verbuende/${vid}/netzplan.${format}`, {
+    downloadNetzplan: async (
+      vid: string,
+      format: "drawio" | "svg",
+      prozess?: string | null,
+    ) => {
+      const qs = prozess ? `?prozess=${encodeURIComponent(prozess)}` : "";
+      const res = await fetch(`/api/v1/verbuende/${vid}/netzplan.${format}${qs}`, {
         headers: { ...authHeaders(getToken()) },
       });
       if (!res.ok) throw new ApiError(res.status, res.statusText);

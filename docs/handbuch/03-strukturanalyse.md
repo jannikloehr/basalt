@@ -26,3 +26,5 @@ In der Seitenleiste eines Zielobjekts → *Beziehung hinzufügen*. Basalt bietet
 ## Netzplan
 
 **Netzplan** erzeugt den bereinigten Netzplan aus der Strukturanalyse: Netze sind Bereiche, Systeme liegen im angebundenen Netz, gleichartige Komponenten erscheinen als Gruppe. Zone eines Netzes (intern, DMZ, extern) und Merkmale von Verbindungen (Protokoll, verschlüsselt, Außenverbindung) pflegst du direkt dort. Export als SVG oder draw.io; der Report „Bereinigter Netzplan“ enthält zusätzlich eine Vollständigkeitsprüfung.
+
+**Ausschnitt je Geschäftsprozess:** Über die Auswahl oben zeigt der Netzplan nur, wovon ein Geschäftsprozess (oder eine Anwendung) abhängt – entlang derselben Beziehungen wie bei der Schutzbedarfsvererbung („nutzt“, „läuft auf“, „ist angebunden an“ …) –, dazu die Netze dieser Systeme und die Verbindungen dazwischen. Das hilft bei großen Verbünden, bei der Stichprobe im Audit und in Gesprächen mit der Fachseite. Exporte (draw.io, SVG) übernehmen den Ausschnitt; das Layout bearbeitest du im ganzen Verbund.

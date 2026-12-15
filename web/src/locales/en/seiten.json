@@ -592,5 +592,9 @@
   "Schutz von Prototypen: Erprobungsfahrzeuge": "Prototype protection: test vehicles",
   "Schutz von Prototypen: Veranstaltungen und Shootings": "Prototype protection: events and shootings",
   "Datenschutz mit besonderen Kategorien personenbezogener Daten": "Data protection with special categories of personal data",
-  "Als OSCAL exportieren": "Export as OSCAL"
+  "Als OSCAL exportieren": "Export as OSCAL",
+  "Ganzer Informationsverbund": "Whole information domain",
+  "Ausschnitt": "Section",
+  "Ausschnitt für „{{name}}“: nur was davon abhängt (über „nutzt“, „läuft auf“, „ist angebunden an“ …), mit den Netzen und Verbindungen dazwischen. Das Layout bearbeitest du im ganzen Verbund.": "Section for “{{name}}”: only what it depends on (via “uses”, “runs on”, “connected to” …), with the networks and connections between them. Edit the layout in the whole information domain.",
+  "„{{name}}“ hängt noch von keinem IT-System ab. Verbinde in der Strukturanalyse z. B. Prozess → Anwendung („nutzt“) und Anwendung → IT-System („läuft auf“).": "“{{name}}” does not depend on any IT system yet. In the structure analysis, connect e.g. process → application (“uses”) and application → IT system (“runs on”)."
 }

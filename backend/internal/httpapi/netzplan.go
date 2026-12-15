@@ -78,6 +78,9 @@ type NetzplanResponse struct {
 	Gespeichert   bool                    `json:"gespeichert"`
 	LayoutVersion int32                   `json:"layoutVersion"`
 	Pruefung      map[string][]string     `json:"pruefung"` // findings of the completeness check
+	// Ausschnitt: the plan shows only what this object (usually a business
+	// process) depends on (?prozess=).
+	Ausschnitt *NetzAusschnitt `json:"ausschnitt,omitempty"`
 }
 
 var zonen = []string{"intern", "server", "client", "dmz", "management", "ot", "extern"}
@@ -154,6 +157,18 @@ func ladeNetzplan(r *http.Request, q db.Querier, vid uuid.UUID) (*NetzplanRespon
 			}
 		}
 	}
+	if p := r.URL.Query().Get("prozess"); p != "" {
+		id, err := uuid.Parse(p)
+		if err != nil {
+			return nil, nil, errAusschnitt
+		}
+		o, ok := b.objekte[id]
+		if !ok {
+			return nil, nil, errAusschnitt
+		}
+		res.Ausschnitt = &NetzAusschnitt{ID: id, Name: b.zielName(&id), Typ: o.Typ}
+		ausschnitt(res, d.Beziehungen, id)
+	}
 	// Completeness check (200-2: the plan must show all relevant components).
 	name := func(id uuid.UUID) string { return b.zielName(&id) }
 	for _, k := range res.Knoten {
@@ -195,6 +210,63 @@ func ladeNetzplan(r *http.Request, q db.Querier, vid uuid.UUID) (*NetzplanRespon
 		return nil, nil, err
 	}
 	return res, d, nil
+}
+
+type NetzAusschnitt struct {
+	ID   uuid.UUID `json:"id"`
+	Name string    `json:"name"`
+	Typ  string    `json:"typ"`
+}
+
+var errAusschnitt = errors.New("prozess: Zielobjekt dieses Informationsverbunds erwartet")
+
+// ausschnitt reduces the plan to what the object depends on: everything
+// reachable along the inheritance relations (process → application →
+// IT system → network/room), the networks containing those systems and the
+// connections between what is left.
+func ausschnitt(p *NetzplanResponse, bz []db.Beziehung, start uuid.UUID) {
+	vererbung := registry.VererbungTypen()
+	nach := map[uuid.UUID][]uuid.UUID{}
+	for _, e := range bz {
+		if slices.Contains(vererbung, e.Typ) {
+			nach[e.QuelleID] = append(nach[e.QuelleID], e.ZielID)
+		}
+	}
+	drin := map[uuid.UUID]bool{start: true}
+	for offen := []uuid.UUID{start}; len(offen) > 0; {
+		x := offen[len(offen)-1]
+		offen = offen[:len(offen)-1]
+		for _, z := range nach[x] {
+			if !drin[z] {
+				drin[z] = true
+				offen = append(offen, z)
+			}
+		}
+	}
+	knoten := p.Knoten[:0]
+	for _, k := range p.Knoten {
+		if drin[k.ID] {
+			knoten = append(knoten, k)
+			for _, n := range k.Netze {
+				drin[n] = true // the network a system sits in belongs to the picture
+			}
+		}
+	}
+	p.Knoten = knoten
+	netze := p.Netze[:0]
+	for _, n := range p.Netze {
+		if drin[n.ID] {
+			netze = append(netze, n)
+		}
+	}
+	p.Netze = netze
+	vb := p.Verbindungen[:0]
+	for _, v := range p.Verbindungen {
+		if drin[v.Quelle] && drin[v.Ziel] {
+			vb = append(vb, v)
+		}
+	}
+	p.Verbindungen = vb
 }
 
 const (

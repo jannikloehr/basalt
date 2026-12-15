@@ -25,6 +25,7 @@ import {
   Loader,
   Modal,
   SegmentedControl,
+  Select,
   Stack,
   Text,
   TextInput,
@@ -38,7 +39,12 @@ import {
   IconLock,
   IconRefresh,
 } from "@tabler/icons-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { notifications } from "@mantine/notifications";
 import {
   canWrite,
@@ -222,16 +228,43 @@ export function NetzplanPage() {
   const qc = useQueryClient();
   const scheme = useComputedColorScheme("light");
   const { data: me } = useMe();
-  const edit = canWrite(me);
+  const [prozess, setProzess] = useState<string | null>(null);
+  // The layout is saved as a whole: in a section it stays read-only.
+  const edit = canWrite(me) && !prozess;
   const [overlay, setOverlay] = useState("zone");
   const [nurExtern, setNurExtern] = useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [dirty, setDirty] = useState(false);
   const [kante, setKante] = useState<NetzVerbindung | null>(null);
   const q = useQuery({
-    queryKey: ["verbuende", vid, "netzplan"],
-    queryFn: () => api.netzplan(vid),
+    queryKey: ["verbuende", vid, "netzplan", prozess ?? "alle"],
+    queryFn: () => api.netzplan(vid, prozess),
+    placeholderData: keepPreviousData,
   });
+  const objekte = useQuery({
+    queryKey: ["verbuende", vid, "zielobjekte"],
+    queryFn: () => api.listZielobjekte(vid),
+  });
+  const prozesse = (objekte.data ?? [])
+    .filter((o) => o.typ === "geschaeftsprozess" || o.typ === "anwendung")
+    .sort(
+      (a, b) =>
+        a.typ.localeCompare(b.typ) ||
+        `${a.kuerzel} ${a.name}`.localeCompare(`${b.kuerzel} ${b.name}`, "de", {
+          numeric: true,
+        }),
+    )
+    .map((o) => ({
+      value: o.id,
+      label: `${o.kuerzel} ${o.name}`.trim(),
+      group:
+        o.typ === "geschaeftsprozess"
+          ? t("Geschäftsprozesse")
+          : t("Anwendungen"),
+    }));
+  const gruppiert = [t("Geschäftsprozesse"), t("Anwendungen")]
+    .map((g) => ({ group: g, items: prozesse.filter((x) => x.group === g) }))
+    .filter((g) => g.items.length > 0);
   const p = q.data;
 
   useEffect(() => {
@@ -376,7 +409,7 @@ export function NetzplanPage() {
             size="xs"
             variant="light"
             leftSection={<IconDownload size={14} />}
-            onClick={() => api.downloadNetzplan(vid, "drawio")}
+            onClick={() => api.downloadNetzplan(vid, "drawio", prozess)}
           >
             draw.io
           </Button>
@@ -384,7 +417,7 @@ export function NetzplanPage() {
             size="xs"
             variant="light"
             leftSection={<IconDownload size={14} />}
-            onClick={() => api.downloadNetzplan(vid, "svg")}
+            onClick={() => api.downloadNetzplan(vid, "svg", prozess)}
           >
             SVG
           </Button>
@@ -392,6 +425,20 @@ export function NetzplanPage() {
       </Group>
       <Group justify="space-between">
         <Group>
+          <Select
+            size="xs"
+            w={260}
+            clearable
+            searchable
+            placeholder={t("Ganzer Informationsverbund")}
+            aria-label={t("Ausschnitt")}
+            data={gruppiert}
+            value={prozess}
+            onChange={(v) => {
+              setProzess(v);
+              setDirty(false);
+            }}
+          />
           <SegmentedControl
             size="xs"
             value={overlay}
@@ -433,11 +480,24 @@ export function NetzplanPage() {
           </Group>
         )}
       </Group>
+      {p.ausschnitt && (
+        <Text size="sm" c="dimmed">
+          {t(
+            "Ausschnitt für „{{name}}“: nur was davon abhängt (über „nutzt“, „läuft auf“, „ist angebunden an“ …), mit den Netzen und Verbindungen dazwischen. Das Layout bearbeitest du im ganzen Verbund.",
+            { name: p.ausschnitt.name },
+          )}
+        </Text>
+      )}
       {p.netze.length + p.knoten.length === 0 ? (
         <Alert color="gray">
-          {t(
-            "Noch keine Netze oder IT-Systeme erfasst. Lege sie in der Strukturanalyse an und verbinde Systeme mit „ist angebunden an“.",
-          )}
+          {p.ausschnitt
+            ? t(
+                "„{{name}}“ hängt noch von keinem IT-System ab. Verbinde in der Strukturanalyse z. B. Prozess → Anwendung („nutzt“) und Anwendung → IT-System („läuft auf“).",
+                { name: p.ausschnitt.name },
+              )
+            : t(
+                "Noch keine Netze oder IT-Systeme erfasst. Lege sie in der Strukturanalyse an und verbinde Systeme mit „ist angebunden an“.",
+              )}
         </Alert>
       ) : (
         <Card p={0} h="70vh">
