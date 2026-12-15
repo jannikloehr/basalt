@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Sicherheitsvorfälle: erfassen (alle), Erheblichkeit mit Begründung (ISB/Administration), Meldefristen nach § 32 BSIG für wichtige und besonders wichtige Einrichtungen (24 h, 72 h, Abschluss einen Monat nach der Meldung bzw. Fortschrittsmeldung) und nach Art. 33 DSGVO, Entwurf des Meldetexts, übermittelte Meldungen unveränderlich festgehalten, sofortige Benachrichtigung, Hinweis bei offenen Fristen, Meldefristen im Portfolio-Cockpit, Vorfallbericht.
+
 - Stände eines Informationsverbunds: festhalten (auch aus einem Audit), unveränderlich mit Prüfsumme in der Hash-Kette, Vergleich mit einem anderen Stand oder mit heute (Kennzahlen, Zielobjekte, Schutzbedarf, Umsetzung, Risiken; Export PDF/Word/Excel/CSV), Download als Basalt-Archiv, Trend seit dem letzten Stand in der Management Summary.
 - Korrektur: Der Basalt-Archiv-Export eines Verbunds ohne eigene Katalogauswahl enthielt keine Umsetzungen, Ausnahmen und Risiko-Anforderungen (Standardkatalog fehlte).
 - Härtung: Die Laufzeitrolle darf Kettenkopf, Archiv-Checkpoints, Zeitstempel und Weitergaben nicht mehr ändern oder löschen; die Default-Privilegien hatten das zugelassen.

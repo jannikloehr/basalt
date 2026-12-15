@@ -28,6 +28,8 @@ func TestRechteNurLesen(t *testing.T) {
 		"verbund_stand":        {"SELECT", "INSERT"},
 		"verbund_stand_inhalt": {"SELECT", "INSERT"},
 		"nachweis_datei":       {"SELECT", "INSERT", "DELETE"},
+		"vorfall":              {"SELECT", "INSERT", "UPDATE"},
+		"vorfall_meldung":      {"SELECT", "INSERT"},
 	}
 	for tabelle, ok := range erlaubt {
 		for _, recht := range []string{"SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"} {

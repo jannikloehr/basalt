@@ -56,6 +56,7 @@ import {
   IconHelp,
   IconArrowLeft,
   IconTool,
+  IconAlertOctagon,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -103,6 +104,7 @@ import { DarstellungDialog } from "./DarstellungDialog";
 import { lazy, Suspense, useState } from "react";
 import { nachladen } from "../lib/nachladen";
 import { useTranslation } from "react-i18next";
+import { VorfallFristenHinweis } from "./VorfallFristenHinweis";
 import { notifications } from "@mantine/notifications";
 import { SPRACHEN, spracheWechseln } from "../i18n";
 
@@ -569,15 +571,7 @@ function MandantName() {
 /** Small heading that groups navigation entries. */
 function NavGruppe({ titel }: { titel: string }) {
   return (
-    <Text
-      size="sm"
-      fw={600}
-      c="dimmed"
-      px="sm"
-      mt="md"
-      mb={4}
-      aria-hidden
-    >
+    <Text size="sm" fw={600} c="dimmed" px="sm" mt="md" mb={4} aria-hidden>
       {titel}
     </Text>
   );
@@ -745,6 +739,13 @@ export function Shell() {
                 leftSection={<IconBuildingFactory2 size={18} stroke={1.6} />}
                 active={pathname === "/verbuende"}
               />
+              <NavLink
+                component={Link}
+                to="/vorfaelle"
+                label={t("Sicherheitsvorfälle")}
+                leftSection={<IconAlertOctagon size={18} stroke={1.6} />}
+                active={pathname.startsWith("/vorfaelle")}
+              />
               <div role="group" aria-label={t("Bibliothek")}>
                 <NavGruppe titel={t("Bibliothek")} />
                 <NavLink
@@ -793,6 +794,7 @@ export function Shell() {
         tabIndex={-1}
         style={{ outline: "none" }}
       >
+        <VorfallFristenHinweis />
         {/* Pages load tenant data: only once a tenant is known. */}
         <Suspense fallback={<Loader m="xl" />}>
           {!me ? null : !me.betrieb ? (

@@ -356,6 +356,22 @@ func (s *Server) Routes() http.Handler {
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/risikomatrix", s.getRisikoMatrix)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/gefaehrdungen", s.listGefaehrdungen)
 		r.With(s.requireRole(auth.ReadRoles...)).Get("/nis2", s.getNis2)
+		// Security incidents (NIS2 Art. 23 / § 32 BSIG). Everyone may record
+		// one; the list shows the audit side all, others their own.
+		r.Route("/vorfaelle", func(r chi.Router) {
+			r.Use(s.requireRole(auth.ReadRoles...))
+			r.Get("/", s.listVorfaelle)
+			r.Post("/", s.createVorfall)
+			r.Get("/fristen", s.getVorfallFristen)
+			r.Get("/{id}", s.getVorfall)
+			r.Put("/{id}", s.updateVorfall)
+			r.Get("/{id}/meldetext", s.getVorfallMeldetext)
+			r.Get("/{id}/bericht", s.getVorfallBericht)
+			r.With(s.requireRole(vorfallVerwalter...)).Put("/{id}/erheblichkeit", s.putErheblichkeit)
+			r.With(s.requireRole(vorfallVerwalter...)).Post("/{id}/meldungen", s.postVorfallMeldung)
+			r.Post("/{id}/bezuege", s.postVorfallBezug)
+			r.Delete("/{id}/bezuege/{bid}", s.deleteVorfallBezug)
+		})
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/nis2", s.putNis2)
 		r.With(s.requireRole(auth.DeleteRoles...)).Put("/risikomatrix", s.putRisikoMatrix)
 		// Personen & Rechte and access reviews: read by ISB, administration and

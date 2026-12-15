@@ -41,6 +41,8 @@ const VORSCHAU_TAGE = 90;
 
 function zielVon(t: PortfolioTermin) {
   if (t.typ === "access_review") return "/personen";
+  if (t.typ === "meldung")
+    return `/vorfaelle/${t.id.split("-").slice(1, 6).join("-")}`;
   return t.typ === "audit"
     ? `/verbuende/${t.verbundId}/audits/${t.id.replace(/^a-/, "")}`
     : `/verbuende/${t.verbundId}/check`;
@@ -442,14 +444,18 @@ export function MandantenPage() {
                               ? "grape"
                               : x.typ === "access_review"
                                 ? "teal"
-                                : "blue"
+                                : x.typ === "meldung"
+                                  ? "red"
+                                  : "blue"
                           }
                         >
                           {x.typ === "audit"
                             ? artLabel(x.detail)
                             : x.typ === "access_review"
                               ? t("Access Review")
-                              : t("Maßnahme")}
+                              : x.typ === "meldung"
+                                ? t("Meldefrist")
+                                : t("Maßnahme")}
                         </Badge>
                       </Table.Td>
                       <Table.Td>

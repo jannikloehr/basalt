@@ -14,6 +14,7 @@ import (
 type Querier interface {
 	AbschliessenAccessReview(ctx context.Context, arg AbschliessenAccessReviewParams) (AccessReview, error)
 	AddVerbundKatalog(ctx context.Context, arg AddVerbundKatalogParams) error
+	AddVorfallBezug(ctx context.Context, arg AddVorfallBezugParams) error
 	AktiveMandanten(ctx context.Context) ([]string, error)
 	AktuellerKatalogNachTyp(ctx context.Context, typ string) (Katalog, error)
 	AktuellerSystemKatalog(ctx context.Context, kuerzel string) (Katalog, error)
@@ -56,6 +57,8 @@ type Querier interface {
 	CreateVerbundStand(ctx context.Context, arg CreateVerbundStandParams) (VerbundStand, error)
 	CreateVerbundStandInhalt(ctx context.Context, arg CreateVerbundStandInhaltParams) error
 	CreateVerbundWeitergabe(ctx context.Context, arg CreateVerbundWeitergabeParams) error
+	CreateVorfall(ctx context.Context, arg CreateVorfallParams) (Vorfall, error)
+	CreateVorfallMeldung(ctx context.Context, arg CreateVorfallMeldungParams) (VorfallMeldung, error)
 	CreateZielobjekt(ctx context.Context, arg CreateZielobjektParams) (Zielobjekt, error)
 	CreateZielobjektImport(ctx context.Context, arg CreateZielobjektImportParams) (Zielobjekt, error)
 	DeleteAuditPruefpunkt(ctx context.Context, arg DeleteAuditPruefpunktParams) (int64, error)
@@ -98,6 +101,7 @@ type Querier interface {
 	DeleteVerbundUmsetzung(ctx context.Context, arg DeleteVerbundUmsetzungParams) error
 	DeleteVerbundVorlage(ctx context.Context, arg DeleteVerbundVorlageParams) (int64, error)
 	DeleteVerbundZielobjekte(ctx context.Context, arg DeleteVerbundZielobjekteParams) error
+	DeleteVorfallBezug(ctx context.Context, arg DeleteVorfallBezugParams) (int64, error)
 	DeleteZielobjekt(ctx context.Context, arg DeleteZielobjektParams) (int64, error)
 	// Own threats assessed in risk analyses of the tenant.
 	EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error)
@@ -138,6 +142,7 @@ type Querier interface {
 	GetNachweisDatei(ctx context.Context, arg GetNachweisDateiParams) (GetNachweisDateiRow, error)
 	GetNetzplanLayout(ctx context.Context, arg GetNetzplanLayoutParams) (NetzplanLayout, error)
 	GetNis2(ctx context.Context, tenantID string) (Nis2Betroffenheit, error)
+	GetNis2Kategorie(ctx context.Context, tenantID string) (string, error)
 	GetRisiko(ctx context.Context, arg GetRisikoParams) (Risiko, error)
 	GetRisikoEinstellung(ctx context.Context, tenantID string) (RisikoEinstellung, error)
 	GetStandardBranding(ctx context.Context, tenantID string) (Branding, error)
@@ -146,6 +151,7 @@ type Querier interface {
 	GetVerbundStand(ctx context.Context, arg GetVerbundStandParams) (VerbundStand, error)
 	GetVerbundStandInhalt(ctx context.Context, arg GetVerbundStandInhaltParams) ([]byte, error)
 	GetVerbundVorlage(ctx context.Context, arg GetVerbundVorlageParams) (VerbundVorlage, error)
+	GetVorfall(ctx context.Context, arg GetVorfallParams) (Vorfall, error)
 	GetZielobjekt(ctx context.Context, arg GetZielobjektParams) (Zielobjekt, error)
 	// Groups that follow the identity provider, with the person's membership.
 	IdpGruppen(ctx context.Context, arg IdpGruppenParams) ([]IdpGruppenRow, error)
@@ -232,6 +238,7 @@ type Querier interface {
 	// ("SYS.1.1.A16-UA.3"), which belong to the requirement as well.
 	ListMappingsFuer(ctx context.Context, arg ListMappingsFuerParams) ([]KatalogMapping, error)
 	ListMappingsVon(ctx context.Context, arg ListMappingsVonParams) ([]ListMappingsVonRow, error)
+	ListMeldungenFuerVorfaelle(ctx context.Context, arg ListMeldungenFuerVorfaelleParams) ([]ListMeldungenFuerVorfaelleRow, error)
 	// Requirements of the given catalogs with the data the modelling rules need.
 	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)
 	ListNachweise(ctx context.Context, arg ListNachweiseParams) ([]ListNachweiseRow, error)
@@ -253,6 +260,13 @@ type Querier interface {
 	ListVerbundKataloge(ctx context.Context, arg ListVerbundKatalogeParams) ([]Katalog, error)
 	ListVerbundStaende(ctx context.Context, arg ListVerbundStaendeParams) ([]VerbundStand, error)
 	ListVerbundVorlagen(ctx context.Context, tenantID string) ([]VerbundVorlage, error)
+	// Incidents are sensitive: the audit side (ISB, administration, auditors)
+	// sees all, everyone else only the incidents they are in charge of or
+	// recorded (@alle).
+	ListVorfaelle(ctx context.Context, arg ListVorfaelleParams) ([]Vorfall, error)
+	// Only Verbünde the caller may see (row level security).
+	ListVorfallBezuege(ctx context.Context, arg ListVorfallBezuegeParams) ([]ListVorfallBezuegeRow, error)
+	ListVorfallMeldungen(ctx context.Context, arg ListVorfallMeldungenParams) ([]VorfallMeldung, error)
 	ListZielobjekte(ctx context.Context, arg ListZielobjekteParams) ([]Zielobjekt, error)
 	LockAccessReview(ctx context.Context, arg LockAccessReviewParams) (AccessReview, error)
 	LockVerbund(ctx context.Context, arg LockVerbundParams) (Informationsverbund, error)
@@ -296,6 +310,7 @@ type Querier interface {
 	SetKommentarErledigt(ctx context.Context, arg SetKommentarErledigtParams) (Kommentar, error)
 	SetVerbundBeschraenkt(ctx context.Context, arg SetVerbundBeschraenktParams) (int64, error)
 	SetVerbundBranding(ctx context.Context, arg SetVerbundBrandingParams) (int64, error)
+	SetVorfallErheblichkeit(ctx context.Context, arg SetVorfallErheblichkeitParams) (Vorfall, error)
 	// Keeps the approach consistent with the catalogs: "keine" exactly when no
 	// IT-Grundschutz catalog is assigned.
 	SetVorgehensweise(ctx context.Context, arg SetVorgehensweiseParams) error
@@ -337,6 +352,7 @@ type Querier interface {
 	UpdateUmsetzungKatalog(ctx context.Context, arg UpdateUmsetzungKatalogParams) (int64, error)
 	// Optimistic locking: only succeeds when the client sent the current version.
 	UpdateVerbund(ctx context.Context, arg UpdateVerbundParams) (Informationsverbund, error)
+	UpdateVorfall(ctx context.Context, arg UpdateVorfallParams) (Vorfall, error)
 	UpdateZielobjekt(ctx context.Context, arg UpdateZielobjektParams) (Zielobjekt, error)
 	UpsertBenutzer(ctx context.Context, arg UpsertBenutzerParams) error
 	UpsertNis2(ctx context.Context, arg UpsertNis2Params) (Nis2Betroffenheit, error)

@@ -657,6 +657,57 @@ type VerbundWeitergabe struct {
 	CreatedAt      time.Time `json:"createdAt"`
 }
 
+type Vorfall struct {
+	ID                   uuid.UUID          `json:"id"`
+	TenantID             string             `json:"tenantId"`
+	Titel                string             `json:"titel"`
+	Beschreibung         string             `json:"beschreibung"`
+	Kategorie            string             `json:"kategorie"`
+	Grundwerte           []string           `json:"grundwerte"`
+	EntdecktAm           time.Time          `json:"entdecktAm"`
+	Erheblich            pgtype.Bool        `json:"erheblich"`
+	ErheblichBegruendung string             `json:"erheblichBegruendung"`
+	ErheblichVon         string             `json:"erheblichVon"`
+	KenntnisAm           pgtype.Timestamptz `json:"kenntnisAm"`
+	RechtswidrigVerdacht bool               `json:"rechtswidrigVerdacht"`
+	Grenzueberschreitend bool               `json:"grenzueberschreitend"`
+	Personenbezogen      bool               `json:"personenbezogen"`
+	Schweregrad          string             `json:"schweregrad"`
+	Auswirkungen         string             `json:"auswirkungen"`
+	Indikatoren          string             `json:"indikatoren"`
+	Ursache              string             `json:"ursache"`
+	Massnahmen           string             `json:"massnahmen"`
+	LessonsLearned       string             `json:"lessonsLearned"`
+	Status               string             `json:"status"`
+	AbgeschlossenAm      pgtype.Timestamptz `json:"abgeschlossenAm"`
+	Zustaendig           string             `json:"zustaendig"`
+	Version              int32              `json:"version"`
+	CreatedBy            string             `json:"createdBy"`
+	CreatedAt            time.Time          `json:"createdAt"`
+	UpdatedAt            time.Time          `json:"updatedAt"`
+}
+
+type VorfallBezug struct {
+	ID           uuid.UUID   `json:"id"`
+	TenantID     string      `json:"tenantId"`
+	VorfallID    uuid.UUID   `json:"vorfallId"`
+	VerbundID    uuid.UUID   `json:"verbundId"`
+	ZielobjektID pgtype.UUID `json:"zielobjektId"`
+}
+
+type VorfallMeldung struct {
+	ID              uuid.UUID `json:"id"`
+	TenantID        string    `json:"tenantId"`
+	VorfallID       uuid.UUID `json:"vorfallId"`
+	Art             string    `json:"art"`
+	UebermitteltAm  time.Time `json:"uebermitteltAm"`
+	UebermitteltVon string    `json:"uebermitteltVon"`
+	Empfaenger      string    `json:"empfaenger"`
+	Aktenzeichen    string    `json:"aktenzeichen"`
+	Inhalt          string    `json:"inhalt"`
+	CreatedAt       time.Time `json:"createdAt"`
+}
+
 type Zielobjekt struct {
 	ID             uuid.UUID       `json:"id"`
 	TenantID       string          `json:"tenantId"`

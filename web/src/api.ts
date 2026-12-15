@@ -129,7 +129,7 @@ export interface MandantInfo {
 export interface PortfolioTermin {
   mandant: string;
   mandantName: string;
-  typ: "audit" | "massnahme" | "access_review";
+  typ: "audit" | "massnahme" | "access_review" | "meldung";
   id: string;
   verbundId: string;
   verbund: string;
@@ -1173,6 +1173,103 @@ export interface StandVergleich {
   anzahl: Record<string, number>;
 }
 
+export type VorfallStatus = "offen" | "in_bearbeitung" | "abgeschlossen";
+export type MeldungArt =
+  | "fruehe_erstmeldung"
+  | "meldung"
+  | "zwischenmeldung"
+  | "fortschrittsmeldung"
+  | "abschlussmeldung"
+  | "dsgvo";
+
+/** A reporting period of an incident (§ 32 BSIG, Art. 33 GDPR). */
+export interface VorfallFrist {
+  art: MeldungArt;
+  faellig: string | null;
+  erfuellt: string | null;
+  status: "offen" | "ueberfaellig" | "erledigt" | "spaeter";
+  hinweis?: string;
+}
+
+export interface VorfallMeldung {
+  id: string;
+  art: MeldungArt;
+  uebermitteltAm: string;
+  uebermitteltVon: string;
+  empfaenger: string;
+  aktenzeichen: string;
+  inhalt: string;
+}
+
+export interface VorfallBezug {
+  id: string;
+  verbundId: string;
+  verbund: string;
+  zielobjektId: string | null;
+  zielobjekt: string;
+}
+
+export interface Vorfall {
+  id: string;
+  titel: string;
+  beschreibung: string;
+  kategorie: string;
+  grundwerte: string[];
+  entdecktAm: string;
+  erheblich: boolean | null;
+  erheblichBegruendung: string;
+  erheblichVon: string;
+  kenntnisAm: string | null;
+  rechtswidrigVerdacht: boolean;
+  grenzueberschreitend: boolean;
+  personenbezogen: boolean;
+  schweregrad: "" | "gering" | "mittel" | "hoch" | "kritisch";
+  auswirkungen: string;
+  indikatoren: string;
+  ursache: string;
+  massnahmen: string;
+  lessonsLearned: string;
+  status: VorfallStatus;
+  abgeschlossenAm: string | null;
+  zustaendig: string;
+  version: number;
+  createdBy: string;
+  createdAt: string;
+  nis2: boolean;
+  fristen: VorfallFrist[];
+  meldungen?: VorfallMeldung[];
+  bezuege?: VorfallBezug[];
+}
+
+export type VorfallInput = Pick<
+  Vorfall,
+  | "titel"
+  | "beschreibung"
+  | "kategorie"
+  | "grundwerte"
+  | "entdecktAm"
+  | "rechtswidrigVerdacht"
+  | "grenzueberschreitend"
+  | "personenbezogen"
+  | "schweregrad"
+  | "auswirkungen"
+  | "indikatoren"
+  | "ursache"
+  | "massnahmen"
+  | "lessonsLearned"
+  | "status"
+  | "zustaendig"
+  | "version"
+>;
+
+export interface OffeneFrist {
+  vorfallId: string;
+  titel: string;
+  art: MeldungArt;
+  faellig: string;
+  status: "offen" | "ueberfaellig";
+}
+
 export interface ChainVerification {
   events: number;
   valid: boolean;
@@ -1444,6 +1541,51 @@ export function createApi(getToken: () => string | undefined) {
       }
     },
     listVerbuende: () => request<Verbund[]>("GET", "/verbuende"),
+    vorfaelle: () => request<Vorfall[]>("GET", "/vorfaelle"),
+    vorfall: (id: string) => request<Vorfall>("GET", `/vorfaelle/${id}`),
+    createVorfall: (v: Partial<VorfallInput> & { titel: string }) =>
+      request<Vorfall>("POST", "/vorfaelle", v),
+    updateVorfall: (id: string, v: VorfallInput) =>
+      request<Vorfall>("PUT", `/vorfaelle/${id}`, v),
+    erheblichkeit: (
+      id: string,
+      e: {
+        erheblich: boolean | null;
+        begruendung: string;
+        kenntnisAm: string | null;
+        version: number;
+      },
+    ) => request<Vorfall>("PUT", `/vorfaelle/${id}/erheblichkeit`, e),
+    vorfallMeldung: (
+      id: string,
+      m: {
+        art: MeldungArt;
+        uebermitteltAm: string;
+        empfaenger: string;
+        aktenzeichen: string;
+        inhalt: string;
+      },
+    ) => request<Vorfall>("POST", `/vorfaelle/${id}/meldungen`, m),
+    meldetext: (id: string, art: MeldungArt) =>
+      request<{ text: string }>("GET", `/vorfaelle/${id}/meldetext?art=${art}`),
+    vorfallFristen: () => request<OffeneFrist[]>("GET", "/vorfaelle/fristen"),
+    vorfallBezug: (
+      id: string,
+      verbundId: string,
+      zielobjektId: string | null,
+    ) =>
+      request<Vorfall>("POST", `/vorfaelle/${id}/bezuege`, {
+        verbundId,
+        zielobjektId,
+      }),
+    vorfallBezugEntfernen: (id: string, bid: string) =>
+      request<Vorfall>("DELETE", `/vorfaelle/${id}/bezuege/${bid}`),
+    downloadVorfallBericht: (id: string, format: string) =>
+      ladeDatei(
+        getToken(),
+        `/api/v1/vorfaelle/${id}/bericht?format=${format}`,
+        `vorfall.${format}`,
+      ),
     getVerbund: (id: string) => request<Verbund>("GET", `/verbuende/${id}`),
     verbundZugriff: (id: string) =>
       request<VerbundZugriff>("GET", `/verbuende/${id}/zugriff`),
@@ -2279,6 +2421,9 @@ export const canDelete = (me?: Me) => hatRolle(me, ["grc-admin", "isb"]);
 /** Set up: imports, catalogue import, brandings. */
 export const canVerwalten = (me?: Me) =>
   hatRolle(me, ["grc-admin", "isb", "berater"]);
+/** Decide on the significance of incidents, record sent reports. */
+export const canVorfallVerwalten = (me?: Me) =>
+  hatRolle(me, ["grc-admin", "isb"]);
 /** Approve accepted risks. */
 export const canFreigeben = (me?: Me) => hatRolle(me, ["grc-admin", "isb"]);
 /** Plan audits and choose checkpoints. */

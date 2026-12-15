@@ -132,6 +132,14 @@ const Nis2Page = lazyRouteComponent(
   () => import("./pages/Nis2Page"),
   "Nis2Page",
 );
+const VorfaellePage = lazyRouteComponent(
+  () => import("./pages/VorfaellePage"),
+  "VorfaellePage",
+);
+const VorfallPage = lazyRouteComponent(
+  () => import("./pages/VorfaellePage"),
+  "VorfallPage",
+);
 
 const rootRoute = createRootRoute({
   component: Shell,
@@ -268,6 +276,16 @@ const nis2Route = createRoute({
   path: "/nis2",
   component: Nis2Page,
 });
+const vorfaelleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vorfaelle",
+  component: VorfaellePage,
+});
+const vorfallRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/vorfaelle/$id",
+  component: VorfallPage,
+});
 const gefaehrdungenRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/gefaehrdungen",
@@ -332,6 +350,8 @@ export const router = createRouter({
     hilfeKapitelRoute,
     gefaehrdungenRoute,
     nis2Route,
+    vorfaelleRoute,
+    vorfallRoute,
     verbundRoute.addChildren([
       overviewRoute,
       strukturRoute,

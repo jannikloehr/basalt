@@ -52,7 +52,7 @@ type PortfolioMandant struct {
 type PortfolioTermin struct {
 	Mandant      string    `json:"mandant"`
 	MandantName  string    `json:"mandantName"`
-	Typ          string    `json:"typ"` // audit | massnahme | access_review
+	Typ          string    `json:"typ"` // audit | massnahme | access_review | meldung
 	ID           string    `json:"id"`  // stable, also the iCal UID
 	VerbundID    uuid.UUID `json:"verbundId"`
 	Verbund      string    `json:"verbund"`
@@ -184,6 +184,17 @@ func (s *Server) portfolio(r *http.Request) PortfolioResponse {
 					if t.Datum != "" {
 						ts = append(ts, t)
 					}
+				}
+				// Reporting periods of security incidents (NIS2 / § 32 BSIG).
+				fristen, err := offeneFristenFuer(r.Context(), q, m.ID, pm.Username, pm.HasAnyRole(auth.AuditRoles...))
+				if err != nil {
+					return err
+				}
+				for _, f := range fristen {
+					lokal := f.Faellig.In(berlin)
+					ts = append(ts, PortfolioTermin{Mandant: m.ID, Typ: "meldung", ID: "v-" + f.VorfallID + "-" + f.Art,
+						Titel: meldungArten[f.Art] + " bis " + lokal.Format("15:04") + " Uhr", Detail: f.Titel,
+						Datum: lokal.Format(time.DateOnly), Status: f.Status, Ueberfaellig: f.Status == "ueberfaellig"})
 				}
 				as, err := q.KommendeAudits(r.Context(), db.KommendeAuditsParams{TenantID: m.ID, Grenze: portfolioAuditsJeMandant})
 				if err != nil {
