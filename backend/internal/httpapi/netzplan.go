@@ -66,6 +66,10 @@ type NetzPosition struct {
 	H *float64 `json:"h,omitempty"`
 }
 
+func (p NetzPosition) gueltig() bool {
+	return abs(p.X) <= 1e6 && abs(p.Y) <= 1e6 && (p.W == nil || (*p.W >= 50 && *p.W <= 1e5)) && (p.H == nil || (*p.H >= 30 && *p.H <= 1e5))
+}
+
 type NetzplanResponse struct {
 	Netze         []NetzSegment           `json:"netze"`
 	Knoten        []NetzKnoten            `json:"knoten"`
@@ -282,7 +286,7 @@ func (s *Server) putNetzplanLayout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for k, p := range in.Positionen {
-		if _, err := uuid.Parse(k); err != nil || abs(p.X) > 1e6 || abs(p.Y) > 1e6 || (p.W != nil && (*p.W < 50 || *p.W > 1e5)) || (p.H != nil && (*p.H < 30 || *p.H > 1e5)) {
+		if _, err := uuid.Parse(k); err != nil || !p.gueltig() {
 			writeProblem(w, http.StatusUnprocessableEntity, "invalid position")
 			return
 		}

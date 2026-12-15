@@ -237,6 +237,41 @@ func (s *Server) getBcm(w http.ResponseWriter, r *http.Request) {
 
 func stunden(v *int) bool { return v == nil || (*v >= 0 && *v <= 100000) }
 
+// biaFehler checks a business impact analysis (also from an archive); ""
+// when valid.
+func biaFehler(schadenIn map[string][]int, mtaManuell, rto, rpo *int, notbetrieb, begruendung string) string {
+	for k, v := range schadenIn {
+		if !slices.ContainsFunc(biaKategorien, func(c struct {
+			Key   string `json:"key"`
+			Label string `json:"label"`
+		}) bool {
+			return c.Key == k
+		}) || len(v) > len(biaZeitfenster) {
+			return "schaden: unbekannte Kategorie oder zu viele Zeitfenster"
+		}
+		for i, x := range v {
+			if x < 0 || x > 4 || (i > 0 && x < v[i-1]) {
+				return "Schadenshöhe 0–4, über die Zeit nicht abnehmend"
+			}
+		}
+	}
+	mta := mtaManuell
+	if mta == nil {
+		mta = mtaAus(schadenIn)
+	}
+	switch {
+	case !stunden(mtaManuell) || !stunden(rto) || !stunden(rpo) || (mtaManuell != nil && *mtaManuell < 1):
+		return "Stundenangaben 0–100000"
+	case rto != nil && mta != nil && *rto > *mta:
+		return fmt.Sprintf("Die Wiederanlaufzeit (RTO) muss kleiner oder gleich der maximal tolerierbaren Ausfallzeit (%d h) sein", *mta)
+	case mtaManuell != nil && strings.TrimSpace(begruendung) == "":
+		return "Eine manuell festgelegte MTA muss begründet werden"
+	case utf8.RuneCountInString(notbetrieb) > 4000 || utf8.RuneCountInString(begruendung) > 4000:
+		return "text too long"
+	}
+	return ""
+}
+
 func (s *Server) putBia(w http.ResponseWriter, r *http.Request) {
 	vid, ok := pathID(w, r)
 	if !ok {
@@ -260,40 +295,13 @@ func (s *Server) putBia(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	for k, v := range in.Schaden {
-		if !slices.ContainsFunc(biaKategorien, func(c struct {
-			Key   string `json:"key"`
-			Label string `json:"label"`
-		}) bool {
-			return c.Key == k
-		}) || len(v) > len(biaZeitfenster) {
-			writeProblem(w, http.StatusUnprocessableEntity, "schaden: unbekannte Kategorie oder zu viele Zeitfenster")
-			return
-		}
-		for i, x := range v {
-			if x < 0 || x > 4 || (i > 0 && x < v[i-1]) {
-				writeProblem(w, http.StatusUnprocessableEntity, "Schadenshöhe 0–4, über die Zeit nicht abnehmend")
-				return
-			}
-		}
+	if msg := biaFehler(in.Schaden, in.MtaManuell, in.Rto, in.Rpo, in.Notbetrieb, in.Begruendung); msg != "" {
+		writeProblem(w, http.StatusUnprocessableEntity, msg)
+		return
 	}
 	mta := in.MtaManuell
 	if mta == nil {
 		mta = mtaAus(in.Schaden)
-	}
-	switch {
-	case !stunden(in.MtaManuell) || !stunden(in.Rto) || !stunden(in.Rpo) || (in.MtaManuell != nil && *in.MtaManuell < 1):
-		writeProblem(w, http.StatusUnprocessableEntity, "Stundenangaben 0–100000")
-		return
-	case in.Rto != nil && mta != nil && *in.Rto > *mta:
-		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("Die Wiederanlaufzeit (RTO) muss kleiner oder gleich der maximal tolerierbaren Ausfallzeit (%d h) sein", *mta))
-		return
-	case in.MtaManuell != nil && strings.TrimSpace(in.Begruendung) == "":
-		writeProblem(w, http.StatusUnprocessableEntity, "Eine manuell festgelegte MTA muss begründet werden")
-		return
-	case utf8.RuneCountInString(in.Notbetrieb) > 4000 || utf8.RuneCountInString(in.Begruendung) > 4000:
-		writeProblem(w, http.StatusUnprocessableEntity, "text too long")
-		return
 	}
 	schaden, _ := json.Marshal(in.Schaden)
 	if in.Schaden == nil {

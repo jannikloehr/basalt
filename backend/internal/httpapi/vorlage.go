@@ -262,10 +262,20 @@ func (s *Server) vorlageVerweigert(r *http.Request, in VorlageInput, grund strin
 // needs and free text (descriptions, attributes, justifications) only on
 // request.
 func vorlageFiltern(a *Archiv, in VorlageInput) {
+	// The template is the structure and modelling, not the state of the
+	// source: no implementation, risks, BIA, SoA or TISAX assessment (they
+	// may also come from another client). The test TestVorlageFilterVollstaendig
+	// fails for archive fields not decided here.
 	a.Umsetzung = nil
 	a.Risiken = nil
 	a.RisikoObjekte = nil
 	a.Risikomatrix = nil
+	a.Nachweise = nil
+	a.Bia = nil
+	a.BcmRessourcen = nil
+	a.Soa = nil
+	a.Tisax = nil
+	a.Hinweise = nil
 	for i := range a.Objekte {
 		o := &a.Objekte[i]
 		o.Verantwortlich, o.ExternalID = "", ""

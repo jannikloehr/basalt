@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
@@ -32,8 +33,11 @@ import (
 // catalogs are embedded completely.
 
 const (
-	archivFormat  = "basalt-archiv"
-	archivVersion = 1
+	archivFormat = "basalt-archiv"
+	// Version 2 adds BCM, SoA, TISAX and the network plan layout; version-1
+	// archives (and stored Stände) stay importable. An older instance refuses
+	// version 2 instead of silently dropping what it does not know.
+	archivVersion = 2
 	maxArchiv     = 64 << 20
 )
 
@@ -55,7 +59,13 @@ type Archiv struct {
 	Umsetzung            []ArchivUmsetzung          `json:"umsetzung"`
 	Risiken              []ArchivRisiko             `json:"risiken"`
 	RisikoObjekte        []ArchivRisikoObjekt       `json:"risikoObjekte"`
-	Risikomatrix         *RisikoMatrixDTO           `json:"risikomatrix,omitempty"` // informative, not imported
+	Bia                  []ArchivBia                `json:"bia,omitempty"`
+	BcmRessourcen        []ArchivBcmRessource       `json:"bcmRessourcen,omitempty"`
+	Soa                  []ArchivSoa                `json:"soa,omitempty"`
+	Tisax                []ArchivTisax              `json:"tisax,omitempty"`
+	// Netzplan: saved layout, positions by archive object id.
+	Netzplan     map[string]NetzPosition `json:"netzplan,omitempty"`
+	Risikomatrix *RisikoMatrixDTO        `json:"risikomatrix,omitempty"` // informative, not imported
 	// Evidence files; only in a full export, never in templates.
 	Nachweise []ArchivNachweis `json:"nachweise,omitempty"`
 	// Hinweise of the export, e.g. evidence left out because of the size limit.
@@ -230,6 +240,41 @@ type ArchivRisikoObjekt struct {
 	Zielobjekt   string `json:"zielobjekt"`
 	Erforderlich bool   `json:"erforderlich"`
 	Begruendung  string `json:"begruendung"`
+}
+
+// ArchivBia is the business impact analysis of a process (BSI 200-4).
+type ArchivBia struct {
+	Zielobjekt  string           `json:"zielobjekt"`
+	Schaden     map[string][]int `json:"schaden,omitempty"`
+	MtaManuell  *int             `json:"mtaManuell,omitempty"`
+	Rto         *int             `json:"rto,omitempty"`
+	Rpo         *int             `json:"rpo,omitempty"`
+	Notbetrieb  string           `json:"notbetrieb,omitempty"`
+	Begruendung string           `json:"begruendung,omitempty"`
+}
+
+type ArchivBcmRessource struct {
+	Zielobjekt string `json:"zielobjekt"`
+	Waz        *int   `json:"waz,omitempty"`
+	Rpo        *int   `json:"rpo,omitempty"`
+	Bemerkung  string `json:"bemerkung,omitempty"`
+}
+
+// ArchivSoa is an entry of the ISO 27001 statement of applicability.
+type ArchivSoa struct {
+	Control     string   `json:"control"`
+	Anwendbar   bool     `json:"anwendbar"`
+	Gruende     []string `json:"gruende,omitempty"`
+	Begruendung string   `json:"begruendung,omitempty"`
+	Status      string   `json:"status,omitempty"`
+	Bemerkung   string   `json:"bemerkung,omitempty"`
+}
+
+// ArchivTisax is the maturity of a VDA ISA control.
+type ArchivTisax struct {
+	Anforderung AnfRef `json:"anforderung"`
+	Reifegrad   *int   `json:"reifegrad,omitempty"`
+	Bemerkung   string `json:"bemerkung,omitempty"`
 }
 
 // --- Export ------------------------------------------------------------------
@@ -408,7 +453,62 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		return nil, err
 	}
 	a.Risikomatrix = &m
+	if err := exportModule(r, q, vid, a, ref); err != nil {
+		return nil, err
+	}
 	return a, nil
+}
+
+// exportModule adds BCM, SoA, TISAX and the network plan layout.
+func exportModule(r *http.Request, q db.Querier, vid uuid.UUID, a *Archiv, ref map[uuid.UUID]AnfRef) error {
+	ctx := r.Context()
+	t := scope(r).TenantID
+	bias, err := q.ListBia(ctx, db.ListBiaParams{TenantID: t, VerbundID: vid})
+	if err != nil {
+		return err
+	}
+	for _, x := range bias {
+		ab := ArchivBia{Zielobjekt: x.ZielobjektID.String(), MtaManuell: i4(x.MtaStunden), Rto: i4(x.RtoStunden), Rpo: i4(x.RpoStunden),
+			Notbetrieb: x.Notbetrieb, Begruendung: x.Begruendung}
+		if err := json.Unmarshal(x.Schaden, &ab.Schaden); err != nil {
+			return err
+		}
+		a.Bia = append(a.Bia, ab)
+	}
+	res, err := q.ListBcmRessourcen(ctx, db.ListBcmRessourcenParams{TenantID: t, VerbundID: vid})
+	if err != nil {
+		return err
+	}
+	for _, x := range res {
+		a.BcmRessourcen = append(a.BcmRessourcen, ArchivBcmRessource{Zielobjekt: x.ZielobjektID.String(), Waz: i4(x.WazStunden), Rpo: i4(x.RpoStunden), Bemerkung: x.Bemerkung})
+	}
+	soa, err := q.ListSoa(ctx, db.ListSoaParams{TenantID: t, VerbundID: vid})
+	if err != nil {
+		return err
+	}
+	for _, x := range soa {
+		a.Soa = append(a.Soa, ArchivSoa{Control: x.Control, Anwendbar: x.Anwendbar, Gruende: x.Gruende, Begruendung: x.Begruendung, Status: x.Status.String, Bemerkung: x.Bemerkung})
+	}
+	tx, err := q.ListTisax(ctx, db.ListTisaxParams{TenantID: t, VerbundID: vid})
+	if err != nil {
+		return err
+	}
+	for _, x := range tx {
+		if ar, ok := ref[x.AnforderungID]; ok {
+			a.Tisax = append(a.Tisax, ArchivTisax{Anforderung: ar, Reifegrad: int2(x.Reifegrad), Bemerkung: x.Bemerkung})
+		}
+	}
+	l, err := q.GetNetzplanLayout(ctx, db.GetNetzplanLayoutParams{TenantID: t, VerbundID: vid})
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return err
+	default:
+		if err := json.Unmarshal(l.Positionen, &a.Netzplan); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
@@ -559,11 +659,12 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, "kein Basalt-Archiv")
 		return
 	}
-	if a.Version != archivVersion {
+	if a.Version < 1 || a.Version > archivVersion {
 		writeProblem(w, http.StatusUnprocessableEntity, fmt.Sprintf("Archivversion %d wird nicht unterstützt", a.Version))
 		return
 	}
-	if len(a.Objekte) > 100000 || len(a.Beziehungen) > 500000 || len(a.Umsetzung) > 2000000 {
+	if len(a.Objekte) > 100000 || len(a.Beziehungen) > 500000 || len(a.Umsetzung) > 2000000 ||
+		len(a.Bia) > 100000 || len(a.BcmRessourcen) > 100000 || len(a.Soa) > 1000 || len(a.Tisax) > 10000 || len(a.Netzplan) > 100000 {
 		writeProblem(w, http.StatusUnprocessableEntity, "Archiv zu groß")
 		return
 	}
@@ -902,8 +1003,108 @@ func (im *archivImporter) run() error {
 			return err
 		}
 	}
+	if err := im.module(); err != nil {
+		return err
+	}
 	if im.res.Uebersprungen > 0 {
 		im.warn("%d Einträge konnten nicht zugeordnet werden und wurden übersprungen", im.res.Uebersprungen)
+	}
+	return nil
+}
+
+// module imports BCM, SoA, TISAX and the network plan layout, checked like
+// the input in the application.
+func (im *archivImporter) module() error {
+	ctx := im.r.Context()
+	a, t := im.a, im.sc.TenantID
+	for _, x := range a.Bia {
+		zid, ok := im.obj[x.Zielobjekt]
+		if !ok {
+			im.res.Uebersprungen++
+			continue
+		}
+		if msg := biaFehler(x.Schaden, x.MtaManuell, x.Rto, x.Rpo, x.Notbetrieb, x.Begruendung); msg != "" {
+			return archivFehler{"Business-Impact-Analyse: " + msg}
+		}
+		schaden, _ := json.Marshal(x.Schaden)
+		if x.Schaden == nil {
+			schaden = []byte("{}")
+		}
+		if _, err := im.q.InsertBia(ctx, db.InsertBiaParams{TenantID: t, VerbundID: im.vid, ZielobjektID: zid, Schaden: schaden,
+			MtaStunden: toI4(x.MtaManuell), RtoStunden: toI4(x.Rto), RpoStunden: toI4(x.Rpo), Notbetrieb: x.Notbetrieb, Begruendung: x.Begruendung, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["bia"]++
+	}
+	for _, x := range a.BcmRessourcen {
+		zid, ok := im.obj[x.Zielobjekt]
+		if !ok {
+			im.res.Uebersprungen++
+			continue
+		}
+		if !stunden(x.Waz) || !stunden(x.Rpo) || utf8.RuneCountInString(x.Bemerkung) > 4000 {
+			return archivFehler{"BCM-Ressource: Stundenangaben 0–100000, Bemerkung höchstens 4000 Zeichen"}
+		}
+		if _, err := im.q.InsertBcmRessource(ctx, db.InsertBcmRessourceParams{TenantID: t, VerbundID: im.vid, ZielobjektID: zid,
+			WazStunden: toI4(x.Waz), RpoStunden: toI4(x.Rpo), Bemerkung: x.Bemerkung, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["bcmRessourcen"]++
+	}
+	controls := soaControls()
+	for _, x := range a.Soa {
+		if !slices.Contains(controls, x.Control) {
+			im.res.Uebersprungen++
+			continue
+		}
+		if !x.Anwendbar && strings.TrimSpace(x.Begruendung) == "" {
+			return archivFehler{"Anwendbarkeitserklärung " + x.Control + ": Ausschluss ohne Begründung"}
+		}
+		if _, err := im.q.InsertSoa(ctx, db.InsertSoaParams{TenantID: t, VerbundID: im.vid, Control: x.Control, Anwendbar: x.Anwendbar,
+			Gruende: nonNilStr(x.Gruende), Begruendung: x.Begruendung, Status: pgtype.Text{String: x.Status, Valid: x.Status != ""},
+			Bemerkung: x.Bemerkung, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["soa"]++
+	}
+	for _, x := range a.Tisax {
+		aid, ok := im.anf[x.Anforderung]
+		if !ok {
+			im.res.Uebersprungen++
+			continue
+		}
+		rg := pgtype.Int2{}
+		if x.Reifegrad != nil {
+			if *x.Reifegrad < 0 || *x.Reifegrad > 5 {
+				return archivFehler{"TISAX: Reifegrad 0–5"}
+			}
+			rg = pgtype.Int2{Int16: int16(*x.Reifegrad), Valid: true}
+		}
+		if _, err := im.q.InsertTisax(ctx, db.InsertTisaxParams{TenantID: t, VerbundID: im.vid, AnforderungID: aid, Reifegrad: rg,
+			Bemerkung: x.Bemerkung, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["tisax"]++
+	}
+	if len(a.Netzplan) > 0 {
+		// Positions belong to objects: new ids, unknown ones dropped.
+		pos := map[string]NetzPosition{}
+		if len(a.Netzplan) > 20000 {
+			return archivFehler{"Netzplan: zu viele Positionen"}
+		}
+		for ref, p := range a.Netzplan {
+			if !p.gueltig() {
+				return archivFehler{"Netzplan: ungültige Position"}
+			}
+			if id, ok := im.obj[ref]; ok {
+				pos[id.String()] = p
+			}
+		}
+		raw, _ := json.Marshal(pos)
+		if _, err := im.q.InsertNetzplanLayout(ctx, db.InsertNetzplanLayoutParams{TenantID: t, VerbundID: im.vid, Positionen: raw, CreatedBy: im.user}); err != nil {
+			return err
+		}
+		im.res.Zaehler["netzplan"] = len(pos)
 	}
 	return nil
 }
