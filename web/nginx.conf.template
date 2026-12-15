@@ -71,6 +71,12 @@ server {
         add_header Cache-Control "no-store" always;
         add_header X-Content-Type-Options nosniff always;
     }
+    # No server-level add_header is replaced here (no add_header in this
+    # block), so the security headers apply as everywhere.
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        types { }
+    }
     location /assets/ {
         add_header Cache-Control "public, max-age=31536000, immutable" always;
         add_header X-Content-Type-Options nosniff always;

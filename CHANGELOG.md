@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Favicon und App-Icon (drei Basaltsäulen auf Petrol, abgeleitet vom Logo), Web-App-Manifest für „Zum Startbildschirm hinzufügen“.
 - TISAX-Label je Verbund: Scope-ID, Assessment-Level, Assessment-Ziele, Assessment-Datum und Gültigkeit (Standard drei Jahre); Erinnerung 90 Tage vor dem Ablauf, im Portfolio und im Kalender-Abo; im Basalt-Archiv enthalten, nicht in Vorlagen.
 - Basalt-Archiv (Version 2) vollständiger: BCM (BIA, Ressourcen), Anwendbarkeitserklärung, TISAX-Reifegrade, Netzplan-Layout, Audits mit Prüfpunkten und Verfolgung der Feststellungen, Kommentare und die Freigabe akzeptierter Risiken reisen mit; geprüft wie bei der Eingabe (Vier-Augen-Prinzip bei Wirksamkeitsprüfung und Freigabe). Zuweisungen, Erwähnungen und Zugriffe werden nicht übertragen. Archive der Version 1 bleiben importierbar.
 - Korrektur: Ein eingeschränkter Informationsverbund wurde nach Export und Import für den ganzen Mandanten sichtbar; die Kopie ist jetzt zunächst nur für die importierende Person sichtbar.
