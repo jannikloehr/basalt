@@ -90,6 +90,11 @@ type ArchivVerbund struct {
 	Name           string `json:"name"`
 	Beschreibung   string `json:"beschreibung"`
 	Vorgehensweise string `json:"vorgehensweise"`
+	// ZugriffBeschraenkt: the Verbund was visible to selected people only.
+	// An import then starts restricted to the importing person; the
+	// grants themselves are not carried (names may mean other people in
+	// another instance or tenant).
+	ZugriffBeschraenkt bool `json:"zugriffBeschraenkt,omitempty"`
 }
 
 // ArchivNachweis is an evidence file (content base64 in JSON). Without
@@ -244,9 +249,12 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 		return nil, err
 	}
 	a := &Archiv{Format: archivFormat, Version: archivVersion, Erstellt: time.Now().UTC(), ErstelltVon: sc.ActorName, Anwendung: "Basalt",
-		Verbund:  ArchivVerbund{Name: v.Name, Beschreibung: v.Beschreibung, Vorgehensweise: v.Vorgehensweise},
+		Verbund:  ArchivVerbund{Name: v.Name, Beschreibung: v.Beschreibung, Vorgehensweise: v.Vorgehensweise, ZugriffBeschraenkt: v.ZugriffBeschraenkt},
 		Kataloge: []ArchivKatalog{}, Objekte: []ArchivObjekt{}, Beziehungen: []ArchivBeziehung{}, Schutzbedarf: []ArchivSchutzbedarf{},
 		Ausnahmen: []ArchivAusnahme{}, Umsetzung: []ArchivUmsetzung{}, Risiken: []ArchivRisiko{}, RisikoObjekte: []ArchivRisikoObjekt{}}
+	if v.ZugriffBeschraenkt {
+		a.Hinweise = append(a.Hinweise, "Der Informationsverbund ist eingeschränkt. Nach dem Import sieht ihn zunächst nur die importierende Person (und wer alle Verbünde sieht); Zugriffe bitte unter „Zugriff“ neu vergeben.")
+	}
 	if vl, err := q.GetVerbundVorlage(ctx, db.GetVerbundVorlageParams{TenantID: sc.TenantID, VerbundID: vid}); err == nil {
 		a.Vorlage = &VorlageMeta{Titel: vl.Titel, Herausgeber: vl.Herausgeber, Version: vl.ProfilVersion, Quelle: vl.Quelle, Hinweis: vl.Hinweis}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
@@ -683,7 +691,7 @@ func (im *archivImporter) run() error {
 	}
 	im.vid = v.ID
 	im.res.VerbundID = &v.ID
-	if im.opt.Beschraenkt {
+	if im.opt.Beschraenkt || a.Verbund.ZugriffBeschraenkt {
 		if err := beschraenkeNeuenVerbund(im.r, im.q, im.sc.TenantID, v.ID); err != nil {
 			return err
 		}
