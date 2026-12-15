@@ -28,5 +28,12 @@ fi
 "$K" add-roles -r "$R" --uusername "service-account-$C" --cclientid realm-management \
   --rolename query-groups --rolename view-realm --rolename manage-users
 ID=$("$K" get clients -r "$R" -q clientId="$C" --fields id --format csv --noquotes)
+# Since Keycloak 26.8.2 the Admin REST API accepts only tokens with the
+# audience of the Admin API, issued through the built-in client scope
+# kc-admin-api (otherwise 401). Older versions have no such scope.
+SCOPE=$("$K" get client-scopes -r "$R" --fields id,name --format csv --noquotes | grep ',kc-admin-api$' | cut -d, -f1 || true)
+if [ -n "$SCOPE" ]; then
+  "$K" update "clients/$ID/default-client-scopes/$SCOPE" -r "$R"
+fi
 echo "Secret für GRC_KEYCLOAK_CLIENT_SECRET:"
 "$K" get "clients/$ID/client-secret" -r "$R" --fields value --format csv --noquotes
