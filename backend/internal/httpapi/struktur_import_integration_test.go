@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/xuri/excelize/v2"
 )
 
 func uploadStruktur(t *testing.T, ts *httptest.Server, token, vid, name, inhalt string, probelauf bool) (int, StrukturImportErgebnis, string) {
@@ -105,5 +107,59 @@ func TestStrukturImport(t *testing.T) {
 	}
 	if c, _, _ := uploadStruktur(t, ts, "alice", vid, "x.csv", "Hostname;IP\nsrv;1.2.3.4\n", true); c != 422 {
 		t.Errorf("without type column: %d", c)
+	}
+}
+
+// Cases from the review: name references to an updated object, Kürzel in
+// the file versus generated ones, different external ids, relations of
+// processes and virtual machines, oversized XLSX.
+func TestStrukturImportKanten(t *testing.T) {
+	ts, _ := newDBServer(t)
+	code, body := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"Kanten"}`)
+	vid := mustJSON[Verbund](t, code, 201, body).ID.String()
+	if c, _, s := uploadStruktur(t, ts, "alice", vid, "a.csv", "CMDB-ID;Kürzel;Name;Typ\nX-1;S-001;srv1;Server\n", false); c != 200 {
+		t.Fatalf("setup: %d %s", c, s)
+	}
+	// srv1 changes (description) and is referenced by name in the same file;
+	// a new server without Kürzel must not take S-002, which a later row
+	// names explicitly; a row with Kürzel S-001 but another CMDB id is not srv1.
+	csv := "CMDB-ID;Kürzel;Name;Typ;Beschreibung;Läuft auf;Hängt ab von\n" +
+		"X-1;;srv1;Server;neu beschrieben;;\n" +
+		"X-2;;host1;Server;;;\n" +
+		"X-3;;vm1;Server;;host1;\n" +
+		"X-4;;App;Anwendung;;srv1;\n" +
+		"X-5;S-002;srv2;Server;;;\n" +
+		"X-6;S-001;fremd;Server;;;\n" +
+		"X-7;;Vertrieb;Geschäftsprozess;;;App\n"
+	c, res, s := uploadStruktur(t, ts, "alice", vid, "b.csv", csv, false)
+	w := strings.Join(res.Warnungen, "|")
+	if c != 200 || res.Neu != 6 || res.Aktualisiert != 1 || res.Beziehungen != 3 || !strings.Contains(w, "Kürzel „S-001“") {
+		t.Fatalf("import: %d %s", c, s)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/zielobjekte", "")
+	kuerzel := map[string]string{}
+	for _, o := range mustJSON[[]Zielobjekt](t, code, 200, body) {
+		kuerzel[o.Name] = o.Kuerzel
+	}
+	if kuerzel["srv2"] != "S-002" || kuerzel["srv1"] != "S-001" || kuerzel["host1"] == "S-002" || kuerzel["fremd"] == "S-001" {
+		t.Errorf("kuerzel: %v", kuerzel)
+	}
+	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/beziehungen", "")
+	typen := map[string]int{}
+	for _, b := range mustJSON[[]Beziehung](t, code, 200, body) {
+		typen[b.Typ]++
+	}
+	if typen["laeuft_auf"] != 1 || typen["abhaengig_von"] != 1 || typen["nutzt"] != 1 {
+		t.Errorf("relations: %v", typen)
+	}
+	// XLSX with a cell far to the right: refused instead of padded rows.
+	f := excelize.NewFile()
+	_ = f.SetCellValue("Sheet1", "A1", "Name")
+	_ = f.SetCellValue("Sheet1", "B1", "Typ")
+	_ = f.SetCellValue("Sheet1", "XFD2", "x")
+	var b bytes.Buffer
+	_ = f.Write(&b)
+	if c, _, s := uploadStruktur(t, ts, "alice", vid, "breit.xlsx", b.String(), true); c != 422 {
+		t.Errorf("wide xlsx: %d %s", c, s)
 	}
 }

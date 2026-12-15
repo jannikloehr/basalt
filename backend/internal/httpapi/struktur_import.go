@@ -27,11 +27,14 @@ import (
 // source that are missing in the file are only reported. Optional columns
 // create relations (network, room, runs on, depends on).
 
-const maxStrukturZeilen = 20000
+// maxStrukturZeilen keeps an import well within the request timeout (5,000
+// rows with 10,000 relations: about 9 s); larger inventories go in several
+// files or through the API.
+const maxStrukturZeilen = 5000
 
 // spaltenNamen maps accepted column headers (lower case) to fields.
 var spaltenNamen = map[string]string{
-	"cmdb-id": "extern", "externe id": "extern", "external id": "extern", "external_id": "extern", "id": "extern",
+	"cmdb-id": "extern", "externe id": "extern", "external id": "extern", "external_id": "extern",
 	"kürzel": "kuerzel", "kuerzel": "kuerzel", "kurzzeichen": "kuerzel",
 	"name": "name", "bezeichnung": "name", "hostname": "name",
 	"typ": "typ", "type": "typ", "objekttyp": "typ",
@@ -106,24 +109,28 @@ func (s *Server) importStruktur(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, 32<<20))
+	data, err := io.ReadAll(io.LimitReader(f, 32<<20+1))
 	if err != nil {
 		writeProblem(w, http.StatusBadRequest, "upload unreadable")
 		return
 	}
-	rows, err := catalog.Zeilen(hdr.Filename, data)
+	if len(data) > 32<<20 {
+		writeProblem(w, http.StatusRequestEntityTooLarge, "Datei zu groß (höchstens 32 MB)")
+		return
+	}
+	rows, err := catalog.Zeilen(hdr.Filename, data, maxStrukturZeilen+1, 64)
 	if err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	zeilen, warn, err := strukturZeilen(rows)
+	zeilen, warn, uebersprungen, err := strukturZeilen(rows)
 	if err != nil {
 		writeProblem(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
 	sc := scope(r)
 	sc.Reason = truncate("Import Strukturanalyse ("+hdr.Filename+")", maxReasonLen)
-	res := StrukturImportErgebnis{Probelauf: probelauf, NichtInDatei: []string{}, Warnungen: warn}
+	res := StrukturImportErgebnis{Probelauf: probelauf, NichtInDatei: []string{}, Warnungen: warn, Uebersprungen: uebersprungen}
 	errRollback := errors.New("dry run")
 	err = s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid})
@@ -165,13 +172,14 @@ var errKeinSchreibrecht = errors.New("no write access")
 
 // strukturZeilen reads the header and the rows; rows without name or with an
 // unknown type are skipped with a warning.
-func strukturZeilen(rows [][]string) ([]strukturZeile, []string, error) {
+func strukturZeilen(rows [][]string) ([]strukturZeile, []string, int, error) {
 	if len(rows) < 2 {
-		return nil, nil, errors.New("Die Datei braucht eine Kopfzeile und mindestens eine Zeile")
+		return nil, nil, 0, errors.New("Die Datei braucht eine Kopfzeile und mindestens eine Zeile")
 	}
 	if len(rows) > maxStrukturZeilen+1 {
-		return nil, nil, fmt.Errorf("höchstens %d Zeilen je Import", maxStrukturZeilen)
+		return nil, nil, 0, fmt.Errorf("höchstens %d Zeilen je Import", maxStrukturZeilen)
 	}
+	uebersprungen := 0
 	spalte := map[string]int{}
 	for i, h := range rows[0] {
 		if f, ok := spaltenNamen[strings.ToLower(strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")))]; ok {
@@ -181,10 +189,10 @@ func strukturZeilen(rows [][]string) ([]strukturZeile, []string, error) {
 		}
 	}
 	if _, ok := spalte["name"]; !ok {
-		return nil, nil, errors.New("Spalte „Name“ fehlt")
+		return nil, nil, 0, errors.New("Spalte „Name“ fehlt")
 	}
 	if _, ok := spalte["typ"]; !ok {
-		return nil, nil, errors.New("Spalte „Typ“ fehlt")
+		return nil, nil, 0, errors.New("Spalte „Typ“ fehlt")
 	}
 	var warn []string
 	warnen := func(f string, a ...any) {
@@ -209,6 +217,7 @@ func strukturZeilen(rows [][]string) ([]strukturZeile, []string, error) {
 		typ, ok := strukturTyp(feld(row, "typ", 100))
 		if !ok || z.name == "" {
 			warnen("Zeile %d übersprungen: Name fehlt oder Typ „%s“ unbekannt", z.nr, feld(row, "typ", 60))
+			uebersprungen++
 			continue
 		}
 		z.typ = typ
@@ -229,19 +238,32 @@ func strukturZeilen(rows [][]string) ([]strukturZeile, []string, error) {
 		}
 		out = append(out, z)
 	}
-	return out, warn, nil
+	return out, warn, uebersprungen, nil
 }
 
-// beziehungFuer: the relation a reference column creates for a source type.
+// beziehungFuer: the relation a reference column creates for a source type
+// (registry: processes "use" what they depend on; a system "depends on"
+// the host it runs on, only applications "run on").
 func beziehungFuer(spalte, quellTyp string) string {
-	switch spalte {
-	case "netz":
+	switch {
+	case spalte == "netz":
 		return "angebunden_an"
-	case "raum":
+	case spalte == "raum":
 		return "befindet_sich_in"
+	case quellTyp == "geschaeftsprozess":
+		return "nutzt"
+	case spalte == "laeuft_auf" && quellTyp != "anwendung":
+		return "abhaengig_von"
 	default:
 		return spalte // laeuft_auf, abhaengig_von
 	}
+}
+
+func cutPrefixFold(s, prefix string) (string, bool) {
+	if len(s) >= len(prefix) && strings.EqualFold(s[:len(prefix)], prefix) {
+		return s[len(prefix):], true
+	}
+	return "", false
 }
 
 func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.UUID, zeilen []strukturZeile, res *StrukturImportErgebnis) error {
@@ -267,13 +289,48 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 		}
 		byName[strings.ToLower(o.Name)] = append(byName[strings.ToLower(o.Name)], o)
 		if t, ok := registry.ObjekttypByKey(o.Typ); ok {
-			if n, err := strconv.Atoi(strings.TrimPrefix(o.Kuerzel, t.Prefix+"-")); err == nil && strings.HasPrefix(o.Kuerzel, t.Prefix+"-") {
-				maxNr[t.Prefix] = max(maxNr[t.Prefix], n)
+			if rest, ok := cutPrefixFold(o.Kuerzel, t.Prefix+"-"); ok {
+				if n, err := strconv.Atoi(rest); err == nil {
+					maxNr[t.Prefix] = max(maxNr[t.Prefix], n)
+				}
 			}
 		}
 	}
+	// deindex removes the keys of an object before it changes.
+	deindex := func(o *db.Zielobjekt) {
+		if o.ExternalID.Valid && byExt[o.ExternalID.String] == o {
+			delete(byExt, o.ExternalID.String)
+		}
+		if k := strings.ToLower(o.Kuerzel); byKuerzel[k] == o {
+			delete(byKuerzel, k)
+		}
+		n := strings.ToLower(o.Name)
+		byName[n] = slices.DeleteFunc(byName[n], func(x *db.Zielobjekt) bool { return x == o })
+	}
 	for i := range objs {
 		index(&objs[i])
+	}
+	// Kürzel named in the file are reserved: generated ones never take them.
+	reserviert := map[string]bool{}
+	for _, z := range zeilen {
+		if z.kuerzel != "" {
+			reserviert[strings.ToLower(z.kuerzel)] = true
+		}
+	}
+	naechstesKuerzel := func(typ string) string {
+		t, _ := registry.ObjekttypByKey(typ)
+		for {
+			maxNr[t.Prefix]++
+			k := fmt.Sprintf("%s-%03d", t.Prefix, maxNr[t.Prefix])
+			if !reserviert[strings.ToLower(k)] && byKuerzel[strings.ToLower(k)] == nil {
+				return k
+			}
+		}
+	}
+	// fremdeID: both sides carry an external id and they differ – then it
+	// is not the same object, whatever Kürzel or name say.
+	fremdeID := func(o *db.Zielobjekt, extern string) bool {
+		return o != nil && extern != "" && o.ExternalID.Valid && o.ExternalID.String != extern
 	}
 	imDatei := map[uuid.UUID]bool{}
 	ids := make([]uuid.UUID, len(zeilen))
@@ -282,12 +339,12 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 		switch {
 		case z.extern != "" && byExt[z.extern] != nil:
 			o = byExt[z.extern]
-		case z.kuerzel != "" && byKuerzel[strings.ToLower(z.kuerzel)] != nil:
+		case z.kuerzel != "" && byKuerzel[strings.ToLower(z.kuerzel)] != nil && !fremdeID(byKuerzel[strings.ToLower(z.kuerzel)], z.extern):
 			o = byKuerzel[strings.ToLower(z.kuerzel)]
 		default:
 			var gleich []*db.Zielobjekt
 			for _, x := range byName[strings.ToLower(z.name)] {
-				if x.Typ == z.typ && (!x.ExternalID.Valid || z.extern == "") {
+				if x.Typ == z.typ && !fremdeID(x, z.extern) {
 					gleich = append(gleich, x)
 				}
 			}
@@ -305,13 +362,19 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 			res.Uebersprungen++
 			continue
 		}
+		// A Kürzel that another object carries stays where it is.
+		kuerzel := z.kuerzel
+		if belegt := byKuerzel[strings.ToLower(kuerzel)]; kuerzel != "" && belegt != nil && belegt != o {
+			warnen("Zeile %d: Kürzel „%s“ hat schon „%s“ – Kürzel nicht übernommen", z.nr, kuerzel, belegt.Name)
+			kuerzel = ""
+		}
 		ext := pgtype.Text{String: z.extern, Valid: z.extern != ""}
+		if ext.Valid && byExt[z.extern] != nil && byExt[z.extern] != o {
+			ext = pgtype.Text{} // the id belongs to another object (cannot happen by the order above; defensive)
+		}
 		if o == nil {
-			kuerzel := z.kuerzel
 			if kuerzel == "" {
-				t, _ := registry.ObjekttypByKey(z.typ)
-				maxNr[t.Prefix]++
-				kuerzel = fmt.Sprintf("%s-%03d", t.Prefix, maxNr[t.Prefix])
+				kuerzel = naechstesKuerzel(z.typ)
 			}
 			neu, err := q.CreateZielobjektImport(ctx, db.CreateZielobjektImportParams{TenantID: tenant, VerbundID: vid, Typ: z.typ, Kuerzel: kuerzel,
 				Name: z.name, Beschreibung: z.beschreibung, Anzahl: max(1, z.anzahl), Verantwortlich: z.verantw, Attribute: []byte("{}"),
@@ -324,7 +387,7 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 			res.Neu++
 		} else {
 			// Empty cells keep the value in Basalt.
-			p := db.UpdateZielobjektImportParams{TenantID: tenant, ID: o.ID, Kuerzel: cmpOr(z.kuerzel, o.Kuerzel), Name: z.name,
+			p := db.UpdateZielobjektImportParams{TenantID: tenant, ID: o.ID, Kuerzel: cmpOr(kuerzel, o.Kuerzel), Name: z.name,
 				Beschreibung: cmpOr(z.beschreibung, o.Beschreibung), Anzahl: o.Anzahl, Verantwortlich: cmpOr(z.verantw, o.Verantwortlich), ExternalID: o.ExternalID}
 			if z.anzahl > 0 {
 				p.Anzahl = z.anzahl
@@ -340,6 +403,7 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 				if err != nil {
 					return err
 				}
+				deindex(o)
 				*o = neu
 				index(o)
 				res.Aktualisiert++
@@ -354,38 +418,63 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 	if err != nil {
 		return err
 	}
+	vererbung := registry.VererbungTypen()
 	vorhanden := map[string]bool{}
+	nach := map[uuid.UUID][]uuid.UUID{} // inheritance graph, for the cycle check
 	for _, b := range bz {
 		vorhanden[b.QuelleID.String()+b.ZielID.String()+b.Typ] = true
+		if slices.Contains(vererbung, b.Typ) {
+			nach[b.QuelleID] = append(nach[b.QuelleID], b.ZielID)
+		}
 	}
-	finde := func(ref string) *db.Zielobjekt {
-		if o := byExt[ref]; o != nil {
+	// erreicht: is ziel reachable from start along inheritance relations?
+	erreicht := func(start, ziel uuid.UUID) bool {
+		gesehen := map[uuid.UUID]bool{start: true}
+		for offen := []uuid.UUID{start}; len(offen) > 0; {
+			x := offen[len(offen)-1]
+			offen = offen[:len(offen)-1]
+			if x == ziel {
+				return true
+			}
+			for _, y := range nach[x] {
+				if !gesehen[y] {
+					gesehen[y] = true
+					offen = append(offen, y)
+				}
+			}
+		}
+		return false
+	}
+	// finde resolves a reference among the objects the relation may point to.
+	finde := func(ref string, passt func(*db.Zielobjekt) bool) *db.Zielobjekt {
+		if o := byExt[ref]; o != nil && passt(o) {
 			return o
 		}
-		if o := byKuerzel[strings.ToLower(ref)]; o != nil {
+		if o := byKuerzel[strings.ToLower(ref)]; o != nil && passt(o) {
 			return o
 		}
-		if xs := byName[strings.ToLower(ref)]; len(xs) == 1 {
-			return xs[0]
+		var treffer []*db.Zielobjekt
+		for _, x := range byName[strings.ToLower(ref)] {
+			if passt(x) {
+				treffer = append(treffer, x)
+			}
+		}
+		if len(treffer) == 1 {
+			return treffer[0]
 		}
 		return nil
 	}
-	vererbung := registry.VererbungTypen()
 	for i, z := range zeilen {
 		if ids[i] == uuid.Nil {
 			continue
 		}
 		for _, spalte := range []string{"netz", "raum", "laeuft_auf", "abhaengig_von"} {
+			typ := beziehungFuer(spalte, z.typ)
+			bt, _ := registry.BeziehungstypByKey(typ)
 			for _, ref := range z.rel[spalte] {
-				ziel := finde(ref)
+				ziel := finde(ref, func(x *db.Zielobjekt) bool { return bt.Allowed(z.typ, x.Typ) })
 				if ziel == nil {
-					warnen("Zeile %d: „%s“ nicht gefunden – Beziehung nicht angelegt", z.nr, ref)
-					continue
-				}
-				typ := beziehungFuer(spalte, z.typ)
-				bt, _ := registry.BeziehungstypByKey(typ)
-				if !bt.Allowed(z.typ, ziel.Typ) {
-					warnen("Zeile %d: „%s %s“ ist für diese Objekttypen nicht vorgesehen", z.nr, bt.Label, ref)
+					warnen("Zeile %d: „%s“ nicht gefunden oder für „%s“ nicht passend – Beziehung nicht angelegt", z.nr, ref, bt.Label)
 					continue
 				}
 				key := ids[i].String() + ziel.ID.String() + typ
@@ -393,14 +482,11 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 					continue
 				}
 				if slices.Contains(vererbung, typ) {
-					zyklus, err := q.WouldCreateCycle(ctx, db.WouldCreateCycleParams{QuelleID: ids[i], ZielID: ziel.ID, TenantID: tenant, Typen: vererbung})
-					if err != nil {
-						return err
-					}
-					if zyklus {
+					if ziel.ID == ids[i] || erreicht(ziel.ID, ids[i]) {
 						warnen("Zeile %d: „%s %s“ würde einen Zyklus bilden – nicht angelegt", z.nr, bt.Label, ref)
 						continue
 					}
+					nach[ids[i]] = append(nach[ids[i]], ziel.ID)
 				}
 				if _, err := q.CreateBeziehung(ctx, db.CreateBeziehungParams{TenantID: tenant, VerbundID: vid, QuelleID: ids[i], ZielID: ziel.ID, Typ: typ,
 					Attribute: []byte("{}"), CreatedBy: user}); err != nil {

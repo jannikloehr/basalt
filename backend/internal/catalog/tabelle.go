@@ -435,14 +435,43 @@ func tabelleSchreiben(w io.Writer, beispiel [][]string) error {
 
 // Zeilen reads the rows of a CSV (UTF-8, ";" or ",") or XLSX file (first
 // sheet) without interpreting them – for imports with their own columns.
-func Zeilen(dateiname string, data []byte) ([][]string, error) {
+// At most maxZeilen rows of at most maxSpalten cells are read; XLSX is read
+// as a stream, so a sheet with far-away cells cannot exhaust memory.
+func Zeilen(dateiname string, data []byte, maxZeilen, maxSpalten int) ([][]string, error) {
+	zuViel := fmt.Errorf("höchstens %d Zeilen und %d Spalten", maxZeilen-1, maxSpalten)
 	if strings.HasSuffix(strings.ToLower(dateiname), ".xlsx") {
 		f, err := excelize.OpenReader(bytes.NewReader(data), excelize.Options{UnzipSizeLimit: 64 << 20, UnzipXMLSizeLimit: 32 << 20})
 		if err != nil {
 			return nil, fmt.Errorf("keine gültige XLSX-Datei: %w", err)
 		}
 		defer f.Close()
-		return f.GetRows(f.GetSheetName(0))
+		rows, err := f.Rows(f.GetSheetName(0))
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		var out [][]string
+		for rows.Next() {
+			if len(out) >= maxZeilen {
+				return nil, zuViel
+			}
+			cols, err := rows.Columns()
+			if err != nil {
+				return nil, err
+			}
+			if len(cols) > maxSpalten {
+				// Trailing empty cells are harmless; content beyond the
+				// limit is not.
+				for _, c := range cols[maxSpalten:] {
+					if strings.TrimSpace(c) != "" {
+						return nil, zuViel
+					}
+				}
+				cols = cols[:maxSpalten]
+			}
+			out = append(out, cols)
+		}
+		return out, rows.Error()
 	}
 	data = bytes.TrimPrefix(data, []byte("\xEF\xBB\xBF"))
 	if !utf8.Valid(data) {
@@ -456,9 +485,19 @@ func Zeilen(dateiname string, data []byte) ([][]string, error) {
 	}
 	cr.FieldsPerRecord = -1
 	cr.LazyQuotes = true
-	rows, err := cr.ReadAll()
-	if err != nil {
-		return nil, fmt.Errorf("CSV: %w", err)
+	cr.ReuseRecord = false
+	var out [][]string
+	for {
+		rec, err := cr.Read()
+		if err == io.EOF {
+			return out, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("CSV: %w", err)
+		}
+		if len(out) >= maxZeilen || len(rec) > maxSpalten {
+			return nil, zuViel
+		}
+		out = append(out, rec)
 	}
-	return rows, nil
 }

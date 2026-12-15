@@ -140,7 +140,17 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	if typ == "netzplan" || typ == "strukturanalyse" {
 		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 			var err error
-			b.np, _, err = ladeNetzplan(r, q, vid)
+			rn := r
+			if typ == "strukturanalyse" {
+				// A.1 always describes the whole Verbund (no ?prozess= section).
+				rn = r.Clone(r.Context())
+				u := *r.URL
+				qs := u.Query()
+				qs.Del("prozess")
+				u.RawQuery = qs.Encode()
+				rn.URL = &u
+			}
+			b.np, _, err = ladeNetzplan(rn, q, vid)
 			return err
 		}); !s.handleLadeFehler(w, r, err) {
 			return
