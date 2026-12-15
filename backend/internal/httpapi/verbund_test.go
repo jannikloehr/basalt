@@ -244,6 +244,10 @@ func TestMFAPflicht(t *testing.T) {
 	if c := call("alice", "POST"); c != 403 {
 		t.Errorf("ISB without second factor may change: %d", c)
 	}
+	// The refusal is typed: the web app offers to sign in again.
+	if c, b := do(t, ts, "alice", "POST", "/api/v1/verbuende", `{"name":"x"}`); c != 403 || !strings.Contains(string(b), `"type":"`+problemMFA+`"`) {
+		t.Errorf("mfa problem type: %d %s", c, b)
+	}
 	if c := call("alice", "GET"); c == 403 {
 		t.Errorf("ISB without second factor may not read: %d", c)
 	}

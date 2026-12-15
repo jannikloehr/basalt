@@ -478,7 +478,7 @@ func (s *Server) requireRole(roles ...string) func(http.Handler) http.Handler {
 				p.HasAnyRole(auth.MFARoles...) && !p.HasMFA() {
 				s.log.Warn("security", "event", "mfa_required", "sub", p.Subject, "tenant", p.TenantID,
 					"method", r.Method, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
-				writeProblem(w, http.StatusForbidden, "Für Änderungen mit dieser Rolle ist eine Anmeldung mit zweitem Faktor erforderlich")
+				writeProblemTyp(w, http.StatusForbidden, problemMFA, textMFA)
 				return
 			}
 			if !ok || !p.HasAnyRole(roles...) {
@@ -551,15 +551,25 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 // writeProblem writes an RFC 9457 problem details response.
 func writeProblem(w http.ResponseWriter, status int, detail string) {
+	writeProblemTyp(w, status, "about:blank", detail)
+}
+
+func writeProblemTyp(w http.ResponseWriter, status int, typ, detail string) {
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]any{
-		"type":   "about:blank",
+		"type":   typ,
 		"title":  http.StatusText(status),
 		"status": status,
 		"detail": detail,
 	})
 }
+
+// problemMFA marks the refusal for want of a second factor: the web app
+// offers to sign in again (the session may predate setting up TOTP).
+const problemMFA = "urn:basalt:problem:mfa-erforderlich"
+
+const textMFA = "Für Änderungen mit dieser Rolle ist eine Anmeldung mit zweitem Faktor erforderlich"
 
 // decodeJSON decodes a size-limited JSON body and rejects unknown fields.
 func decodeJSON(r *http.Request, v any) error {

@@ -1455,7 +1455,11 @@ async function ladeDatei(
   });
   if (!res.ok) {
     const problem = await res.json().catch(() => null);
-    throw new ApiError(res.status, problem?.detail ?? res.statusText);
+    throw new ApiError(
+      res.status,
+      problem?.detail ?? res.statusText,
+      problem?.type,
+    );
   }
   const cd = res.headers.get("Content-Disposition") ?? "";
   const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
@@ -1577,12 +1581,21 @@ export interface Rueckfrage extends KommentarZiel {
   zielobjekt: string;
 }
 
+/** Problem type of a refusal for want of a second factor (the session
+ * may predate setting up TOTP): the app offers to sign in again. */
+export const PROBLEM_MFA = "urn:basalt:problem:mfa-erforderlich";
+export const EREIGNIS_MFA = "basalt:mfa-erforderlich";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public type?: string,
   ) {
     super(message);
+    if (type === PROBLEM_MFA && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(EREIGNIS_MFA));
+    }
   }
 }
 
@@ -1607,7 +1620,11 @@ export function createApi(getToken: () => string | undefined) {
     });
     if (!res.ok) {
       const problem = await res.json().catch(() => null);
-      throw new ApiError(res.status, problem?.detail ?? res.statusText);
+      throw new ApiError(
+        res.status,
+        problem?.detail ?? res.statusText,
+        problem?.type,
+      );
     }
     return res.status === 204 ? (undefined as T) : res.json();
   }
@@ -2132,7 +2149,11 @@ export function createApi(getToken: () => string | undefined) {
       });
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
-        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+        throw new ApiError(
+          res.status,
+          problem?.detail ?? res.statusText,
+          problem?.type,
+        );
       }
       const cd = res.headers.get("Content-Disposition") ?? "";
       const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
@@ -2169,7 +2190,11 @@ export function createApi(getToken: () => string | undefined) {
       );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
-        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+        throw new ApiError(
+          res.status,
+          problem?.detail ?? res.statusText,
+          problem?.type,
+        );
       }
       const m = /filename\*=UTF-8''([^;]+)/.exec(
         res.headers.get("Content-Disposition") ?? "",
@@ -2194,7 +2219,11 @@ export function createApi(getToken: () => string | undefined) {
       );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
-        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+        throw new ApiError(
+          res.status,
+          problem?.detail ?? res.statusText,
+          problem?.type,
+        );
       }
       return res.json();
     },
@@ -2211,7 +2240,11 @@ export function createApi(getToken: () => string | undefined) {
       });
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
-        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+        throw new ApiError(
+          res.status,
+          problem?.detail ?? res.statusText,
+          problem?.type,
+        );
       }
       return res.json();
     },
@@ -2242,7 +2275,11 @@ export function createApi(getToken: () => string | undefined) {
       });
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
-        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+        throw new ApiError(
+          res.status,
+          problem?.detail ?? res.statusText,
+          problem?.type,
+        );
       }
       return (await res.json()) as Nachweis;
     },
@@ -2346,7 +2383,11 @@ export function createApi(getToken: () => string | undefined) {
       );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
-        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+        throw new ApiError(
+          res.status,
+          problem?.detail ?? res.statusText,
+          problem?.type,
+        );
       }
       return res.json();
     },
@@ -2367,7 +2408,11 @@ export function createApi(getToken: () => string | undefined) {
       );
       if (!res.ok) {
         const problem = await res.json().catch(() => null);
-        throw new ApiError(res.status, problem?.detail ?? res.statusText);
+        throw new ApiError(
+          res.status,
+          problem?.detail ?? res.statusText,
+          problem?.type,
+        );
       }
       return res.json();
     },

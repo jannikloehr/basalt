@@ -294,7 +294,7 @@ func (s *Server) requireBetreiber(next http.Handler) http.Handler {
 		if s.Options.MFAPflicht && r.Method != http.MethodGet && !p.HasMFA() {
 			s.log.Warn("security", "event", "mfa_required", "sub", p.Subject, "path", r.URL.Path,
 				"request_id", middleware.GetReqID(r.Context()))
-			writeProblem(w, http.StatusForbidden, "Für Änderungen mit dieser Rolle ist eine Anmeldung mit zweitem Faktor erforderlich")
+			writeProblemTyp(w, http.StatusForbidden, problemMFA, textMFA)
 			return
 		}
 		next.ServeHTTP(w, r)

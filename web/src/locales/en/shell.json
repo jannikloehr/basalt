@@ -90,5 +90,8 @@
   "Hilfe (Benutzerhandbuch)": "Help (user handbook)",
   "Die Sprache konnte nicht geladen werden. Bitte die Seite neu laden.": "The language could not be loaded. Please reload the page.",
   "besonders gut unterscheidbare Zeichen": "especially distinguishable characters",
-  "Standard": "Default"
+  "Standard": "Default",
+  "Anmeldung mit zweitem Faktor nötig": "Sign-in with a second factor required",
+  "Für Änderungen mit deiner Rolle braucht Basalt eine Anmeldung mit zweitem Faktor. Deine aktuelle Sitzung enthält keinen – etwa weil du den zweiten Faktor gerade erst eingerichtet hast. Melde dich neu an; dabei fragt die Anmeldung den Code ab.": "Changes with your role require a sign-in with a second factor. Your current session has none – for example because you have only just set up the second factor. Sign in again; the sign-in will ask for the code.",
+  "Neu anmelden": "Sign in again"
 }

@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Fehlt einer Sitzung der zweite Faktor (etwa direkt nach dem Einrichten von TOTP), bietet die Web-App „Neu anmelden“ an, statt nur den Fehler zu zeigen; die API kennzeichnet diese Ablehnung mit dem Problem-Typ `urn:basalt:problem:mfa-erforderlich`.
 - Helm: `gateway.infrastructure` (Annotationen und `parametersRef` des erzeugten Gateways). AKS-Anleitung: IP-Allowlist am Gateway und Erhalt der Client-Adressen mit `externalTrafficPolicy: Local` samt passenden Health-Probes – auf einem AKS-Cluster gemessen.
 
 ## [1.4.0] – 2026-12-15
