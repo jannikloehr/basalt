@@ -28,6 +28,18 @@ fi
 "$K" add-roles -r "$R" --uusername "service-account-$C" --cclientid realm-management \
   --rolename query-groups --rolename view-realm --rolename manage-users
 ID=$("$K" get clients -r "$R" -q clientId="$C" --fields id --format csv --noquotes)
+# Least privilege in the token: no "Full scope allowed" (deprecated, and it
+# would put every role of the account into the token), only the three
+# roles above as scope mappings.
+"$K" update "clients/$ID" -r "$R" -s fullScopeAllowed=false
+RM=$("$K" get clients -r "$R" -q clientId=realm-management --fields id --format csv --noquotes)
+ROLLEN="["
+for ROLLE in query-groups view-realm manage-users; do
+  RID=$("$K" get "clients/$RM/roles/$ROLLE" -r "$R" --fields id --format csv --noquotes)
+  ROLLEN="$ROLLEN{\"id\":\"$RID\",\"name\":\"$ROLLE\"},"
+done
+ROLLEN="${ROLLEN%,}]"
+echo "$ROLLEN" | "$K" create "clients/$ID/scope-mappings/clients/$RM" -r "$R" -f - >/dev/null
 # Since Keycloak 26.8.2 the Admin REST API accepts only tokens with the
 # audience of the Admin API, issued through the built-in client scope
 # kc-admin-api (otherwise 401). Older versions have no such scope.

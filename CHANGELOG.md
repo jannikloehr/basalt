@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+- Härtung: Der Keycloak-Service-Account für die Gruppenanlage (`provisioning-client.sh`) erhält kein „Full scope allowed“ mehr, sondern nur die drei benötigten Rollen als Scope-Mapping. Bestehende Installationen: Skript erneut ausführen.
+
 ## [1.3.0] – 2026-12-15
 
 - API-Tokens für Integrationen (CMDB, Ticketsystem, Skripte, MCP): je Mandant, Rolle Lesen (streng lesend) oder Bearbeiten, höchstens ein Jahr gültig (auch in der Datenbank erzwungen), nur einmal angezeigt (gespeichert wird die SHA-256-Prüfsumme, außerhalb des Änderungsprotokolls), Widerruf endgültig; Tokens sehen und erzeugen keine eingeschränkten Informationsverbünde und nutzen keine persönlichen Funktionen; Änderungen stehen im Änderungsprotokoll unter dem Namen des Tokens; Sperre nach wiederholten Fehlversuchen je Adresse. Verwaltung → Schnittstellen.
