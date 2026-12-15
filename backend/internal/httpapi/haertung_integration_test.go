@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
 )
 
 // The runtime role must not be able to switch off tenant isolation or the
@@ -121,5 +122,47 @@ func TestSecurityHeadersAndErrors(t *testing.T) {
 	_ = json.NewDecoder(res.Body).Decode(&p)
 	if res.StatusCode != 400 || p["detail"] != "invalid JSON body" {
 		t.Errorf("malformed JSON: %d %v (must not leak parser details)", res.StatusCode, p)
+	}
+}
+
+// Azure Database for PostgreSQL: schema public belongs to azure_pg_admin and
+// grants CREATE to everyone. The migrations still run as grc_owner (with
+// CREATE granted by the admin); the runtime role is rejected as long as it
+// may create objects there, and accepted after the documented REVOKE.
+func TestSchemaPublicFremderEigentuemer(t *testing.T) {
+	ctx := context.Background()
+	azure := func(revoke bool) func(context.Context, *pgx.Conn) error {
+		return func(ctx context.Context, c *pgx.Conn) error {
+			stmts := []string{
+				`DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'sim_pg_admin') THEN CREATE ROLE sim_pg_admin NOLOGIN; END IF; END $$`,
+				`ALTER SCHEMA public OWNER TO sim_pg_admin`,
+				`GRANT CREATE, USAGE ON SCHEMA public TO PUBLIC`,
+				`GRANT CREATE, USAGE ON SCHEMA public TO grc_test_owner`,
+			}
+			if revoke { // docs/aks.md, as the server admin
+				stmts = append(stmts, `REVOKE CREATE ON SCHEMA public FROM PUBLIC`, `GRANT USAGE ON SCHEMA public TO grc_runtime`)
+			}
+			for _, s := range stmts {
+				if _, err := c.Exec(ctx, s); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}
+	for _, revoke := range []bool{false, true} {
+		tdb := storetest.NewVorbereitet(t, 0, azure(revoke))
+		st, err := store.New(ctx, tdb.AppURL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = st.CheckRuntimeRole(ctx)
+		st.Close()
+		if revoke && err != nil {
+			t.Errorf("after REVOKE: %v", err)
+		}
+		if !revoke && (err == nil || !strings.Contains(err.Error(), "schema public")) {
+			t.Errorf("CREATE on public accepted: %v", err)
+		}
 	}
 }

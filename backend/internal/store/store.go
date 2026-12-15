@@ -189,17 +189,18 @@ func migrateFSTo(ctx context.Context, url string, fsys embed.FS, version int64) 
 var ErrPrivilegedRole = errors.New("store: the runtime database role is too privileged")
 
 // CheckRuntimeRole verifies least privilege: the runtime role
-// must not be superuser, must not bypass RLS, must not create roles and must
-// not own (or be member of the owner of) any application table.
+// must not be superuser, must not bypass RLS, must not create roles or
+// objects in schema public and must not own (or be member of the owner of) any application table.
 func (s *Store) CheckRuntimeRole(ctx context.Context) error {
-	var super, bypass, createRole bool
+	var super, bypass, createRole, createSchema bool
 	var owned int
 	err := s.pool.QueryRow(ctx, `
 		SELECT r.rolsuper, r.rolbypassrls, r.rolcreaterole,
+		       has_schema_privilege(current_user, 'public', 'CREATE'),
 		       (SELECT count(*) FROM pg_tables t
 		         WHERE t.schemaname = 'public'
 		           AND pg_has_role(current_user, t.tableowner, 'USAGE'))::int
-		FROM pg_roles r WHERE r.rolname = current_user`).Scan(&super, &bypass, &createRole, &owned)
+		FROM pg_roles r WHERE r.rolname = current_user`).Scan(&super, &bypass, &createRole, &createSchema, &owned)
 	if err != nil {
 		return fmt.Errorf("store: check role: %w", err)
 	}
@@ -212,6 +213,11 @@ func (s *Store) CheckRuntimeRole(ctx context.Context) error {
 	}
 	if createRole {
 		problems = append(problems, "CREATEROLE")
+	}
+	if createSchema {
+		// E.g. Azure Database for PostgreSQL: schema public belongs to
+		// azure_pg_admin and grants CREATE to everyone (docs/aks.md).
+		problems = append(problems, "may create objects in schema public (REVOKE CREATE ON SCHEMA public FROM PUBLIC as its owner)")
 	}
 	if owned > 0 {
 		problems = append(problems, fmt.Sprintf("owns %d tables (use a separate migration role)", owned))

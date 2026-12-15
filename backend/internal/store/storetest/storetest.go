@@ -42,6 +42,14 @@ func New(t *testing.T) DB {
 // migrations: insert old rows, then run store.Migrate.
 func NewBis(t *testing.T, version int64) DB {
 	t.Helper()
+	return NewVorbereitet(t, version, nil)
+}
+
+// NewVorbereitet runs vorbereiten as superuser in the fresh database before
+// migrating, e.g. to give the schema public another owner (as on Azure
+// Database for PostgreSQL, where it belongs to azure_pg_admin).
+func NewVorbereitet(t *testing.T, version int64, vorbereiten func(ctx context.Context, admin *pgx.Conn) error) DB {
+	t.Helper()
 	adminURL := os.Getenv("GRC_TEST_ADMIN_URL")
 	if adminURL == "" {
 		t.Skip("GRC_TEST_ADMIN_URL not set; skipping database integration test")
@@ -93,6 +101,17 @@ func NewBis(t *testing.T, version int64) DB {
 	u.User = url.UserPassword(appRole, appRole)
 	appDB := u.String()
 
+	if vorbereiten != nil {
+		c, err := pgx.Connect(ctx, adminDB)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = vorbereiten(ctx, c)
+		c.Close(ctx)
+		if err != nil {
+			t.Fatalf("prepare: %v", err)
+		}
+	}
 	if err := store.MigrateTo(ctx, ownerDB, version); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}

@@ -17,6 +17,13 @@ CREATE DATABASE grc OWNER grc_owner;
 - `grc migrate` (im Helm-Chart ein Init-Container) läuft mit `grc_owner` und vergibt die Rechte an `grc_runtime`.
 - Die API läuft mit `grc_app`. Sie prüft beim Start, dass die Rolle weder Superuser noch BYPASSRLS noch CREATEROLE noch Eigentümer ist.
 - **CloudNativePG:** `grc_owner` als Owner der Datenbank (`spec.bootstrap.initdb.owner`), `grc_runtime` und `grc_app` als `managed.roles`.
+- **Azure Database for PostgreSQL (Flexible Server):** Dort gehört das Schema `public` der Rolle `azure_pg_admin`, und jede Rolle darf darin Objekte anlegen. Als Server-Administrator nach `CREATE DATABASE` in der Datenbank `grc` einmalig ausführen:
+  ```sql
+  GRANT CREATE, USAGE ON SCHEMA public TO grc_owner;
+  GRANT USAGE ON SCHEMA public TO grc_runtime;
+  REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+  ```
+  Ohne das `REVOKE` startet die API nicht (die Laufzeitrolle dürfte Objekte anlegen). Bei PostgreSQL 16 muss der Administrator Mitglied von `grc_owner` sein, um `CREATE DATABASE … OWNER grc_owner` auszuführen (`GRANT grc_owner TO <admin>`). Als CA für `sslrootcert` die Wurzeln *DigiCert Global Root G2* und *Microsoft RSA Root CA 2017* in eine PEM-Datei legen (keine Zwischen- oder Serverzertifikate); der Hostname ist `<server>.postgres.database.azure.com`, auch über Private Endpoint.
 - **TLS ist Pflicht:** Die Verbindungs-URIs brauchen `sslmode=verify-full&sslrootcert=/etc/grc/db-ca/ca.crt`. Das CA-Secret wird über `database.caSecret` gemountet.
 
 ## Keycloak
