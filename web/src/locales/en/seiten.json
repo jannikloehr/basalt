@@ -603,5 +603,7 @@
   "Nicht mehr in der Datei": "No longer in the file",
   "Vorhandene Zielobjekte werden über CMDB-ID, Kürzel oder Name und Typ erkannt und aktualisiert; leere Zellen ändern nichts. Basalt löscht nichts: Was in der Datei fehlt, wird nur aufgeführt.": "Existing target objects are recognised by CMDB ID, short code or name and type and updated; empty cells change nothing. Basalt deletes nothing: what is missing from the file is only listed.",
   "Zielobjekte importieren": "Import target objects",
-  "aktualisiert": "updated"
+  "aktualisiert": "updated",
+  "verinice-Archiv (VNA)": "verinice archive (VNA)",
+  "Für verinice (modernisierter IT-Grundschutz): Zielobjekte in ihren Gruppen, Schutzbedarf mit Vererbungsmethode und Begründung, Abhängigkeiten, Modellierung und Umsetzungsstand aller Kataloge. Nicht enthalten: Informationen, Gebäude, Dienstleister, Personen und die Risikoanalyse; die readme.txt im Archiv nennt, was fehlt. Ein erneuter Import in verinice aktualisiert statt zu verdoppeln.": "For verinice (modernised IT-Grundschutz): target objects in their groups, protection requirements with inheritance method and justification, dependencies, modelling and implementation status of all catalogs. Not included: information, buildings, service providers, persons and the risk analysis; the readme.txt in the archive lists what is missing. Importing again into verinice updates instead of duplicating."
 }

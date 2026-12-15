@@ -2133,7 +2133,7 @@ export function createApi(getToken: () => string | undefined) {
     },
     downloadExport: async (
       vid: string,
-      format: "basalt" | "oscal-ssp" | "oscal-poam",
+      format: "basalt" | "vna" | "oscal-ssp" | "oscal-poam",
     ) => {
       const res = await fetch(
         `/api/v1/verbuende/${vid}/export?format=${format}`,

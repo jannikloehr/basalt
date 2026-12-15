@@ -35,6 +35,7 @@ Du kannst mehrere Brandings speichern, z. B. eines je Kunde, wenn du als Beratun
 | Format | Zweck |
 |---|---|
 | Basalt-Archiv (JSON) | Sicherung bzw. Umzug in eine andere Basalt-Instanz (siehe unten); Import unter *Import → Archiv* |
+| verinice-Archiv (VNA) | Übergabe an verinice (modernisierter IT-Grundschutz): Zielobjekte in Gruppen, Schutzbedarf mit Methode und Begründung, Abhängigkeiten, Modellierung und Umsetzungsstand aller Kataloge; ohne Informationen, Gebäude, Dienstleister, Personen und Risikoanalyse ([Details](../import/verinice-vna.md#export-nach-verinice)) |
 | OSCAL System Security Plan | Austausch mit anderen GRC-Werkzeugen (OSCAL 1.1.3) |
 | OSCAL Plan of Action and Milestones | offene Maßnahmen im OSCAL-Format |
 

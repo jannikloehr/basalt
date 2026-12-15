@@ -149,6 +149,13 @@ export function ReportsPage() {
           format="basalt"
         />
         <ExportKarte
+          titel={t("verinice-Archiv (VNA)")}
+          text={t(
+            "Für verinice (modernisierter IT-Grundschutz): Zielobjekte in ihren Gruppen, Schutzbedarf mit Vererbungsmethode und Begründung, Abhängigkeiten, Modellierung und Umsetzungsstand aller Kataloge. Nicht enthalten: Informationen, Gebäude, Dienstleister, Personen und die Risikoanalyse; die readme.txt im Archiv nennt, was fehlt. Ein erneuter Import in verinice aktualisiert statt zu verdoppeln.",
+          )}
+          format="vna"
+        />
+        <ExportKarte
           titel={t("OSCAL System Security Plan")}
           text="Austauschformat OSCAL 1.1.3 (NIST): Zielobjekte als Komponenten, Schutzbedarf als Impact Level, Umsetzungsstand je Anforderung und Komponente."
           format="oscal-ssp"
@@ -170,7 +177,7 @@ function ExportKarte({
 }: {
   titel: string;
   text: string;
-  format: "basalt" | "oscal-ssp" | "oscal-poam";
+  format: "basalt" | "vna" | "oscal-ssp" | "oscal-poam";
 }) {
   const { t } = useTranslation();
   const api = useApi();

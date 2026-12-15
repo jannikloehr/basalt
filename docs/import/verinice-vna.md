@@ -144,3 +144,17 @@ Gefährdungen hängen in verinice unter den Zielobjekten, in Gruppen wie „Gef�
 - **Elementare Gefährdungen ohne Bewertung** werden nicht als Eintrag angelegt, Basalt leitet sie ohnehin aus der Modellierung ab.
 
 Ein Eintrag ohne Einstufung und ohne Entscheidung erscheint in der Gefährdungsübersicht, zählt aber nicht als bewertet.
+
+
+## Export nach verinice
+
+*Reports → Export des Informationsverbunds → verinice-Archiv (VNA)* schreibt den Verbund im Format, das verinice beim Export erzeugt (`verinice.xml`, Schema vna-1.2, modernisierter IT-Grundschutz):
+
+- Informationsverbund (`bp_itnetwork`) mit Vorgehensweise (Basis, Standard, Kern = `bp_itnetwork_qualifier_high`), darunter die Gruppen je Zielobjekttyp.
+- Geschäftsprozesse, Anwendungen, IT-Systeme, ICS-Systeme, Geräte, Netze und Räume mit Kürzel, Name, Beschreibung, Anzahl und Schutzbedarf (Vererbungsmethode, manueller Wert, Kumulation/Verteilung, Begründung). Vererbte Werte berechnet verinice selbst.
+- Abhängigkeiten als verinice-Verknüpfungen (`rel_bp_<abhängig>_bp_<Abhängigkeit>`), soweit verinice sie zwischen den Typen kennt.
+- Modellierung aller Kataloge als Bausteine (`bp_requirement_group`) mit Anforderungen, Text, Vorgehensweise, Umsetzungsstatus, Beschreibung und Termin; Grundschutz++ und eigene Kataloge erscheinen in verinice wie benutzerdefinierte Bausteine.
+
+Nicht exportiert werden Informationen, Gebäude, Dienstleister und Personen (kein bzw. anderes Gegenstück im modernisierten Modell), „kommuniziert mit“ und die Risikoanalyse; die `readme.txt` im Archiv zählt auf, was fehlt. Die Kennungen sind die von Basalt (`sourceId` „basalt:<Verbund>“): Ein erneuter Import desselben Verbunds aktualisiert die Objekte in verinice, statt sie zu verdoppeln.
+
+Geprüft: Die Datei ist gültig gegen die Schemas aus einem verinice-Export (sync.xsd, data.xsd, mapping.xsd); alle Attribut- und Verknüpfungsnamen stammen aus dem verinice-Typmodell (SNCA); Basalts eigener VNA-Import liest den Export wieder ein (Test). Ein Import in verinice selbst ist noch nicht bestätigt – Rückmeldungen dazu sind willkommen.

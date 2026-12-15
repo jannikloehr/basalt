@@ -661,6 +661,9 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 			}
 			body, err = json.MarshalIndent(a, "", "  ")
 			name, ctype = fmt.Sprintf("%s - Basalt-Archiv - %s.json", a.Verbund.Name, datum), "application/json"
+		case "vna":
+			body, _, err = vnaExport(r, q, vid, a)
+			name, ctype = fmt.Sprintf("%s - verinice - %s.vna", a.Verbund.Name, datum), "application/zip"
 		case "oscal-ssp":
 			d, err := ladeVerbundDatenIn(r, q, vid)
 			if err != nil {
@@ -686,7 +689,7 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, errUnbekanntesFormat):
-		writeProblem(w, http.StatusBadRequest, "format must be basalt, oscal-ssp or oscal-poam")
+		writeProblem(w, http.StatusBadRequest, "format must be basalt, vna, oscal-ssp or oscal-poam")
 		return
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")

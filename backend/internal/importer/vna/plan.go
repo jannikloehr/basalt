@@ -497,7 +497,8 @@ func vorgehensweiseAus(q string) string {
 	switch {
 	case strings.HasSuffix(q, "basic") || strings.HasSuffix(q, "basis"):
 		return "basis"
-	case strings.HasSuffix(q, "core") || strings.HasSuffix(q, "kern"):
+	// verinice: bp_itnetwork_qualifier_high is labelled KERN (SNCA).
+	case strings.HasSuffix(q, "core") || strings.HasSuffix(q, "kern") || strings.HasSuffix(q, "_high"):
 		return "kern"
 	case strings.HasSuffix(q, "standard"):
 		return "standard"

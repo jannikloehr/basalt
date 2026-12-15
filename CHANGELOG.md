@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Export nach verinice (VNA): Zielobjekte in Gruppen, Schutzbedarf mit Methode und Begründung, Abhängigkeiten, Modellierung und Umsetzungsstand aller Kataloge; gültig gegen die verinice-Schemas, Namen aus dem verinice-Typmodell; erneuter Import in verinice aktualisiert. Der Import in verinice selbst ist noch nicht bestätigt.
+- Korrektur VNA-Import: Kern-Absicherung (`bp_itnetwork_qualifier_high`, in verinice „KERN“) wurde nicht erkannt.
 - Import von Zielobjekten aus CMDB, Inventar oder Netzwerkscan (CSV/Excel) in einen bestehenden Verbund: Vorschau, Abgleich über CMDB-ID, Kürzel oder Name und Typ (erneuter Import aktualisiert statt zu verdoppeln), Beziehungen aus den Spalten Netz, Raum, Läuft auf und Hängt ab von; Basalt löscht nichts und nennt, was in der Datei fehlt.
 - Referenzdokument A.1 (Strukturanalyse) enthält den bereinigten Netzplan mit Kommunikationsverbindungen und Vollständigkeitsprüfung (BSI 200-2).
 - Netzplan-Ausschnitt je Geschäftsprozess oder Anwendung: nur was davon abhängt (entlang der Vererbungsbeziehungen), mit Netzen und Verbindungen; auch für draw.io- und SVG-Export.
