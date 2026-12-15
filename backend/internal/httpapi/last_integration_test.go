@@ -60,10 +60,11 @@ func TestLast(t *testing.T) {
 	}
 	t.Logf("insert %d objects: %v", n, time.Since(start).Round(time.Millisecond))
 
+	wer := "alice" // ISB: sees all Verbünde (fast path of the policies)
 	messen := func(name, pfad string) {
 		t.Helper()
 		start := time.Now()
-		code, body := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+pfad, "")
+		code, body := do(t, ts, wer, "GET", "/api/v1/verbuende/"+vid+pfad, "")
 		d := time.Since(start)
 		if code != 200 {
 			t.Errorf("%s: %d %.200s", name, code, body)
@@ -79,6 +80,13 @@ func TestLast(t *testing.T) {
 	// What the UI loads: one target object, counts for the rest.
 	messen("Modellierung ?ziel", "/modellierung?ziel=verbund")
 	messen("Risikoanalyse ?ziel", "/risikoanalyse?ziel=verbund")
+	// Reader: visibility is checked per Verbund (00048).
+	wer = "bob"
+	messen("Leser: Struktur", "/zielobjekte")
+	messen("Leser: Schutzbedarf", "/schutzbedarf")
+	messen("Leser: Modell. ?ziel", "/modellierung?ziel=verbund")
+	messen("Leser: Risiko ?ziel", "/risikoanalyse?ziel=verbund")
+	wer = "alice"
 	for _, r := range []string{"check?format=xlsx", "modellierung?format=xlsx", "check?format=docx"} {
 		messen("Report "+strings.SplitN(r, "?", 2)[0]+" "+strings.SplitN(r, "=", 2)[1], "/reports/"+r)
 	}

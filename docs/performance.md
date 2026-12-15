@@ -54,10 +54,17 @@ Diese Seite beschreibt, welche Optimierungen in Basalt eingebaut sind, wie man s
 | Methodik-Check | ~770 ms (vorher 2,8 s) | 0,2 MB |
 | Risikoanalyse, ganzer Verbund | ~720 ms (vorher 1,75 s) | 118 MB |
 | Risikoanalyse, ein Zielobjekt (Oberfläche) | ~420 ms | 2,4 MB |
+| Leser: Strukturanalyse | ~50 ms (vorher 1,2 s) | 3,5 MB |
+| Leser: Modellierung, ein Zielobjekt | ~130 ms (vorher 1,3 s) | 2,5 MB |
+| Leser: Risikoanalyse, ein Zielobjekt | ~410 ms (vorher 1,5 s) | 2,4 MB |
 | Cockpit | ~730 ms (vorher 3,0 s) | – |
 | Report Check XLSX / DOCX | ~4,4 s / ~1,9 s | 13 / 15 MB |
 
+Die Zeilen „Leser“ gelten für alle, die nicht sämtliche Verbünde sehen (Bearbeiter, Leser, API-Tokens): Bis Migration 00048 prüfte die Zeilensicherheit die Sichtbarkeit mit einem Funktionsaufruf je Zeile, den PostgreSQL nicht auflösen kann (rund 0,1 ms je Zeile). Ein Test (`TestRLSOhneFunktionJeZeile`) verhindert, dass neue Tabellen das alte Muster übernehmen.
+
 Die Verbesserung kam aus einer quadratischen Suche beim Aufbau der Modellierung (`check.go`). Die Oberfläche lädt in Modellierung und Risikoanalyse nur das ausgewählte Zielobjekt mit seinen Einträgen bzw. Gefährdungen, für alle anderen nur Kennzahlen (`?ziel=`); die Zielobjektliste ist durchsuchbar und seitenweise. Berechnet wird weiterhin der ganze Verbund, damit Zahlen in Oberfläche und Reports übereinstimmen; die Antwortzeit hängt deshalb weiter von der Größe ab. Ohne Parameter liefern beide Abrufe wie bisher den ganzen Verbund (Reports, MCP, eigene Skripte). Für sehr große Verbünde bleibt die Gruppierung gleichartiger Objekte (BSI 200-2, Kap. 8.1.4) der methodisch bessere Weg.
+
+**Lasttest mit k6** (`deploy/k6/last.js`, nächtlich in der CI, `.github/workflows/last.yml`): 20 virtuelle Personen arbeiten zwei Minuten in einem Verbund mit 2.000 Zielobjekten – Zielobjektliste, Modellierung und Risikoanalyse eines zufälligen Zielobjekts, Cockpit, Umsetzung dokumentieren – mit zwei Sekunden Denkzeit. Der Lauf schlägt fehl, wenn mehr als 1 % der Anfragen scheitern oder das 95. Perzentil überschritten wird (Liste und Schreiben 0,5 s, Modellierung 1,5 s, Risikoanalyse und Cockpit 2 s). Angemeldet wird mit API-Tokens aus `deploy/k6/seed.sql`, ohne Identity Provider; die Tokens sind öffentlich, das Skript gehört nie auf eine echte Instanz. Lokal: leere Datenbank anlegen, `grc migrate`, `psql -v tokens=40 -f deploy/k6/seed.sql`, dann `grc serve` (die Betriebsart wird beim Start zwischengespeichert) und `k6 run deploy/k6/last.js` mit `BASE`, `VUS`, `DAUER`, `OBJEKTE`. Auf einem Rechner mit wenig Speicher für Docker verfälschen Speicherengpässe die Zeiten.
 
 ## Stellschrauben für den Betrieb
 

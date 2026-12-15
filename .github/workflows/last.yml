@@ -1,0 +1,75 @@
+name: last
+# Nightly load test (k6): API and PostgreSQL in the runner, many people
+# working in one large Informationsverbund. Fails when the thresholds in
+# deploy/k6/last.js are exceeded. Results as artifact.
+on:
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
+    inputs:
+      vus: { description: "virtuelle Benutzer", default: "20" }
+      dauer: { description: "Dauer", default: "2m" }
+      objekte: { description: "Zielobjekte im Verbund", default: "2000" }
+
+permissions: { contents: read }
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+    env:
+      VUS: ${{ inputs.vus || '20' }}
+      DAUER: ${{ inputs.dauer || '2m' }}
+      OBJEKTE: ${{ inputs.objekte || '2000' }}
+      PGPASSWORD: postgres
+      GRC_DATABASE_URL: postgres://grc_app:grc_app@localhost:5432/grc?sslmode=disable
+      GRC_MIGRATE_DATABASE_URL: postgres://grc:grc@localhost:5432/grc?sslmode=disable
+      GRC_DB_ALLOW_INSECURE: "true"
+      # Only API tokens are used; the identity provider is never contacted.
+      GRC_OIDC_ISSUER: http://localhost:1/realms/keins
+      GRC_OIDC_JWKS_URL: http://localhost:1/certs
+      GRC_OIDC_ALLOW_INSECURE_JWKS: "true"
+      # All virtual users come from one address.
+      GRC_RATE_LIMIT_PER_MINUTE: "1000000"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with: { go-version-file: backend/go.mod }
+      - name: Datenbank und Rollen wie im Betrieb
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f deploy/compose/postgres-init.sql
+      - name: Bauen und migrieren
+        working-directory: backend
+        run: |
+          go build -o "$RUNNER_TEMP/grc" ./cmd/grc
+          "$RUNNER_TEMP/grc" migrate
+      # Before the API starts: it caches the deployment model.
+      - name: Lasttest-Mandant und API-Tokens
+        run: |
+          [[ "$VUS" =~ ^[0-9]{1,3}$ && "$OBJEKTE" =~ ^[0-9]{1,5}$ && "$DAUER" =~ ^[0-9]{1,3}[smh]$ ]] || { echo "ungültige Eingabe"; exit 1; }
+          psql -h localhost -U postgres -d grc -q -v tokens=$((VUS + 20)) -f deploy/k6/seed.sql
+      - name: API starten
+        run: |
+          "$RUNNER_TEMP/grc" serve > "$RUNNER_TEMP/api.out" 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://localhost:8080/readyz && exit 0; sleep 2; done
+          tail -50 "$RUNNER_TEMP/api.out"; exit 1
+      - name: k6
+        run: |
+          mkdir -p ergebnis
+          docker run --rm --network host --user "$(id -u)" \
+            -v "$PWD/deploy/k6:/k6:ro" -v "$PWD/ergebnis:/ergebnis" \
+            -e BASE=http://localhost:8080 -e VUS -e DAUER -e OBJEKTE \
+            grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276 \
+            run --summary-export /ergebnis/zusammenfassung.json /k6/last.js
+      - if: always()
+        run: grep -c '"status":5' "$RUNNER_TEMP/api.out" || true; cp "$RUNNER_TEMP/api.out" ergebnis/ 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: k6, path: ergebnis, if-no-files-found: ignore }

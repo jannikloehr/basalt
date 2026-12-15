@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Leistung: Die Zeilensicherheit der Verbund-Inhalte ruft keine Funktion mehr je Zeile auf (Migration 00048, gleiche Regeln). Für alle ohne Zugriff auf sämtliche Verbünde (Bearbeiter, Leser, API-Tokens) bei 10.000 Zielobjekten: Strukturanalyse 1,2 s → 0,05 s, Modellierung eines Zielobjekts 1,3 s → 0,13 s; das Anlegen von Zielobjekten wurde mit wachsendem Verbund nicht mehr langsamer. Gefunden mit dem neuen Lasttest.
+- Lasttest mit k6 (`deploy/k6`), nächtlich in der CI (`.github/workflows/last.yml`): viele Personen arbeiten gleichzeitig in einem großen Verbund (Struktur, Modellierung, Risikoanalyse, Cockpit, Umsetzung dokumentieren), Schwellwerte für Fehlerrate und Antwortzeiten.
 - Große Informationsverbünde: Modellierung und Risikoanalyse laden nur noch das ausgewählte Zielobjekt mit allen Einträgen, für die übrigen nur Kennzahlen (10.000 Zielobjekte: 54 MB → 2,5 MB bzw. 118 MB → 2,4 MB je Abruf); die Zielobjektliste ist durchsuchbar und seitenweise. API: `GET …/modellierung?ziel=<id|verbund|keins>`, `GET …/risikoanalyse?ziel=…` bzw. `?risiko=<id>`; ohne Parameter wie bisher der ganze Verbund.
 - Härtung: Der Keycloak-Service-Account für die Gruppenanlage (`provisioning-client.sh`) erhält kein „Full scope allowed“ mehr, sondern nur die drei benötigten Rollen als Scope-Mapping. Bestehende Installationen: Skript erneut ausführen.
 

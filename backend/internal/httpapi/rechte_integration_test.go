@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"context"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -48,5 +50,47 @@ func TestRechteNurLesen(t *testing.T) {
 				t.Errorf("grc_runtime %s auf %s: %v, erwartet %v", recht, tabelle, hat, soll)
 			}
 		}
+	}
+}
+
+// Verbund policies must not call a function per row (00048): SQL functions
+// with a sub-select are never inlined, which made every read of a large
+// Verbund slow for people without access to all Verbünde. They must stay
+// RESTRICTIVE: a permissive one would be ORed with tenant isolation.
+func TestRLSOhneFunktionJeZeile(t *testing.T) {
+	ctx := context.Background()
+	tdb := storetest.New(t)
+	admin, err := pgx.Connect(ctx, tdb.AdminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close(ctx)
+	rows, err := admin.Query(ctx, `SELECT tablename, policyname, permissive,
+		coalesce(qual, '') || ' ' || coalesce(with_check, '') FROM pg_policies WHERE schemaname = 'public'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	n := 0
+	for rows.Next() {
+		var tab, pol, art, ausdruck string
+		if err := rows.Scan(&tab, &pol, &art, &ausdruck); err != nil {
+			t.Fatal(err)
+		}
+		if regexp.MustCompile(`verbund_(sichtbar|schreibbar|regelwerk)\(`).MatchString(ausdruck) {
+			t.Errorf("%s.%s calls a function per row; write the sub-select into the policy (see 00048)", tab, pol)
+		}
+		if strings.HasPrefix(pol, "verbund_") || strings.HasPrefix(pol, "regelwerk_") {
+			n++
+			if art != "RESTRICTIVE" {
+				t.Errorf("%s.%s is %s", tab, pol, art)
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if n < 80 {
+		t.Errorf("only %d Verbund policies found", n)
 	}
 }
