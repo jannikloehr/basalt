@@ -1,7 +1,10 @@
 package httpapi
 
 import (
+	"bytes"
 	"encoding/xml"
+	"github.com/xuri/excelize/v2"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -104,6 +107,14 @@ func TestNetzplan(t *testing.T) {
 		if c, b := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/netzplan?format="+f, ""); c != 200 || len(b) < 50 {
 			t.Errorf("netzplan report %s: %d", f, c)
 		}
+	}
+	// A.1 contains the bereinigte Netzplan (BSI 200-2).
+	if c, b := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/reports/strukturanalyse?format=xlsx", ""); c != 200 {
+		t.Errorf("A.1: %d", c)
+	} else if f, err := excelize.OpenReader(bytes.NewReader(b)); err != nil {
+		t.Errorf("A.1 xlsx: %v", err)
+	} else if !slices.Contains(f.GetSheetList(), "Netzplan-Prüfung") {
+		t.Errorf("A.1 without the network plan: %v", f.GetSheetList())
 	}
 	code, svg := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/netzplan.svg", "")
 	if code != 200 || !strings.Contains(string(svg), "&lt;b&gt;") || strings.Count(string(svg), "<line") != 3 {

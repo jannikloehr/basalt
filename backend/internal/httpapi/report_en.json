@@ -106,7 +106,6 @@
  "Der Realisierungsplan enthält alle nicht oder nur teilweise umgesetzten Anforderungen, sortiert nach Termin und Verbindlichkeit (MUSS vor SOLLTE).": "The implementation plan contains all requirements that are not or only partially implemented, sorted by due date and obligation (MUST before SHOULD).",
  "Der Schutzbedarf wird bei Prozessen und Informationen festgelegt und von dort vererbt.": "Protection requirements are determined for processes and information and inherited from there.",
  "Der Umsetzungsgrad liegt bei {n} %.": "The degree of implementation is {n} %.",
- "Der bereinigte Netzplan ist als eigener Report „Bereinigter Netzplan“ bzw. als draw.io-Datei verfügbar.": "The consolidated network plan is available as a separate report “Consolidated network plan” and as a draw.io file.",
  "Der bereinigte Netzplan nach BSI-Standard 200-2 wird aus der Strukturanalyse erzeugt: Netze und Segmente bilden Bereiche, gleichartige Komponenten sind zu Gruppen mit Anzahl zusammengefasst.": "The consolidated network plan according to BSI Standard 200-2 is generated from the structure analysis: networks and segments form areas, similar components are combined into groups with a count.",
  "Detail": "Detail",
  "Die Basis-Absicherung sieht keine Risikoanalyse nach BSI 200-3 vor.": "Basic protection does not include a risk analysis according to BSI 200-3.",
@@ -651,5 +650,7 @@
  "übermittelt durch": "submitted by",
  "übermittelt an": "submitted to",
  "Angabe": "Information",
- "Art. 33 DSGVO, vorsichtig ab Entdeckung gerechnet: an die Datenschutz-Aufsichtsbehörde, sofern ein Risiko für Betroffene besteht": "Art. 33 GDPR, counted conservatively from discovery: to the data protection authority, unless there is no risk for the persons concerned"
+ "Art. 33 DSGVO, vorsichtig ab Entdeckung gerechnet: an die Datenschutz-Aufsichtsbehörde, sofern ein Risiko für Betroffene besteht": "Art. 33 GDPR, counted conservatively from discovery: to the data protection authority, unless there is no risk for the persons concerned",
+ "Der Netzplan steht auch als draw.io-Datei zum Bearbeiten und als eigener Report mit Systemen je Netz bereit.": "The network plan is also available as a draw.io file for editing and as a separate report with the systems per network.",
+ "Ein bereinigter Netzplan entsteht, sobald Netze und IT-Systeme mit „ist angebunden an“ erfasst sind.": "A consolidated network plan is created as soon as networks and IT systems are recorded with “connected to”."
 }

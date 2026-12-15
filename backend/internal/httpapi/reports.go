@@ -136,7 +136,8 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	for _, o := range d.Objekte {
 		b.objekte[o.ID] = o
 	}
-	if typ == "netzplan" {
+	// A.1 contains the bereinigte Netzplan (BSI 200-2, 8.1.4).
+	if typ == "netzplan" || typ == "strukturanalyse" {
 		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 			var err error
 			b.np, _, err = ladeNetzplan(r, q, vid)
@@ -545,8 +546,13 @@ func (b *reportBuilder) strukturanalyse(doc *report.Dokument) {
 		{Titel: "Zielobjekte", Absaetze: []string{"Gleichartige Objekte sind als Gruppe mit Anzahl erfasst (bereinigte Strukturanalyse)."}, Tabellen: []report.Tabelle{tab}},
 		{Titel: "Abhängigkeiten", Absaetze: abs, Grafiken: []report.Grafik{grafik}, Tabellen: []report.Tabelle{ab, rel}, Seitenumbruch: true},
 	}
-	doc.Abschnitte[len(doc.Abschnitte)-1].Absaetze = append(doc.Abschnitte[len(doc.Abschnitte)-1].Absaetze,
-		"Der bereinigte Netzplan ist als eigener Report „Bereinigter Netzplan“ bzw. als draw.io-Datei verfügbar.")
+	if a, ok := b.netzplanAbschnitt(); ok {
+		a.Absaetze = append(a.Absaetze, "Der Netzplan steht auch als draw.io-Datei zum Bearbeiten und als eigener Report mit Systemen je Netz bereit.")
+		doc.Abschnitte = append(doc.Abschnitte, a)
+	} else {
+		doc.Abschnitte[len(doc.Abschnitte)-1].Absaetze = append(doc.Abschnitte[len(doc.Abschnitte)-1].Absaetze,
+			"Ein bereinigter Netzplan entsteht, sobald Netze und IT-Systeme mit „ist angebunden an“ erfasst sind.")
+	}
 }
 
 // netzplanReport is the standalone report of the bereinigte Netzplan.

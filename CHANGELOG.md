@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Referenzdokument A.1 (Strukturanalyse) enthält den bereinigten Netzplan mit Kommunikationsverbindungen und Vollständigkeitsprüfung (BSI 200-2).
 - Netzplan-Ausschnitt je Geschäftsprozess oder Anwendung: nur was davon abhängt (entlang der Vererbungsbeziehungen), mit Netzen und Verbindungen; auch für draw.io- und SVG-Export.
 - Anmeldeseite im Basalt-Design: Keycloak-Login-Theme `basalt` (Basaltfeld mit Logo und Claim, Farben der Anwendung, hell und dunkel, deutsch und englisch), als Verzeichnis oder JAR (`deploy/keycloak/theme-jar.sh`); die Realm-Vorlage wählt es aus und schaltet Deutsch/Englisch ein.
 - Eigene Kataloge als OSCAL 1.1.3 exportieren (gegen das NIST-Schema geprüft, wieder importierbar; Kennungen, die keine OSCAL-ID sind, bleiben erhalten).
