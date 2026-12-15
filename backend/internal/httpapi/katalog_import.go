@@ -508,6 +508,30 @@ func (s *Server) exportKatalog(w http.ResponseWriter, r *http.Request) {
 		s.internalError(w, r, err)
 		return
 	}
+	if r.URL.Query().Get("format") == "oscal" {
+		ek := catalog.ExportKatalog{Namespace: sc.TenantID + ":" + ak.Kuerzel, Titel: ak.Titel, Version: ak.Version}
+		for _, g := range ak.Gruppen {
+			ek.Gruppen = append(ek.Gruppen, catalog.ExportGruppe{Kennung: g.Kennung, Titel: g.Titel, Parent: g.Parent})
+		}
+		for _, a := range ak.Anforderungen {
+			ea := catalog.ExportAnforderung{Kennung: a.Kennung, Gruppe: a.Gruppe, Parent: a.Parent, Titel: a.Titel, Text: a.Text,
+				Erlaeuterung: a.Erlaeuterung, Modalverb: a.Modalverb, Sicherheitsniveau: a.Sicherheitsniveau, Aufwand: a.Aufwand,
+				Gefaehrdungen: a.Gefaehrdungen, ZielobjektKategorien: a.ZielobjektKategorien, Dokumentation: a.Dokumentation, Tags: a.Tags, Params: a.Params}
+			_ = json.Unmarshal(a.Relevanz, &ea.Relevanz)
+			_ = json.Unmarshal(a.Props, &ea.Props)
+			ek.Anforderungen = append(ek.Anforderungen, ea)
+		}
+		var b bytes.Buffer
+		if err := catalog.WriteOSCAL(&b, ek, time.Now()); err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+		name := fmt.Sprintf("%s %s.oscal.json", ak.Kuerzel, ak.Version)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", asciiName(name), url.PathEscape(name)))
+		_, _ = w.Write(b.Bytes())
+		return
+	}
 	titel := map[string]string{}
 	for _, g := range ak.Gruppen {
 		titel[g.Kennung] = g.Titel

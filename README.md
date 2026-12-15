@@ -105,7 +105,7 @@ Bewusst zurückgestellt:
 
 Kleinere offene Punkte:
 
-- Export: verinice-VNA-Export; eigene Kataloge als OSCAL (als XLSX möglich); draw.io-Netzplan im Report A.1.
+- Export: verinice-VNA-Export; draw.io-Netzplan im Report A.1.
 - Netzplan: Import aus draw.io oder Visio, Übernahme aus CMDB oder Netzwerkscans, Ansicht je Geschäftsprozess.
 - Berater-Bibliothek: Katalog-Zuordnungen mitnehmen, Hinweis auf eine neuere Version in der Quelle, gekennzeichnete Branchen-Vorlagen, Aktualisieren abgeleiteter Verbünde.
 - verinice.veo-Import: Linknamen der Grundschutz-Domäne an einem Export mit Verknüpfungen prüfen.

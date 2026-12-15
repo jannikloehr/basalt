@@ -275,6 +275,14 @@ export function KatalogBrowserPage() {
               >
                 {t("Als Excel exportieren")}
               </Button>
+              {/* OSCAL 1.1.3 catalog: exchange with other GRC tools. */}
+              <Button
+                variant="default"
+                size="xs"
+                onClick={() => void api.katalogExportOscal(id, k.data.kuerzel)}
+              >
+                {t("Als OSCAL exportieren")}
+              </Button>
               {canDelete(me) && <KatalogLoeschen id={id} titel={k.data.titel} />}
             </Group>
           )}

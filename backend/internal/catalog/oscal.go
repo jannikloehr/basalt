@@ -37,6 +37,7 @@ type oscalGroup struct {
 	ID       string       `json:"id"`
 	Class    string       `json:"class"`
 	Title    string       `json:"title"`
+	Props    []oscalProp  `json:"props"`
 	Groups   []oscalGroup `json:"groups"`
 	Controls []oscalCtrl  `json:"controls"`
 }
@@ -59,7 +60,19 @@ type oscalParam struct {
 
 type oscalProp struct {
 	Name  string `json:"name"`
+	NS    string `json:"ns"`
 	Value string `json:"value"`
+}
+
+// basaltKennung is the identifier a Basalt export carries where it is no
+// OSCAL token (e.g. "1.2.3"); "" otherwise.
+func basaltKennung(props []oscalProp) string {
+	for _, p := range props {
+		if p.Name == "kennung" && p.NS == BasaltNS && strings.TrimSpace(p.Value) != "" {
+			return strings.TrimSpace(p.Value)
+		}
+	}
+	return ""
 }
 
 type oscalPart struct {
@@ -191,7 +204,7 @@ func ParseCatalog(r io.Reader) (*Catalog, error) {
 // cat.Gefaehrdungen. Groups left without content are dropped (nil).
 func convertGroup(g oscalGroup, cat *Catalog, gefaehrdungen bool) *Group {
 	gefaehrdungen = gefaehrdungen || istGefaehrdung(g.Class)
-	out := &Group{Kennung: g.ID, Titel: g.Title}
+	out := &Group{Kennung: cmpOr(basaltKennung(g.Props), g.ID), Titel: g.Title}
 	for _, sg := range g.Groups {
 		if cg := convertGroup(sg, cat, gefaehrdungen); cg != nil {
 			out.Groups = append(out.Groups, cg)
@@ -213,7 +226,7 @@ func convertGroup(g oscalGroup, cat *Catalog, gefaehrdungen bool) *Group {
 func convertCtrl(ct oscalCtrl, cat *Catalog) *Requirement {
 	cat.Requirements++
 	r := &Requirement{
-		Kennung: ct.ID, Klasse: ct.Class, Titel: ct.Title, Params: ct.Params,
+		Kennung: cmpOr(basaltKennung(ct.Props), ct.ID), Klasse: ct.Class, Titel: ct.Title, Params: ct.Params,
 		Relevanz: map[string]int{}, Props: map[string]string{},
 	}
 	params := map[string]string{}
@@ -234,6 +247,9 @@ func convertCtrl(ct oscalCtrl, cat *Catalog) *Requirement {
 		})
 	}
 	for _, p := range ct.Props {
+		if p.NS == BasaltNS {
+			continue
+		}
 		switch p.Name {
 		case "sec_level":
 			r.Sicherheitsniveau = p.Value

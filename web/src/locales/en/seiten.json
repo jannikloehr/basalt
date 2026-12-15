@@ -591,5 +591,6 @@
   "Schutz von Prototypen: Fahrzeuge": "Prototype protection: vehicles",
   "Schutz von Prototypen: Erprobungsfahrzeuge": "Prototype protection: test vehicles",
   "Schutz von Prototypen: Veranstaltungen und Shootings": "Prototype protection: events and shootings",
-  "Datenschutz mit besonderen Kategorien personenbezogener Daten": "Data protection with special categories of personal data"
+  "Datenschutz mit besonderen Kategorien personenbezogener Daten": "Data protection with special categories of personal data",
+  "Als OSCAL exportieren": "Export as OSCAL"
 }

@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Eigene Kataloge als OSCAL 1.1.3 exportieren (gegen das NIST-Schema geprüft, wieder importierbar; Kennungen, die keine OSCAL-ID sind, bleiben erhalten).
 - Favicon und App-Icon (drei Basaltsäulen auf Petrol, abgeleitet vom Logo), Web-App-Manifest für „Zum Startbildschirm hinzufügen“.
 - TISAX-Label je Verbund: Scope-ID, Assessment-Level, Assessment-Ziele, Assessment-Datum und Gültigkeit (Standard drei Jahre); Erinnerung 90 Tage vor dem Ablauf, im Portfolio und im Kalender-Abo; im Basalt-Archiv enthalten, nicht in Vorlagen.
 - Basalt-Archiv (Version 2) vollständiger: BCM (BIA, Ressourcen), Anwendbarkeitserklärung, TISAX-Reifegrade, Netzplan-Layout, Audits mit Prüfpunkten und Verfolgung der Feststellungen, Kommentare und die Freigabe akzeptierter Risiken reisen mit; geprüft wie bei der Eingabe (Vier-Augen-Prinzip bei Wirksamkeitsprüfung und Freigabe). Zuweisungen, Erwähnungen und Zugriffe werden nicht übertragen. Archive der Version 1 bleiben importierbar.
