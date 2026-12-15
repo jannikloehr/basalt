@@ -2,6 +2,10 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+- Helm: `gateway.infrastructure` (Annotationen und `parametersRef` des erzeugten Gateways). AKS-Anleitung: IP-Allowlist am Gateway und Erhalt der Client-Adressen mit `externalTrafficPolicy: Local` samt passenden Health-Probes – auf einem AKS-Cluster gemessen.
+
 ## [1.4.0] – 2026-12-15
 
 - Helm-Chart: Gateway API (`gateway.enabled`, HTTPRoute an ein bestehendes Gateway oder eigenes Gateway mit TLS aus Secret oder Azure Key Vault) als Nachfolger von Ingress. Anleitung für AKS (`docs/aks.md`) mit Beispielwerten (`deploy/aks/values-aks.yaml`), in der CI gegen die Gateway-API-Schemas geprüft.

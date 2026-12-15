@@ -180,6 +180,11 @@ gateway:
   #   kubernetes.azure.com/tls-cert-keyvault-uri: https://<vault>.vault.azure.net/certificates/<cert>
   #   kubernetes.azure.com/tls-cert-service-account: basalt-gateway-tls
   tlsOptions: {}
+  # spec.infrastructure of the created Gateway: annotations and a
+  # parametersRef for the generated Service. On AKS e.g. an IP allowlist
+  # (service.beta.kubernetes.io/azure-allowed-ip-ranges) and the ConfigMap
+  # that keeps client addresses (docs/aks.md, "Client-Adressen").
+  infrastructure: {}
   annotations: {}
 
 # Default-deny NetworkPolicies with explicit allow rules.

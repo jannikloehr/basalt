@@ -86,6 +86,38 @@ Der Application-Routing-Operator legt das Secret `kv-gw-cert-<release>-grc-https
 
 **Variante B – cert-manager:** Ein Certificate für den Hostnamen mit Ziel-Secret `basalt-tls` (`gateway.tlsSecretName`).
 
+## 5a. Zugriff beschränken und Client-Adressen erhalten
+
+**Nur bestimmte Netze:** Die Annotation `service.beta.kubernetes.io/azure-allowed-ip-ranges` am Gateway (`gateway.infrastructure.annotations` bzw. `spec.infrastructure.annotations` eines gemeinsamen Gateways) legt die NSG-Regel des Load Balancers auf diese Quellen fest, kommagetrennt als CIDR.
+
+**Client-Adressen:** Der verwaltete Istio-Gateway-Service steht auf `externalTrafficPolicy: Cluster`; dann sieht Basalt nur Knotenadressen (`10.224.x`), und alle teilen sich ein Rate-Limit. Abhilfe ist `Local` – aber nur zusammen mit passenden Health-Probes: Der Controller setzt Probes auf Port 10256, die auf *jedem* Knoten „gesund“ melden, und der Load Balancer schickt Anfragen dann an Knoten ohne Gateway-Pod (Verbindungen werden abgewiesen). Eine ConfigMap im Namespace des Gateways, per `parametersRef` eingebunden, überschreibt beides (Annotationen am Gateway selbst überschreibt der Controller wieder):
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: gateway-params, namespace: basalt }
+data:
+  service: |
+    metadata:
+      annotations:
+        service.beta.kubernetes.io/port_80_health-probe_port: "32578"
+        service.beta.kubernetes.io/port_443_health-probe_port: "32578"
+        service.beta.kubernetes.io/port_15021_health-probe_port: "32578"
+    spec:
+      externalTrafficPolicy: Local
+      healthCheckNodePort: 32578
+```
+
+```yaml
+gateway:
+  infrastructure:
+    parametersRef: { group: "", kind: ConfigMap, name: gateway-params }
+    annotations:
+      service.beta.kubernetes.io/azure-allowed-ip-ranges: "203.0.113.0/24,198.51.100.7/32"
+```
+
+Den Port (30000–32767) wählst du frei; er muss im Cluster unbenutzt sein. Gemessen auf AKS 1.36 mit `approuting-istio`: vorher protokollierte die API `10.224.0.5`, danach die echte Adresse; 15 von 15 Anfragen kamen durch.
+
 ## 6. Installieren und prüfen
 
 ```sh

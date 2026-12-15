@@ -15,6 +15,9 @@ metadata:
   {{- end }}
 spec:
   gatewayClassName: {{ required "gateway.className is required with gateway.create" $g.className }}
+  {{- with $g.infrastructure }}
+  infrastructure: {{- toYaml . | nindent 4 }}
+  {{- end }}
   listeners:
     - name: https
       protocol: HTTPS
