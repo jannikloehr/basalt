@@ -12,6 +12,7 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -563,12 +564,18 @@ func decodeJSON(r *http.Request, v any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		var unknown string
-		if strings.HasPrefix(err.Error(), "json: unknown field ") {
-			unknown = ": " + strings.TrimPrefix(err.Error(), "json: ")
+		// No parser internals in responses; name the field where the
+		// decoder knows it.
+		var typ *json.UnmarshalTypeError
+		switch {
+		case strings.HasPrefix(err.Error(), "json: unknown field "):
+			return errors.New("invalid JSON body: " + strings.TrimPrefix(err.Error(), "json: "))
+		case errors.As(err, &typ) && typ.Field != "":
+			return errors.New("invalid JSON body: field " + strconv.Quote(typ.Field) + " has the wrong type")
+		case strings.Contains(err.Error(), "invalid UUID"):
+			return errors.New("invalid JSON body: invalid id")
 		}
-		// No parser internals in responses; only name unknown fields.
-		return errors.New("invalid JSON body" + unknown)
+		return errors.New("invalid JSON body")
 	}
 	if dec.More() {
 		return errors.New("invalid JSON body: trailing data")
