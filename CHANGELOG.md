@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Berater-Bibliothek: Zuordnungen eines Katalogs (zu mitgelieferten Katalogen) werden mitkopiert; eine neuere Version in der Quelle wird als Aktualisierung angezeigt.
 - Export nach verinice (VNA): Zielobjekte in Gruppen, Schutzbedarf mit Methode und Begründung, Abhängigkeiten, Modellierung und Umsetzungsstand aller Kataloge; gültig gegen die verinice-Schemas, Namen aus dem verinice-Typmodell; erneuter Import in verinice aktualisiert. Der Import in verinice selbst ist noch nicht bestätigt.
 - Korrektur VNA-Import: Kern-Absicherung (`bp_itnetwork_qualifier_high`, in verinice „KERN“) wurde nicht erkannt.
 - Import von Zielobjekten aus CMDB, Inventar oder Netzwerkscan (CSV/Excel) in einen bestehenden Verbund: Vorschau, Abgleich über CMDB-ID, Kürzel oder Name und Typ (erneuter Import aktualisiert statt zu verdoppeln), Beziehungen aus den Spalten Netz, Raum, Läuft auf und Hängt ab von; Basalt löscht nichts und nennt, was in der Datei fehlt.

@@ -178,6 +178,46 @@ func (q *Queries) EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKata
 	return err
 }
 
+const eigeneMappingsFuer = `-- name: EigeneMappingsFuer :many
+SELECT id, tenant_id, quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung, herkunft FROM katalog_mapping
+WHERE tenant_id = $1::text AND (quelle_katalog = $2 OR ziel_katalog = $2)
+`
+
+type EigeneMappingsFuerParams struct {
+	TenantID string `json:"tenantId"`
+	Kuerzel  string `json:"kuerzel"`
+}
+
+// Own mappings of a catalog (as source or target), for the Berater-Bibliothek.
+func (q *Queries) EigeneMappingsFuer(ctx context.Context, arg EigeneMappingsFuerParams) ([]KatalogMapping, error) {
+	rows, err := q.db.Query(ctx, eigeneMappingsFuer, arg.TenantID, arg.Kuerzel)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []KatalogMapping
+	for rows.Next() {
+		var i KatalogMapping
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.QuelleKatalog,
+			&i.QuelleKennung,
+			&i.ZielKatalog,
+			&i.ZielKennung,
+			&i.Beziehung,
+			&i.Herkunft,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const eigenerKatalogExistiert = `-- name: EigenerKatalogExistiert :one
 SELECT EXISTS (SELECT 1 FROM katalog WHERE tenant_id = $1::text AND kuerzel = $2 AND version = $3)
 `
@@ -351,6 +391,35 @@ func (q *Queries) KatalogVerbuende(ctx context.Context, arg KatalogVerbuendePara
 		return nil, err
 	}
 	return items, nil
+}
+
+const kopiereMapping = `-- name: KopiereMapping :exec
+INSERT INTO katalog_mapping (tenant_id, quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung, herkunft)
+VALUES ($1::text, $2, $3, $4, $5, $6, $7)
+ON CONFLICT DO NOTHING
+`
+
+type KopiereMappingParams struct {
+	TenantID      string `json:"tenantId"`
+	QuelleKatalog string `json:"quelleKatalog"`
+	QuelleKennung string `json:"quelleKennung"`
+	ZielKatalog   string `json:"zielKatalog"`
+	ZielKennung   string `json:"zielKennung"`
+	Beziehung     string `json:"beziehung"`
+	Herkunft      string `json:"herkunft"`
+}
+
+func (q *Queries) KopiereMapping(ctx context.Context, arg KopiereMappingParams) error {
+	_, err := q.db.Exec(ctx, kopiereMapping,
+		arg.TenantID,
+		arg.QuelleKatalog,
+		arg.QuelleKennung,
+		arg.ZielKatalog,
+		arg.ZielKennung,
+		arg.Beziehung,
+		arg.Herkunft,
+	)
+	return err
 }
 
 const listAnforderungen = `-- name: ListAnforderungen :many

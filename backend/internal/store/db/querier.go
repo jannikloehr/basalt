@@ -120,6 +120,8 @@ type Querier interface {
 	// Own threats assessed in risk analyses of the tenant.
 	EigeneGefaehrdungenRisiko(ctx context.Context, tenantID string) ([]EigeneGefaehrdungenRisikoRow, error)
 	EigeneKatalogeNichtAktuell(ctx context.Context, arg EigeneKatalogeNichtAktuellParams) error
+	// Own mappings of a catalog (as source or target), for the Berater-Bibliothek.
+	EigeneMappingsFuer(ctx context.Context, arg EigeneMappingsFuerParams) ([]KatalogMapping, error)
 	EigenerKatalogExistiert(ctx context.Context, arg EigenerKatalogExistiertParams) (bool, error)
 	EntferneVerbundKatalog(ctx context.Context, arg EntferneVerbundKatalogParams) error
 	EntscheideAccessReviewEintrag(ctx context.Context, arg EntscheideAccessReviewEintragParams) (AccessReviewEintrag, error)
@@ -216,6 +218,7 @@ type Querier interface {
 	// Audits of the tenant that are not finished, for the portfolio and the
 	// calendar export (visible Verbünde only, row level security).
 	KommendeAudits(ctx context.Context, arg KommendeAuditsParams) ([]KommendeAuditsRow, error)
+	KopiereMapping(ctx context.Context, arg KopiereMappingParams) error
 	LatestAuditCheckpoint(ctx context.Context, tenantID string) (AuditCheckpoint, error)
 	// Latest Stand before now, for the trend in the management summary.
 	LetzterVerbundStand(ctx context.Context, arg LetzterVerbundStandParams) (VerbundStand, error)

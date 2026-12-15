@@ -2263,6 +2263,10 @@ export function createApi(getToken: () => string | undefined) {
             anforderungen: number;
             gefaehrdungen: number;
             vorhanden: boolean;
+            /** Other versions of the catalog in this tenant. */
+            hierVersionen: string[];
+            /** Newer than every version here: an update. */
+            neuer: boolean;
           }[];
           brandings: {
             id: string;
@@ -2287,7 +2291,9 @@ export function createApi(getToken: () => string | undefined) {
         `${kuerzel}.oscal.json`,
       ),
     katalogAusMandant: (quelleMandant: string, katalogId: string) =>
-      request<Katalog>("POST", "/kataloge/aus-mandant", {
+      request<
+        Katalog & { zuordnungen: number; zuordnungenOhneZiel: number }
+      >("POST", "/kataloge/aus-mandant", {
         quelleMandant,
         katalogId,
       }),

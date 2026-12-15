@@ -101,3 +101,13 @@ DELETE FROM katalog WHERE id = @id AND tenant_id = @tenant_id::text;
 
 -- name: SetZuKatalog :exec
 UPDATE katalog SET zu_katalog_id = @zu_katalog_id WHERE id = @id AND tenant_id = @tenant_id::text;
+
+-- name: EigeneMappingsFuer :many
+-- Own mappings of a catalog (as source or target), for the Berater-Bibliothek.
+SELECT * FROM katalog_mapping
+WHERE tenant_id = @tenant_id::text AND (quelle_katalog = @kuerzel OR ziel_katalog = @kuerzel);
+
+-- name: KopiereMapping :exec
+INSERT INTO katalog_mapping (tenant_id, quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung, herkunft)
+VALUES (@tenant_id::text, @quelle_katalog, @quelle_kennung, @ziel_katalog, @ziel_kennung, @beziehung, @herkunft)
+ON CONFLICT DO NOTHING;

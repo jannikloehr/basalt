@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"github.com/jackc/pgx/v5"
 	"io"
 	"log/slog"
 	"os"
@@ -27,6 +28,20 @@ func TestBeraterBibliothek(t *testing.T) {
 		t.Fatalf("upload: %d %s", code, raw)
 	}
 
+	// Mappings of the catalogue in acme: one to Grundschutz++ (exists
+	// everywhere) and one to another own catalogue of acme (does not).
+	admin, err := pgx.Connect(context.Background(), tdb.AdminURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer admin.Close(context.Background())
+	for _, ziel := range []string{"GSPP", "HAUSINTERN"} {
+		if _, err := admin.Exec(context.Background(), `INSERT INTO katalog_mapping (tenant_id, quelle_katalog, quelle_kennung, ziel_katalog, ziel_kennung, beziehung)
+			VALUES ('acme', $1, 'X.1', $2, 'Y.1', 'subset-of')`, kat.Katalog.Kuerzel, ziel); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	// Listed in globex, not yet present there.
 	code, body := doMandant(t, ts, "isa", "globex", "GET", "/api/v1/kataloge/bibliothek", "")
 	qs := mustJSON[[]BibliothekQuelle](t, code, 200, body)
@@ -49,6 +64,13 @@ func TestBeraterBibliothek(t *testing.T) {
 
 	code, body = doMandant(t, ts, "isa", "globex", "POST", "/api/v1/kataloge/aus-mandant", kopie)
 	neu := mustJSON[Katalog](t, code, 201, body)
+	if z := mustJSON[struct{ Zuordnungen, ZuordnungenOhneZiel int }](t, code, 201, body); z.Zuordnungen != 1 || z.ZuordnungenOhneZiel != 1 {
+		t.Errorf("mappings: %+v", z)
+	}
+	var n int
+	if err := admin.QueryRow(context.Background(), `SELECT count(*) FROM katalog_mapping WHERE tenant_id = 'globex' AND ziel_katalog = 'GSPP' AND beziehung = 'subset-of'`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("mapping in target: %d %v", n, err)
+	}
 	if neu.System || neu.AnzahlAnforderungen != 3 {
 		t.Errorf("copy: %+v", neu)
 	}
@@ -67,6 +89,19 @@ func TestBeraterBibliothek(t *testing.T) {
 	_, body = doMandant(t, ts, "isa", "globex", "GET", "/api/v1/kataloge/bibliothek", "")
 	if q := mustJSON[[]BibliothekQuelle](t, 200, 200, body); !q[0].Kataloge[0].Vorhanden {
 		t.Error("not marked present")
+	}
+	// A newer version in acme is offered as update in globex.
+	if code, _, raw := uploadKatalog(t, ts, "isa", "eigener-katalog-ki.oscal.json", daten, false, map[string]string{"titel": "KI-Bausteine", "version": "1.10"}); code != 200 {
+		t.Fatalf("v1.10: %s", raw)
+	}
+	_, body = doMandant(t, ts, "isa", "globex", "GET", "/api/v1/kataloge/bibliothek", "")
+	for _, x := range mustJSON[[]BibliothekQuelle](t, 200, 200, body)[0].Kataloge {
+		if x.Version == "1.10" && (!x.Neuer || len(x.HierVersionen) != 1 || x.HierVersionen[0] != "1" || x.Vorhanden) {
+			t.Errorf("update not marked: %+v", x)
+		}
+	}
+	if versionVergleich("1.10", "1.9") <= 0 || versionVergleich("2023", "2022") <= 0 || versionVergleich("1", "1.0.1") >= 0 {
+		t.Error("version order")
 	}
 	// Unknown or system catalogue id: 404.
 	if c, _ := doMandant(t, ts, "isa", "globex", "POST", "/api/v1/kataloge/aus-mandant", `{"quelleMandant":"acme","katalogId":"`+neu.ID.String()+`"}`); c != 404 {

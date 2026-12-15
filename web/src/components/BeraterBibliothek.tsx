@@ -34,7 +34,18 @@ export function BeraterBibliothek() {
       void qc.invalidateQueries({ queryKey: ["gefaehrdungen"] });
       notifications.show({
         color: "green",
-        message: t("Katalog {{k}} übernommen", { k: k.titel }),
+        message:
+          t("Katalog {{k}} übernommen", { k: k.titel }) +
+          (k.zuordnungen > 0
+            ? " – " + t("{{n}} Zuordnungen übernommen", { n: k.zuordnungen })
+            : "") +
+          (k.zuordnungenOhneZiel > 0
+            ? " – " +
+              t(
+                "{{n}} Zuordnungen zu Katalogen, die es hier nicht gibt, nicht übernommen",
+                { n: k.zuordnungenOhneZiel },
+              )
+            : ""),
       });
     },
   });
@@ -92,22 +103,31 @@ export function BeraterBibliothek() {
                           {t("bereits vorhanden")}
                         </Badge>
                       ) : (
-                        <Button
-                          size="xs"
-                          variant="light"
-                          loading={
-                            kopieren.isPending &&
-                            kopieren.variables?.katalogId === k.id
-                          }
-                          onClick={() =>
-                            kopieren.mutate({
-                              quelleMandant: m.mandant,
-                              katalogId: k.id,
-                            })
-                          }
-                        >
-                          {t("Übernehmen")}
-                        </Button>
+                        <Group gap="xs" wrap="nowrap">
+                          {k.neuer && (
+                            <Badge color="blue" variant="light">
+                              {t("neuere Version (hier: {{v}})", {
+                                v: k.hierVersionen.join(", "),
+                              })}
+                            </Badge>
+                          )}
+                          <Button
+                            size="xs"
+                            variant="light"
+                            loading={
+                              kopieren.isPending &&
+                              kopieren.variables?.katalogId === k.id
+                            }
+                            onClick={() =>
+                              kopieren.mutate({
+                                quelleMandant: m.mandant,
+                                katalogId: k.id,
+                              })
+                            }
+                          >
+                            {t("Übernehmen")}
+                          </Button>
+                        </Group>
                       )}
                     </Table.Td>
                   </Table.Tr>

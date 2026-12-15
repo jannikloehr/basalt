@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5/middleware"
@@ -32,6 +34,10 @@ type BibliothekKatalog struct {
 	Anforderungen int32     `json:"anforderungen"`
 	Gefaehrdungen int32     `json:"gefaehrdungen"` // entries of attached threat lists
 	Vorhanden     bool      `json:"vorhanden"`     // same code and version in the selected tenant
+	// HierVersionen: other versions of the same catalog in the selected
+	// tenant; Neuer: this version is newer than all of them (an update).
+	HierVersionen []string `json:"hierVersionen"`
+	Neuer         bool     `json:"neuer"`
 }
 
 type BibliothekQuelle struct {
@@ -66,12 +72,14 @@ func (s *Server) getBibliothek(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	ziel := scope(r)
 	hier := map[string]bool{}
+	hierVersionen := map[string][]string{}
 	hierBranding := map[string]bool{}
 	if err := s.tx.InTenant(r.Context(), ziel, func(q db.Querier) error {
 		ks, err := q.ListKataloge(r.Context())
 		for _, k := range ks {
 			if k.TenantID.Valid {
 				hier[k.Kuerzel+"\x00"+k.Version] = true
+				hierVersionen[k.Kuerzel] = append(hierVersionen[k.Kuerzel], k.Version)
 			}
 		}
 		if err != nil {
@@ -107,7 +115,13 @@ func (s *Server) getBibliothek(w http.ResponseWriter, r *http.Request) {
 					continue // shipped, foreign or attached threat list (copied with its catalog)
 				}
 				bk := BibliothekKatalog{ID: k.ID, Kuerzel: k.Kuerzel, Titel: k.Titel, Version: k.Version, Typ: k.Typ,
-					Anforderungen: k.AnzahlAnforderungen, Vorhanden: hier[k.Kuerzel+"\x00"+k.Version]}
+					Anforderungen: k.AnzahlAnforderungen, Vorhanden: hier[k.Kuerzel+"\x00"+k.Version], HierVersionen: []string{}}
+				if !bk.Vorhanden {
+					for _, v := range hierVersionen[k.Kuerzel] {
+						bk.HierVersionen = append(bk.HierVersionen, v)
+					}
+					bk.Neuer = len(bk.HierVersionen) > 0 && !slices.ContainsFunc(bk.HierVersionen, func(v string) bool { return versionVergleich(v, k.Version) >= 0 })
+				}
 				for _, g := range ks {
 					if g.ZuKatalogID.Valid && uuid.UUID(g.ZuKatalogID.Bytes) == k.ID {
 						bk.Gefaehrdungen += g.AnzahlAnforderungen
@@ -203,6 +217,7 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 	}
 	var haupt ArchivKatalog
 	var listen []ArchivKatalog
+	var mappings []db.KatalogMapping
 	err := s.tx.InTenant(r.Context(), scope(rq), func(q db.Querier) error {
 		ks, err := q.ListKataloge(r.Context())
 		if err != nil {
@@ -213,6 +228,9 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 			return errBibliothekQuelle
 		}
 		if haupt, err = katalogInhalt(r.Context(), q, ks[i]); err != nil {
+			return err
+		}
+		if mappings, err = q.EigeneMappingsFuer(r.Context(), db.EigeneMappingsFuerParams{TenantID: in.QuelleMandant, Kuerzel: ks[i].Kuerzel}); err != nil {
 			return err
 		}
 		for _, g := range ks {
@@ -236,10 +254,35 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 	}
 	tenant := pgtype.Text{String: ziel.TenantID, Valid: true}
 	var neu db.Katalog
+	var zuordnungen, ohneZiel int
 	err = s.tx.InTenant(r.Context(), ziel, func(q db.Querier) error {
 		var err error
 		if neu, err = katalogSchreiben(r.Context(), q, ziel.TenantID, haupt, tenant, "Berater-Bibliothek"); err != nil {
 			return err
+		}
+		// Mappings travel when their other side exists here as well: the
+		// catalog itself or a shipped catalog (e.g. ISO 27001, GS++).
+		ks, err := q.ListKataloge(r.Context())
+		if err != nil {
+			return err
+		}
+		system := map[string]bool{haupt.Kuerzel: true}
+		for _, k := range ks {
+			if !k.TenantID.Valid {
+				system[k.Kuerzel] = true
+			}
+		}
+		for _, m := range mappings {
+			if !system[m.QuelleKatalog] || !system[m.ZielKatalog] {
+				ohneZiel++
+				continue
+			}
+			if err := q.KopiereMapping(r.Context(), db.KopiereMappingParams{TenantID: ziel.TenantID, QuelleKatalog: m.QuelleKatalog,
+				QuelleKennung: m.QuelleKennung, ZielKatalog: m.ZielKatalog, ZielKennung: m.ZielKennung, Beziehung: m.Beziehung,
+				Herkunft: cmpOr(m.Herkunft, "Berater-Bibliothek")}); err != nil {
+				return err
+			}
+			zuordnungen++
 		}
 		for _, l := range listen {
 			gk, err := katalogSchreiben(r.Context(), q, ziel.TenantID, l, tenant, "Berater-Bibliothek")
@@ -267,8 +310,31 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 	}
 	s.log.Info("security", "event", "bibliothek_kopie", "sub", ziel.ActorSub, "tenant", ziel.TenantID, "quelle", in.QuelleMandant,
 		"katalog", haupt.Kuerzel, "version", haupt.Version, "request_id", middleware.GetReqID(r.Context()))
-	writeJSON(w, http.StatusCreated, toKatalog(neu))
+	writeJSON(w, http.StatusCreated, struct {
+		Katalog
+		Zuordnungen         int `json:"zuordnungen"`
+		ZuordnungenOhneZiel int `json:"zuordnungenOhneZiel"` // to other own catalogs of the source: not copied
+	}{toKatalog(neu), zuordnungen, ohneZiel})
 }
+
+// versionVergleich compares catalog versions numerically where possible
+// ("1.10" > "1.9", "2023" > "2022"); otherwise as text.
+func versionVergleich(a, b string) int {
+	ta, tb := strings.FieldsFunc(a, versionTrenner), strings.FieldsFunc(b, versionTrenner)
+	for i := 0; i < len(ta) && i < len(tb); i++ {
+		na, ea := strconv.Atoi(ta[i])
+		nb, eb := strconv.Atoi(tb[i])
+		switch {
+		case ea == nil && eb == nil && na != nb:
+			return cmp.Compare(na, nb)
+		case (ea != nil || eb != nil) && ta[i] != tb[i]:
+			return strings.Compare(ta[i], tb[i])
+		}
+	}
+	return cmp.Compare(len(ta), len(tb))
+}
+
+func versionTrenner(r rune) bool { return r == '.' || r == '-' || r == ' ' || r == '_' }
 
 // postBrandingAusMandant copies a branding (with logo) from another tenant
 // the person manages. The copy is independent (the first branding of a
