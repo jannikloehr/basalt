@@ -177,7 +177,9 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if typ == "management" {
+	// The trend compares with a Stand of the whole Verbund: only for people
+	// who see all of it (a scoped person's figures cover their frameworks).
+	if typ == "management" && !mod.Eingeschraenkt {
 		if err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
 			st, err := q.LetzterVerbundStand(r.Context(), db.LetzterVerbundStandParams{TenantID: sc.TenantID, VerbundID: vid})
 			if errors.Is(err, pgx.ErrNoRows) {

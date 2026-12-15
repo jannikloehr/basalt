@@ -136,6 +136,9 @@ func aktuellerStand(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, Stan
 
 var errStandZuGross = errors.New("Der Stand ist zu groß")
 
+// vergleichPlaetze bounds concurrent comparisons (memory).
+var vergleichPlaetze = make(chan struct{}, 2)
+
 // createStand handles POST /verbuende/{id}/staende.
 func (s *Server) createStand(w http.ResponseWriter, r *http.Request) {
 	vid, ok := pathID(w, r)
@@ -196,7 +199,8 @@ func (s *Server) createStand(w http.ResponseWriter, r *http.Request) {
 		par := db.CreateVerbundStandParams{TenantID: sc.TenantID, VerbundID: vid, Titel: in.Titel, Anlass: in.Anlass,
 			AuditID: optUUID(in.AuditID), FormatVersion: standFormat, InhaltSha256: hex.EncodeToString(summe[:]),
 			InhaltGroesse: int32(len(inhalt)), Kennzahlen: kz, ErstelltVon: sc.Username}
-		// Position of the audit chain: the Stand belongs to this history.
+		// Position of the audit chain: the Stand belongs to this history (a
+		// lower bound: transactions running in parallel may add later).
 		if kopf, err := q.GetAuditKopf(r.Context(), sc.TenantID); err == nil {
 			par.KetteLetzteID = pgtype.Int8{Int64: kopf.LetzteID, Valid: true}
 			par.KetteHash = pgtype.Text{String: hex.EncodeToString(kopf.Hash), Valid: true}
@@ -277,9 +281,13 @@ func (s *Server) getStandArchiv(w http.ResponseWriter, r *http.Request) {
 		if st, inhalt, err = ladeStand(r, q, vid, sid); err != nil {
 			return err
 		}
+		v, err := q.GetVerbund(r.Context(), db.GetVerbundParams{TenantID: sc.TenantID, ID: vid})
+		if err != nil {
+			return err
+		}
 		// The whole Verbund (as it was) leaves the tool: record it.
 		return q.CreateVerbundWeitergabe(r.Context(), db.CreateVerbundWeitergabeParams{TenantID: sc.TenantID, VerbundID: vid,
-			VerbundName: truncateRunes(st.Titel, 200), Art: "export", Umfang: "stand", CreatedBy: sc.Username})
+			VerbundName: truncateRunes(v.Name, 200), Art: "export", Umfang: truncateRunes("Stand: "+st.Titel, 100), CreatedBy: sc.Username})
 	})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -339,6 +347,17 @@ func (s *Server) standVergleich(w http.ResponseWriter, r *http.Request) (StandVe
 		return StandVergleich{}, false
 	}
 	von, bis := r.URL.Query().Get("von"), cmpOr(r.URL.Query().Get("bis"), "aktuell")
+	if von == "aktuell" {
+		writeProblem(w, http.StatusUnprocessableEntity, "Der Ausgangsstand ist ein festgehaltener Stand")
+		return StandVergleich{}, false
+	}
+	// Each side may unpack a large archive: only a few comparisons at once.
+	select {
+	case vergleichPlaetze <- struct{}{}:
+		defer func() { <-vergleichPlaetze }()
+	case <-r.Context().Done():
+		return StandVergleich{}, false
+	}
 	var out StandVergleich
 	err := s.tx.InTenant(r.Context(), scope(r), func(q db.Querier) error {
 		v, alt, err := vergleichSeite(r, q, vid, von)

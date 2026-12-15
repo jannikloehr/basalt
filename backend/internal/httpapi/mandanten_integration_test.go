@@ -179,6 +179,16 @@ func TestGruppenUndRegelwerke(t *testing.T) {
 	if c, _ := do(t, ts, "bob", "GET", "/api/v1/verbuende/"+vid+"/staende", ""); c == 200 {
 		t.Errorf("person without access lists Stände: %d", c)
 	}
+	// Nor does the trend of the management summary show a Stand to her.
+	if c, b := do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/staende", `{"titel":"Stand Geheim"}`); c != 201 {
+		t.Fatalf("Stand: %d %s", c, b)
+	}
+	if c, b := do(t, ts, "eve", "GET", "/api/v1/verbuende/"+vid+"/reports/management?format=docx", ""); c == 200 && strings.Contains(docxText(t, b), "Stand Geheim") {
+		t.Errorf("NIS2-only person sees the Stand in the management summary")
+	}
+	if c, b := do(t, ts, "alice", "GET", "/api/v1/verbuende/"+vid+"/reports/management?format=docx", ""); c != 200 || !strings.Contains(docxText(t, b), "Stand Geheim") {
+		t.Errorf("full access: trend missing (%d)", c)
+	}
 	// Read access to everything plus the group: reads all, writes NIS2 only.
 	do(t, ts, "alice", "PUT", "/api/v1/verbuende/"+vid+"/zugriff",
 		`{"beschraenkt":true,"personen":[{"username":"eve","zugriff":"lesen"}],"gruppen":[{"gruppeId":"`+gr.ID.String()+`","zugriff":"bearbeiten","regelwerke":["nis2"]}]}`)

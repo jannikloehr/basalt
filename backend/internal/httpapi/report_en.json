@@ -593,5 +593,8 @@
  "Seit dem Stand „{}“ vom {} ist der Umsetzungsgrad unverändert bei {n} %.": "Since the snapshot “{}” of {}, the degree of implementation has remained at {n} %.",
  "Seit dem Stand „{}“ vom {} ist der Umsetzungsgrad von {n} % auf {n} % gestiegen.": "Since the snapshot “{}” of {}, the degree of implementation has risen from {n} % to {n} %.",
  "Seit dem Stand „{}“ vom {} ist der Umsetzungsgrad von {n} % auf {n} % gesunken.": "Since the snapshot “{}” of {}, the degree of implementation has fallen from {n} % to {n} %.",
- "Bezeichnung": "Name"
+ "Bezeichnung": "Name",
+ "{} – Behandlung": "{} – treatment",
+ "{} – Häufigkeit/Auswirkung": "{} – frequency/impact",
+ "{} – Restrisiko": "{} – residual risk"
 }

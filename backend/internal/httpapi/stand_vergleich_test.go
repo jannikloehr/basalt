@@ -52,7 +52,7 @@ func TestVergleicheArchive(t *testing.T) {
 	}
 	um := map[string]Aenderung{}
 	for _, a := range v.Umsetzung {
-		um[a.Was] = a
+		um[strings.TrimPrefix(a.Was, "GSPP ")] = a
 	}
 	if len(v.Umsetzung) != 3 || um["X.1"].Vorher != "nicht umgesetzt" || um["X.1"].Nachher != "umgesetzt" ||
 		um["X.2"].Nachher != "offen" || um["N.1"].Vorher != "offen" || um["N.1"].Nachher != "nicht umgesetzt" {

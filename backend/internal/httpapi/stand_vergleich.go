@@ -61,6 +61,10 @@ func intText(v *int) string {
 	return fmt.Sprint(*v)
 }
 
+// anfText names a requirement with its catalogue (same identifiers may
+// exist in several catalogues).
+func anfText(a AnfRef) string { return strings.TrimSpace(a.Katalog + " " + a.Kennung) }
+
 // vergleicheArchive lists what changed from alt to neu.
 func vergleicheArchive(alt, neu *Archiv) ArchivVergleich {
 	out := ArchivVergleich{ObjekteNeu: []string{}, ObjekteEntfernt: []string{}, ObjekteGeaendert: []Aenderung{},
@@ -141,13 +145,13 @@ func vergleicheArchive(alt, neu *Archiv) ArchivVergleich {
 		uGesehen[k] = true
 		vorher := cmpOr(uAlt[k].Status, "offen")
 		if vorher != cmpOr(u.Status, "offen") {
-			out.Umsetzung = append(out.Umsetzung, Aenderung{name(u.Zielobjekt), u.Anforderung.Kennung, statusText(vorher), statusText(cmpOr(u.Status, "offen"))})
+			out.Umsetzung = append(out.Umsetzung, Aenderung{name(u.Zielobjekt), anfText(u.Anforderung), statusText(vorher), statusText(cmpOr(u.Status, "offen"))})
 		}
 	}
 	for k, u := range uAlt {
 		// Gone with its object: covered by the object list.
 		if !uGesehen[k] && cmpOr(u.Status, "offen") != "offen" && (u.Zielobjekt == "" || objNeu[u.Zielobjekt]) {
-			out.Umsetzung = append(out.Umsetzung, Aenderung{name(u.Zielobjekt), u.Anforderung.Kennung, statusText(u.Status), statusText("offen")})
+			out.Umsetzung = append(out.Umsetzung, Aenderung{name(u.Zielobjekt), anfText(u.Anforderung), statusText(u.Status), statusText("offen")})
 		}
 	}
 

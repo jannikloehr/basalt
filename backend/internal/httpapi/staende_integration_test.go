@@ -63,6 +63,9 @@ func TestStaende(t *testing.T) {
 	if v.Bis.Kennzahlen.Check.Ja != v.Von.Kennzahlen.Check.Ja+1 {
 		t.Errorf("Kennzahlen: %+v → %+v", v.Von.Kennzahlen.Check, v.Bis.Kennzahlen.Check)
 	}
+	if c, _ := do(t, ts, "alice", "GET", base+"/vergleich?von=aktuell&bis="+a.ID.String(), ""); c != 422 {
+		t.Errorf("heute als Ausgangsstand: %d", c)
+	}
 	code, body = do(t, ts, "alice", "POST", base, `{"titel":"Stand nach Umsetzung"}`)
 	b := mustJSON[StandDTO](t, code, 201, body)
 	code, body = do(t, ts, "alice", "GET", base+"/vergleich?von="+a.ID.String()+"&bis="+b.ID.String(), "")
