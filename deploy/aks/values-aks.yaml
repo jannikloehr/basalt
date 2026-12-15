@@ -1,0 +1,56 @@
+# Example values for Azure Kubernetes Service (docs/aks.md). Replace the
+# example.org names and the address ranges with those of your setup.
+host: basalt.example.org
+
+image:
+  # Images mirrored to the Azure Container Registry attached to the cluster
+  # (az aks update --attach-acr): no pull secret needed.
+  registry: basaltacr.azurecr.io/jannikloehr
+  # Pin the release digests (from the release notes):
+  # apiDigest: sha256:…
+  # webDigest: sha256:…
+
+oidc:
+  issuer: https://sso.example.org/realms/grc
+
+database:
+  # Azure Database for PostgreSQL – Flexible Server (private access);
+  # URIs with sslmode=verify-full&sslrootcert=/etc/grc/db-ca/ca.crt
+  existingSecret: grc-db-app
+  migrateSecret: grc-db-owner
+  caSecret: grc-db-ca          # DigiCert Global Root G2 + Microsoft RSA Root CA 2017
+
+api:
+  # Pod network of the gateway proxies (Azure CNI Overlay default 10.244.0.0/16).
+  trustedProxies: "10.244.0.0/16"
+  autoscaling:
+    enabled: true              # metrics-server is part of AKS
+  metrics:
+    enabled: true              # Azure Monitor managed Prometheus can scrape it
+
+# Gateway API via AKS application routing (az aks approuting enable
+# --enable-gateway-api … see docs/aks.md); TLS from a Secret, e.g. issued by
+# cert-manager or synced from Key Vault.
+ingress:
+  enabled: false
+gateway:
+  enabled: true
+  create: true
+  className: approuting-istio
+  tlsSecretName: basalt-tls
+
+networkPolicy:
+  enabled: true                # needs a policy engine: Azure CNI powered by Cilium or Calico
+  # The gateway proxy runs in the namespace of the Gateway (here: the
+  # release namespace).
+  ingressNamespaceSelector:
+    kubernetes.io/metadata.name: basalt
+  # Delegated subnet of the Flexible Server (private access).
+  database:
+    - ipBlock: { cidr: 10.20.1.0/24 }
+  keycloak:
+    - namespaceSelector:
+        matchLabels: { kubernetes.io/metadata.name: keycloak }
+  # Azure Monitor managed Prometheus agents (ama-metrics).
+  monitoringNamespaceSelector:
+    kubernetes.io/metadata.name: kube-system

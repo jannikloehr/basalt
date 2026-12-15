@@ -159,6 +159,29 @@ ingress:
   annotations: {}
   tlsSecretName: grc-tls
 
+# Gateway API, the successor of Ingress (ingress-nginx is no longer
+# maintained since March 2026). Works with any implementation, e.g. AKS
+# application routing with Gateway API (class approuting-istio), Istio,
+# Envoy Gateway, NGINX Gateway Fabric, Cilium, Traefik. Set ingress.enabled
+# to false when using it. The CIDRs of the gateway proxies belong in
+# api.trustedProxies, their namespace in networkPolicy.ingressNamespaceSelector.
+gateway:
+  enabled: false
+  # Attach the HTTPRoute to an existing Gateway, e.g.
+  # [{name: shared-gw, namespace: gateways, sectionName: https}]
+  parentRefs: []
+  # Or let the chart create a Gateway in the release namespace (TLS ends
+  # there, certificate from the Secret tlsSecretName, e.g. via cert-manager).
+  create: false
+  className: approuting-istio
+  tlsSecretName: grc-tls
+  # Listener TLS options, e.g. the AKS integration with Azure Key Vault
+  # (set tlsSecretName to "" then; docs/aks.md):
+  #   kubernetes.azure.com/tls-cert-keyvault-uri: https://<vault>.vault.azure.net/certificates/<cert>
+  #   kubernetes.azure.com/tls-cert-service-account: basalt-gateway-tls
+  tlsOptions: {}
+  annotations: {}
+
 # Default-deny NetworkPolicies with explicit allow rules.
 networkPolicy:
   enabled: true

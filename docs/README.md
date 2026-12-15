@@ -32,6 +32,7 @@ Das Benutzerhandbuch ist auch in Basalt selbst enthalten: **Hilfe** unten in der
 ## Für Betrieb und Sicherheit
 
 - [Installation auf Kubernetes](kubernetes.md) – Schritt für Schritt bei einem beliebigen Anbieter (AKS, EKS, GKE, STACKIT, IONOS …)
+- [Basalt auf AKS](aks.md) – Azure: Gateway API, Flexible Server, Key Vault, Keycloak mit Entra ID
 - [Betriebshandbuch](betrieb.md) – Datenbank, Keycloak, Kommunikationsmatrix, Backup, Updates, Wartungsbefehle
 - [Sicherheitskonzept](security/README.md) – Bedrohungsmodell, Härtung, Mandantentrennung
 - [Löschkonzept](loeschkonzept.md) – Aufbewahrung, Archivierung, Mandanten-Offboarding

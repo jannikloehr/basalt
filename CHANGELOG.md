@@ -4,6 +4,7 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Helm-Chart: Gateway API (`gateway.enabled`, HTTPRoute an ein bestehendes Gateway oder eigenes Gateway mit TLS aus Secret oder Azure Key Vault) als Nachfolger von Ingress. Anleitung für AKS (`docs/aks.md`) mit Beispielwerten (`deploy/aks/values-aks.yaml`), in der CI gegen die Gateway-API-Schemas geprüft.
 - Englische Titel der elementaren Gefährdungen in Oberfläche und Reports (nach dem englischen „Threats Catalogue – Elementary Threats“ des BSI; G 0.47 eigene Übersetzung). Gespeichert und maßgeblich bleiben die deutschen Titel.
 - Benachrichtigungen in Chat-Kanäle: Webhooks mit Format Microsoft Teams (Workflows, Adaptive Card) oder Slack/Mattermost/Rocket.Chat; die Nachricht nennt nur Art und Zahl der Änderungen mit Link (Migration 00053).
 - Netzplan aus Visio (`.vsdx`) importieren: Typ aus dem Master der Form, Container als Netze, Verbinder als Linien, wie beim draw.io-Import.

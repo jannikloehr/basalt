@@ -2,7 +2,7 @@
 
 Basalt läuft auf jedem konformen Kubernetes ab Version 1.29: AKS, EKS, GKE, STACKIT SKE, IONOS, Open Telekom Cloud oder ein eigener Cluster. Das Helm-Chart setzt keine anbieterspezifischen Dienste voraus. Was es braucht, stellst du selbst bereit oder nimmst als Managed Service.
 
-Die betrieblichen Details (Rollenmodell der Datenbank, Keycloak-Härtung, Ingress, Mail, Backups) stehen im [Betriebshandbuch](betrieb.md). Diese Seite ist die Schrittfolge.
+Die betrieblichen Details (Rollenmodell der Datenbank, Keycloak-Härtung, Ingress, Mail, Backups) stehen im [Betriebshandbuch](betrieb.md). Diese Seite ist die Schrittfolge. Für Azure gibt es eine eigene Anleitung: [aks.md](aks.md).
 
 ## Was im Cluster läuft und was nicht
 
@@ -13,7 +13,7 @@ Die betrieblichen Details (Rollenmodell der Datenbank, Keycloak-Härtung, Ingres
 | Gotenberg (PDF) | Chart (`gotenberg.enabled`) | ohne Netzzugang, per NetworkPolicy abgeschottet |
 | PostgreSQL ≥ 15 | **du** | Managed Service oder CloudNativePG, TLS Pflicht |
 | OIDC-Anbieter (Keycloak) | **du** | Keycloak-Operator, Bitnami-Chart oder vorhandenes Keycloak |
-| Ingress-Controller, Zertifikate | **du** | z. B. ingress-nginx bzw. der des Anbieters, cert-manager |
+| Ingress oder Gateway API, Zertifikate | **du** | Gateway API (`gateway.enabled`, z. B. Istio, Envoy Gateway, Cilium, AKS Application Routing) oder ein Ingress-Controller; cert-manager |
 | SMTP (optional) | **du** | für E-Mail-Benachrichtigungen |
 
 Basalt speichert alles in PostgreSQL, auch hochgeladene Nachweise. Es braucht weder Persistent Volumes noch Objektspeicher noch einen Message Broker. Hintergrundaufgaben laufen in der API. Bei mehreren Replikas geht trotzdem nichts doppelt raus: Jede Erinnerung wird über einen Eintrag in der Datenbank genau einmal beansprucht, Migrationen laufen nacheinander (Advisory Lock), und die Verankerung des Änderungsprotokolls schreibt auf jeder Replik dieselben Kettenköpfe ins Log.

@@ -62,10 +62,15 @@ jobs:
         run: |
           helm template t deploy/helm/grc-tool --set oidc.issuer=https://sso.example.com/realms/grc --set api.trustedProxies=10.0.0.0/8 > rendered.yaml
           docker run --rm -v "$PWD:/w:ro" ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary /w/rendered.yaml
+          # Gateway API variant (AKS values), with the Gateway API schemas.
+          helm template t deploy/helm/grc-tool -f deploy/aks/values-aks.yaml --set oidc.issuer=https://sso.example.com/realms/grc > rendered-gw.yaml
+          docker run --rm -v "$PWD:/w:ro" ghcr.io/yannh/kubeconform:v0.7.0 -strict -summary -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' /w/rendered-gw.yaml
       - name: Check Pod Security Standard "restricted"
         run: |
           pip install --quiet pyyaml==6.0.2
           python3 deploy/helm/check-pss.py < rendered.yaml
+          python3 deploy/helm/check-pss.py < rendered-gw.yaml
 
   secrets:
     runs-on: ubuntu-latest

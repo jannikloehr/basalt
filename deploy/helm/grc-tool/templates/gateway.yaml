@@ -1,0 +1,61 @@
+{{- if .Values.gateway.enabled }}
+{{- $g := .Values.gateway }}
+{{- if and $g.create (not $g.tlsSecretName) (not $g.tlsOptions) }}{{ fail "gateway.create needs gateway.tlsSecretName or gateway.tlsOptions (certificate from Azure Key Vault)" }}{{ end }}
+{{- if and (not $g.create) (not $g.parentRefs) }}{{ fail "gateway.enabled needs gateway.parentRefs (an existing Gateway) or gateway.create" }}{{ end }}
+{{- if $g.create }}
+# Gateway API: TLS ends at this Gateway (e.g. AKS application routing with
+# the Gateway API implementation, class "approuting-istio").
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ include "grc.fullname" . }}
+  labels: {{- include "grc.labels" . | nindent 4 }}
+  {{- with $g.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  gatewayClassName: {{ required "gateway.className is required with gateway.create" $g.className }}
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: {{ .Values.host | quote }}
+      tls:
+        mode: Terminate
+        {{- with $g.tlsOptions }}
+        options: {{- toYaml . | nindent 10 }}
+        {{- end }}
+        certificateRefs:
+          {{- /* With the AKS Key Vault integration the operator syncs the certificate into kv-gw-cert-<gateway>-<listener>. */}}
+          - name: {{ $g.tlsSecretName | default (printf "kv-gw-cert-%s-https" (include "grc.fullname" .)) }}
+      allowedRoutes:
+        namespaces: { from: Same }
+---
+{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "grc.fullname" . }}
+  labels: {{- include "grc.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- if $g.create }}
+    - name: {{ include "grc.fullname" . }}
+      sectionName: https
+    {{- end }}
+    {{- with $g.parentRefs }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  hostnames: [{{ .Values.host | quote }}]
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /api }
+      backendRefs:
+        - name: {{ include "grc.fullname" . }}-api
+          port: 8080
+    - matches:
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - name: {{ include "grc.fullname" . }}-web
+          port: 8080
+{{- end }}
