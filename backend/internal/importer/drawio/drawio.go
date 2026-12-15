@@ -180,19 +180,20 @@ func Zeilen(data []byte, maxZeilen int) ([][]string, []string, error) {
 		m = &mm
 	}
 	var hinweise []string
-	for i, d := range f.Diagrams {
+	// Only the first page with content is unpacked (each page may be a
+	// compressed blob; the others are only named).
+	for _, d := range f.Diagrams {
+		if m != nil {
+			if d.Model != nil || strings.TrimSpace(d.Raw) != "" {
+				hinweise = append(hinweise, fmt.Sprintf("Seite „%s“ nicht übernommen – nur die erste Seite wird gelesen", d.Name))
+			}
+			continue
+		}
 		dm, err := decode(d)
 		if err != nil {
 			return nil, nil, err
 		}
-		if dm == nil {
-			continue
-		}
-		if m == nil {
-			m = dm
-		} else if i > 0 {
-			hinweise = append(hinweise, fmt.Sprintf("Seite „%s“ nicht übernommen – nur die erste Seite wird gelesen", d.Name))
-		}
+		m = dm
 	}
 	if m == nil {
 		return nil, nil, errors.New("draw.io-Datei ohne Zeichnung")
