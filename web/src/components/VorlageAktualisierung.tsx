@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Button, Group, List, Text } from "@mantine/core";
 import { IconRefresh } from "@tabler/icons-react";
@@ -20,12 +21,13 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
     enabled: canWrite(me),
     staleTime: 5 * 60_000,
   });
-  // The preview (a dry run of the import) only when a newer version exists.
+  // The preview is a dry run of the import: only on request.
+  const [zeigen, setZeigen] = useState(false);
   const p = useQuery({
     queryKey: ["verbuende", vid, "vorlage-aktualisierung", "vorschau"],
     queryFn: () => api.vorlageAktualisierung(vid, true),
-    enabled: canWrite(me) && !!q.data?.verfuegbar,
-    staleTime: 5 * 60_000,
+    enabled: zeigen && canWrite(me) && !!q.data?.verfuegbar,
+    staleTime: 60_000,
   });
   const uebernehmen = useMutation({
     mutationFn: (version: string) =>
@@ -81,6 +83,18 @@ export function VorlageAktualisierung({ vid }: { vid: string }) {
             <List.Item key={i}>{w}</List.Item>
           ))}
         </List>
+      )}
+      {!v && (
+        <Group mt="xs">
+          <Button
+            size="xs"
+            variant="light"
+            loading={p.isFetching}
+            onClick={() => setZeigen(true)}
+          >
+            {t("Vorschau anzeigen")}
+          </Button>
+        </Group>
       )}
       {v && (
         <Group mt="xs">

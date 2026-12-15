@@ -110,3 +110,9 @@ ORDER BY gueltig_bis, verbund, anzeige;
 -- After taking over the contents of a newer template version.
 UPDATE verbund_herkunft SET profil_version = @profil_version
 WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id;
+
+-- name: SperreVerbundHerkunft :one
+-- Taking over a template version: one at a time per Verbund.
+SELECT profil_version FROM verbund_herkunft
+WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
+FOR UPDATE;

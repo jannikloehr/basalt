@@ -188,6 +188,17 @@ func (s *Server) vorlageAktualisierung(w http.ResponseWriter, r *http.Request) {
 		if !vorschau {
 			return nil
 		}
+		if uebernehmen {
+			// A second take-over at the same time waits here and then finds
+			// the version already taken over.
+			jetzt, err := q.SperreVerbundHerkunft(r.Context(), db.SperreVerbundHerkunftParams{TenantID: sc.TenantID, VerbundID: vid})
+			if err != nil {
+				return err
+			}
+			if jetzt != h.ProfilVersion {
+				return errVersion
+			}
+		}
 		a, err := k.laden()
 		if err != nil {
 			return err

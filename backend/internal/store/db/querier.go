@@ -354,6 +354,8 @@ type Querier interface {
 	// Sets the change reason for the rest of the transaction, when it is only
 	// known after reading the old state.
 	SetzeAenderungsgrund(ctx context.Context, grund string) error
+	// Taking over a template version: one at a time per Verbund.
+	SperreVerbundHerkunft(ctx context.Context, arg SperreVerbundHerkunftParams) (string, error)
 	StandardBrandingAus(ctx context.Context, tenantID string) error
 	StandardBrandingSetzen(ctx context.Context, arg StandardBrandingSetzenParams) (int64, error)
 	// Labels of the tenant expiring up to @bis (or already expired), for

@@ -329,23 +329,39 @@ func (s *Server) postKatalogAusMandant(w http.ResponseWriter, r *http.Request) {
 	}{toKatalog(neu), zuordnungen, ohneZiel})
 }
 
-// versionVergleich compares versions in runs of digits and of other
-// characters: numbers numerically ("1.10" > "1.9", "v10" > "v2", "2023" >
-// "2022"), text case-insensitively; trailing zeros do not count ("1.0" ==
-// "1.0.0").
+// versionVergleich compares versions in runs of digits and of letters:
+// numbers numerically ("1.10" > "1.9", "v10" > "v2", "2023" > "2022"), text
+// case-insensitively; trailing zeros do not count ("1.0" == "1.0.0"); a
+// pre-release tag comes before the release ("2.0rc1" < "2.0").
 func versionVergleich(a, b string) int {
 	ta, tb := versionTeile(a), versionTeile(b)
 	for i := 0; i < len(ta) || i < len(tb); i++ {
-		x, y := "0", "0" // a missing part counts as zero
-		if i < len(ta) {
-			x = ta[i]
+		switch {
+		case i >= len(ta):
+			return -versionRest(tb[i:])
+		case i >= len(tb):
+			return versionRest(ta[i:])
 		}
-		if i < len(tb) {
-			y = tb[i]
-		}
-		if c := versionTeilVergleich(x, y); c != 0 {
+		if c := versionTeilVergleich(ta[i], tb[i]); c != 0 {
 			return c
 		}
+	}
+	return 0
+}
+
+// versionRest: how a version with these further parts compares to the one
+// without it – "2.0rc1" < "2.0" (pre-release), "2.0a" > "2.0" and "2.0.1" >
+// "2.0" (patch).
+func versionRest(teile []string) int {
+	for _, teil := range teile {
+		if strings.Trim(teil, "0") == "" {
+			continue // "2.0-beta" against "2": the zero adds nothing
+		}
+		switch strings.ToLower(teil) {
+		case "alpha", "beta", "rc", "pre", "preview", "dev", "entwurf":
+			return -1
+		}
+		return 1
 	}
 	return 0
 }

@@ -85,6 +85,8 @@ func TestZeilenGruppeUndEigeneDaten(t *testing.T) {
 <mxCell id="grp" value="" style="group;" vertex="1" connectable="0" parent="lan"><mxGeometry as="geometry"/></mxCell>
 <mxCell id="s1" value="srv-a" style="shape=mxgraph.networks.server;" vertex="1" parent="grp"><mxGeometry as="geometry"/></mxCell>
 <object id="n11111111-2222-3333-4444-555555555555" label="FREI-1 Kasse Filiale" basalt_kuerzel="FREI-1" basalt_name="Kasse Filiale" basalt_typ="anwendung"><mxCell style="rounded=1;basalt=anwendung;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
+<object id="n11111111-2222-3333-4444-666666666666" label="SRV-1 Exchange&#xa;IT-System" basalt_kuerzel="SRV-1" basalt_name="Mailserver" basalt_typ="it_system"><mxCell style="rounded=1;basalt=it_system;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
+<object id="kopie7" label="SRV-2 Backup" basalt_kuerzel="SRV-1" basalt_name="Mailserver" basalt_typ="it_system"><mxCell style="rounded=1;basalt=it_system;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
 </root></mxGraphModel></diagram></mxfile>`)
 	rows, _, err := Zeilen(data, 100)
 	if err != nil {
@@ -99,5 +101,13 @@ func TestZeilenGruppeUndEigeneDaten(t *testing.T) {
 	}
 	if r := byName["Kasse Filiale"]; r == nil || r[1] != "FREI-1" || r[3] != "anwendung" {
 		t.Errorf("own data: %q", rows)
+	}
+	// Renamed in draw.io: the label wins, the Kürzel stays.
+	if r := byName["Exchange"]; r == nil || r[1] != "SRV-1" || byName["Mailserver"] != nil {
+		t.Errorf("renamed: %q", rows)
+	}
+	// A copy of an exported shape is a new object, not the original.
+	if r := byName["SRV-2 Backup"]; r == nil || r[0] != "" || r[1] != "" {
+		t.Errorf("copy: %q", rows)
 	}
 }

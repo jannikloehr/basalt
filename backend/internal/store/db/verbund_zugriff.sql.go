@@ -492,6 +492,25 @@ func (q *Queries) SetVerbundBeschraenkt(ctx context.Context, arg SetVerbundBesch
 	return result.RowsAffected(), nil
 }
 
+const sperreVerbundHerkunft = `-- name: SperreVerbundHerkunft :one
+SELECT profil_version FROM verbund_herkunft
+WHERE tenant_id = $1 AND verbund_id = $2
+FOR UPDATE
+`
+
+type SperreVerbundHerkunftParams struct {
+	TenantID  string    `json:"tenantId"`
+	VerbundID uuid.UUID `json:"verbundId"`
+}
+
+// Taking over a template version: one at a time per Verbund.
+func (q *Queries) SperreVerbundHerkunft(ctx context.Context, arg SperreVerbundHerkunftParams) (string, error) {
+	row := q.db.QueryRow(ctx, sperreVerbundHerkunft, arg.TenantID, arg.VerbundID)
+	var profil_version string
+	err := row.Scan(&profil_version)
+	return profil_version, err
+}
+
 const updateVerbundHerkunftVersion = `-- name: UpdateVerbundHerkunftVersion :exec
 UPDATE verbund_herkunft SET profil_version = $1
 WHERE tenant_id = $2 AND verbund_id = $3

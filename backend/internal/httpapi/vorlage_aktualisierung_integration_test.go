@@ -66,9 +66,28 @@ func TestVorlageAktualisierung(t *testing.T) {
 	if c, _ := do(t, ts, "alice", "POST", pfad, `{"versionNeu":"1.0.9"}`); c != 409 {
 		t.Errorf("take over other version: %d", c)
 	}
-	code, body = do(t, ts, "alice", "POST", pfad, `{"versionNeu":"1.1"}`)
-	if a := mustJSON[VorlageAktualisierung](t, code, 200, body); a.Vorschau == nil || a.Vorschau.Neu != 1 || a.Vorschau.Probelauf {
-		t.Fatalf("take over: %s", body)
+	// Two take-overs at once (double click, two tabs): one wins, the other
+	// finds the version already taken over.
+	type antwort struct {
+		code int
+		body []byte
+	}
+	ch := make(chan antwort, 2)
+	for range 2 {
+		go func() {
+			c, b := do(t, ts, "alice", "POST", pfad, `{"versionNeu":"1.1"}`)
+			ch <- antwort{c, b}
+		}()
+	}
+	x, y := <-ch, <-ch
+	if x.code != 200 {
+		x, y = y, x
+	}
+	if x.code != 200 || y.code != 409 {
+		t.Fatalf("parallel take-over: %d %s / %d %s", x.code, x.body, y.code, y.body)
+	}
+	if a := mustJSON[VorlageAktualisierung](t, x.code, 200, x.body); a.Vorschau == nil || a.Vorschau.Neu != 1 || a.Vorschau.Probelauf {
+		t.Fatalf("take over: %s", x.body)
 	}
 	code, body = do(t, ts, "alice", "GET", "/api/v1/verbuende/"+ziel+"/zielobjekte", "")
 	namen := map[string]bool{}

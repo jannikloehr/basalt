@@ -251,11 +251,18 @@ func Zeilen(data []byte, maxZeilen int) ([][]string, []string, error) {
 			z.basaltID = id // Basalt's own export
 		}
 		var g bool
+		// A shape of Basalt's export: its data hold Kürzel and name, as long
+		// as the label still starts with them (draw.io may turn the line
+		// break into a space). A renamed label wins. Copies of a shape get a
+		// new id and are read from their label like any other shape.
+		bezeichnung := strings.TrimSpace(c.bKuerzel + " " + c.bName)
 		switch {
-		case c.bName != "":
-			// Data of the shape, independent of how draw.io shows the label.
+		case z.basaltID == "":
+		case c.bName != "" && (z.name == bezeichnung || strings.HasPrefix(z.name, bezeichnung+" ")):
 			z.name, z.kuerzel = c.bName, c.bKuerzel
-		case z.basaltID != "":
+		case c.bKuerzel != "" && strings.HasPrefix(z.name, c.bKuerzel+" "):
+			z.kuerzel, z.name = c.bKuerzel, strings.TrimSpace(strings.TrimPrefix(z.name, c.bKuerzel+" "))
+		default:
 			// Older Basalt export: "<Kürzel> <Name>" in the first line.
 			if k, rest, ok := strings.Cut(z.name, " "); ok && reKuerzel.MatchString(k) {
 				z.kuerzel, z.name = k, strings.TrimSpace(rest)
