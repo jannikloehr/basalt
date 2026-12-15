@@ -72,7 +72,7 @@ Präfix ist immer der Objekttyp. Viele Felder pro Typ, z. B. 80 bei Anforderunge
 | **Datenschutz** | `bp_requirement_data_protection_objectives_eugdpr_*` | |
 | Verbund | `bp_itnetwork_pl_{normal,high,very_high}_*` (Schutzbedarfsdefinitionen), Kontaktdaten, Datenschutzbehörde | |
 
-**Konsequenz für unser Modell:** verinice hängt BCM- und DSGVO-Felder direkt an die Grundschutz-Zielobjekte. Das bestätigt den Ansatz, dass **alle Module denselben Strukturgraphen** nutzen (PLAN 2.4). Beim Import landen diese Felder im jeweiligen Modul (BCM → BIA-Daten, DSGVO → Datenschutzziele) und gehen nicht verloren.
+**Konsequenz für unser Modell:** verinice hängt BCM- und DSGVO-Felder direkt an die Grundschutz-Zielobjekte. Das bestätigt den Ansatz, dass **alle Module denselben Strukturgraphen** nutzen. Beim Import landen diese Felder im jeweiligen Modul (BCM → BIA-Daten, DSGVO → Datenschutzziele) und gehen nicht verloren.
 
 ## Bedeutung der Codes
 
@@ -107,7 +107,7 @@ Quelle: `SNCA.xml` im verinice-Quellcode (`sernet.gs.server/WebContent/WEB-INF/S
 
 ### Konsequenzen für unser Datenmodell
 
-1. **Schutzbedarfsskala konfigurierbar** (PLAN 2.4, Bewertungsschemata): Standard sind die BSI-Stufen normal/hoch/sehr hoch. Für verinice-Daten muss die zusätzliche Stufe **„unkritisch“** abbildbar sein, ebenso „unbearbeitet“ als eigener Zustand (nicht als Wert).
+1. **Schutzbedarfsskala konfigurierbar**: Standard sind die BSI-Stufen normal/hoch/sehr hoch. Für verinice-Daten muss die zusätzliche Stufe **„unkritisch“** abbildbar sein, ebenso „unbearbeitet“ als eigener Zustand (nicht als Wert).
 2. **Maßnahmen als eigene Objekte** (`bp_safeguard`): Der Status einer Anforderung kann aus verknüpften Maßnahmen abgeleitet werden. Das übernehmen wir als Option „Status aus Maßnahmen ableiten“.
 3. **Risikomatrix pro Verbund** mit frei definierbaren Stufen und Beschriftungen, plus Import der verinice-Konfiguration.
 4. **Relevanz von Gefährdungen und Anforderungen für Grundwerte** (C/I/A-Flags) als Attribut übernehmen. Das ist wichtig für die Risikoanalyse.

@@ -43,4 +43,5 @@ Das Benutzerhandbuch ist auch in Basalt selbst enthalten: **Hilfe** unten in der
 ## Für die Entwicklung
 
 - [README](../README.md) – Schnellstart, Architektur, Tests
-- [Planung](PLAN.md) – Ziele, Meilensteine, offene Punkte
+- [Ausblick](../README.md#ausblick) – zurückgestellte und offene Punkte
+- [Änderungen](../CHANGELOG.md) – je Version
