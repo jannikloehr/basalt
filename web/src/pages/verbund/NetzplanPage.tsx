@@ -263,7 +263,14 @@ export function NetzplanPage() {
           : t("Anwendungen"),
     }));
   const gruppiert = [t("Geschäftsprozesse"), t("Anwendungen")]
-    .map((g) => ({ group: g, items: prozesse.filter((x) => x.group === g) }))
+    // Items must not carry a `group` key: Mantine would read them as
+    // nested groups without items and crash.
+    .map((g) => ({
+      group: g,
+      items: prozesse
+        .filter((x) => x.group === g)
+        .map(({ value, label }) => ({ value, label })),
+    }))
     .filter((g) => g.items.length > 0);
   const p = q.data;
 
