@@ -68,6 +68,8 @@ Mit `--attach-acr` braucht der Cluster kein Pull-Secret. `image.registry` zeigt 
 
 Keycloak läuft im Namespace `keycloak` (Keycloak-Operator) mit eigener Datenbank auf demselben Flexible Server. Für den Operator die eingebaute Ingress-Erzeugung abschalten (`spec.ingress.enabled: false`) und Keycloak ebenfalls über ein Gateway veröffentlichen (eigene `HTTPRoute`, Hostname z. B. `sso.example.org`). Realm aus `deploy/keycloak/grc-realm.json` importieren, das Login-Theme als JAR einbinden ([betrieb.md](betrieb.md#keycloak)). Entra ID bindest du in Keycloak als OpenID-Connect-Identity-Provider an und bildest Gruppen auf Rollen bzw. `/tenants/<mandant>` ab.
 
+**Eigene Zertifizierungsstelle:** Spricht ein Identity Provider (oder das Gateway, über das Keycloak sich selbst erreicht) mit einem Zertifikat einer firmeneigenen CA, braucht Keycloak deren Wurzel: als ConfigMap einbinden und `KC_TRUSTSTORE_PATHS=/etc/<pfad>/ca.crt` setzen. Sonst scheitert das Verbinden in Basalt mit „Konfiguration des Identity Providers ist nicht abrufbar“ (im Keycloak-Log: `unable to find valid certification path`). Für Entra ID, Okta und andere mit öffentlichen Zertifikaten ist nichts zu tun.
+
 Basalt erreicht Keycloak für die JWKS im Cluster (`oidc.jwksUrl: http://keycloak-service.keycloak:8080/realms/grc/protocol/openid-connect/certs` mit `allowInsecureJwks` nur, wenn Keycloak intern kein TLS spricht; besser über den internen HTTPS-Port).
 
 ## 5. Zertifikat
