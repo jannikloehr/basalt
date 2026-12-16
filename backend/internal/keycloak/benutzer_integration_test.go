@@ -102,6 +102,70 @@ func TestPersonenVerwalten(t *testing.T) {
 	if err := p.Aktiv(ctx, uid, true); err != nil {
 		t.Fatal(err)
 	}
+	if x.Privilegiert || x.Dienstkonto {
+		t.Errorf("ordinary account privileged: %+v", x)
+	}
+
+	// Operator rights through a group, realm administration through a
+	// client role, the service account itself: all recognised.
+	if _, err := p.aufruf(ctx, http.MethodPost, "/groups", map[string]string{"name": "betrieb" + id}, nil); err != nil {
+		t.Fatal(err)
+	}
+	gid, err := p.gruppenID(ctx, "/betrieb"+id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = p.aufruf(ctx, http.MethodDelete, "/groups/"+url.PathEscape(gid), nil, nil) })
+	var admin struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+	if _, err := p.aufruf(ctx, http.MethodGet, "/roles/grc-admin", nil, &admin); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.aufruf(ctx, http.MethodPost, "/groups/"+url.PathEscape(gid)+"/role-mappings/realm", []any{admin}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.GruppeBeitreten(ctx, uid, "/betrieb"+id); err != nil {
+		t.Fatal(err)
+	}
+	x, err = p.PersonMitID(ctx, uid)
+	if err != nil || !slices.Contains(x.Effektiv, "grc-admin") || slices.Contains(x.Rollen, "grc-admin") {
+		t.Errorf("operator through group: %+v %v", x, err)
+	}
+	rm, err := p.realmManagement(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A realm-management role the service account holds itself (it may
+	// only hand out roles it has).
+	sa, err := p.Finden(ctx, "service-account-grc-provisioning")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		Clients map[string]struct {
+			Mappings []map[string]any `json:"mappings"`
+		} `json:"clientMappings"`
+	}
+	if _, err := p.aufruf(ctx, http.MethodGet, "/users/"+url.PathEscape(sa.ID)+"/role-mappings", nil, &m); err != nil {
+		t.Fatal(err)
+	}
+	var qg map[string]any
+	for _, r := range m.Clients["realm-management"].Mappings {
+		if r["name"] == "query-groups" {
+			qg = r
+		}
+	}
+	if _, err := p.aufruf(ctx, http.MethodPost, "/users/"+url.PathEscape(uid)+"/role-mappings/clients/"+url.PathEscape(rm), []any{qg}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if x, err = p.PersonMitID(ctx, uid); err != nil || !x.Privilegiert {
+		t.Errorf("realm-management role not recognised: %+v %v", x, err)
+	}
+	if sa, err := p.Finden(ctx, "service-account-grc-provisioning"); err != nil || !sa.Dienstkonto || !sa.Privilegiert {
+		t.Errorf("service account: %+v %v", sa, err)
+	}
 }
 
 // Identity providers with every kind of role assignment; discovery from
@@ -123,6 +187,12 @@ func TestIdentityProvider(t *testing.T) {
 		{Typ: "oidc", Alias: "Gross", Discovery: "https://accounts.google.com", ClientID: "a", Secret: "b"},
 		{Typ: "oidc", Alias: "x" + id, Discovery: "http://accounts.google.com", ClientID: "a", Secret: "b"},
 		{Typ: "entra", Alias: "y" + id, EntraTenant: "kein-tenant", ClientID: "a", Secret: "b"},
+		// Server-side fetch: no internal targets, OIDC only from /.well-known/.
+		{Typ: "oidc", Alias: "z1" + id, Discovery: "https://localhost/.well-known/openid-configuration", ClientID: "a", Secret: "b"},
+		{Typ: "oidc", Alias: "z2" + id, Discovery: "https://kubernetes.default.svc/.well-known/openid-configuration", ClientID: "a", Secret: "b"},
+		{Typ: "oidc", Alias: "z3" + id, Discovery: "https://169.254.169.254/.well-known/openid-configuration", ClientID: "a", Secret: "b"},
+		{Typ: "oidc", Alias: "z4" + id, Discovery: "https://127.0.0.1:8443/x/.well-known/y", ClientID: "a", Secret: "b"},
+		{Typ: "saml", Alias: "z5" + id, Metadaten: "https://keycloak.internal/metadata"},
 	} {
 		if err := p.IdPAnlegen(ctx, n); err == nil {
 			_ = p.IdPEntfernen(ctx, n.Alias)

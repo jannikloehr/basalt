@@ -370,6 +370,14 @@ type KatalogMapping struct {
 	Herkunft      string      `json:"herkunft"`
 }
 
+type KeycloakKonto struct {
+	TenantID    string    `json:"tenantId"`
+	KeycloakID  string    `json:"keycloakId"`
+	Username    string    `json:"username"`
+	AngelegtVon string    `json:"angelegtVon"`
+	AngelegtAm  time.Time `json:"angelegtAm"`
+}
+
 type Kommentar struct {
 	ID            uuid.UUID          `json:"id"`
 	TenantID      string             `json:"tenantId"`

@@ -731,6 +731,10 @@ export interface VerwaltetePerson {
   nurHier: boolean;
   betreiber: boolean;
   ich: boolean;
+  /** Created here (account-wide actions allowed when only in this tenant). */
+  eigen: boolean;
+  privilegiert: boolean;
+  dienstkonto: boolean;
 }
 
 export interface BenutzerverwaltungStatus {

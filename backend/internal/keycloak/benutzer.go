@@ -26,17 +26,23 @@ var ErrVorhanden = errors.New("account exists")
 
 // Person is an account with what person management needs to know.
 type Person struct {
-	ID         string   `json:"id"`
-	Username   string   `json:"username"`
-	Email      string   `json:"email,omitempty"`
-	Vorname    string   `json:"vorname,omitempty"`
-	Nachname   string   `json:"nachname,omitempty"`
-	Aktiv      bool     `json:"aktiv"`
-	Gruppen    []string `json:"gruppen"`    // group paths
-	Rollen     []string `json:"rollen"`     // realm roles assigned directly
-	Foederiert []string `json:"foederiert"` // identity providers linked (aliases)
-	Faktoren   []string `json:"faktoren"`   // credential types, e.g. password, otp
-	Aktionen   []string `json:"aktionen"`   // required actions pending
+	ID       string   `json:"id"`
+	Username string   `json:"username"`
+	Email    string   `json:"email,omitempty"`
+	Vorname  string   `json:"vorname,omitempty"`
+	Nachname string   `json:"nachname,omitempty"`
+	Aktiv    bool     `json:"aktiv"`
+	Gruppen  []string `json:"gruppen"` // group paths
+	Rollen   []string `json:"rollen"`  // realm roles assigned directly
+	// Effektiv: realm roles in effect, also through groups and composites.
+	Effektiv []string `json:"effektiv"`
+	// Privilegiert: rights to administer the realm (realm-management) –
+	// or unknown, then assumed. Dienstkonto: a client's service account.
+	Privilegiert bool     `json:"privilegiert"`
+	Dienstkonto  bool     `json:"dienstkonto"`
+	Foederiert   []string `json:"foederiert"` // identity providers linked (aliases)
+	Faktoren     []string `json:"faktoren"`   // credential types, e.g. password, otp
+	Aktionen     []string `json:"aktionen"`   // required actions pending
 }
 
 type personJSON struct {
@@ -114,6 +120,18 @@ func (p *Provisioner) vervollstaendigen(ctx context.Context, x personJSON) (*Per
 	for _, r := range rs {
 		out.Rollen = append(out.Rollen, r.Name)
 	}
+	var eff []struct {
+		Name string `json:"name"`
+	}
+	if _, err := p.aufruf(ctx, http.MethodGet, base+"/role-mappings/realm/composite?briefRepresentation=true", nil, &eff); err != nil {
+		return nil, err
+	}
+	out.Effektiv = []string{}
+	for _, r := range eff {
+		out.Effektiv = append(out.Effektiv, r.Name)
+	}
+	out.Dienstkonto = strings.HasPrefix(x.Username, "service-account-")
+	out.Privilegiert = p.privilegiert(ctx, x.ID)
 	var fs []struct {
 		Provider string `json:"identityProvider"`
 	}
@@ -341,4 +359,60 @@ func Startkennwort() (string, error) {
 		b[i], b[j.Int64()] = b[j.Int64()], b[i]
 	}
 	return string(b), nil
+}
+
+// privilegiert: the account holds a role of the client realm-management
+// (directly, through a group or a composite) and with it rights to
+// administer the realm. If that cannot be determined, the answer is yes:
+// account-wide actions are then left to the operator.
+func (p *Provisioner) privilegiert(ctx context.Context, id string) bool {
+	rm, err := p.realmManagement(ctx)
+	if err != nil {
+		return true
+	}
+	var rs []struct {
+		Name string `json:"name"`
+	}
+	if _, err := p.aufruf(ctx, http.MethodGet, "/users/"+url.PathEscape(id)+"/role-mappings/clients/"+url.PathEscape(rm)+"/composite?briefRepresentation=true", nil, &rs); err != nil {
+		return true
+	}
+	return len(rs) > 0
+}
+
+// realmManagement: the id of the client realm-management (cached).
+func (p *Provisioner) realmManagement(ctx context.Context) (string, error) {
+	p.mu.Lock()
+	id := p.rmID
+	p.mu.Unlock()
+	if id != "" {
+		return id, nil
+	}
+	// The service account holds realm-management roles itself; its role
+	// mappings name the client's id (listing clients would need
+	// view-clients, which shows their configuration).
+	var us []struct {
+		ID string `json:"id"`
+	}
+	if _, err := p.aufruf(ctx, http.MethodGet, "/users?exact=true&briefRepresentation=true&username="+url.QueryEscape("service-account-"+p.ClientID), nil, &us); err != nil {
+		return "", err
+	}
+	if len(us) != 1 {
+		return "", errNichtGefunden
+	}
+	var rm struct {
+		Clients map[string]struct {
+			ID string `json:"id"`
+		} `json:"clientMappings"`
+	}
+	if _, err := p.aufruf(ctx, http.MethodGet, "/users/"+url.PathEscape(us[0].ID)+"/role-mappings", nil, &rm); err != nil {
+		return "", err
+	}
+	c, ok := rm.Clients["realm-management"]
+	if !ok || c.ID == "" {
+		return "", errNichtGefunden
+	}
+	p.mu.Lock()
+	p.rmID = c.ID
+	p.mu.Unlock()
+	return c.ID, nil
 }

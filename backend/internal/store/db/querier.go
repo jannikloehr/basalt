@@ -59,6 +59,7 @@ type Querier interface {
 	CreateEigenerKatalog(ctx context.Context, arg CreateEigenerKatalogParams) (Katalog, error)
 	CreateGruppe(ctx context.Context, arg CreateGruppeParams) (Gruppe, error)
 	CreateInstanz(ctx context.Context, arg CreateInstanzParams) (int64, error)
+	CreateKeycloakKonto(ctx context.Context, arg CreateKeycloakKontoParams) error
 	CreateMandant(ctx context.Context, arg CreateMandantParams) (Mandant, error)
 	CreateVerbund(ctx context.Context, arg CreateVerbundParams) (Informationsverbund, error)
 	CreateVerbundHerkunft(ctx context.Context, arg CreateVerbundHerkunftParams) error
@@ -261,6 +262,7 @@ type Querier interface {
 	ListGruppenMitglieder(ctx context.Context, arg ListGruppenMitgliederParams) ([]ListGruppenMitgliederRow, error)
 	ListKatalogGruppen(ctx context.Context, katalogID uuid.UUID) ([]ListKatalogGruppenRow, error)
 	ListKataloge(ctx context.Context) ([]Katalog, error)
+	ListKeycloakKonten(ctx context.Context, tenantID string) ([]string, error)
 	// Comments on one object (root comments and their replies).
 	ListKommentare(ctx context.Context, arg ListKommentareParams) ([]Kommentar, error)
 	// All comments of a Verbund for the Basalt archive, roots before replies.

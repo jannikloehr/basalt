@@ -199,11 +199,11 @@ func (s *Server) Routes() http.Handler {
 				r.Get("/mandanten/{id}/keycloak.sh", s.keycloakSkript)
 				r.Post("/mandanten/{id}/keycloak", s.keycloakGruppen)
 				r.Get("/identity-provider", s.getIdentityProvider)
-				r.Post("/identity-provider", s.postIdentityProvider)
-				r.Put("/identity-provider/{alias}/aktiv", s.putIdentityProviderAktiv)
-				r.Delete("/identity-provider/{alias}", s.deleteIdentityProvider)
-				r.Post("/identity-provider/{alias}/zuordnungen", s.postIdPZuordnung)
-				r.Delete("/identity-provider/{alias}/zuordnungen/{mid}", s.deleteIdPZuordnung)
+				r.With(s.requireZweiterFaktor).Post("/identity-provider", s.postIdentityProvider)
+				r.With(s.requireZweiterFaktor).Put("/identity-provider/{alias}/aktiv", s.putIdentityProviderAktiv)
+				r.With(s.requireZweiterFaktor).Delete("/identity-provider/{alias}", s.deleteIdentityProvider)
+				r.With(s.requireZweiterFaktor).Post("/identity-provider/{alias}/zuordnungen", s.postIdPZuordnung)
+				r.With(s.requireZweiterFaktor).Delete("/identity-provider/{alias}/zuordnungen/{mid}", s.deleteIdPZuordnung)
 			})
 		}
 		r.Get("/mandanten", s.listMandanten)
@@ -407,7 +407,7 @@ func (s *Server) Routes() http.Handler {
 		// auditors; reviews are conducted by ISB and administration.
 		r.With(s.requireRole(auth.AuditRoles...)).Get("/personen", s.getPersonen)
 		r.Route("/benutzerverwaltung", func(r chi.Router) {
-			r.Use(s.requireRole(auth.DeleteRoles...), httprate.LimitByIP(60, time.Minute))
+			r.Use(s.requireRole(auth.DeleteRoles...), s.requireZweiterFaktor, httprate.LimitByIP(60, time.Minute))
 			r.Get("/", s.getBenutzerverwaltung)
 			r.Post("/personen", s.postPerson)
 			r.Put("/personen/{username}/rolle", s.putPersonRolle)

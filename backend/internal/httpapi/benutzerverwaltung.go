@@ -14,6 +14,7 @@ import (
 
 	"github.com/jannikloehr/basalt/backend/internal/auth"
 	"github.com/jannikloehr/basalt/backend/internal/keycloak"
+	"github.com/jannikloehr/basalt/backend/internal/store/db"
 )
 
 // Person management of a tenant (Personen → Benutzer verwalten): create
@@ -58,6 +59,13 @@ type VerwaltetePerson struct {
 	NurHier   bool `json:"nurHier"`
 	Betreiber bool `json:"betreiber"`
 	Ich       bool `json:"ich"`
+	// Eigen: created in Basalt by this tenant (account-wide actions
+	// allowed when it belongs to this tenant alone).
+	Eigen bool `json:"eigen"`
+	// Privilegiert: rights to administer the realm, or a service account –
+	// only the operator touches it (service accounts nobody).
+	Privilegiert bool `json:"privilegiert"`
+	Dienstkonto  bool `json:"dienstkonto"`
 }
 
 const maxVerwaltetePersonen = 300
@@ -68,11 +76,14 @@ var (
 
 	errSelbst         = errors.New("Das eigene Konto änderst du hier nicht")
 	errRolleVerboten  = errors.New("Die Rolle Administration vergibt nur die Administration")
-	errAndereKonten   = errors.New("Die Person gehört auch zu anderen Mandanten – Kennwort, zweiten Faktor und Sperre ändert dort nur der Betrieb")
 	errFoederiert     = errors.New("Das Konto kommt von einem Identity Provider; Kennwort und zweiten Faktor verwaltet ihr dort")
 	errSchonMitglied  = errors.New("Die Person gehört schon zu diesem Mandanten – ändere ihre Rolle")
 	errKeinMitglied   = errors.New("Die Person gehört nicht zu diesem Mandanten")
 	errBetreiberKonto = errors.New("Konten des Betriebs (Realm-Rolle grc-admin) ändert nur der Betrieb")
+	errDienstkonto    = errors.New("Dienstkonten ändert Basalt nicht")
+	errNichtEigen     = errors.New("Kennwort, zweiten Faktor und Sperre ändert ihr nur bei Konten, die ihr hier angelegt habt und die nur zu diesem Mandanten gehören – sonst der Betrieb")
+	errKontoVorhanden = errors.New("Ein Konto mit diesem Benutzernamen oder dieser E-Mail gibt es schon – bestehende Konten ordnet der Betrieb einem Mandanten zu")
+	errRestrolle      = errors.New("Die Person hat hier noch eine Rolle über eine Gruppe oder Realm-Rolle, die Basalt nicht ändert – das passt der Betrieb in Keycloak an")
 )
 
 // zuweisbareRollen: the tenant roles this person may give.
@@ -100,9 +111,13 @@ func (s *Server) rollenHier(p auth.Principal, x *keycloak.Person) (rollen []stri
 	rollen = []string{}
 	prefix := s.Options.TenantGroupPrefix
 	eigen := prefix + p.TenantID
-	betreiber = slices.Contains(x.Rollen, auth.RoleAdmin)
+	betreiber = slices.Contains(x.Effektiv, auth.RoleAdmin) || slices.Contains(x.Rollen, auth.RoleAdmin)
 	nurHier = true
-	for _, r := range x.Rollen {
+	// Effective roles: also through groups and composite roles.
+	for _, r := range append(slices.Clone(x.Effektiv), x.Rollen...) {
+		if slices.Contains(rollen, r) {
+			continue
+		}
 		if !slices.Contains(mandantenRollen, r) {
 			continue
 		}
@@ -137,12 +152,27 @@ func (s *Server) mitgliedHier(p auth.Principal, x *keycloak.Person) bool {
 	return p.Betrieb != auth.Eigenbetrieb && slices.Contains(x.Gruppen, s.Options.TenantGroupPrefix+p.TenantID)
 }
 
-func (s *Server) verwaltetePerson(p auth.Principal, x *keycloak.Person) VerwaltetePerson {
+func (s *Server) verwaltetePerson(p auth.Principal, x *keycloak.Person, eigen map[string]bool) VerwaltetePerson {
 	rollen, nurHier, betreiber := s.rollenHier(p, x)
 	name := strings.TrimSpace(x.Vorname + " " + x.Nachname)
 	return VerwaltetePerson{Username: x.Username, Name: name, Email: x.Email, Rollen: rollen, Aktiv: x.Aktiv,
 		Foederiert: x.Foederiert, ZweiterFaktor: slices.Contains(x.Faktoren, "otp") || slices.ContainsFunc(x.Faktoren, func(f string) bool { return strings.HasPrefix(f, "webauthn") }),
-		WartetAuf: x.Aktionen, NurHier: nurHier, Betreiber: betreiber, Ich: strings.EqualFold(x.Username, p.Username)}
+		WartetAuf: x.Aktionen, NurHier: nurHier, Betreiber: betreiber, Ich: strings.EqualFold(x.Username, p.Username),
+		Eigen: eigen[x.ID], Privilegiert: x.Privilegiert, Dienstkonto: x.Dienstkonto}
+}
+
+// eigeneKonten: Keycloak ids of the accounts this tenant created.
+func (s *Server) eigeneKonten(r *http.Request) (map[string]bool, error) {
+	sc := scope(r)
+	out := map[string]bool{}
+	err := s.tx.InTenant(r.Context(), sc, func(q db.Querier) error {
+		ids, err := q.ListKeycloakKonten(r.Context(), sc.TenantID)
+		for _, id := range ids {
+			out[id] = true
+		}
+		return err
+	})
+	return out, err
 }
 
 // getBenutzerverwaltung lists the people of the tenant with what can be
@@ -157,6 +187,11 @@ func (s *Server) getBenutzerverwaltung(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out.Verfuegbar, out.Mail = true, kc.MailVerfuegbar(r.Context())
+	eigen, err := s.eigeneKonten(r)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	namen := map[string]bool{}
 	if p.Betrieb == auth.Eigenbetrieb {
 		m, err := kc.RealmRollen(r.Context(), mandantenRollen)
@@ -199,7 +234,7 @@ func (s *Server) getBenutzerverwaltung(w http.ResponseWriter, r *http.Request) {
 			s.keycloakFehler(w, r, err)
 			return
 		}
-		out.Personen = append(out.Personen, s.verwaltetePerson(p, x))
+		out.Personen = append(out.Personen, s.verwaltetePerson(p, x, eigen))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -210,10 +245,14 @@ func (s *Server) keycloakFehler(w http.ResponseWriter, r *http.Request, err erro
 }
 
 // rolleSetzen makes rolle the only role of the account in this tenant
-// ("" removes it from the tenant).
-func (s *Server) rolleSetzen(r *http.Request, p auth.Principal, x *keycloak.Person, rolle string) error {
+// ("" removes it from the tenant) and checks the result: a role that comes
+// from somewhere Basalt does not change (a group outside the tenant groups,
+// a composite role) is reported instead of silently left in place.
+// abmelden ends the sessions (on a change or removal, not when adding).
+func (s *Server) rolleSetzen(r *http.Request, p auth.Principal, x *keycloak.Person, rolle string, abmelden bool) error {
 	kc := s.Options.Keycloak
 	ctx := r.Context()
+	eigen := s.Options.TenantGroupPrefix + p.TenantID
 	if p.Betrieb == auth.Eigenbetrieb {
 		for _, alt := range x.Rollen {
 			if slices.Contains(mandantenRollen, alt) && alt != rolle {
@@ -227,10 +266,7 @@ func (s *Server) rolleSetzen(r *http.Request, p auth.Principal, x *keycloak.Pers
 				return err
 			}
 		}
-		return kc.Abmelden(ctx, x.ID)
-	}
-	eigen := s.Options.TenantGroupPrefix + p.TenantID
-	if rolle != "" {
+	} else if rolle != "" {
 		// The groups may not exist yet (tenant created before automatic
 		// provisioning); creating them is idempotent.
 		if _, err := kc.MandantGruppen(ctx, s.Options.TenantGroupPrefix, p.TenantID); err != nil {
@@ -240,27 +276,48 @@ func (s *Server) rolleSetzen(r *http.Request, p auth.Principal, x *keycloak.Pers
 			return err
 		}
 	}
+	// Tenant role groups grant the role in both models.
 	for _, g := range x.Gruppen {
 		if (g == eigen || strings.HasPrefix(g, eigen+"/")) && g != eigen+"/"+rolle {
-			if err := kc.GruppeVerlassen(ctx, x.ID, g); err != nil {
-				return err
+			if rolle == "" || g != eigen {
+				if err := kc.GruppeVerlassen(ctx, x.ID, g); err != nil {
+					return err
+				}
 			}
 		}
 	}
-	return kc.Abmelden(ctx, x.ID)
+	if abmelden {
+		if err := kc.Abmelden(ctx, x.ID); err != nil {
+			return err
+		}
+	}
+	y, err := kc.PersonMitID(ctx, x.ID)
+	if err != nil {
+		return err
+	}
+	rollen, _, _ := s.rollenHier(p, y)
+	if (rolle == "" && len(rollen) > 0) || (rolle != "" && (len(rollen) != 1 || rollen[0] != rolle)) {
+		return errRestrolle
+	}
+	return nil
 }
 
 // darfAendern checks the rules for changing another person's account.
+// kontoweit: password, second factor, blocking – they affect the account
+// in every tenant, so a tenant may only touch accounts it created itself
+// and that belong to it alone.
 func darfAendern(p auth.Principal, v VerwaltetePerson, kontoweit bool) error {
 	switch {
+	case v.Dienstkonto:
+		return errDienstkonto
 	case v.Ich:
 		return errSelbst
-	case v.Betreiber && !p.Betreiber:
+	case (v.Betreiber || v.Privilegiert) && !p.Betreiber:
 		return errBetreiberKonto
 	case slices.Contains(v.Rollen, auth.RoleAdmin) && !p.HasAnyRole(auth.RoleAdmin):
 		return errRolleVerboten
-	case kontoweit && !v.NurHier && !p.Betreiber:
-		return errAndereKonten
+	case kontoweit && !p.Betreiber && !(v.Eigen && v.NurHier):
+		return errNichtEigen
 	}
 	return nil
 }
@@ -320,10 +377,16 @@ func (s *Server) postPerson(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	// An existing account (exact user name or e-mail) is added, not
-	// duplicated: consultants work for several clients.
+	eigen, err := s.eigeneKonten(r)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	// An existing account (exact user name or e-mail) is not duplicated.
+	// Only the operator attaches it to a tenant (consultants working for
+	// several clients); for everyone else the answer reveals nothing about
+	// the account.
 	var x *keycloak.Person
-	var err error
 	for _, wer := range []string{in.Username, in.Email} {
 		if wer == "" {
 			continue
@@ -338,7 +401,11 @@ func (s *Server) postPerson(w http.ResponseWriter, r *http.Request) {
 	}
 	out := NeuePersonErgebnis{}
 	if x != nil {
-		v := s.verwaltetePerson(p, x)
+		if !p.Betreiber {
+			writeProblem(w, http.StatusConflict, errKontoVorhanden.Error())
+			return
+		}
+		v := s.verwaltetePerson(p, x, eigen)
 		if s.mitgliedHier(p, x) {
 			writeProblem(w, http.StatusConflict, errSchonMitglied.Error())
 			return
@@ -361,13 +428,23 @@ func (s *Server) postPerson(w http.ResponseWriter, r *http.Request) {
 		}
 		id, err := kc.Anlegen(ctx, keycloak.NeuePerson{Username: in.Username, Email: in.Email, Vorname: in.Vorname, Nachname: in.Nachname, Aktionen: aktionen})
 		if errors.Is(err, keycloak.ErrVorhanden) {
-			writeProblem(w, http.StatusConflict, "Ein Konto mit diesem Benutzernamen oder dieser E-Mail gibt es schon")
+			writeProblem(w, http.StatusConflict, errKontoVorhanden.Error())
 			return
 		}
 		if err != nil {
 			s.keycloakFehler(w, r, err)
 			return
 		}
+		// Recorded at once: from now on the account is this tenant's own.
+		sc := scope(r)
+		if err := s.tx.InTenant(ctx, sc, func(q db.Querier) error {
+			return q.CreateKeycloakKonto(ctx, db.CreateKeycloakKontoParams{TenantID: sc.TenantID, KeycloakID: id,
+				Username: in.Username, AngelegtVon: p.Username})
+		}); err != nil {
+			s.internalError(w, r, err)
+			return
+		}
+		eigen[id] = true
 		out.Neu = true
 		if in.Einladen && kc.MailVerfuegbar(ctx) {
 			if err := kc.Einladen(ctx, id, "grc-web", strings.TrimRight(s.Options.AppURL, "/")+"/", append([]string{"UPDATE_PASSWORD"}, aktionen...), 7*24*3600); err != nil {
@@ -391,15 +468,15 @@ func (s *Server) postPerson(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if err := s.rolleSetzen(r, p, x, in.Rolle); err != nil {
-		s.keycloakFehler(w, r, err)
+	if err := s.rolleSetzen(r, p, x, in.Rolle, false); err != nil {
+		s.rollenFehler(w, r, err)
 		return
 	}
 	if x, err = kc.PersonMitID(ctx, x.ID); err != nil {
 		s.keycloakFehler(w, r, err)
 		return
 	}
-	out.Person = s.verwaltetePerson(p, x)
+	out.Person = s.verwaltetePerson(p, x, eigen)
 	s.log.Info("security", "event", "person_hinzugefuegt", "sub", p.Subject, "tenant", p.TenantID, "person", x.Username,
 		"rolle", in.Rolle, "neu", out.Neu, "eingeladen", out.Eingeladen, "request_id", middleware.GetReqID(ctx))
 	writeJSON(w, http.StatusCreated, out)
@@ -433,7 +510,12 @@ func (s *Server) verwaltetePersonLaden(w http.ResponseWriter, r *http.Request, k
 		writeProblem(w, http.StatusNotFound, errKeinMitglied.Error())
 		return nil, VerwaltetePerson{}, false
 	}
-	v := s.verwaltetePerson(p, x)
+	eigen, err := s.eigeneKonten(r)
+	if err != nil {
+		s.internalError(w, r, err)
+		return nil, VerwaltetePerson{}, false
+	}
+	v := s.verwaltetePerson(p, x, eigen)
 	if err := darfAendern(p, v, kontoweit); err != nil {
 		writeProblem(w, http.StatusForbidden, err.Error())
 		return nil, VerwaltetePerson{}, false
@@ -443,6 +525,15 @@ func (s *Server) verwaltetePersonLaden(w http.ResponseWriter, r *http.Request, k
 		return nil, VerwaltetePerson{}, false
 	}
 	return x, v, true
+}
+
+// rollenFehler: a role Basalt cannot remove (409), else Keycloak.
+func (s *Server) rollenFehler(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, errRestrolle) {
+		writeProblem(w, http.StatusConflict, err.Error())
+		return
+	}
+	s.keycloakFehler(w, r, err)
 }
 
 func (s *Server) sicherheitsereignis(r *http.Request, event, person string, kv ...any) {
@@ -470,8 +561,8 @@ func (s *Server) putPersonRolle(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := s.rolleSetzen(r, p, x, in.Rolle); err != nil {
-		s.keycloakFehler(w, r, err)
+	if err := s.rolleSetzen(r, p, x, in.Rolle, true); err != nil {
+		s.rollenFehler(w, r, err)
 		return
 	}
 	s.sicherheitsereignis(r, "person_rolle", x.Username, "rolle", in.Rolle)
@@ -484,7 +575,12 @@ func (s *Server) personAntwort(w http.ResponseWriter, r *http.Request, id string
 		s.keycloakFehler(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, s.verwaltetePerson(principal(r), x))
+	eigen, err := s.eigeneKonten(r)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, s.verwaltetePerson(principal(r), x, eigen))
 }
 
 // deletePerson removes a person from this tenant (the account stays).
@@ -493,8 +589,8 @@ func (s *Server) deletePerson(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := s.rolleSetzen(r, principal(r), x, ""); err != nil {
-		s.keycloakFehler(w, r, err)
+	if err := s.rolleSetzen(r, principal(r), x, "", true); err != nil {
+		s.rollenFehler(w, r, err)
 		return
 	}
 	s.sicherheitsereignis(r, "person_entfernt", x.Username)
@@ -556,4 +652,20 @@ func (s *Server) putPersonAktiv(w http.ResponseWriter, r *http.Request) {
 	}
 	s.sicherheitsereignis(r, map[bool]string{true: "person_entsperrt", false: "person_gesperrt"}[in.Aktiv], x.Username)
 	s.personAntwort(w, r, x.ID)
+}
+
+// requireZweiterFaktor: writes of person and identity-provider management
+// need a second factor whatever GRC_MFA_PFLICHT says – they reach as far
+// as the operator's power (passwords, factors, who signs in from where).
+func (s *Server) requireZweiterFaktor(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !principal(r).HasMFA() {
+			p := principal(r)
+			s.log.Warn("security", "event", "mfa_required", "sub", p.Subject, "tenant", p.TenantID, "path", r.URL.Path,
+				"request_id", middleware.GetReqID(r.Context()))
+			writeProblemTyp(w, http.StatusForbidden, problemMFA, textMFA)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }

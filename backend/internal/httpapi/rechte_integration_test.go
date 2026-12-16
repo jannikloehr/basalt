@@ -35,6 +35,7 @@ func TestRechteNurLesen(t *testing.T) {
 		"api_token":            {"SELECT"}, // INSERT and UPDATE of single columns only
 		"api_token_pruefsumme": {"INSERT"},
 		"webhook_zustellung":   {"SELECT", "INSERT", "UPDATE"},
+		"keycloak_konto":       {"SELECT", "INSERT"},
 	}
 	for tabelle, ok := range erlaubt {
 		for _, recht := range []string{"SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"} {

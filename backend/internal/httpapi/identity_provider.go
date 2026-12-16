@@ -170,6 +170,13 @@ func (s *Server) postIdPZuordnung(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, "Rolle unbekannt oder Angaben zu lang")
 		return
 	}
+	// Roles with a second factor (Administration, ISB, consulting) only
+	// through a group or claim value: "everyone at this provider" could
+	// mean anyone able to sign up there.
+	if in.Wert == "" && slices.Contains(auth.MFARoles, in.Rolle) {
+		writeProblem(w, http.StatusUnprocessableEntity, "Administration, ISB und Beratung nur über einen Gruppen- bzw. Claim-Wert, nicht für alle Personen eines Anbieters")
+		return
+	}
 	p := principal(r)
 	z := keycloak.Zuordnung{Merkmal: in.Merkmal, Wert: in.Wert}
 	if p.Betrieb == auth.Eigenbetrieb {

@@ -353,7 +353,11 @@ function Zuordnungen({
           size="xs"
           variant="light"
           loading={anlegen.isPending}
-          disabled={dienstleister && !z.mandant}
+          disabled={
+            (dienstleister && !z.mandant) ||
+            (!z.wert.trim() &&
+              ["grc-admin", "isb", "berater"].includes(z.rolle))
+          }
           onClick={() => anlegen.mutate()}
         >
           {t("Zuordnen")}
@@ -361,7 +365,7 @@ function Zuordnungen({
       </Group>
       <Text size="xs" c="dimmed">
         {t(
-          "Die Zuordnung gilt bei jeder Anmeldung neu: Wer beim Anbieter nicht mehr in der Gruppe ist, verliert die Rolle in Basalt.",
+          "Die Zuordnung gilt bei jeder Anmeldung neu: Wer beim Anbieter nicht mehr in der Gruppe ist, verliert die Rolle in Basalt. Administration, ISB und Beratung nur über einen Gruppen-Wert, nicht für alle Personen eines Anbieters.",
         )}
       </Text>
     </Stack>

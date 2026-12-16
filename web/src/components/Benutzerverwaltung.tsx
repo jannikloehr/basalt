@@ -102,7 +102,7 @@ function PersonAnlegen({
       <Stack>
         <Text size="sm" c="dimmed">
           {t(
-            "Gibt es schon ein Konto mit diesem Benutzernamen oder dieser E-Mail (etwa eine Beraterin aus einem anderen Mandanten), bekommt es nur die Rolle in diesem Mandanten.",
+            "Gibt es schon ein Konto mit diesem Benutzernamen oder dieser E-Mail (etwa eine Beraterin aus einem anderen Mandanten), ordnet es der Betrieb diesem Mandanten zu.",
           )}
         </Text>
         <Group grow>
@@ -268,13 +268,22 @@ export function Benutzerverwaltung() {
   const rollenName = (r: string) => t(ROLLEN_NAMEN[r] ?? r);
   // Why an action is not possible for this person ("" = possible).
   const grund = (p: VerwaltetePerson, kontoweit: boolean) => {
+    if (p.dienstkonto) return t("Dienstkonten ändert Basalt nicht");
     if (p.ich) return t("Das eigene Konto änderst du hier nicht");
+    if (p.privilegiert && !d.ichBetreiber)
+      return t(
+        "Konto mit Verwaltungsrechten in Keycloak – ändert nur der Betrieb",
+      );
     if (p.betreiber && !d.ichBetreiber)
       return t("Konto des Betriebs – ändert nur der Betrieb");
     if (p.rollen.includes("grc-admin") && !d.rollen.includes("grc-admin"))
       return t("Die Rolle Administration ändert nur die Administration");
-    if (kontoweit && !p.nurHier && !d.ichBetreiber)
+    if (kontoweit && !d.ichBetreiber && !p.nurHier)
       return t("Gehört auch zu anderen Mandanten – das ändert der Betrieb");
+    if (kontoweit && !d.ichBetreiber && !p.eigen)
+      return t(
+        "Nicht hier angelegt – Kennwort, zweiten Faktor und Sperre ändert der Betrieb",
+      );
     return "";
   };
   const frageText = (a: Aktion, p: string) =>

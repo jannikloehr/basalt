@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -51,7 +52,7 @@ type idpJSON struct {
 	DisplayName               string            `json:"displayName"`
 	ProviderID                string            `json:"providerId"`
 	Enabled                   bool              `json:"enabled"`
-	TrustEmail                bool              `json:"trustEmail"`
+	TrustEmail                bool              `json:"trustEmail"` // always sent, also false
 	FirstBrokerLoginFlowAlias string            `json:"firstBrokerLoginFlowAlias,omitempty"`
 	PostBrokerLoginFlowAlias  string            `json:"postBrokerLoginFlowAlias,omitempty"`
 	Config                    map[string]string `json:"config"`
@@ -156,8 +157,8 @@ func (p *Provisioner) IdPAnlegen(ctx context.Context, n NeuerIdP) error {
 	default:
 		return fmt.Errorf("unbekannter Typ %q", n.Typ)
 	}
-	if u, err := url.Parse(quelle); err != nil || u.Scheme != "https" || u.Host == "" {
-		return errors.New("Adresse der Konfiguration: nur https")
+	if err := pruefeQuelle(ctx, quelle, providerID == "oidc"); err != nil {
+		return err
 	}
 	if providerID == "oidc" && (n.ClientID == "" || n.Secret == "") {
 		return errors.New("Client-ID und Client-Secret der Anwendung beim Identity Provider fehlen")
@@ -166,6 +167,12 @@ func (p *Provisioner) IdPAnlegen(ctx context.Context, n NeuerIdP) error {
 	if _, err := p.aufruf(ctx, http.MethodPost, "/identity-provider/import-config",
 		map[string]string{"providerId": providerID, "fromUrl": quelle}, &cfg); err != nil {
 		return fmt.Errorf("Konfiguration von %s nicht lesbar: %w", quelle, err)
+	}
+	// The endpoints come from the fetched document: https only there too.
+	for k, v := range cfg {
+		if strings.HasPrefix(strings.ToLower(v), "http://") {
+			return fmt.Errorf("Der Identity Provider nennt einen Endpunkt ohne https (%s)", k)
+		}
 	}
 	if providerID == "oidc" {
 		cfg["clientId"], cfg["clientSecret"] = n.ClientID, n.Secret
@@ -181,7 +188,12 @@ func (p *Provisioner) IdPAnlegen(ctx context.Context, n NeuerIdP) error {
 		cfg["wantAssertionsSigned"] = "true"
 		cfg["validateSignature"] = "true"
 	}
-	x := idpJSON{Alias: n.Alias, DisplayName: strings.TrimSpace(n.Anzeige), ProviderID: providerID, Enabled: true, Config: cfg}
+	// E-mails of the IdP are not trusted and an existing account is only
+	// linked after it confirms (the realm's first broker login flow asks
+	// for a sign-in to the existing account): a federated person cannot
+	// take over a local account by using its e-mail address.
+	x := idpJSON{Alias: n.Alias, DisplayName: strings.TrimSpace(n.Anzeige), ProviderID: providerID, Enabled: true, Config: cfg,
+		TrustEmail: false, FirstBrokerLoginFlowAlias: "first broker login"}
 	if x.DisplayName == "" {
 		x.DisplayName = n.Alias
 	}
@@ -274,4 +286,45 @@ func (p *Provisioner) ZuordnungAnlegen(ctx context.Context, alias string, z Zuor
 func (p *Provisioner) ZuordnungEntfernen(ctx context.Context, alias, id string) error {
 	_, err := p.aufruf(ctx, http.MethodDelete, "/identity-provider/instances/"+url.PathEscape(alias)+"/mappers/"+url.PathEscape(id), nil, nil)
 	return err
+}
+
+// pruefeQuelle checks the address Keycloak fetches the configuration from
+// (server side): https, an OIDC discovery document under /.well-known/,
+// and no host in loopback, link-local (cloud metadata) or the cluster's
+// own names – the operator could otherwise probe internal services. Hosts
+// in private networks stay allowed (an ADFS on premises).
+func pruefeQuelle(ctx context.Context, raw string, oidc bool) error {
+	fehler := errors.New("Adresse der Konfiguration: nur https zu einem Identity Provider (keine internen Dienste)")
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+		return fehler
+	}
+	if oidc && !strings.Contains(u.Path, "/.well-known/") {
+		return fehler
+	}
+	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	for _, x := range []string{"localhost", ".svc", ".cluster.local", ".local", ".internal", ".localhost"} {
+		if host == strings.TrimPrefix(x, ".") || strings.HasSuffix(host, x) {
+			return fehler
+		}
+	}
+	verboten := func(ip net.IP) bool {
+		return ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast()
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if verboten(ip) {
+			return fehler
+		}
+		return nil
+	}
+	ips, err := net.DefaultResolver.LookupIP(ctx, "ip", host)
+	if err != nil || len(ips) == 0 {
+		return errors.New("Der Name des Identity Providers ist nicht auflösbar")
+	}
+	for _, ip := range ips {
+		if verboten(ip) {
+			return fehler
+		}
+	}
+	return nil
 }
