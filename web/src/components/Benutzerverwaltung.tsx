@@ -269,10 +269,11 @@ export function Benutzerverwaltung() {
   // Why an action is not possible for this person ("" = possible).
   const grund = (p: VerwaltetePerson, kontoweit: boolean) => {
     if (p.ich) return t("Das eigene Konto änderst du hier nicht");
-    if (p.betreiber) return t("Konto des Betriebs – ändert nur der Betrieb");
+    if (p.betreiber && !d.ichBetreiber)
+      return t("Konto des Betriebs – ändert nur der Betrieb");
     if (p.rollen.includes("grc-admin") && !d.rollen.includes("grc-admin"))
       return t("Die Rolle Administration ändert nur die Administration");
-    if (kontoweit && !p.nurHier)
+    if (kontoweit && !p.nurHier && !d.ichBetreiber)
       return t("Gehört auch zu anderen Mandanten – das ändert der Betrieb");
     return "";
   };

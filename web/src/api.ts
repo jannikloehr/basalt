@@ -735,6 +735,8 @@ export interface VerwaltetePerson {
 
 export interface BenutzerverwaltungStatus {
   verfuegbar: boolean;
+  /** I operate the instance (realm role grc-admin). */
+  ichBetreiber: boolean;
   mail: boolean;
   betrieb: string;
   rollen: string[];

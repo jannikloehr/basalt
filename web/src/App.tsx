@@ -74,6 +74,9 @@ export function App() {
     <ApiContext.Provider value={api}>
       <RouterProvider router={router} />
       <Modal
+        // Above every other dialog: the refusal often comes from a form
+        // in a dialog, which would otherwise cover this one.
+        zIndex={1000}
         opened={mfaFehlt}
         onClose={() => setMfaFehlt(false)}
         title={t("Anmeldung mit zweitem Faktor nötig")}

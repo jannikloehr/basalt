@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -32,11 +33,14 @@ import (
 type BenutzerverwaltungStatus struct {
 	Verfuegbar bool `json:"verfuegbar"`
 	// Mail: Keycloak can e-mail invitations (SMTP set up in the realm).
-	Mail     bool               `json:"mail"`
-	Betrieb  string             `json:"betrieb"`
-	Rollen   []string           `json:"rollen"` // roles I may assign
-	Personen []VerwaltetePerson `json:"personen"`
-	Hinweis  string             `json:"hinweis,omitempty"`
+	Mail bool `json:"mail"`
+	// IchBetreiber: I operate the instance (realm role grc-admin) and may
+	// change operator accounts and people of several tenants.
+	IchBetreiber bool               `json:"ichBetreiber"`
+	Betrieb      string             `json:"betrieb"`
+	Rollen       []string           `json:"rollen"` // roles I may assign
+	Personen     []VerwaltetePerson `json:"personen"`
+	Hinweis      string             `json:"hinweis,omitempty"`
 }
 
 type VerwaltetePerson struct {
@@ -146,7 +150,7 @@ func (s *Server) verwaltetePerson(p auth.Principal, x *keycloak.Person) Verwalte
 func (s *Server) getBenutzerverwaltung(w http.ResponseWriter, r *http.Request) {
 	p := principal(r)
 	kc := s.Options.Keycloak
-	out := BenutzerverwaltungStatus{Betrieb: p.Betrieb, Rollen: zuweisbareRollen(p), Personen: []VerwaltetePerson{}}
+	out := BenutzerverwaltungStatus{Betrieb: p.Betrieb, Rollen: zuweisbareRollen(p), Personen: []VerwaltetePerson{}, IchBetreiber: p.Betreiber}
 	if kc == nil {
 		out.Hinweis = "Basalt hat keinen Zugang zur Keycloak-Verwaltung (Helm: betrieb.keycloakProvisioning). Personen legt der Betrieb dann in Keycloak an."
 		writeJSON(w, http.StatusOK, out)
@@ -409,7 +413,13 @@ func (s *Server) verwaltetePersonLaden(w http.ResponseWriter, r *http.Request, k
 		return nil, VerwaltetePerson{}, false
 	}
 	p := principal(r)
-	x, err := kc.Finden(r.Context(), chi.URLParam(r, "username"))
+	// chi hands over the parameter as in the raw path ("%40" for "@").
+	wer, err := url.PathUnescape(chi.URLParam(r, "username"))
+	if err != nil {
+		writeProblem(w, http.StatusNotFound, errKeinMitglied.Error())
+		return nil, VerwaltetePerson{}, false
+	}
+	x, err := kc.Finden(r.Context(), wer)
 	if errors.Is(err, keycloak.ErrNichtGefunden) {
 		writeProblem(w, http.StatusNotFound, errKeinMitglied.Error())
 		return nil, VerwaltetePerson{}, false

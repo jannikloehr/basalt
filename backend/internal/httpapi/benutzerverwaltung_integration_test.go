@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -82,6 +83,17 @@ func TestBenutzerverwaltung(t *testing.T) {
 	}
 	if c, _ := do(t, ts, "isa", "POST", api+"/personen", `{"username":"#api","email":"x@example.org","vorname":"a","nachname":"b","rolle":"reader"}`); c != 422 {
 		t.Errorf("reserved name: %d", c)
+	}
+	// User names with "@" (the e-mail as user name) are escaped in the path.
+	mail := "mia." + id + "@example.org"
+	angelegt = append(angelegt, mail)
+	code, body = do(t, ts, "isa", "POST", api+"/personen", `{"username":"","email":"`+mail+`","vorname":"Mia","nachname":"Test","rolle":"reader","einladen":false}`)
+	mustJSON[NeuePersonErgebnis](t, code, 201, body)
+	if c, b := do(t, ts, "isa", "PUT", api+"/personen/"+url.PathEscape(mail)+"/rolle", `{"rolle":"auditor"}`); c != 200 {
+		t.Errorf("rolle with @: %d %s", c, b)
+	}
+	if c, _ := do(t, ts, "isa", "DELETE", api+"/personen/"+strings.ReplaceAll(mail, "@", "%40"), ""); c != 204 {
+		t.Errorf("remove with %%40: %d", c)
 	}
 	// Role change and new start password.
 	code, body = do(t, ts, "isa", "PUT", api+"/personen/"+ben+"/rolle", `{"rolle":"auditor"}`)

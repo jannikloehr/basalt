@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Alert, Button, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Link } from "@tanstack/react-router";
-import { ApiError } from "../api";
+import { ApiError, PROBLEM_MFA } from "../api";
 import { tServer } from "../i18n";
 
 /** Shows a failed request in the user's words: not found and missing
@@ -23,6 +23,21 @@ export function Fehler({
     return (
       <Alert color="red">
         {t("Das Objekt gibt es nicht mehr. Bitte lade die Seite neu.")}
+      </Alert>
+    );
+  if (status === 403 && error instanceof ApiError && error.type === PROBLEM_MFA)
+    return (
+      <Alert color="orange" title={t("Anmeldung mit zweitem Faktor nötig")}>
+        {t(
+          "Für Änderungen mit deiner Rolle braucht Basalt eine Anmeldung mit zweitem Faktor. Melde dich neu an; dabei fragt die Anmeldung den Code ab.",
+        )}
+      </Alert>
+    );
+  // In a form the server names the reason (e.g. which role may do it).
+  if (status === 403 && kompakt)
+    return (
+      <Alert color="orange" title={t("Nicht erlaubt")}>
+        {tServer(error.message)}
       </Alert>
     );
   if (status === 403)
