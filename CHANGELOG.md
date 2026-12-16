@@ -4,6 +4,8 @@ Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning
 
 ## [Unveröffentlicht]
 
+- Benutzerverwaltung in Basalt (*Personen & Rechte → Benutzer verwalten*): Administration und ISB legen Personen an (Startkennwort oder Einladung per E-Mail), fügen bestehende Konten hinzu, ändern Rollen, entfernen Personen aus dem Mandanten, setzen Kennwort und zweiten Faktor zurück und sperren Konten – mit Regeln für Administration, eigenes Konto und Personen mehrerer Mandanten.
+- Anmeldung über Identity Provider (*Betrieb*): Microsoft Entra ID, OpenID Connect und SAML anbinden, Gruppen auf Rollen und Mandanten abbilden; nach der Anmeldung über einen Anbieter fragt Keycloak für Rollen mit `mfa-pflicht` einen zweiten Faktor ab (Ablauf `post-broker-mfa`, Skript für bestehende Realms). Der Service-Account erhält dafür `manage-identity-providers` und `view-identity-providers`.
 - Fehlt einer Sitzung der zweite Faktor (etwa direkt nach dem Einrichten von TOTP), bietet die Web-App „Neu anmelden“ an, statt nur den Fehler zu zeigen; die API kennzeichnet diese Ablehnung mit dem Problem-Typ `urn:basalt:problem:mfa-erforderlich`.
 - Helm: `gateway.infrastructure` (Annotationen und `parametersRef` des erzeugten Gateways). AKS-Anleitung: IP-Allowlist am Gateway und Erhalt der Client-Adressen mit `externalTrafficPolicy: Local` samt passenden Health-Probes – auf einem AKS-Cluster gemessen.
 

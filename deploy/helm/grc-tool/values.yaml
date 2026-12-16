@@ -120,9 +120,12 @@ betrieb:
   # Eigenbetrieb: id of the one tenant (dienstleister: optional first client).
   mandant: ""
   mandantName: ""
-  # Optional: create the Keycloak groups of new tenants automatically with a
-  # service account (deploy/keycloak/provisioning-client.sh). Needs
-  # realm-management/manage-users; without it the operator downloads a
+  # Optional: a Keycloak service account (deploy/keycloak/provisioning-client.sh)
+  # for the groups of new tenants, person management in Basalt (create
+  # accounts, roles, reset password and second factor) and connecting
+  # identity providers (Entra ID, OIDC, SAML). Needs realm-management
+  # manage-users (and manage-identity-providers for identity providers);
+  # without it the operator manages people in Keycloak and downloads a
   # kcadm.sh script per tenant on the page "Betrieb".
   keycloakProvisioning:
     enabled: false
