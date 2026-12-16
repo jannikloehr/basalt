@@ -1,6 +1,6 @@
 # Installation auf Kubernetes (beliebiger Anbieter)
 
-Basalt läuft auf jedem konformen Kubernetes ab Version 1.29: AKS, EKS, GKE, STACKIT SKE, IONOS, Open Telekom Cloud oder ein eigener Cluster. Das Helm-Chart setzt keine anbieterspezifischen Dienste voraus. Was es braucht, stellst du selbst bereit oder nimmst als Managed Service.
+Basalt läuft auf jedem konformen Kubernetes ab Version 1.29: AKS, EKS, GKE, STACKIT SKE, IONOS oder ein eigener Cluster. Das Helm-Chart setzt keine anbieterspezifischen Dienste voraus. Was es braucht, stellst du selbst bereit oder nimmst als Managed Service.
 
 Die betrieblichen Details (Rollenmodell der Datenbank, Keycloak-Härtung, Ingress, Mail, Backups) stehen im [Betriebshandbuch](betrieb.md). Diese Seite ist die Schrittfolge. Für Azure gibt es eine eigene Anleitung: [aks.md](aks.md).
 
@@ -53,16 +53,9 @@ Basalt meldet Personen über OpenID Connect an (Authorization Code mit PKCE). Di
 
 Ein anderer OIDC-Anbieter funktioniert, wenn er die Claims `realm_access.roles` (oder Gruppen), `groups`, `email`, `email_verified` und für die MFA-Pflicht `amr` liefert. Sonst Keycloak als Vermittler davorschalten.
 
-## 3. Images aus dem privaten Repository
+## 3. Images
 
-Die Images liegen privat in GHCR. Für den Zugriff aus dem Cluster ein GitHub-Token (fine-grained oder classic mit `read:packages`) anlegen:
-
-```sh
-kubectl -n basalt create secret docker-registry ghcr-pull \
-  --docker-server=ghcr.io --docker-username=<github-user> --docker-password=<token>
-```
-
-Alternativ die Images in die Registry des Anbieters spiegeln (ACR, ECR, Artifact Registry, STACKIT Container Registry) und `image.registry` darauf setzen.
+Images und Chart liegen öffentlich in GHCR (`ghcr.io/jannikloehr`); ein Pull-Secret ist nicht nötig. Wer keine Abhängigkeit von GHCR möchte, spiegelt die Images in die Registry des Anbieters (ACR, ECR, Artifact Registry, STACKIT Container Registry) und setzt `image.registry` darauf; für eine private Registry kommt das Pull-Secret unter `image.pullSecrets`.
 
 ## 4. Werte-Datei
 
@@ -71,7 +64,6 @@ Alternativ die Images in die Registry des Anbieters spiegeln (ACR, ECR, Artifact
 host: basalt.example.org
 image:
   registry: ghcr.io/jannikloehr
-  pullSecrets: [{ name: ghcr-pull }]
   # Für reproduzierbare Deployments per Digest pinnen (aus dem Release):
   # apiDigest: sha256:…
   # webDigest: sha256:…
@@ -111,8 +103,7 @@ Die NetworkPolicies erlauben standardmäßig nur den Verkehr, den Basalt braucht
 ## 5. Installieren
 
 ```sh
-helm registry login ghcr.io -u <github-user>        # Token mit read:packages
-helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.0 \
+helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
   -n basalt -f basalt-values.yaml
 kubectl -n basalt rollout status deploy/basalt-grc-api
 ```

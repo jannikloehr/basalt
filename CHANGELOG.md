@@ -2,12 +2,18 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.5.1] – 2026-12-16
 
 ### Behoben
 
 - verinice-Import: Anforderungen aus verschachtelten eigenen Katalogen (z. B. A5, KI-Kriterienkatalog, AIC4) landen wieder in ihrem Baustein und auf den Zielobjekten, auf denen sie in verinice modelliert waren. Bisher kamen sie in einen Sammelbaustein „Anforderungen ohne Baustein“ und wurden dem ganzen Informationsverbund zugeordnet; der Export nach verinice gab sie so zurück. Bereits importierte Verbünde neu importieren.
 - Netzplan: Die Seite stürzte ab, sobald der Verbund Geschäftsprozesse oder Anwendungen enthielt.
+
+### Dokumentation
+
+- Neues README mit Bildschirmfotos, `INSTALL.md` mit Wegen, Voraussetzungen, ersten Schritten und Fehlerbildern.
+- Mitmachen: `CONTRIBUTING.md` mit Developer Certificate of Origin (die CI prüft `Signed-off-by` in Pull Requests), Verhaltenskodex, Vorlagen für Issues und Pull Requests; Sicherheitslücken über GitHub Private Vulnerability Reporting.
+- Images und Chart sind öffentlich; Pull-Secrets und Registry-Login entfallen in den Anleitungen.
 
 ## [1.5.0] – 2026-12-16
 

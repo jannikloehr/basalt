@@ -45,14 +45,12 @@ Persistent Volumes, Objektspeicher oder ein Message Broker sind nicht nötig: Ba
 ```sh
 kubectl create namespace basalt
 # Secrets grc-db-app, grc-db-owner und grc-db-ca anlegen (siehe docs/kubernetes.md, Schritt 1)
-helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.0 \
+helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
   -n basalt -f basalt-values.yaml
 kubectl -n basalt rollout status deploy/basalt-grc-api
 ```
 
 Eine vollständige Werte-Datei mit Erläuterungen steht in [docs/kubernetes.md, Schritt 4](docs/kubernetes.md#4-werte-datei). Pflicht sind `host`, `oidc.issuer`, die drei Datenbank-Secrets und `api.trustedProxies` (Adressbereich der Ingress- oder Gateway-Pods).
-
-Solange die Images in GHCR privat sind, braucht der Cluster ein Pull-Secret ([docs/kubernetes.md, Schritt 3](docs/kubernetes.md#3-images-aus-dem-privaten-repository)).
 
 Vor der Installation kannst du die Signaturen von Images und Chart mit cosign prüfen ([SECURITY.md](SECURITY.md)).
 
