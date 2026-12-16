@@ -179,4 +179,4 @@ Fehlerberichte, Vorschläge und Pull Requests sind willkommen: [CONTRIBUTING.md]
 
 ## Lizenz
 
-Der Programmcode steht unter der [GNU Affero General Public License 3.0](LICENSE). Die mitgelieferten BSI-Daten stehen unter CC BY-SA 4.0 ([Hinweise](backend/catalogs/bsi/README.md)). Inhalte des IT-Grundschutz-Kompendiums unterliegen den [Nutzungsbedingungen des BSI](https://www.bsi.bund.de/DE/Service/Nutzungsbedingungen/Nutzungsbedingungen_node.html). Basalt ist kein Produkt des BSI und wird vom BSI weder geprüft noch empfohlen.
+Der Programmcode steht unter der [GNU Affero General Public License 3.0](LICENSE). Mitgelieferte Inhalte Dritter (Grundschutz++ und OWASP AISVS unter CC BY-SA 4.0, ein Grundschutz-Profil unter CC BY-SA 3.0 DE, Schriften, Bibliotheken) stehen unter ihren eigenen Lizenzen: [NOTICE.md](NOTICE.md). Inhalte des IT-Grundschutz-Kompendiums unterliegen den [Nutzungsbedingungen des BSI](https://www.bsi.bund.de/DE/Service/Nutzungsbedingungen/Nutzungsbedingungen_node.html). Basalt ist kein Produkt des BSI und wird vom BSI weder geprüft noch empfohlen.
