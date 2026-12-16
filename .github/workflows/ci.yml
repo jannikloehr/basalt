@@ -116,6 +116,27 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with: { name: "codeql-${{ matrix.language }}", path: sarif, if-no-files-found: ignore }
 
+  dco:
+    # Every commit of a pull request carries Signed-off-by (CONTRIBUTING.md).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Signed-off-by in every commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          fehlt=0
+          for c in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            if ! git show -s --format=%B "$c" | grep -qE '^Signed-off-by: .+ <.+>$'; then
+              echo "::error::Commit $(git show -s --format=%h "$c") hat keine Zeile Signed-off-by (git commit -s, siehe CONTRIBUTING.md)"
+              fehlt=1
+            fi
+          done
+          exit $fehlt
+
   dependency-review:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest

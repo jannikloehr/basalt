@@ -1,0 +1,42 @@
+name: Fehler melden
+description: Etwas funktioniert nicht wie beschrieben.
+labels: [fehler]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sicherheitslücken bitte **nicht** hier melden, sondern vertraulich (siehe SECURITY.md).
+        Bitte keine echten Daten aus Informationsverbünden, Namen oder Zugangsdaten in das Issue kopieren.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Steht in Basalt unter Hilfe oder im Image-Tag.
+      placeholder: "1.5.0"
+    validations: { required: true }
+  - type: dropdown
+    id: betrieb
+    attributes:
+      label: Betrieb
+      options: [Docker Compose, Kubernetes mit Helm, Azure AKS, anders]
+    validations: { required: true }
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: |
+        1. Informationsverbund öffnen
+        2. Netzplan wählen
+        3. …
+    validations: { required: true }
+  - type: textarea
+    id: erwartet
+    attributes:
+      label: Was hast du erwartet, was ist passiert?
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Fehlermeldung oder Log
+      description: Meldung aus der Oberfläche, Browser-Konsole oder Log der API (Ereignis und Request-ID).
+      render: text

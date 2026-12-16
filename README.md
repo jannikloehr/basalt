@@ -169,6 +169,10 @@ cd web && npm install && npm run dev   # http://localhost:5173
 
 </details>
 
+## Mitmachen
+
+Fehlerberichte, Vorschläge und Pull Requests sind willkommen: [CONTRIBUTING.md](CONTRIBUTING.md). Es gilt der [Verhaltenskodex](CODE_OF_CONDUCT.md). Sicherheitslücken bitte vertraulich melden ([SECURITY.md](SECURITY.md)).
+
 ## Name
 
 „Basalt“ ist ein Arbeitstitel. Technische Bezeichner (Go-Modul, Binary `grc`, Variablen `GRC_*`, Realm `grc`) bleiben bis zur endgültigen Namenswahl unverändert.

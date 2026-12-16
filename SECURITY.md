@@ -2,7 +2,7 @@
 
 ## Schwachstellen melden
 
-Bitte melde Sicherheitslücken **nicht** über öffentliche Issues, sondern vertraulich an die Maintainer (Kontaktadresse folgt mit der Veröffentlichung des Repositorys). Hilfreich sind:
+Bitte melde Sicherheitslücken **nicht** über öffentliche Issues, sondern vertraulich über GitHub: im Repository unter **Security → Report a vulnerability** ([direkt zum Formular](https://github.com/jannikloehr/basalt/security/advisories/new)). Die Meldung sehen nur die Maintainer. Hilfreich sind:
 
 - betroffene Version bzw. Commit
 - Beschreibung, Auswirkung und Schritte zur Reproduktion

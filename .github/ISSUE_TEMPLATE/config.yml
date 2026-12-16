@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://github.com/jannikloehr/basalt/security/advisories/new
+    about: Vertraulich an die Maintainer, nicht als öffentliches Issue.
+  - name: Dokumentation
+    url: https://github.com/jannikloehr/basalt/blob/main/docs/README.md
+    about: Benutzerhandbuch, Installation und Betrieb.
