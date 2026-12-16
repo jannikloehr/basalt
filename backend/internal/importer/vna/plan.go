@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -160,11 +161,15 @@ func BuildPlan(a *Archive) *Plan {
 		}
 		typeOf := map[string]string{}
 		gefDef := map[string]int{} // Kennung → index in v.Gefaehrdungen
-		// inGroup: below a Baustein; only the outermost requirement group
-		// directly below an object (or the Verbund) is the Baustein itself.
+		// A requirement belongs to the deepest requirement group with an id
+		// above it: a Kompendium Baustein may hold its requirements in
+		// unnamed subgroups (APP.1.1 → … → APP.1.1.A2), user-defined catalogs
+		// nest chapters (A5 → A5.bd.2 → A5.bd.2.1 → A5.bd.2.1.1). A group
+		// with id is a Baustein if it holds requirements itself or contains no
+		// further groups with id; otherwise it is a container of the catalog
+		// structure.
 		var walk func(o *Object, owner *PlanObjekt, baustein string)
 		walk = func(o *Object, owner *PlanObjekt, baustein string) {
-			inGroup := baustein != ""
 			if typ, ok := typMapping[o.Type]; ok {
 				po := mapObjekt(o, typ, warn)
 				typeOf[o.ExtID] = typ
@@ -179,17 +184,21 @@ func BuildPlan(a *Archive) *Plan {
 			switch o.Type {
 			case "bp_requirement_group":
 				next := baustein
-				if id := strings.TrimSpace(o.Attr("bp_requirement_group_id")); id != "" && !inGroup {
-					pb := PlanBaustein{Kennung: id, Titel: strings.TrimSpace(o.Attr("bp_requirement_group_name"))}
-					if owner != nil {
-						owner.Bausteine = appendBaustein(owner.Bausteine, pb)
-					} else {
-						v.Bausteine = appendBaustein(v.Bausteine, pb)
-					}
-					v.Statistik["bausteine"]++
+				if next == "" {
+					next = "?" // requirements of groups without id have no Baustein
+				}
+				if id := strings.TrimSpace(o.Attr("bp_requirement_group_id")); id != "" {
 					next = id
-				} else if !inGroup {
-					next = "?"
+					direkt := slices.ContainsFunc(o.Children, func(c *Object) bool { return c.Type == "bp_requirement" })
+					if direkt || !enthaeltGruppeMitID(o) {
+						pb := PlanBaustein{Kennung: id, Titel: strings.TrimSpace(o.Attr("bp_requirement_group_name"))}
+						if owner != nil {
+							owner.Bausteine = appendBaustein(owner.Bausteine, pb)
+						} else {
+							v.Bausteine = appendBaustein(v.Bausteine, pb)
+						}
+						v.Statistik["bausteine"]++
+					}
 				}
 				for _, c := range o.Children {
 					walk(c, owner, next)
@@ -267,6 +276,20 @@ func BuildPlan(a *Archive) *Plan {
 	}
 	sort.Strings(p.Warnungen)
 	return p
+}
+
+// enthaeltGruppeMitID reports whether a requirement group contains another
+// requirement group with an id (at any depth).
+func enthaeltGruppeMitID(o *Object) bool {
+	for _, c := range o.Children {
+		if c.Type != "bp_requirement_group" {
+			continue
+		}
+		if strings.TrimSpace(c.Attr("bp_requirement_group_id")) != "" || enthaeltGruppeMitID(c) {
+			return true
+		}
+	}
+	return false
 }
 
 func mapObjekt(o *Object, typ string, warn map[string]int) PlanObjekt {

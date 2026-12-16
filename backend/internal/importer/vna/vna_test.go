@@ -220,7 +220,20 @@ func TestBuildPlanRealFile(t *testing.T) {
 		for _, o := range v.Objekte {
 			bs += len(o.Bausteine)
 		}
-		t.Logf("Verbund %q: %d Objekte, %d Beziehungen, %d Anforderungen, %d Bausteine, Statistik %v", v.Name, len(v.Objekte), len(v.Beziehungen), v.Statistik["anforderungen"], bs, v.Statistik)
+		ohne := 0
+		for _, u := range v.Umsetzung {
+			if u.Baustein == "" {
+				ohne++
+			}
+		}
+		for _, o := range v.Objekte {
+			for _, u := range o.Umsetzung {
+				if u.Baustein == "" {
+					ohne++
+				}
+			}
+		}
+		t.Logf("Verbund %q: %d Objekte, %d Beziehungen, %d Anforderungen (%d ohne Baustein), %d Bausteine, Statistik %v", v.Name, len(v.Objekte), len(v.Beziehungen), v.Statistik["anforderungen"], ohne, bs, v.Statistik)
 	}
 	for _, w := range p.Warnungen {
 		t.Log("Warnung:", w)
@@ -236,5 +249,72 @@ func TestVorgehensweiseAus(t *testing.T) {
 		if got := vorgehensweiseAus(q); got != want {
 			t.Errorf("%q: %q, want %q", q, got, want)
 		}
+	}
+}
+
+// User-defined catalogs nest requirement groups (catalog → chapter →
+// Baustein); the Baustein is the group that holds the requirements.
+func TestBuildPlanVerschachtelteGruppen(t *testing.T) {
+	gruppe := func(id, name, inhalt string) string {
+		a := ""
+		if id != "" {
+			a = `<syncAttribute><name>bp_requirement_group_id</name><value>` + id + `</value></syncAttribute>`
+		}
+		return `<children>` + a + `<syncAttribute><name>bp_requirement_group_name</name><value>` + name + `</value></syncAttribute>
+			<extId>G-` + id + name + `</extId><extObjectType>bp_requirement_group</extObjectType>` + inhalt + `</children>`
+	}
+	anf := func(id string) string {
+		return `<children><syncAttribute><name>bp_requirement_id</name><value>` + id + `</value></syncAttribute>
+			<extId>R-` + id + `</extId><extObjectType>bp_requirement</extObjectType></children>`
+	}
+	xml := `<?xml version="1.0" encoding="UTF-8"?>
+<syncRequest xmlns="http://www.sernet.de/sync/sync" sourceId="1">
+  <syncData xmlns="http://www.sernet.de/sync/data">
+    <syncObject>
+      <syncAttribute><name>bp_itnetwork_name</name><value>V</value></syncAttribute>
+      <extId>IV</extId><extObjectType>bp_itnetwork</extObjectType>
+      <children><extId>AG</extId><extObjectType>bp_application_group</extObjectType>
+        <children>
+          <syncAttribute><name>bp_application_name</name><value>KI</value></syncAttribute>
+          <extId>A</extId><extObjectType>bp_application</extObjectType>` +
+		gruppe("", "AI Audit (A5)",
+			gruppe("A5.bd.2", "GCS",
+				gruppe("A5.bd.2.1", "GCS.1 Scoping", anf("A5.bd.2.1.1")+anf("A5.bd.2.1.2"))+
+					gruppe("A5.bd.2.2", "GCS.2 Rollen", anf("A5.bd.2.2.1")))) +
+		gruppe("KIKK.2.4", "Anpassung", anf("KIKK.2.4.1-1")+gruppe("KIKK.2.4.1", "Prompts", anf("KIKK.2.4.1.1"))) +
+		gruppe("", "ohne Kennung", anf("X.1")) + `
+        </children>
+      </children>` + gruppe("ZTNA.bd.1.2", "Gerät", anf("GS-ZTNA-1")) + `
+    </syncObject>
+  </syncData>
+  <syncMapping xmlns="http://www.sernet.de/sync/mapping"/>
+  <syncVnaSchemaVersion vnaSchemaVersion="vna-1.2"><compatibleVersions>vna-1.2</compatibleVersions></syncVnaSchemaVersion>
+</syncRequest>`
+	a, err := Read(buildZip(t, map[string]string{"verinice.xml": xml}), DefaultLimits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := BuildPlan(a).Verbuende[0]
+	o := v.Objekte[0]
+	var bs []string
+	for _, b := range o.Bausteine {
+		bs = append(bs, b.Kennung+" "+b.Titel)
+	}
+	if strings.Join(bs, "|") != "A5.bd.2.1 GCS.1 Scoping|A5.bd.2.2 GCS.2 Rollen|KIKK.2.4 Anpassung|KIKK.2.4.1 Prompts" {
+		t.Errorf("bausteine: %q", bs)
+	}
+	zu := map[string]string{}
+	for _, u := range o.Umsetzung {
+		zu[u.Kennung] = u.Baustein
+	}
+	want := map[string]string{"A5.bd.2.1.1": "A5.bd.2.1", "A5.bd.2.1.2": "A5.bd.2.1", "A5.bd.2.2.1": "A5.bd.2.2",
+		"KIKK.2.4.1-1": "KIKK.2.4", "KIKK.2.4.1.1": "KIKK.2.4.1", "X.1": ""}
+	for k, w := range want {
+		if zu[k] != w {
+			t.Errorf("%s: Baustein %q, want %q", k, zu[k], w)
+		}
+	}
+	if len(v.Bausteine) != 1 || v.Bausteine[0].Kennung != "ZTNA.bd.1.2" || len(v.Umsetzung) != 1 || v.Umsetzung[0].Baustein != "ZTNA.bd.1.2" {
+		t.Errorf("verbund: %+v %+v", v.Bausteine, v.Umsetzung)
 	}
 }

@@ -2,6 +2,13 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Behoben
+
+- verinice-Import: Anforderungen aus verschachtelten eigenen Katalogen (z. B. A5, KI-Kriterienkatalog, AIC4) landen wieder in ihrem Baustein und auf den Zielobjekten, auf denen sie in verinice modelliert waren. Bisher kamen sie in einen Sammelbaustein „Anforderungen ohne Baustein“ und wurden dem ganzen Informationsverbund zugeordnet; der Export nach verinice gab sie so zurück. Bereits importierte Verbünde neu importieren.
+- Netzplan: Die Seite stürzte ab, sobald der Verbund Geschäftsprozesse oder Anwendungen enthielt.
+
 ## [1.5.0] – 2026-12-16
 
 - Benutzerverwaltung in Basalt (*Personen & Rechte → Benutzer verwalten*): Administration und ISB legen Personen an (Startkennwort oder Einladung per E-Mail), fügen bestehende Konten hinzu, ändern Rollen, entfernen Personen aus dem Mandanten, setzen Kennwort und zweiten Faktor zurück und sperren Konten – mit Regeln für Administration, eigenes Konto und Personen mehrerer Mandanten.
