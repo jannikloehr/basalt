@@ -87,3 +87,26 @@ jobs:
           echo "$OUT"
           DIGEST=$(echo "$OUT" | sed -n 's/^Digest: //p')
           cosign sign --yes "ghcr.io/$OWNER/charts/grc-tool@$DIGEST"
+
+  # GitHub release with the CHANGELOG section of this version, after images
+  # and chart are published.
+  github-release:
+    runs-on: ubuntu-latest
+    needs: chart
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          {
+            python3 -I .github/scripts/release_notes.py "$VERSION" CHANGELOG.md
+            printf '\n\n### Installieren\n\n```sh\nhelm install basalt oci://ghcr.io/%s/charts/grc-tool --version %s -n basalt -f basalt-values.yaml\n```\n\nImages: `ghcr.io/%s/api:%s`, `ghcr.io/%s/web:%s`, signiert mit cosign (siehe SECURITY.md).\n' \
+              "$OWNER" "$VERSION" "$OWNER" "$VERSION" "$OWNER" "$VERSION"
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Basalt $VERSION" --notes-file notes.md
