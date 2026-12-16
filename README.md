@@ -19,7 +19,7 @@
 <p align="center">
   <a href="#schnellstart">Schnellstart</a> ·
   <a href="docs/README.md">Dokumentation</a> ·
-  <a href="docs/kubernetes.md">Installation</a> ·
+  <a href="INSTALL.md">Installation</a> ·
   <a href="CHANGELOG.md">Änderungen</a> ·
   <a href="docs/en/user-guide.md">English</a>
 </p>
@@ -90,12 +90,13 @@ Das Helm-Chart läuft auf jedem konformen Cluster ab Kubernetes 1.29 und setzt k
 helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool \
   --set host=basalt.example.com \
   --set oidc.issuer=https://sso.example.com/realms/grc \
+  --set api.trustedProxies=10.0.0.0/8 \
   --set database.existingSecret=grc-db-app \
   --set database.migrateSecret=grc-db-owner \
   --set database.caSecret=grc-db-ca
 ```
 
-Schritt für Schritt: [allgemein](docs/kubernetes.md) und [für Azure AKS](docs/aks.md). Datenbank, Keycloak, Backup und Updates: [Betriebshandbuch](docs/betrieb.md). Images und Chart sind mit cosign signiert und kommen mit SBOM ([SECURITY.md](SECURITY.md)).
+Welcher Weg passt, was du bereitstellst und die ersten Schritte danach: **[INSTALL.md](INSTALL.md)**. Schritt für Schritt: [allgemein](docs/kubernetes.md) und [für Azure AKS](docs/aks.md). Datenbank, Keycloak, Backup und Updates: [Betriebshandbuch](docs/betrieb.md). Images und Chart sind mit cosign signiert und kommen mit SBOM ([SECURITY.md](SECURITY.md)).
 
 ## Kataloge
 
