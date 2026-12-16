@@ -1,4 +1,5 @@
 {
+  "Abmelde-URI (Post-Logout Redirect URI)": "Post-logout redirect URI",
   "Aktionen für {{p}}": "Actions for {{p}}",
   "Anmeldung über Identity Provider": "Sign-in through identity providers",
   "Antwort-URL (ACS)": "Reply URL (ACS)",
@@ -22,7 +23,7 @@
   "E-Mail": "E-mail",
   "Einladung per E-Mail (sonst zeigt Basalt ein Startkennwort)": "Invitation by e-mail (otherwise Basalt shows a start password)",
   "Entity ID (Kennung des Dienstes)": "Entity ID (identifier of the service)",
-  "Entra ID: App-Registrierung anlegen (Konten nur in diesem Verzeichnis), diese Umleitungs-URI als Web-Plattform eintragen, ein Client-Secret erzeugen. Für Rollen über Gruppen unter „Tokenkonfiguration“ den Gruppenanspruch (groups, Sicherheitsgruppen) hinzufügen.": "Entra ID: create an app registration (accounts in this directory only), add this redirect URI as web platform, create a client secret. For roles through groups add the groups claim (security groups) under “Token configuration”.",
+  "Entra ID: App-Registrierung anlegen (Konten nur in diesem Verzeichnis), diese Umleitungs-URI als Web-Plattform eintragen (die Abmelde-URI als „Front-Channel-Abmelde-URL“ bzw. weitere Umleitungs-URI), ein Client-Secret erzeugen. Für Rollen über Gruppen unter „Tokenkonfiguration“ den Gruppenanspruch (groups, Sicherheitsgruppen) hinzufügen.": "Entra ID: create an app registration (accounts in this directory only), add this redirect URI as web platform (the post-logout URI as further redirect URI), create a client secret. For roles through groups add the groups claim (security groups) under “Token configuration”.",
   "Erledigt – Kennwort ausblenden": "Done – hide password",
   "Es wird nur jetzt angezeigt. Gib es der Person auf einem sicheren Weg weiter (nicht in derselben E-Mail wie den Benutzernamen). Bei der ersten Anmeldung legt sie ein eigenes Kennwort fest und – für Administration, ISB und Beratung – einen zweiten Faktor (TOTP-App).": "It is shown only now. Pass it to the person on a secure channel (not in the same e-mail as the user name). At the first sign-in they set their own password and – for Administration, ISB and consultants – a second factor (TOTP app).",
   "Für Änderungen mit deiner Rolle braucht Basalt eine Anmeldung mit zweitem Faktor. Melde dich neu an; dabei fragt die Anmeldung den Code ab.": "Changes with your role require a sign-in with a second factor. Sign in again; the sign-in will ask for the code.",

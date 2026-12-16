@@ -137,15 +137,21 @@ function NeuerIdP({ onDone }: { onDone: () => void }) {
                 />
               </>
             ) : (
-              <Kopierbar
-                label={t("Umleitungs-URI (Redirect URI, Typ Web)")}
-                wert={brokerURL(f.alias)}
-              />
+              <>
+                <Kopierbar
+                  label={t("Umleitungs-URI (Redirect URI, Typ Web)")}
+                  wert={brokerURL(f.alias)}
+                />
+                <Kopierbar
+                  label={t("Abmelde-URI (Post-Logout Redirect URI)")}
+                  wert={`${brokerURL(f.alias)}/logout_response`}
+                />
+              </>
             )}
             {f.typ === "entra" && (
               <Text size="xs">
                 {t(
-                  "Entra ID: App-Registrierung anlegen (Konten nur in diesem Verzeichnis), diese Umleitungs-URI als Web-Plattform eintragen, ein Client-Secret erzeugen. Für Rollen über Gruppen unter „Tokenkonfiguration“ den Gruppenanspruch (groups, Sicherheitsgruppen) hinzufügen.",
+                  "Entra ID: App-Registrierung anlegen (Konten nur in diesem Verzeichnis), diese Umleitungs-URI als Web-Plattform eintragen (die Abmelde-URI als „Front-Channel-Abmelde-URL“ bzw. weitere Umleitungs-URI), ein Client-Secret erzeugen. Für Rollen über Gruppen unter „Tokenkonfiguration“ den Gruppenanspruch (groups, Sicherheitsgruppen) hinzufügen.",
                 )}
               </Text>
             )}
@@ -487,6 +493,12 @@ export function IdentityProviderKarte({
                 }
                 wert={brokerURL(idp.alias)}
               />
+              {idp.typ !== "saml" && (
+                <Kopierbar
+                  label={t("Abmelde-URI (Post-Logout Redirect URI)")}
+                  wert={`${brokerURL(idp.alias)}/logout_response`}
+                />
+              )}
               <Zuordnungen idp={idp} dienstleister={dienstleister} />
             </Stack>
           </Card>
