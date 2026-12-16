@@ -2,7 +2,7 @@
 
 Alle wesentlichen Änderungen an Basalt. Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.5.0] – 2026-12-16
 
 - Benutzerverwaltung in Basalt (*Personen & Rechte → Benutzer verwalten*): Administration und ISB legen Personen an (Startkennwort oder Einladung per E-Mail), fügen bestehende Konten hinzu, ändern Rollen, entfernen Personen aus dem Mandanten, setzen Kennwort und zweiten Faktor zurück und sperren Konten – mit Regeln für Administration, eigenes Konto und Personen mehrerer Mandanten.
 - Anmeldung über Identity Provider (*Betrieb*): Microsoft Entra ID, OpenID Connect und SAML anbinden, Gruppen auf Rollen und Mandanten abbilden; nach der Anmeldung über einen Anbieter fragt Keycloak für Rollen mit `mfa-pflicht` einen zweiten Faktor ab (Ablauf `post-broker-mfa`, Skript für bestehende Realms). Der Service-Account erhält dafür `manage-identity-providers` und `view-identity-providers`.
