@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/catalogs"
+	"github.com/jannikloehr/grisma/backend/catalogs"
 )
 
 // Meta describes a catalog to import.

@@ -1,4 +1,4 @@
-module github.com/jannikloehr/basalt/backend
+module github.com/jannikloehr/grisma/backend
 
 go 1.27.5
 

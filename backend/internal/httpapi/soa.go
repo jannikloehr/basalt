@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Erklärung zur Anwendbarkeit (Statement of Applicability) for ISO/IEC 27001

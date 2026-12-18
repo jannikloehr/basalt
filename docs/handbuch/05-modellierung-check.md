@@ -6,7 +6,7 @@
 
 ### Katalog wechseln (z. B. Kompendium → Grundschutz++)
 
-Wechselst du die Kataloge eines Verbunds, bleiben die Bewertungen des bisherigen Katalogs gespeichert, werden aber nicht mehr angezeigt. Die Check-Seite bietet dann **„Bewertungen aus dem bisherigen Katalog“** an: Über die veröffentlichte BSI-Zuordnung (Kompendium Edition 2023 → Grundschutz++, derzeit ein Teilmapping im Entwurfsstand) belegt Basalt offene Anforderungen des neuen Katalogs vor:
+Wechselst du die Kataloge eines Verbunds, bleiben die Bewertungen des bisherigen Katalogs gespeichert, werden aber nicht mehr angezeigt. Die Check-Seite bietet dann **„Bewertungen aus dem bisherigen Katalog“** an: Über die veröffentlichte BSI-Zuordnung (Kompendium Edition 2023 → Grundschutz++, derzeit ein Teilmapping im Entwurfsstand) belegt Grisma offene Anforderungen des neuen Katalogs vor:
 
 - **„ja“** nur, wenn alle zugeordneten Anforderungen umgesetzt sind und die Zuordnung gleichwertig ist (*equal-to*, *equivalent-to*)
 - **„teilweise“** bei Teilüberdeckung (*subset-of*, *superset-of*, *intersects-with*) oder wenn nur ein Teil umgesetzt ist
@@ -16,7 +16,7 @@ Vorhandene Bewertungen werden nie überschrieben. Jeder vorbelegte Wert nennt in
 
 ## Modellierung
 
-Basalt ordnet Anforderungen **automatisch** zu: über die Kategorie des Zielobjekts (z. B. Webserver, Active Directory) und, bei Grundschutz++, über Schutzbedarf und Sicherheitsniveau. Kategorien eines Zielobjekts ergänzt du in dessen Seitenleiste. Hinweise oben auf der Seite zeigen
+Grisma ordnet Anforderungen **automatisch** zu: über die Kategorie des Zielobjekts (z. B. Webserver, Active Directory) und, bei Grundschutz++, über Schutzbedarf und Sicherheitsniveau. Kategorien eines Zielobjekts ergänzt du in dessen Seitenleiste. Hinweise oben auf der Seite zeigen
 - **Kategorien ohne passendes Zielobjekt** – die Anforderungen hängen dann am Verbund, damit nichts verloren geht;
 - **nicht modellierte Bausteine** – prüfen, ob sie zutreffen.
 
@@ -58,7 +58,7 @@ Unten in der Seitenleiste einer Anforderung schreibst du Kommentare und Rückfra
 
 Unten in der Seitenleiste hängst du **Nachweise** an, also Belege für die Umsetzung, etwa Richtlinien, Konfigurationsauszüge oder Protokolle. Jeder Nachweis gilt je Anforderung und Zielobjekt.
 
-- **Erlaubt:** PDF, PNG, JPEG, DOCX, XLSX, PPTX und Text, höchstens 10 MB. Den Dateityp prüft Basalt am Inhalt, nicht am Dateinamen.
+- **Erlaubt:** PDF, PNG, JPEG, DOCX, XLSX, PPTX und Text, höchstens 10 MB. Den Dateityp prüft Grisma am Inhalt, nicht am Dateinamen.
 - **Herunterladen:** Die Datei wird immer heruntergeladen und nie im Browser geöffnet. Ihre Prüfsumme (SHA-256) wird dabei nachgerechnet.
 - **Protokoll:** Hochladen und Entfernen stehen im Änderungsprotokoll, und zwar Dateiname, Größe und Prüfsumme, nicht der Inhalt.
 - **Löschen:** Wird der Informationsverbund gelöscht, gehen seine Nachweise mit.

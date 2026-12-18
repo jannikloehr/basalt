@@ -23,7 +23,7 @@ Die Prüfpunkte übernimmst du aus dem IT-Grundschutz-Check. Jeder Prüfpunkt is
 
 ## Vorbereitungsstand
 
-Für jeden Prüfpunkt zeigt Basalt, wie weit er vorbereitet ist:
+Für jeden Prüfpunkt zeigt Grisma, wie weit er vorbereitet ist:
 
 | Stand | Bedeutung |
 |---|---|
@@ -46,7 +46,7 @@ Alle Änderungen stehen im Änderungsprotokoll.
 
 Haupt- und Nebenabweichungen sowie Hinweise mit Korrekturmaßnahme werden nachverfolgt, auch über das Audit hinaus (ISO/IEC 27001 Abschnitt 10.2). Im Prüfpunkt unter **Nachverfolgung**:
 
-- **Zuständig in Basalt:** eine Person mit Bearbeitungsrecht am Verbund. Sie bekommt eine E-Mail, sieht die Feststellung in *Meine Aufgaben* und im Cockpit, in der Erinnerung und im Kalender-Abo. Das Feld *Verantwortlich* bleibt für Externe, etwa einen Dienstleister.
+- **Zuständig in Grisma:** eine Person mit Bearbeitungsrecht am Verbund. Sie bekommt eine E-Mail, sieht die Feststellung in *Meine Aufgaben* und im Cockpit, in der Erinnerung und im Kalender-Abo. Das Feld *Verantwortlich* bleibt für Externe, etwa einen Dienstleister.
 - **Status:** offen → in Umsetzung → umgesetzt. Für *umgesetzt* beschreibst du, was getan wurde, und bei einer Abweichung die **Ursache**.
 - **Wirksam, schließen:** Sobald eine Maßnahme umgesetzt ist, verschwindet sie aus den Aufgaben der zuständigen Person und erscheint bei Auditoren, ISB und Administration unter *Meine Aufgaben* und in der Erinnerung als „Wirksamkeit prüfen“. Sie halten das Ergebnis der **Wirksamkeitsprüfung** fest und schließen die Feststellung. Ursache und Umsetzung bleiben dabei, wie gemeldet; wer die Maßnahme umgesetzt hat (oder ihren Bericht zuletzt geändert hat), kann ihre Wirksamkeit nicht selbst bestätigen.
 - Eine Feststellung in Nachverfolgung bleibt eine: Ergebnis oder Maßnahme lassen sich nicht so ändern, dass sie verschwindet, solange Status oder Zuweisung gesetzt sind. Während die Wirksamkeit geprüft wird, ist sie eingefroren; geschlossen erst recht. Bei Bedarf **wieder öffnen** (zurück auf „in Umsetzung“, die alte Wirksamkeitsprüfung bleibt im Änderungsprotokoll).
@@ -65,4 +65,4 @@ Die Seite *Audits* zeigt unter der Liste alle Feststellungen aus allen Audits de
 
 - Löschst du ein Audit, gehen seine Prüfpunkte, Ergebnisse und Feststellungen verloren. Umsetzung und Nachweise im Check bleiben erhalten.
 - Löschst du den Informationsverbund, werden seine Audits mit gelöscht.
-- Audits sind noch nicht Teil des Basalt-Archivs, also des Exports und Imports eines Verbunds.
+- Audits sind noch nicht Teil des Grisma-Archivs, also des Exports und Imports eines Verbunds.

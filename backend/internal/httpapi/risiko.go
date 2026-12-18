@@ -14,8 +14,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/risiko"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/risiko"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 const pgCheckViolation = "23514"

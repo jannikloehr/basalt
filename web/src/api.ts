@@ -2,7 +2,7 @@
 
 import i18next from "i18next";
 
-const MANDANT_KEY = "basalt.mandant";
+const MANDANT_KEY = "grisma.mandant";
 
 /** Active tenant of people in several tenants (consultants), per browser. */
 export function aktiverMandant(): string | null {
@@ -1587,7 +1587,7 @@ export interface Webhook {
   name: string;
   url: string;
   ereignisse: string[];
-  /** basalt: signed JSON; slack/teams: chat message. */
+  /** grisma: signed JSON; slack/teams: chat message. */
   format: WebhookFormat;
   aktiv: boolean;
   version: number;
@@ -1669,7 +1669,7 @@ export interface Rueckfrage extends KommentarZiel {
 /** Problem type of a refusal for want of a second factor (the session
  * may predate setting up TOTP): the app offers to sign in again. */
 export const PROBLEM_MFA = "urn:basalt:problem:mfa-erforderlich";
-export const EREIGNIS_MFA = "basalt:mfa-erforderlich";
+export const EREIGNIS_MFA = "grisma:mfa-erforderlich";
 
 export class ApiError extends Error {
   constructor(
@@ -1943,7 +1943,7 @@ export function createApi(getToken: () => string | undefined) {
       ladeDatei(
         getToken(),
         `/api/v1/audit/zeitstempel/${z.id}/${teil}`,
-        `basalt-zeitstempel-${z.letzteId}.${teil === "stempel.tsr" ? "tsr" : "txt"}`,
+        `grisma-zeitstempel-${z.letzteId}.${teil === "stempel.tsr" ? "tsr" : "txt"}`,
       ),
     registry: () => request<Registry>("GET", "/objekttypen"),
     kataloge: () =>
@@ -2047,7 +2047,7 @@ export function createApi(getToken: () => string | undefined) {
       ladeDatei(
         getToken(),
         "/api/v1/portfolio/kalender.ics",
-        "basalt-termine.ics",
+        "grisma-termine.ics",
       ),
     portfolioReport: (format: "pdf" | "docx" | "xlsx") =>
       ladeDatei(
@@ -2455,7 +2455,7 @@ export function createApi(getToken: () => string | undefined) {
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = "basalt-vorlage-eigene-bausteine.xlsx";
+      a.download = "grisma-vorlage-eigene-bausteine.xlsx";
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     },

@@ -2,7 +2,7 @@
 # App:      http://localhost:8081   (users: alice/Alice-Dev-2026! ISB, eve/Eve-Dev-2026! Bearbeitung, ben/Ben-Dev-2026! Berater, uta/Uta-Dev-2026! Auditorin, bob/Bob-Dev-2026! Lesen, carol/Carol-Dev-2026! anderer Mandant,
 #           demo/Demo-Dev-2026! ISB in acme und globex)
 # Keycloak: http://localhost:8180   (admin/admin)
-# Mailpit:  http://localhost:8025   (alle Mails aus Basalt)
+# Mailpit:  http://localhost:8025   (alle Mails aus Grisma)
 name: grc-tool
 
 services:
@@ -31,7 +31,7 @@ services:
       KC_HEALTH_ENABLED: "true"
     volumes:
       - ../keycloak/grc-realm.json:/opt/keycloak/data/import/grc-realm.json:ro
-      - ../keycloak/themes/basalt:/opt/keycloak/themes/basalt:ro
+      - ../keycloak/themes/grisma:/opt/keycloak/themes/grisma:ro
       # Development users only (weak passwords) – never use in production.
       - ./keycloak/grc-users-0.json:/opt/keycloak/data/import/grc-users-0.json:ro
     ports: ["8180:8080"]
@@ -86,7 +86,7 @@ services:
       GRC_SMTP_HOST: mailpit
       GRC_SMTP_PORT: "1025"
       GRC_SMTP_TLS: none
-      GRC_SMTP_FROM: "Basalt <basalt@grc-tool.local>"
+      GRC_SMTP_FROM: "Grisma <grisma@grc-tool.local>"
       GRC_APP_URL: http://localhost:8081
       # Prometheus metrics: http://localhost:9090/metrics
       GRC_METRICS_ADDR: ":9090"
@@ -107,7 +107,7 @@ services:
     ports: ["8081:8080"]
     depends_on: [api]
 
-  # Development mailbox: catches every mail Basalt sends.
+  # Development mailbox: catches every mail Grisma sends.
   mailpit:
     image: axllent/mailpit:v1.27
     ports: ["127.0.0.1:8025:8025"]

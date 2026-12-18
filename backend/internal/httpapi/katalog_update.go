@@ -9,11 +9,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Catalogue updates: when a newer version of a catalogue is imported (a new
-// Basalt release with a new Grundschutz++ edition, or an own catalogue
+// Grisma release with a new Grundschutz++ edition, or an own catalogue
 // imported again), Verbünde stay on their version until someone moves them.
 // Moving carries everything documented over by requirement identifier.
 

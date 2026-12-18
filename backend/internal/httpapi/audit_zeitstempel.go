@@ -15,15 +15,15 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
-	"github.com/jannikloehr/basalt/backend/internal/zeitstempel"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/zeitstempel"
 )
 
 // RFC 3161 time stamps of the audit chain heads: in addition to the SIEM
 // anchor (audit_anker.go), a time stamp authority signs each new head. A
 // chain recomputed later no longer matches the signed hash, and the proof
-// can be checked with openssl, without Basalt.
+// can be checked with openssl, without Grisma.
 
 // zeitstempelSperre is the advisory lock of the stamping run ("basalt-z"):
 // with several replicas only one asks the TSA.
@@ -220,7 +220,7 @@ func (s *Server) getAuditZeitstempelAntwort(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	w.Header().Set("Content-Type", "application/timestamp-reply")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="basalt-zeitstempel-%d.tsr"`, z.LetzteID))
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="grisma-zeitstempel-%d.tsr"`, z.LetzteID))
 	_, _ = w.Write(z.Antwort)
 }
 
@@ -231,6 +231,6 @@ func (s *Server) getAuditZeitstempelDaten(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="basalt-zeitstempel-%d.txt"`, z.LetzteID))
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="grisma-zeitstempel-%d.txt"`, z.LetzteID))
 	_, _ = w.Write(zeitstempel.Daten(z.TenantID, z.LetzteID, z.Hash))
 }

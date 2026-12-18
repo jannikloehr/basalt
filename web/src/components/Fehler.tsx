@@ -29,7 +29,7 @@ export function Fehler({
     return (
       <Alert color="orange" title={t("Anmeldung mit zweitem Faktor nötig")}>
         {t(
-          "Für Änderungen mit deiner Rolle braucht Basalt eine Anmeldung mit zweitem Faktor. Melde dich neu an; dabei fragt die Anmeldung den Code ab.",
+          "Für Änderungen mit deiner Rolle braucht Grisma eine Anmeldung mit zweitem Faktor. Melde dich neu an; dabei fragt die Anmeldung den Code ab.",
         )}
       </Alert>
     );

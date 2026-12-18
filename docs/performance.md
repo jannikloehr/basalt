@@ -1,6 +1,6 @@
 # Performance
 
-Diese Seite beschreibt, welche Optimierungen in Basalt eingebaut sind, wie man sie misst und welche Stellschrauben der Betrieb hat. Gemessen wurde im Dev-Stack am 13.12.2026 mit einem Verbund nach Kompendium: 9 Zielobjekte, 713 Anforderungen, Risikoanalyse für 9 Objekte.
+Diese Seite beschreibt, welche Optimierungen in Grisma eingebaut sind, wie man sie misst und welche Stellschrauben der Betrieb hat. Gemessen wurde im Dev-Stack am 13.12.2026 mit einem Verbund nach Kompendium: 9 Zielobjekte, 713 Anforderungen, Risikoanalyse für 9 Objekte.
 
 ## Frontend
 

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/storetest"
 )
 
 // The rules of person management in one table.

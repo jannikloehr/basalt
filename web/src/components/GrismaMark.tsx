@@ -1,6 +1,6 @@
-/** Brand mark: three basalt columns (hexagonal prisms) of different height
+/** Brand mark: three hexagonal columns (hexagonal prisms) of different height
  * (same drawing as favicon, app icon and login theme). */
-export function BasaltMark({ size = 28 }: { size?: number }) {
+export function GrismaMark({ size = 28 }: { size?: number }) {
   // Each column: a flattened hexagon as top face and a front face below it.
   // Each column: hexagonal top face and three visible side faces, shaded
   // as on the favicon and the login page (current text colour).

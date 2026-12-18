@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // MCP (Model Context Protocol) endpoint at /api/v1/mcp: AI clients read the
@@ -124,8 +124,8 @@ func (s *Server) mcpHandler() http.Handler {
 
 // mcpServer builds the tool set bound to the authenticated request.
 func (s *Server) mcpServer(r *http.Request) *mcp.Server {
-	srv := mcp.NewServer(&mcp.Implementation{Name: "basalt", Title: "Basalt ISMS", Version: "1"}, &mcp.ServerOptions{
-		Instructions: "Basalt ist ein ISMS nach BSI IT-Grundschutz (200-2/200-3/200-4). Die Werkzeuge lesen die Daten des " +
+	srv := mcp.NewServer(&mcp.Implementation{Name: "grisma", Title: "Grisma ISMS", Version: "1"}, &mcp.ServerOptions{
+		Instructions: "Grisma ist ein ISMS nach BSI IT-Grundschutz (200-2/200-3/200-4). Die Werkzeuge lesen die Daten des " +
 			"angemeldeten Mandanten: Informationsverbünde, Zielobjekte mit Schutzbedarf, IT-Grundschutz-Check, Risiken, " +
 			"Methodik-Check und Kataloge. Beginne mit verbuende_auflisten. Alle Werkzeuge sind nur lesend.",
 	})

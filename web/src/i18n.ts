@@ -26,7 +26,7 @@ export const SPRACHEN = [
 ] as const;
 export type Sprache = (typeof SPRACHEN)[number]["code"];
 
-const SPEICHER = "basalt-sprache";
+const SPEICHER = "grisma-sprache";
 
 function startSprache(): Sprache {
   const s = localStorage.getItem(SPEICHER);

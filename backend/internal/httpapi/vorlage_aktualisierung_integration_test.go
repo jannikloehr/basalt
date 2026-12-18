@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 // A Verbund built from a template of the tenant learns of a newer template

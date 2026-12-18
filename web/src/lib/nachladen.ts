@@ -4,7 +4,7 @@
 export function nachladen<T>(laden: () => Promise<T>): () => Promise<T> {
   return () =>
     laden().catch((e: unknown) => {
-      const schluessel = "basalt-nachgeladen";
+      const schluessel = "grisma-nachgeladen";
       if (!sessionStorage.getItem(schluessel)) {
         sessionStorage.setItem(schluessel, "1");
         window.location.reload();
@@ -16,5 +16,5 @@ export function nachladen<T>(laden: () => Promise<T>): () => Promise<T> {
 
 /** Called once the app runs: a later stale chunk may reload again. */
 export function nachladenZuruecksetzen() {
-  sessionStorage.removeItem("basalt-nachgeladen");
+  sessionStorage.removeItem("grisma-nachgeladen");
 }

@@ -105,8 +105,8 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           {
             python3 -I .github/scripts/release_notes.py "$VERSION" CHANGELOG.md
-            printf '\n\n### Installieren\n\n```sh\nhelm install basalt oci://ghcr.io/%s/charts/grc-tool --version %s -n basalt -f basalt-values.yaml\n```\n\nImages: `ghcr.io/%s/api:%s`, `ghcr.io/%s/web:%s`, signiert mit cosign (siehe SECURITY.md).\n' \
+            printf '\n\n### Installieren\n\n```sh\nhelm install grisma oci://ghcr.io/%s/charts/grc-tool --version %s -n grisma -f grisma-values.yaml\n```\n\nImages: `ghcr.io/%s/api:%s`, `ghcr.io/%s/web:%s`, signiert mit cosign (siehe SECURITY.md).\n' \
               "$OWNER" "$VERSION" "$OWNER" "$VERSION" "$OWNER" "$VERSION"
           } > notes.md
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Basalt $VERSION" --notes-file notes.md
+            --title "Grisma $VERSION" --notes-file notes.md

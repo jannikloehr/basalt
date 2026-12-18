@@ -113,7 +113,7 @@ FROM risiko WHERE tenant_id = @tenant_id AND gefaehrdung NOT LIKE 'G 0.%'
 GROUP BY gefaehrdung;
 
 -- name: RisikoFreigabeArchiv :exec
--- Approval from a Basalt archive with its original date and the person who
+-- Approval from a Grisma archive with its original date and the person who
 -- last changed the risk (four-eyes check in the importer). Only meta
 -- columns change, so the trigger keeps the approval.
 UPDATE risiko

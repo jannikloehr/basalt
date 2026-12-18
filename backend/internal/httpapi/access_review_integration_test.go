@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
-	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
+	"github.com/jannikloehr/grisma/backend/internal/store"
 )
 
 // Personen & Rechte and the access review: every right with its origin,
-// four-eyes decisions, revocation of Basalt-managed rights takes effect,
+// four-eyes decisions, revocation of Grisma-managed rights takes effect,
 // Keycloak rights are requested with a command, tenant isolation.
 func TestAccessReview(t *testing.T) {
 	ts, _ := newDBServer(t)
@@ -52,7 +52,7 @@ func TestAccessReview(t *testing.T) {
 			rechte[p.Username] = append(rechte[p.Username], r.Art+":"+r.Gegenstand+":"+r.Verwaltung)
 		}
 	}
-	for u, want := range map[string]string{"eve": "verbund:Verbund Werk 1:basalt", "bob": "gruppe:Gruppe Leser Werk:basalt", "alice": "rolle:ISB:keycloak"} {
+	for u, want := range map[string]string{"eve": "verbund:Verbund Werk 1:grisma", "bob": "gruppe:Gruppe Leser Werk:grisma", "alice": "rolle:ISB:keycloak"} {
 		if !strings.Contains(strings.Join(rechte[u], "|"), want) {
 			t.Errorf("%s: %v, want %s", u, rechte[u], want)
 		}

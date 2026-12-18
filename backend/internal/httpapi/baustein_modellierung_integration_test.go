@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 // A Baustein that does not apply is excluded as a whole with one
@@ -99,7 +99,7 @@ func TestBausteinAusschluss(t *testing.T) {
 	if c, _ := do(t, ts, "alice", "POST", api+"/bausteine/ausschluss", `{"zielobjektId":null,"baustein":"ISMS.1","begruendung":"Test"}`); c != 422 {
 		t.Errorf("mandatory Baustein excluded: %d", c)
 	}
-	// The decision survives the Basalt archive.
+	// The decision survives the Grisma archive.
 	code, body = do(t, ts, "alice", "GET", api+"/export", "")
 	if code != 200 || !strings.Contains(string(body), `"bausteinAusschluesse"`) {
 		t.Errorf("archive: %d %.300s", code, body)

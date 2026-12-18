@@ -2,7 +2,7 @@
 
 ## Schwachstellen melden
 
-Bitte melde Sicherheitslücken **nicht** über öffentliche Issues, sondern vertraulich über GitHub: im Repository unter **Security → Report a vulnerability** ([direkt zum Formular](https://github.com/jannikloehr/basalt/security/advisories/new)). Die Meldung sehen nur die Maintainer. Hilfreich sind:
+Bitte melde Sicherheitslücken **nicht** über öffentliche Issues, sondern vertraulich über GitHub: im Repository unter **Security → Report a vulnerability** ([direkt zum Formular](https://github.com/jannikloehr/grisma/security/advisories/new)). Die Meldung sehen nur die Maintainer. Hilfreich sind:
 
 - betroffene Version bzw. Commit
 - Beschreibung, Auswirkung und Schritte zur Reproduktion
@@ -20,7 +20,7 @@ Container-Images und das Helm-Chart werden ab Version 1.0 per cosign (keyless) s
 
 ```sh
 cosign verify ghcr.io/jannikloehr/api@sha256:<digest> \
-  --certificate-identity-regexp 'https://github.com/jannikloehr/basalt/.github/workflows/release.yml@refs/tags/v.*' \
+  --certificate-identity-regexp 'https://github.com/jannikloehr/grisma/.github/workflows/release.yml@refs/tags/v.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

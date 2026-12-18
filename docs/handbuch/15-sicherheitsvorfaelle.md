@@ -4,7 +4,7 @@
 
 ## Erfassen
 
-Jede Person, die in Basalt arbeitet, kann einen Vorfall erfassen: Titel, was passiert ist, Kategorie, Zeitpunkt der Entdeckung und ob personenbezogene Daten betroffen sein könnten. ISB und Administration werden sofort per E-Mail benachrichtigt. Vorfälle sehen ISB, Administration und Auditoren sowie die Person, die ihn erfasst hat oder zuständig ist.
+Jede Person, die in Grisma arbeitet, kann einen Vorfall erfassen: Titel, was passiert ist, Kategorie, Zeitpunkt der Entdeckung und ob personenbezogene Daten betroffen sein könnten. ISB und Administration werden sofort per E-Mail benachrichtigt. Vorfälle sehen ISB, Administration und Auditoren sowie die Person, die ihn erfasst hat oder zuständig ist.
 
 ## Erheblichkeit und Meldefristen
 
@@ -20,11 +20,11 @@ Ist die Organisation unter *NIS2-Betroffenheit* als wichtige oder besonders wich
 | Zwischenmeldung | nur auf Ersuchen des BSI |
 | Art. 33 DSGVO | 72 Stunden nach Entdeckung, wenn personenbezogene Daten betroffen sind (unabhängig von NIS2) |
 
-Stundenfristen laufen ab dem genauen Zeitpunkt, die Monatsfrist endet mit Ablauf des Tages mit derselben Zahl im Folgemonat (bzw. am Monatsletzten). Offene Fristen zeigt Basalt ISB, Administration und Auditoren als Hinweis über jeder Seite, im Portfolio-Cockpit und in der Liste der Vorfälle.
+Stundenfristen laufen ab dem genauen Zeitpunkt, die Monatsfrist endet mit Ablauf des Tages mit derselben Zahl im Folgemonat (bzw. am Monatsletzten). Offene Fristen zeigt Grisma ISB, Administration und Auditoren als Hinweis über jeder Seite, im Portfolio-Cockpit und in der Liste der Vorfälle.
 
 ## Melden
 
-**Melden** öffnet einen Entwurf mit den Angaben, die § 32 BSIG für die jeweilige Meldung verlangt (bzw. Art. 33 DSGVO). Basalt übermittelt nichts: Prüfe den Text, übertrage ihn in das Meldeportal und halte fest, wann und unter welchem Aktenzeichen gemeldet wurde. Übermittelte Meldungen lassen sich nicht mehr ändern; die Fristen gelten dann als erledigt.
+**Melden** öffnet einen Entwurf mit den Angaben, die § 32 BSIG für die jeweilige Meldung verlangt (bzw. Art. 33 DSGVO). Grisma übermittelt nichts: Prüfe den Text, übertrage ihn in das Meldeportal und halte fest, wann und unter welchem Aktenzeichen gemeldet wurde. Übermittelte Meldungen lassen sich nicht mehr ändern; die Fristen gelten dann als erledigt.
 
 ## Nachhalten
 

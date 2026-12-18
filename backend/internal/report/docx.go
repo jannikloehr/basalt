@@ -298,7 +298,7 @@ func footerXML(d *Dokument) string {
 
 func coreXML(d *Dokument) string {
 	return xmlHeader + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">` +
-		`<dc:title>` + esc(strings.TrimSpace(d.Kennung+" "+d.Titel)) + `</dc:title><dc:subject>` + esc(d.Verbund) + `</dc:subject><dc:creator>Basalt</dc:creator>` +
+		`<dc:title>` + esc(strings.TrimSpace(d.Kennung+" "+d.Titel)) + `</dc:title><dc:subject>` + esc(d.Verbund) + `</dc:subject><dc:creator>Grisma</dc:creator>` +
 		`<dcterms:created xsi:type="dcterms:W3CDTF">` + d.Erstellt.UTC().Format("2006-01-02T15:04:05Z") + `</dcterms:created></cp:coreProperties>`
 }
 
@@ -341,7 +341,7 @@ const (
 	headerRels = xmlHeader + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
 		`<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.%s"/></Relationships>`
 
-	// Styles: ink headings, basalt-grey rules; the brand colour only as the
+	// Styles: ink headings, grisma-grey rules; the brand colour only as the
 	// rule under the title block (same look as the PDF).
 	stylesXML = xmlHeader + `<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">` +
 		`<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="20"/><w:lang w:val="de-DE"/></w:rPr></w:rPrDefault>` +

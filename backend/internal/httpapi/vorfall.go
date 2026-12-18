@@ -15,12 +15,12 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Security incidents of the organisation with the reporting obligations
-// of NIS2 Art. 23 / § 32 BSIG (vorfall_fristen.go). Basalt does not
+// of NIS2 Art. 23 / § 32 BSIG (vorfall_fristen.go). Grisma does not
 // report to the authority: it computes the periods, drafts the text for
 // the reporting portal and records what was sent, when and under which
 // reference.
@@ -544,7 +544,7 @@ func (s *Server) putErheblichkeit(w http.ResponseWriter, r *http.Request) {
 }
 
 // postVorfallMeldung handles POST /vorfaelle/{id}/meldungen: records a
-// report as sent (it is not sent by Basalt).
+// report as sent (it is not sent by Grisma).
 func (s *Server) postVorfallMeldung(w http.ResponseWriter, r *http.Request) {
 	id, ok := vorfallID(w, r)
 	if !ok {
@@ -712,11 +712,11 @@ func (s *Server) vorfallMelden(r *http.Request, v VorfallDTO, anlass string) {
 	betreff, text := "", ""
 	switch anlass {
 	case "erfasst":
-		betreff = "Basalt: Sicherheitsvorfall erfasst – " + v.Titel
+		betreff = "Grisma: Sicherheitsvorfall erfasst – " + v.Titel
 		text = fmt.Sprintf("%s hat einen Sicherheitsvorfall erfasst: „%s“ (entdeckt %s).\n\nBitte bewerten, ob es ein erheblicher Sicherheitsvorfall ist: dann laufen Meldefristen von 24 und 72 Stunden.",
 			cmpOr(p.Name, p.Username), v.Titel, v.EntdecktAm.In(berlin).Format("02.01.2006 15:04"))
 	case "erheblich":
-		betreff = "Basalt: ERHEBLICHER Sicherheitsvorfall – Meldefristen laufen"
+		betreff = "Grisma: ERHEBLICHER Sicherheitsvorfall – Meldefristen laufen"
 		text = fmt.Sprintf("Der Sicherheitsvorfall „%s“ wurde als erheblich eingestuft.", v.Titel)
 		for _, f := range v.Fristen {
 			if f.Faellig != nil && f.Status != "erledigt" {
@@ -727,7 +727,7 @@ func (s *Server) vorfallMelden(r *http.Request, v VorfallDTO, anlass string) {
 			text += "\n\nDie NIS2-Betroffenheit ist nicht als wichtige oder besonders wichtige Einrichtung erfasst; prüfe, ob Meldepflichten bestehen."
 		}
 	case "zustaendig":
-		betreff = "Basalt: Du bist für einen Sicherheitsvorfall zuständig"
+		betreff = "Grisma: Du bist für einen Sicherheitsvorfall zuständig"
 		text = fmt.Sprintf("%s hat dich als zuständig für den Sicherheitsvorfall „%s“ eingetragen.", cmpOr(p.Name, p.Username), v.Titel)
 		empfaenger = []string{v.Zustaendig}
 	}

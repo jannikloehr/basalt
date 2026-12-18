@@ -49,11 +49,11 @@ func shellWort(s string) string {
 
 // Skript returns a kcadm.sh script that creates the groups of a tenant
 // (idempotent: existing groups are kept). The operator runs it with an
-// admin session; Basalt itself needs no Keycloak credentials for this.
+// admin session; Grisma itself needs no Keycloak credentials for this.
 func Skript(realm, prefix, mandant string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, `#!/bin/sh
-# Keycloak-Gruppen für den Basalt-Mandanten %[1]s.
+# Keycloak-Gruppen für den Grisma-Mandanten %[1]s.
 # Vorher anmelden, z. B.:
 #   kcadm.sh config credentials --server https://keycloak.example --realm master --user admin
 # Bereits vorhandene Gruppen bleiben unverändert.

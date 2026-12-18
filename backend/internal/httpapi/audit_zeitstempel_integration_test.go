@@ -13,11 +13,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
-	"github.com/jannikloehr/basalt/backend/internal/zeitstempel"
-	"github.com/jannikloehr/basalt/backend/internal/zeitstempel/zeitstempeltest"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/storetest"
+	"github.com/jannikloehr/grisma/backend/internal/zeitstempel"
+	"github.com/jannikloehr/grisma/backend/internal/zeitstempel/zeitstempeltest"
 )
 
 func TestAuditZeitstempel(t *testing.T) {

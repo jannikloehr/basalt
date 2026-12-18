@@ -2,9 +2,9 @@
 # Ergänzt einen bestehenden Realm um den Ablauf "post-broker-mfa": Wer sich
 # über einen Identity Provider (Entra ID, OIDC, SAML) anmeldet und eine Rolle
 # mit mfa-pflicht hat (grc-admin, isb, berater), bestätigt danach einen
-# zweiten Faktor (TOTP) in Keycloak. Ohne ihn weist Basalt Änderungen dieser
+# zweiten Faktor (TOTP) in Keycloak. Ohne ihn weist Grisma Änderungen dieser
 # Rollen ab. Neue Realms aus deploy/keycloak/grc-realm.json haben den Ablauf
-# schon. Basalt setzt ihn an jedem Identity Provider, den es anlegt.
+# schon. Grisma setzt ihn an jedem Identity Provider, den es anlegt.
 # Vorher mit kcadm.sh als Realm-Administrator anmelden. Idempotent.
 set -eu
 K="${KCADM:-kcadm.sh}"

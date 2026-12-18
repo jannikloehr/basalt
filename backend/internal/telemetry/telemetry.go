@@ -35,7 +35,7 @@ func Start(ctx context.Context, version string) (func(context.Context) error, er
 		return nil, err
 	}
 	if os.Getenv("OTEL_SERVICE_NAME") == "" {
-		_ = os.Setenv("OTEL_SERVICE_NAME", "basalt-api")
+		_ = os.Setenv("OTEL_SERVICE_NAME", "grisma-api")
 	}
 	res, err := resource.New(ctx, resource.WithFromEnv(), resource.WithTelemetrySDK(), resource.WithHost(),
 		resource.WithAttributes(attribute.String("service.version", version)))

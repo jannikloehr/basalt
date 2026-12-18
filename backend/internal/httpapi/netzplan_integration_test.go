@@ -92,7 +92,7 @@ func TestNetzplan(t *testing.T) {
 	var mx struct {
 		Cells   []mxCell `xml:"diagram>mxGraphModel>root>mxCell"`
 		Objekte []struct {
-			Name string `xml:"basalt_name,attr"`
+			Name string `xml:"grisma_name,attr"`
 			Cell mxCell `xml:"mxCell"`
 		} `xml:"diagram>mxGraphModel>root>object"`
 	}

@@ -12,11 +12,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // TISAX label of a Verbund (assessment scope). The label is valid for three
-// years from the assessment; Basalt reminds of the expiry so the
+// years from the assessment; Grisma reminds of the expiry so the
 // re-assessment is planned in time.
 
 // tisaxZiele are the TISAX assessment objectives (ENX), by key.

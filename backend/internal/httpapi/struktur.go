@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/registry"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/registry"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 const (

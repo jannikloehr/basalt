@@ -2,7 +2,7 @@
 # NetworkPolicies), ingress on localhost:8443/8088.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
-name: basalt
+name: grisma
 networking:
   disableDefaultCNI: true
   podSubnet: 192.168.0.0/16

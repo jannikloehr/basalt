@@ -74,7 +74,7 @@ export function ImportPage() {
           <Tabs.Tab value="katalog">
             {t("Eigene Bausteine / Kataloge")}
           </Tabs.Tab>
-          <Tabs.Tab value="archiv">Basalt-Archiv</Tabs.Tab>
+          <Tabs.Tab value="archiv">Grisma-Archiv</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="vna">
           <VnaImport quelle="vna" />
@@ -113,7 +113,7 @@ const QUELLEN = {
     name: "verinice.veo",
   },
   "oscal-ssp": {
-    text: "Übernahme eines OSCAL System Security Plan (JSON, z. B. aus Basalt oder einem anderen GRC-Werkzeug): Komponenten als Zielobjekte mit Schutzbedarf, umgesetzte Anforderungen je Komponente. Control-IDs werden gegen alle Kataloge abgeglichen (auch Grundschutz++, NIS2, DORA).",
+    text: "Übernahme eines OSCAL System Security Plan (JSON, z. B. aus Grisma oder einem anderen GRC-Werkzeug): Komponenten als Zielobjekte mit Schutzbedarf, umgesetzte Anforderungen je Komponente. Control-IDs werden gegen alle Kataloge abgeglichen (auch Grundschutz++, NIS2, DORA).",
     datei: "OSCAL-SSP (.json)",
     label: "System Security Plan",
     accept: ".json,application/json",

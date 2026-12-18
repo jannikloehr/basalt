@@ -29,8 +29,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Webhooks notify another system of changes. A notification names the
@@ -69,7 +69,7 @@ type Webhook struct {
 	Name             string     `json:"name"`
 	URL              string     `json:"url"`
 	Ereignisse       []string   `json:"ereignisse"`
-	Format           string     `json:"format"` // basalt | slack | teams
+	Format           string     `json:"format"` // grisma | slack | teams
 	Aktiv            bool       `json:"aktiv"`
 	Version          int32      `json:"version"`
 	CreatedBy        string     `json:"createdBy"`
@@ -114,7 +114,7 @@ type WebhookInput struct {
 	Name       string   `json:"name"`
 	URL        string   `json:"url"`
 	Ereignisse []string `json:"ereignisse"`
-	Format     string   `json:"format"` // empty: basalt (create) or unchanged (update)
+	Format     string   `json:"format"` // empty: grisma (create) or unchanged (update)
 	Aktiv      *bool    `json:"aktiv"`
 	Version    int32    `json:"version"`
 }
@@ -564,9 +564,14 @@ func (s *Server) webhookSenden(ctx context.Context, ziel, geheimnis, format stri
 		return 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "Basalt-Webhook/1")
+	req.Header.Set("User-Agent", "Grisma-Webhook/1")
+	req.Header.Set("X-Grisma-Zustellung", msg.Zustellung.String())
+	sig := webhookSignatur(geheimnis, time.Now(), body)
+	req.Header.Set("X-Grisma-Signatur", sig)
+	// Deprecated names from before the rename, for receivers not yet
+	// switched over; to be removed in 2.0.
 	req.Header.Set("X-Basalt-Zustellung", msg.Zustellung.String())
-	req.Header.Set("X-Basalt-Signatur", webhookSignatur(geheimnis, time.Now(), body))
+	req.Header.Set("X-Basalt-Signatur", sig)
 	res, err := s.webhookClient().Do(req)
 	if err != nil {
 		// Details only in the server log: the text is shown to the

@@ -15,10 +15,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
-	"github.com/jannikloehr/basalt/backend/internal/importer/drawio"
-	"github.com/jannikloehr/basalt/backend/internal/registry"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/importer/drawio"
+	"github.com/jannikloehr/grisma/backend/internal/registry"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Structure import: target objects from a CMDB export, an inventory or a
@@ -47,7 +47,7 @@ var spaltenNamen = map[string]string{
 	"läuft auf": "laeuft_auf", "laeuft auf": "laeuft_auf", "runs on": "laeuft_auf",
 	"hängt ab von": "abhaengig_von", "haengt ab von": "abhaengig_von", "depends on": "abhaengig_von",
 	"kommuniziert mit": "kommuniziert_mit", "communicates with": "kommuniziert_mit",
-	"basalt-id": "basaltid",
+	"grisma-id": "grismaid", "basalt-id": "grismaid", // basalt: before the rename
 }
 
 // typAliase: common names of exports for the object types.
@@ -87,7 +87,7 @@ type StrukturImportErgebnis struct {
 type strukturZeile struct {
 	nr                                                int
 	extern, kuerzel, name, typ, beschreibung, verantw string
-	basaltID                                          uuid.UUID // Basalt's own export (draw.io)
+	grismaID                                          uuid.UUID // Grisma's own export (draw.io)
 	anzahl                                            int32
 	rel                                               map[string][]string // relation key → references
 }
@@ -248,8 +248,8 @@ func strukturZeilen(rows [][]string) ([]strukturZeile, []string, int, error) {
 				z.anzahl = int32(n)
 			}
 		}
-		if id, err := uuid.Parse(feld(row, "basaltid", 40)); err == nil {
-			z.basaltID = id
+		if id, err := uuid.Parse(feld(row, "grismaid", 40)); err == nil {
+			z.grismaID = id
 		}
 		for _, f := range relSpalten {
 			for _, x := range reListe.Split(feld(row, f, 50000), -1) {
@@ -363,8 +363,8 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 	for i, z := range zeilen {
 		var o *db.Zielobjekt
 		switch {
-		case z.basaltID != uuid.Nil && byID[z.basaltID] != nil:
-			o = byID[z.basaltID]
+		case z.grismaID != uuid.Nil && byID[z.grismaID] != nil:
+			o = byID[z.grismaID]
 		case z.extern != "" && byExt[z.extern] != nil:
 			o = byExt[z.extern]
 		case z.kuerzel != "" && byKuerzel[strings.ToLower(z.kuerzel)] != nil && !fremdeID(byKuerzel[strings.ToLower(z.kuerzel)], z.extern):
@@ -415,7 +415,7 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 			byID[o.ID] = o
 			res.Neu++
 		} else {
-			// Empty cells keep the value in Basalt.
+			// Empty cells keep the value in Grisma.
 			p := db.UpdateZielobjektImportParams{TenantID: tenant, ID: o.ID, Kuerzel: cmpOr(kuerzel, o.Kuerzel), Name: z.name,
 				Beschreibung: cmpOr(z.beschreibung, o.Beschreibung), Anzahl: o.Anzahl, Verantwortlich: cmpOr(z.verantw, o.Verantwortlich), ExternalID: o.ExternalID}
 			if z.anzahl > 0 {
@@ -438,10 +438,10 @@ func strukturEinspielen(r *http.Request, q db.Querier, tenant string, vid uuid.U
 				res.Aktualisiert++
 			}
 		}
-		// Relations in the file name the Basalt id of the row: an export of
+		// Relations in the file name the Grisma id of the row: an export of
 		// another Verbund (or of a deleted object) resolves to this object.
-		if z.basaltID != uuid.Nil && byID[z.basaltID] == nil {
-			byID[z.basaltID] = o
+		if z.grismaID != uuid.Nil && byID[z.grismaID] == nil {
+			byID[z.grismaID] = o
 		}
 		imDatei[o.ID] = true
 		ids[i] = o.ID

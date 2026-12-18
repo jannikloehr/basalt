@@ -31,7 +31,7 @@ FROM nachweis WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
 GROUP BY zielobjekt_id, anforderung_id;
 
 -- name: ListNachweiseMitInhalt :many
--- Full export of a Verbund (Basalt archive) including the file contents.
+-- Full export of a Verbund (Grisma archive) including the file contents.
 SELECT n.zielobjekt_id, n.anforderung_id, n.dateiname, n.sha256, n.beschreibung, n.created_by, n.created_at, d.inhalt
 FROM nachweis n JOIN nachweis_datei d ON d.nachweis_id = n.id
 WHERE n.tenant_id = @tenant_id AND n.verbund_id = @verbund_id

@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store"
 )
 
 func TestAuditArchiv(t *testing.T) {

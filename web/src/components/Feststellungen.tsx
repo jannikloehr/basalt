@@ -129,7 +129,7 @@ export function VerfolgungForm({
         <VerfolgungBadge status={punkt.verfolgung.verfolgung} />
       </Group>
       <Select
-        label={t("Zuständig in Basalt")}
+        label={t("Zuständig in Grisma")}
         description={t("erscheint in „Meine Aufgaben“ und in den Erinnerungen")}
         placeholder={t("niemand")}
         data={optionen ?? []}

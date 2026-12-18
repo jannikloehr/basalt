@@ -331,7 +331,7 @@ type InsertAuditPruefpunktArchivParams struct {
 	UpdatedBy        string             `json:"updatedBy"`
 }
 
-// Checkpoint with result and follow-up from a Basalt archive: the table
+// Checkpoint with result and follow-up from a Grisma archive: the table
 // constraints check the finding (text for deviations, four-eyes check of
 // effectiveness) exactly like the follow-up in the application.
 func (q *Queries) InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) (uuid.UUID, error) {

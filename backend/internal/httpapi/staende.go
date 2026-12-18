@@ -20,11 +20,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
-// Stände of a Verbund: the complete Basalt archive at a moment (e.g.
+// Stände of a Verbund: the complete Grisma archive at a moment (e.g.
 // "Stand Zertifizierungsaudit 2027") with key figures for trends, frozen
 // and comparable with each other or with today. The archive is the same
 // lossless format as the export, so a Stand can be downloaded and imported
@@ -264,7 +264,7 @@ func standID(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bo
 }
 
 // getStandArchiv handles GET /verbuende/{id}/staende/{sid}/archiv: the
-// Basalt archive of the Stand, byte for byte as checksummed.
+// Grisma archive of the Stand, byte for byte as checksummed.
 func (s *Server) getStandArchiv(w http.ResponseWriter, r *http.Request) {
 	vid, ok := pathID(w, r)
 	if !ok {
@@ -297,7 +297,7 @@ func (s *Server) getStandArchiv(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		s.internalError(w, r, err)
 	default:
-		name := fmt.Sprintf("%s - Basalt-Archiv - %s.json", st.Titel, st.ErstelltAm.Format("2006-01-02"))
+		name := fmt.Sprintf("%s - Grisma-Archiv - %s.json", st.Titel, st.ErstelltAm.Format("2006-01-02"))
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q; filename*=UTF-8''%s", asciiName(name), url.PathEscape(name)))
 		_, _ = w.Write(inhalt)

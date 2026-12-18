@@ -1,8 +1,8 @@
 {
   "realm": "grc",
   "enabled": true,
-  "displayName": "Basalt",
-  "loginTheme": "basalt",
+  "displayName": "Grisma",
+  "loginTheme": "grisma",
   "internationalizationEnabled": true,
   "supportedLocales": [
     "de",
@@ -152,7 +152,7 @@
   "clients": [
     {
       "clientId": "grc-web",
-      "name": "Basalt Web",
+      "name": "Grisma Web",
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,

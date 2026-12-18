@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 // The example files in docs/beispiele are templates for users: they must
@@ -50,8 +50,8 @@ func TestBeispieldateien(t *testing.T) {
 		}
 	}
 
-	// Musterverbund as Basalt-Archiv.
-	code, res, raw2 := uploadArchiv(t, ts, "alice", lies("musterverbund-handwerk.basalt.json"), false)
+	// Musterverbund as Grisma-Archiv.
+	code, res, raw2 := uploadArchiv(t, ts, "alice", lies("musterverbund-handwerk.grisma.json"), false)
 	if code != 200 || res.Zaehler["objekte"] != 8 || res.Zaehler["beziehungen"] != 8 || res.Zaehler["schutzbedarf"] != 3 || res.Uebersprungen != 0 {
 		t.Fatalf("musterverbund: %d %s", code, raw2)
 	}

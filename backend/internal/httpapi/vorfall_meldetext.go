@@ -9,14 +9,14 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Draft text of a report, structured by the content § 32 BSIG (and Art. 33
 // GDPR) asks for, to be checked and copied into the reporting portal of
 // the BSI (or the data protection authority). Placeholders in brackets
-// mark what Basalt does not know.
+// mark what Grisma does not know.
 
 func janein(b bool) string {
 	if b {
@@ -95,7 +95,7 @@ func meldetext(v VorfallDTO, art, organisation string) string {
 		abs("Wahrscheinliche Folgen", oderLuecke(v.Auswirkungen))
 		abs("Ergriffene oder vorgeschlagene Maßnahmen", oderLuecke(v.Massnahmen))
 	}
-	b.WriteString("Hinweis: Entwurf aus Basalt. Vor dem Übermitteln prüfen und die Felder des Meldeportals beachten; Betreiber kritischer Anlagen geben zusätzlich die Art der betroffenen Anlage und der kritischen Dienstleistung an (§ 32 Abs. 3 BSIG).\n")
+	b.WriteString("Hinweis: Entwurf aus Grisma. Vor dem Übermitteln prüfen und die Felder des Meldeportals beachten; Betreiber kritischer Anlagen geben zusätzlich die Art der betroffenen Anlage und der kritischen Dienstleistung an (§ 32 Abs. 3 BSIG).\n")
 	return b.String()
 }
 

@@ -1,10 +1,10 @@
 # Dokumentation
 
-Basalt ist ein Open-Source-ISMS nach BSI IT-Grundschutz (200-2, 200-3, 200-4) mit Grundschutz++, NIS2, DORA, ISO/IEC 27001 und TISAX.
+Grisma ist ein Open-Source-ISMS nach BSI IT-Grundschutz (200-2, 200-3, 200-4) mit Grundschutz++, NIS2, DORA, ISO/IEC 27001 und TISAX.
 
 ## Für Anwenderinnen und Anwender
 
-Das Benutzerhandbuch ist auch in Basalt selbst enthalten: **Hilfe** unten in der Navigation oder im Benutzermenü. Es wird beim Build aus diesen Dateien erzeugt und passt damit immer zur installierten Version.
+Das Benutzerhandbuch ist auch in Grisma selbst enthalten: **Hilfe** unten in der Navigation oder im Benutzermenü. Es wird beim Build aus diesen Dateien erzeugt und passt damit immer zur installierten Version.
 
 | Kapitel | Inhalt |
 |---|---|
@@ -32,7 +32,7 @@ Das Benutzerhandbuch ist auch in Basalt selbst enthalten: **Hilfe** unten in der
 ## Für Betrieb und Sicherheit
 
 - [Installation auf Kubernetes](kubernetes.md) – Schritt für Schritt bei einem beliebigen Anbieter (AKS, EKS, GKE, STACKIT, IONOS …)
-- [Basalt auf AKS](aks.md) – Azure: Gateway API, Flexible Server, Key Vault, Keycloak mit Entra ID
+- [Grisma auf AKS](aks.md) – Azure: Gateway API, Flexible Server, Key Vault, Keycloak mit Entra ID
 - [Betriebshandbuch](betrieb.md) – Datenbank, Keycloak, Kommunikationsmatrix, Backup, Updates, Wartungsbefehle
 - [Sicherheitskonzept](security/README.md) – Bedrohungsmodell, Härtung, Mandantentrennung
 - [Löschkonzept](loeschkonzept.md) – Aufbewahrung, Archivierung, Mandanten-Offboarding

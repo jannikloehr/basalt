@@ -48,7 +48,7 @@ function Verwaltung({ v }: { v: "keycloak" | "basalt" }) {
       variant="light"
       color={v === "keycloak" ? "grape" : "blue"}
     >
-      {v === "keycloak" ? t("in Keycloak") : t("in Basalt")}
+      {v === "keycloak" ? t("in Keycloak") : t("in Grisma")}
     </Badge>
   );
 }
@@ -100,7 +100,7 @@ function PersonenUebersicht() {
     <Stack>
       <Text size="sm" c="dimmed" maw={820}>
         {t(
-          "Rollen vergibst du unter „Benutzer verwalten“ (oder direkt in Keycloak), Gruppen und den Zugriff auf Informationsverbünde in Basalt. Hier siehst du je Person alles zusammen und woher jedes Recht kommt – fahre mit der Maus über die Markierung.",
+          "Rollen vergibst du unter „Benutzer verwalten“ (oder direkt in Keycloak), Gruppen und den Zugriff auf Informationsverbünde in Grisma. Hier siehst du je Person alles zusammen und woher jedes Recht kommt – fahre mit der Maus über die Markierung.",
         )}
       </Text>
       <Group gap="xs">
@@ -405,9 +405,9 @@ function ReviewDetail({ id, darf }: { id: string; darf: boolean }) {
             </Text>
             <Text size="sm" c="dimmed">
               {entzug.verwaltung === "basalt"
-                ? t("Basalt entzieht das Recht sofort.")
+                ? t("Grisma entzieht das Recht sofort.")
                 : t(
-                    "Das Recht ist in Keycloak vergeben. Basalt vermerkt den Entzug als angefordert und zeigt den Befehl für die Keycloak-Administration.",
+                    "Das Recht ist in Keycloak vergeben. Grisma vermerkt den Entzug als angefordert und zeigt den Befehl für die Keycloak-Administration.",
                   )}
             </Text>
             <Textarea
@@ -528,7 +528,7 @@ function Reviews() {
         <Stack>
           <Text size="sm" c="dimmed">
             {t(
-              "Basalt friert die aktuellen Rechte aller Personen des Mandanten ein. Spätere Änderungen erscheinen erst im nächsten Review.",
+              "Grisma friert die aktuellen Rechte aller Personen des Mandanten ein. Spätere Änderungen erscheinen erst im nächsten Review.",
             )}
           </Text>
           <TextInput

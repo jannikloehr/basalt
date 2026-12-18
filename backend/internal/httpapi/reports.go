@@ -16,9 +16,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/registry"
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/registry"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // ReportTypen lists the available reports (BSI reference documents A.x).

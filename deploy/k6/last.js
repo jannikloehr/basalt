@@ -1,4 +1,4 @@
-// Load test for Basalt (k6): many people working in one large
+// Load test for Grisma (k6): many people working in one large
 // Informationsverbund at the same time. Nightly in CI
 // (.github/workflows/last.yml); locally see docs/performance.md.
 //

@@ -17,7 +17,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/jannikloehr/basalt/backend/internal/telemetry"
+	"github.com/jannikloehr/grisma/backend/internal/telemetry"
 	"log/slog"
 	"net/http"
 	"os"
@@ -29,16 +29,16 @@ import (
 	"time"
 	_ "time/tzdata" // GRC_ZEITZONE works without zoneinfo in the image
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
-	"github.com/jannikloehr/basalt/backend/internal/config"
-	"github.com/jannikloehr/basalt/backend/internal/httpapi"
-	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
-	"github.com/jannikloehr/basalt/backend/internal/mail"
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/zeitstempel"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/config"
+	"github.com/jannikloehr/grisma/backend/internal/httpapi"
+	"github.com/jannikloehr/grisma/backend/internal/importer/vna"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
+	"github.com/jannikloehr/grisma/backend/internal/mail"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/zeitstempel"
 )
 
 // version is set at build time: -ldflags "-X main.version=1.2.3".

@@ -139,7 +139,7 @@ export function StaendeKarte({ vid }: { vid: string }) {
                             )
                         }
                         title={t(
-                          "Basalt-Archiv, als eigener Verbund importierbar",
+                          "Grisma-Archiv, als eigener Verbund importierbar",
                         )}
                       >
                         {t("Archiv")}

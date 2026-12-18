@@ -15,9 +15,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/catalogs"
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/catalogs"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Musterverbünde: a consultancy maintains a Verbund once (in its own tenant
@@ -352,8 +352,8 @@ func mitgelieferteSchluessel() []string {
 	es, _ := fs.ReadDir(catalogs.Vorlagen, "vorlagen")
 	var out []string
 	for _, e := range es {
-		if n := e.Name(); strings.HasSuffix(n, ".basalt.json") {
-			out = append(out, strings.TrimSuffix(n, ".basalt.json"))
+		if n := e.Name(); strings.HasSuffix(n, ".grisma.json") {
+			out = append(out, strings.TrimSuffix(n, ".grisma.json"))
 		}
 	}
 	return out
@@ -366,7 +366,7 @@ func mitgelieferteVorlage(k string) (*Archiv, error) {
 	if !reVorlageSchluessel.MatchString(k) {
 		return nil, fs.ErrNotExist
 	}
-	b, err := fs.ReadFile(catalogs.Vorlagen, "vorlagen/"+k+".basalt.json")
+	b, err := fs.ReadFile(catalogs.Vorlagen, "vorlagen/"+k+".grisma.json")
 	if err != nil {
 		return nil, err
 	}
@@ -375,7 +375,7 @@ func mitgelieferteVorlage(k string) (*Archiv, error) {
 		return nil, err
 	}
 	if a.Format != archivFormat || a.Vorlage == nil {
-		return nil, fmt.Errorf("vorlage %s: no Basalt-Archiv with vorlage block", k)
+		return nil, fmt.Errorf("vorlage %s: no Grisma-Archiv with vorlage block", k)
 	}
 	return &a, nil
 }

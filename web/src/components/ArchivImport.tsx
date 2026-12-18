@@ -47,7 +47,7 @@ const ZAEHLER_OPTIONAL: [string, string][] = [
   ["netzplan", "Netzplan-Positionen"],
 ];
 
-/** Import of a Basalt-Archiv (backup or migration from another instance). */
+/** Import of a Grisma-Archiv (backup or migration from another instance). */
 export function ArchivImport() {
   const { t } = useTranslation();
   const api = useApi();
@@ -73,11 +73,11 @@ export function ArchivImport() {
     <Stack>
       <Card>
         <Title order={3} size="h4">
-          Basalt-Archiv
+          Grisma-Archiv
         </Title>
         <Text size="sm" c="dimmed" mb="sm">
           {t(
-            "Stellt einen exportierten Informationsverbund als neuen Verbund wieder her – auch aus einer anderen Basalt-Instanz. Vorhandene Kataloge werden wiederverwendet, fehlende eigene Kataloge aus dem Archiv angelegt.",
+            "Stellt einen exportierten Informationsverbund als neuen Verbund wieder her – auch aus einer anderen Grisma-Instanz. Vorhandene Kataloge werden wiederverwendet, fehlende eigene Kataloge aus dem Archiv angelegt.",
           )}
         </Text>
         <Group align="flex-end">

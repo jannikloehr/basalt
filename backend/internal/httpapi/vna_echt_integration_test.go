@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
-	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/importer/vna"
 )
 
 // Round trip of a real verinice archive (GRC_VNA_SAMPLE, not part of the

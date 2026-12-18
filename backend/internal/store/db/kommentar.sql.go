@@ -184,7 +184,7 @@ type InsertKommentarArchivParams struct {
 	CreatedAt     time.Time          `json:"createdAt"`
 }
 
-// Comment from a Basalt archive: author name and dates as recorded; no
+// Comment from a Grisma archive: author name and dates as recorded; no
 // author username and no mentions (another instance has other people, a
 // mention would put it on someone's task list).
 func (q *Queries) InsertKommentarArchiv(ctx context.Context, arg InsertKommentarArchivParams) (uuid.UUID, error) {
@@ -289,7 +289,7 @@ type ListKommentareVerbundParams struct {
 	VerbundID uuid.UUID `json:"verbundId"`
 }
 
-// All comments of a Verbund for the Basalt archive, roots before replies.
+// All comments of a Verbund for the Grisma archive, roots before replies.
 func (q *Queries) ListKommentareVerbund(ctx context.Context, arg ListKommentareVerbundParams) ([]Kommentar, error) {
 	rows, err := q.db.Query(ctx, listKommentareVerbund, arg.TenantID, arg.VerbundID)
 	if err != nil {

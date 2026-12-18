@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 // Role concept (docs/rollen.md): ISB everything; editors document;

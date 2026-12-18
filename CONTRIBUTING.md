@@ -1,12 +1,12 @@
 # Mitmachen
 
-Danke, dass du Basalt verbessern willst. Fehlerberichte, Verbesserungsvorschläge, Übersetzungen und Code sind willkommen.
+Danke, dass du Grisma verbessern willst. Fehlerberichte, Verbesserungsvorschläge, Übersetzungen und Code sind willkommen.
 
 ## Bevor du loslegst
 
 - **Sicherheitslücken** bitte nie als Issue melden, sondern vertraulich ([SECURITY.md](SECURITY.md)).
 - **Fehler und Wünsche** als Issue mit der passenden Vorlage. Für größere Änderungen erst ein Issue eröffnen und den Ansatz abstimmen, bevor du Zeit in Code steckst.
-- **Methodik:** Basalt soll BSI 200-2, 200-3 und 200-4 korrekt abbilden. Ein Vorschlag, der vom Standard abweicht, braucht eine Begründung mit Fundstelle.
+- **Methodik:** Grisma soll BSI 200-2, 200-3 und 200-4 korrekt abbilden. Ein Vorschlag, der vom Standard abweicht, braucht eine Begründung mit Fundstelle.
 
 ## Entwicklungsumgebung
 
@@ -34,7 +34,7 @@ Oberfläche, Handbuch und Commit-Nachrichten sind deutsch, Code-Kommentare engli
 
 ## Developer Certificate of Origin
 
-Basalt steht unter der [AGPL-3.0](LICENSE). Beiträge werden unter derselben Lizenz aufgenommen. Mit jedem Commit bestätigst du das [Developer Certificate of Origin 1.1](https://developercertificate.org/): dass du den Beitrag selbst geschrieben hast oder ihn unter einer passenden Open-Source-Lizenz weitergeben darfst.
+Grisma steht unter der [AGPL-3.0](LICENSE). Beiträge werden unter derselben Lizenz aufgenommen. Mit jedem Commit bestätigst du das [Developer Certificate of Origin 1.1](https://developercertificate.org/): dass du den Beitrag selbst geschrieben hast oder ihn unter einer passenden Open-Source-Lizenz weitergeben darfst.
 
 Dazu bekommt jeder Commit eine Zeile `Signed-off-by` mit deinem Namen und deiner E-Mail-Adresse:
 

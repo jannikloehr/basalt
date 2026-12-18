@@ -45,7 +45,7 @@ type Config struct {
 	Port     int    // default 587
 	User     string // empty = no authentication
 	Password string
-	Absender string // From, e.g. "Basalt <basalt@example.org>"
+	Absender string // From, e.g. "Grisma <grisma@example.org>"
 	TLS      string // starttls (default) | tls | none
 	Timeout  time.Duration
 }

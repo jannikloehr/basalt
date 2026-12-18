@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/storetest"
 )
 
 type sicheresLog struct {
@@ -44,7 +44,7 @@ func TestKalenderAbo(t *testing.T) {
 	}
 	logs := &sicheresLog{}
 	srv := New(st, st, v, slog.New(slog.NewJSONHandler(logs, nil)))
-	srv.Options.AppURL = "https://basalt.example"
+	srv.Options.AppURL = "https://grisma.example"
 	ts := httptest.NewServer(srv.Routes())
 	t.Cleanup(ts.Close)
 	for _, u := range []string{"alice", "eve"} {
@@ -64,10 +64,10 @@ func TestKalenderAbo(t *testing.T) {
 	abo := func(u string) string {
 		code, body := do(t, ts, u, "POST", "/api/v1/me/kalender-abo", "")
 		a := mustJSON[KalenderAboStatus](t, code, 201, body)
-		if !strings.HasPrefix(a.URL, "https://basalt.example/api/v1/kalender/") {
+		if !strings.HasPrefix(a.URL, "https://grisma.example/api/v1/kalender/") {
 			t.Fatalf("url: %q", a.URL)
 		}
-		return strings.TrimPrefix(a.URL, "https://basalt.example")
+		return strings.TrimPrefix(a.URL, "https://grisma.example")
 	}
 	holen := func(pfad string) (int, string) {
 		res, err := http.Get(ts.URL + pfad) // no Authorization header

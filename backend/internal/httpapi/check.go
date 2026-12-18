@@ -13,9 +13,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/modellierung"
-	"github.com/jannikloehr/basalt/backend/internal/propagation"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/modellierung"
+	"github.com/jannikloehr/grisma/backend/internal/propagation"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 var umsetzungsStatus = []string{"offen", "ja", "teilweise", "nein", "entbehrlich"}

@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
+	"github.com/jannikloehr/grisma/backend/internal/importer/vna"
 )
 
 // maxGroesse bounds the unpacked JSON (zip bomb); real unit exports are far
@@ -127,7 +127,7 @@ type dump struct {
 	Risks    []risk    `json:"risks"`
 }
 
-// Typen maps the subTypes of the IT-Grundschutz domain to Basalt object types.
+// Typen maps the subTypes of the IT-Grundschutz domain to Grisma object types.
 var Typen = map[string]string{
 	"PRO_BusinessProcess": "geschaeftsprozess", "PRO_SpecializedProcedure": "geschaeftsprozess",
 	"AST_Information": "information", "AST_Application": "anwendung", "AST_IT-System": "it_system",

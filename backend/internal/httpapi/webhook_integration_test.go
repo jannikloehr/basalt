@@ -17,9 +17,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/storetest"
 )
 
 type empfangen struct {
@@ -38,7 +38,7 @@ func (e *webhookEmpfaenger) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	b, _ := io.ReadAll(r.Body)
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	e.alle = append(e.alle, empfangen{body: b, signatur: r.Header.Get("X-Basalt-Signatur")})
+	e.alle = append(e.alle, empfangen{body: b, signatur: r.Header.Get("X-Grisma-Signatur")})
 	w.WriteHeader(e.status)
 }
 
@@ -293,7 +293,7 @@ func TestWebhookChat(t *testing.T) {
 		"alice": {Subject: "sub-alice", Username: "alice", Name: "Alice ISB", TenantID: "acme", Roles: []string{auth.RoleISB}},
 	}, testLogger())
 	srv.Options.WebhookIntern = true
-	srv.Options.AppURL = "https://basalt.example.org"
+	srv.Options.AppURL = "https://grisma.example.org"
 	ts := httptest.NewServer(srv.Routes())
 	t.Cleanup(ts.Close)
 	emp := &webhookEmpfaenger{status: 200}
@@ -340,7 +340,7 @@ func TestWebhookChat(t *testing.T) {
 		t.Fatalf("teams card: %s", raw)
 	}
 	text := card.Attachments[0].Content.Body[0].Text
-	if !strings.Contains(text, "Zielobjekte: 2 neu") || !strings.Contains(text, "https://basalt.example.org/verbuende/"+vid) ||
+	if !strings.Contains(text, "Zielobjekte: 2 neu") || !strings.Contains(text, "https://grisma.example.org/verbuende/"+vid) ||
 		strings.Contains(text, "ERP") || strings.Contains(text, "Werk Nord") || strings.Contains(text, "Alice") {
 		t.Errorf("teams text: %q", text)
 	}

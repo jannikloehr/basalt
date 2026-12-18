@@ -11,7 +11,7 @@ import (
 )
 
 // Plan is the database-independent result of mapping a verinice archive onto
-// Basalt's model. It is shown as dry-run preview and then executed.
+// Grisma's model. It is shown as dry-run preview and then executed.
 type Plan struct {
 	Verbuende []PlanVerbund `json:"verbuende"`
 	Warnungen []string      `json:"warnungen"`
@@ -95,7 +95,7 @@ type PlanBeziehung struct {
 	Typ         string `json:"typ"`
 }
 
-// verinice type → Basalt object type.
+// verinice type → Grisma object type.
 var typMapping = map[string]string{
 	"bp_businessprocess": "geschaeftsprozess",
 	"bp_application":     "anwendung",
@@ -108,7 +108,7 @@ var typMapping = map[string]string{
 }
 
 // beziehungFuer maps a verinice relation (by source and target type) to a
-// Basalt relation type; "" = not imported.
+// Grisma relation type; "" = not imported.
 func BeziehungFuer(relation, quelleTyp, zielTyp string) string {
 	switch {
 	case quelleTyp == "person":
@@ -489,7 +489,7 @@ func mapGefaehrdung(o *Object, owner *PlanObjekt, v *PlanVerbund, def map[string
 	}
 	// Acceptance and transfer need a justification; none is invented: the
 	// risk stays open with a note, so the decision is taken (and approved)
-	// in Basalt.
+	// in Grisma.
 	if (r.Behandlung == "akzeptanz" || r.Behandlung == "transfer") && r.Begruendung == "" {
 		r.Begruendung = "In verinice als " + map[string]string{"akzeptanz": "Risikoübernahme", "transfer": "Risikotransfer"}[r.Behandlung] +
 			" markiert, ohne Begründung – bitte begründen und entscheiden."
@@ -497,7 +497,7 @@ func mapGefaehrdung(o *Object, owner *PlanObjekt, v *PlanVerbund, def map[string
 		warn["Risikoübernahme/-transfer ohne Begründung als offen übernommen"]++
 	}
 	// Elementary threats without assessment follow from the modelling in
-	// Basalt anyway; own threats would be lost without an entry.
+	// Grisma anyway; own threats would be lost without an entry.
 	if elementar && !bewertet {
 		return
 	}

@@ -1,4 +1,4 @@
-# Basalt auf Azure Kubernetes Service (AKS)
+# Grisma auf Azure Kubernetes Service (AKS)
 
 Die allgemeine Schrittfolge steht in [kubernetes.md](kubernetes.md), die betrieblichen Details im [Betriebshandbuch](betrieb.md). Diese Seite ergänzt, was auf Azure anders ist. Beispielwerte: [`deploy/aks/values-aks.yaml`](../deploy/aks/values-aks.yaml).
 
@@ -60,7 +60,7 @@ Mit `--attach-acr` braucht der Cluster kein Pull-Secret. `image.registry` zeigt 
   curl -s "https://www.microsoft.com/pkiops/certs/Microsoft%20RSA%20Root%20Certificate%20Authority%202017.crt" \
     | openssl x509 -inform DER -outform PEM > MicrosoftRSARoot2017.pem
   cat DigiCertGlobalRootG2.crt.pem MicrosoftRSARoot2017.pem > db-ca.pem
-  kubectl -n basalt create secret generic grc-db-ca --from-file=ca.crt=db-ca.pem
+  kubectl -n grisma create secret generic grc-db-ca --from-file=ca.crt=db-ca.pem
   ```
 - Verbindungs-URIs mit dem Servernamen `<server>.postgres.database.azure.com` (auch über die private DNS-Zone), `sslmode=verify-full&sslrootcert=/etc/grc/db-ca/ca.crt`.
 - `networkPolicy.database`: der Adressbereich des delegierten Subnetzes bzw. des Private Endpoints als `ipBlock`.
@@ -69,36 +69,36 @@ Mit `--attach-acr` braucht der Cluster kein Pull-Secret. `image.registry` zeigt 
 
 Keycloak läuft im Namespace `keycloak` (Keycloak-Operator) mit eigener Datenbank auf demselben Flexible Server. Für den Operator die eingebaute Ingress-Erzeugung abschalten (`spec.ingress.enabled: false`) und Keycloak ebenfalls über ein Gateway veröffentlichen (eigene `HTTPRoute`, Hostname z. B. `sso.example.org`). Realm aus `deploy/keycloak/grc-realm.json` importieren, das Login-Theme als JAR einbinden ([betrieb.md](betrieb.md#keycloak)). Entra ID bindest du in Keycloak als OpenID-Connect-Identity-Provider an und bildest Gruppen auf Rollen bzw. `/tenants/<mandant>` ab.
 
-**Eigene Zertifizierungsstelle:** Spricht ein Identity Provider (oder das Gateway, über das Keycloak sich selbst erreicht) mit einem Zertifikat einer firmeneigenen CA, braucht Keycloak deren Wurzel: als ConfigMap einbinden und `KC_TRUSTSTORE_PATHS=/etc/<pfad>/ca.crt` setzen. Sonst scheitert das Verbinden in Basalt mit „Konfiguration des Identity Providers ist nicht abrufbar“ (im Keycloak-Log: `unable to find valid certification path`). Für Entra ID, Okta und andere mit öffentlichen Zertifikaten ist nichts zu tun.
+**Eigene Zertifizierungsstelle:** Spricht ein Identity Provider (oder das Gateway, über das Keycloak sich selbst erreicht) mit einem Zertifikat einer firmeneigenen CA, braucht Keycloak deren Wurzel: als ConfigMap einbinden und `KC_TRUSTSTORE_PATHS=/etc/<pfad>/ca.crt` setzen. Sonst scheitert das Verbinden in Grisma mit „Konfiguration des Identity Providers ist nicht abrufbar“ (im Keycloak-Log: `unable to find valid certification path`). Für Entra ID, Okta und andere mit öffentlichen Zertifikaten ist nichts zu tun.
 
-Basalt erreicht Keycloak für die JWKS im Cluster (`oidc.jwksUrl: http://keycloak-service.keycloak:8080/realms/grc/protocol/openid-connect/certs` mit `allowInsecureJwks` nur, wenn Keycloak intern kein TLS spricht; besser über den internen HTTPS-Port).
+Grisma erreicht Keycloak für die JWKS im Cluster (`oidc.jwksUrl: http://keycloak-service.keycloak:8080/realms/grc/protocol/openid-connect/certs` mit `allowInsecureJwks` nur, wenn Keycloak intern kein TLS spricht; besser über den internen HTTPS-Port).
 
 ## 5. Zertifikat
 
-**Variante A – Key Vault (empfohlen auf Azure):** Zertifikat in Key Vault, eine benutzerzugewiesene verwaltete Identität mit der Rolle *Key Vault Secrets User*, eine föderierte Anmeldeinformation für `system:serviceaccount:basalt:basalt-gateway-tls` und ein ServiceAccount dieses Namens mit dem Label `azure.workload.identity/use: "true"`. In den Werten:
+**Variante A – Key Vault (empfohlen auf Azure):** Zertifikat in Key Vault, eine benutzerzugewiesene verwaltete Identität mit der Rolle *Key Vault Secrets User*, eine föderierte Anmeldeinformation für `system:serviceaccount:grisma:grisma-gateway-tls` und ein ServiceAccount dieses Namens mit dem Label `azure.workload.identity/use: "true"`. In den Werten:
 
 ```yaml
 gateway:
   tlsSecretName: ""
   tlsOptions:
     kubernetes.azure.com/tls-cert-keyvault-uri: https://<vault>.vault.azure.net/certificates/<zertifikat>
-    kubernetes.azure.com/tls-cert-service-account: basalt-gateway-tls
+    kubernetes.azure.com/tls-cert-service-account: grisma-gateway-tls
 ```
 
 Der Application-Routing-Operator legt das Secret `kv-gw-cert-<release>-grc-https` an und hält es bei Rotationen aktuell.
 
-**Variante B – cert-manager:** Ein Certificate für den Hostnamen mit Ziel-Secret `basalt-tls` (`gateway.tlsSecretName`).
+**Variante B – cert-manager:** Ein Certificate für den Hostnamen mit Ziel-Secret `grisma-tls` (`gateway.tlsSecretName`).
 
 ## 5a. Zugriff beschränken und Client-Adressen erhalten
 
 **Nur bestimmte Netze:** Die Annotation `service.beta.kubernetes.io/azure-allowed-ip-ranges` am Gateway (`gateway.infrastructure.annotations` bzw. `spec.infrastructure.annotations` eines gemeinsamen Gateways) legt die NSG-Regel des Load Balancers auf diese Quellen fest, kommagetrennt als CIDR.
 
-**Client-Adressen:** Der verwaltete Istio-Gateway-Service steht auf `externalTrafficPolicy: Cluster`; dann sieht Basalt nur Knotenadressen (`10.224.x`), und alle teilen sich ein Rate-Limit. Abhilfe ist `Local` – aber nur zusammen mit passenden Health-Probes: Der Controller setzt Probes auf Port 10256, die auf *jedem* Knoten „gesund“ melden, und der Load Balancer schickt Anfragen dann an Knoten ohne Gateway-Pod (Verbindungen werden abgewiesen). Eine ConfigMap im Namespace des Gateways, per `parametersRef` eingebunden, überschreibt beides (Annotationen am Gateway selbst überschreibt der Controller wieder):
+**Client-Adressen:** Der verwaltete Istio-Gateway-Service steht auf `externalTrafficPolicy: Cluster`; dann sieht Grisma nur Knotenadressen (`10.224.x`), und alle teilen sich ein Rate-Limit. Abhilfe ist `Local` – aber nur zusammen mit passenden Health-Probes: Der Controller setzt Probes auf Port 10256, die auf *jedem* Knoten „gesund“ melden, und der Load Balancer schickt Anfragen dann an Knoten ohne Gateway-Pod (Verbindungen werden abgewiesen). Eine ConfigMap im Namespace des Gateways, per `parametersRef` eingebunden, überschreibt beides (Annotationen am Gateway selbst überschreibt der Controller wieder):
 
 ```yaml
 apiVersion: v1
 kind: ConfigMap
-metadata: { name: gateway-params, namespace: basalt }
+metadata: { name: gateway-params, namespace: grisma }
 data:
   service: |
     metadata:
@@ -124,11 +124,11 @@ Den Port (30000–32767) wählst du frei; er muss im Cluster unbenutzt sein. Gem
 ## 6. Installieren und prüfen
 
 ```sh
-helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
-  -n basalt -f values-aks.yaml
-kubectl -n basalt wait --for=condition=programmed gateway/basalt-grc --timeout=300s
-kubectl -n basalt get gateway basalt-grc -o jsonpath='{.status.addresses[0].value}'   # öffentliche IP → DNS-Eintrag
-kubectl -n basalt rollout status deploy/basalt-grc-api
+helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
+  -n grisma -f values-aks.yaml
+kubectl -n grisma wait --for=condition=programmed gateway/grisma-grc --timeout=300s
+kubectl -n grisma get gateway grisma-grc -o jsonpath='{.status.addresses[0].value}'   # öffentliche IP → DNS-Eintrag
+kubectl -n grisma rollout status deploy/grisma-grc-api
 ```
 
 Danach die Ersteinrichtung wie in [kubernetes.md](kubernetes.md#6-ersteinrichtung).
@@ -136,12 +136,12 @@ Danach die Ersteinrichtung wie in [kubernetes.md](kubernetes.md#6-ersteinrichtun
 Prüfliste:
 - `https://<host>/` lädt, Anmeldung über Keycloak klappt, `/api/v1/me` liefert die Person.
 - Die API-Logs zeigen echte Client-Adressen (sonst stimmt `api.trustedProxies` nicht).
-- NetworkPolicies greifen: aus einem Test-Pod in einem fremden Namespace ist `basalt-grc-api:8080` nicht erreichbar.
+- NetworkPolicies greifen: aus einem Test-Pod in einem fremden Namespace ist `grisma-grc-api:8080` nicht erreichbar.
 - Gotenberg erreicht nichts im Netz (PDF-Export funktioniert trotzdem).
 
 ## 7. Betrieb auf Azure
 
 - **Monitoring:** Container Insights für Logs; verwaltetes Prometheus liest die Metriken (`api.metrics.enabled`, Annotationen `prometheus.io/*`). In `networkPolicy.monitoringNamespaceSelector` den Namespace der Prometheus-Agenten (`kube-system`) eintragen.
 - **Skalierung:** `api.autoscaling.enabled` nutzt den metrics-server von AKS. Die Datenbankverbindungen (`database.maxConns` × Replikas) müssen unter `max_connections` des Flexible Server bleiben.
-- **Updates:** Knoten-Images und Kubernetes über Wartungsfenster; Basalt mit `helm upgrade` (Migrationen laufen im Init-Container).
+- **Updates:** Knoten-Images und Kubernetes über Wartungsfenster; Grisma mit `helm upgrade` (Migrationen laufen im Init-Container).
 - **Sicherung:** PITR des Flexible Server; Wiederherstellung regelmäßig testen und danach `audit/verify` ausführen.

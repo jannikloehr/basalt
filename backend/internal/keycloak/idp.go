@@ -13,8 +13,8 @@ import (
 )
 
 // Identity providers: Keycloak brokers the sign-in to Entra ID, another
-// OpenID Connect provider or a SAML IdP. Basalt sets them up and maps
-// their groups to Basalt roles (tenant role groups or realm roles).
+// OpenID Connect provider or a SAML IdP. Grisma sets them up and maps
+// their groups to Grisma roles (tenant role groups or realm roles).
 
 // PostBrokerFlow is the flow run after every brokered sign-in: a second
 // factor for roles with mfa-pflicht (deploy/keycloak/grc-realm.json).
@@ -31,7 +31,7 @@ type IdP struct {
 	Zuordnungen []Zuordnung `json:"zuordnungen"`
 }
 
-// Zuordnung maps people of an IdP to a Basalt role: all of them (Wert
+// Zuordnung maps people of an IdP to a Grisma role: all of them (Wert
 // empty) or those whose claim (OIDC) / attribute (SAML) has this value.
 type Zuordnung struct {
 	ID      string `json:"id"`
@@ -93,7 +93,7 @@ func (p *Provisioner) IdPs(ctx context.Context) ([]IdP, error) {
 	return out, nil
 }
 
-// zuordnungAus reads the mappers Basalt writes; others are not shown.
+// zuordnungAus reads the mappers Grisma writes; others are not shown.
 func zuordnungAus(m mapperJSON) (Zuordnung, bool) {
 	z := Zuordnung{ID: m.ID, Name: m.Name, Gruppe: m.Config["group"], Rolle: m.Config["role"]}
 	switch m.IdentityProviderMapper {
@@ -244,7 +244,7 @@ func (p *Provisioner) IdPEntfernen(ctx context.Context, alias string) error {
 // ZuordnungAnlegen maps people of an IdP to a group (tenant role) or a
 // realm role: all of them, or those whose claim/attribute has the value.
 // The assignment is re-applied at every sign-in (sync mode FORCE): taking
-// someone out of the group at the IdP takes the role away in Basalt.
+// someone out of the group at the IdP takes the role away in Grisma.
 func (p *Provisioner) ZuordnungAnlegen(ctx context.Context, alias string, z Zuordnung) error {
 	var x idpJSON
 	if _, err := p.aufruf(ctx, http.MethodGet, "/identity-provider/instances/"+url.PathEscape(alias), nil, &x); err != nil {

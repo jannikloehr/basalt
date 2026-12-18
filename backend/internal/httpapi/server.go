@@ -21,13 +21,13 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/httprate"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
-	basaltmail "github.com/jannikloehr/basalt/backend/internal/mail"
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
-	"github.com/jannikloehr/basalt/backend/internal/zeitstempel"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
+	grismamail "github.com/jannikloehr/grisma/backend/internal/mail"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/zeitstempel"
 )
 
 // TxRunner runs fn in a tenant- and actor-scoped transaction (implemented by store.Store).
@@ -74,7 +74,7 @@ type Server struct {
 	// listener, see Metrics.Handler.
 	Metrics *Metrics
 	// Mail sends notifications (nil = e-mail off).
-	Mail *basaltmail.Postausgang
+	Mail *grismamail.Postausgang
 
 	erwaehnungMu      sync.Mutex
 	webhookOnce       sync.Once

@@ -94,7 +94,7 @@ func TestSenden(t *testing.T) {
 	for _, ch := range port {
 		p = p*10 + int(ch-'0')
 	}
-	s, err := NewSMTP(Config{Host: "127.0.0.1", Port: p, Absender: "Basalt <basalt@example.org>", TLS: "none"})
+	s, err := NewSMTP(Config{Host: "127.0.0.1", Port: p, Absender: "Grisma <grisma@example.org>", TLS: "none"})
 	if err != nil {
 		t.Fatal(err)
 	}

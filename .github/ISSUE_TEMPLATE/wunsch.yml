@@ -12,7 +12,7 @@ body:
     id: vorschlag
     attributes:
       label: Vorschlag
-      description: Wie könnte Basalt das lösen?
+      description: Wie könnte Grisma das lösen?
   - type: textarea
     id: methodik
     attributes:

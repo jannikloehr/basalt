@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 func uploadNachweisTest(t *testing.T, ts *httptest.Server, token, vid, aid, name string, data []byte) (int, string) {

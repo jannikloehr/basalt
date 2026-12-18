@@ -3,7 +3,7 @@
 -- needs no identity provider. Run as superuser on an empty, migrated
 -- database. Never on a real instance: the tokens are public.
 --
--- One token per virtual user: Basalt limits each token to 300 requests
+-- One token per virtual user: Grisma limits each token to 300 requests
 -- per minute.
 \set ON_ERROR_STOP on
 SELECT set_config('app.actor_sub', 'k6', false), set_config('app.tenant_id', 'last', false);

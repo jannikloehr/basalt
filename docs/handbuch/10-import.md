@@ -9,7 +9,7 @@
 | OSCAL SSP | Komponenten als Zielobjekte mit Schutzbedarf, Umsetzung je Komponente |
 | Zielobjekte aus CMDB, Inventar, Netzwerkscan | CSV oder Excel in einen bestehenden Verbund, *Strukturanalyse → Importieren* (Kapitel 3) |
 | Eigene Bausteine / Kataloge | Excel/CSV nach Vorlage oder OSCAL-Katalog, z. B. A5, AIC4, C5, Maßnahmen aus der Risikoanalyse |
-| Basalt-Archiv | ein exportierter Verbund als neuer Verbund |
+| Grisma-Archiv | ein exportierter Verbund als neuer Verbund |
 
 **Vorhandene Kataloge werden genutzt:** Bausteine und Anforderungen, die es schon gibt (Kompendium, Grundschutz++, eigene Kataloge), werden per Kennung zugeordnet und der Katalog an den Verbund gehängt; nur Unbekanntes landet in einem neuen mandanteneigenen Katalog.
 

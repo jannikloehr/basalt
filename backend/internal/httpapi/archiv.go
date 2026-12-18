@@ -21,14 +21,14 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
-	"github.com/jannikloehr/basalt/backend/internal/registry"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/registry"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
-// Basalt-Archiv: a lossless JSON export of one Informationsverbund for backup,
+// Grisma-Archiv: a lossless JSON export of one Informationsverbund for backup,
 // migration between instances and re-import. Requirements are referenced by
 // catalog Kürzel and Kennung, so archives stay valid across instances; own
 // catalogs are embedded completely.
@@ -362,7 +362,7 @@ func exportArchiv(r *http.Request, q db.Querier, vid uuid.UUID) (*Archiv, error)
 	if err != nil {
 		return nil, err
 	}
-	a := &Archiv{Format: archivFormat, Version: archivVersion, Erstellt: time.Now().UTC(), ErstelltVon: sc.ActorName, Anwendung: "Basalt",
+	a := &Archiv{Format: archivFormat, Version: archivVersion, Erstellt: time.Now().UTC(), ErstelltVon: sc.ActorName, Anwendung: "Grisma",
 		Verbund:  ArchivVerbund{Name: v.Name, Beschreibung: v.Beschreibung, Vorgehensweise: v.Vorgehensweise, ZugriffBeschraenkt: v.ZugriffBeschraenkt},
 		Kataloge: []ArchivKatalog{}, Objekte: []ArchivObjekt{}, Beziehungen: []ArchivBeziehung{}, Schutzbedarf: []ArchivSchutzbedarf{},
 		Ausnahmen: []ArchivAusnahme{}, Umsetzung: []ArchivUmsetzung{}, Risiken: []ArchivRisiko{}, RisikoObjekte: []ArchivRisikoObjekt{}}
@@ -662,7 +662,7 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 			body, err = json.MarshalIndent(a, "", "  ")
-			name, ctype = fmt.Sprintf("%s - Basalt-Archiv - %s.json", a.Verbund.Name, datum), "application/json"
+			name, ctype = fmt.Sprintf("%s - Grisma-Archiv - %s.json", a.Verbund.Name, datum), "application/json"
 		case "vna":
 			body, _, err = vnaExport(r, q, vid, a)
 			name, ctype = fmt.Sprintf("%s - verinice - %s.vna", a.Verbund.Name, datum), "application/zip"
@@ -691,7 +691,7 @@ func (s *Server) getExport(w http.ResponseWriter, r *http.Request) {
 	})
 	switch {
 	case errors.Is(err, errUnbekanntesFormat):
-		writeProblem(w, http.StatusBadRequest, "format must be basalt, vna, oscal-ssp or oscal-poam")
+		writeProblem(w, http.StatusBadRequest, "format must be grisma, vna, oscal-ssp or oscal-poam")
 		return
 	case errors.Is(err, pgx.ErrNoRows):
 		writeProblem(w, http.StatusNotFound, "informationsverbund not found")
@@ -783,7 +783,7 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 	var a Archiv
 	dec := json.NewDecoder(bytes.NewReader(data))
 	if err := dec.Decode(&a); err != nil || a.Format != archivFormat {
-		writeProblem(w, http.StatusUnprocessableEntity, "kein Basalt-Archiv")
+		writeProblem(w, http.StatusUnprocessableEntity, "kein Grisma-Archiv")
 		return
 	}
 	if a.Version < 1 || a.Version > archivVersion {
@@ -798,12 +798,12 @@ func (s *Server) importArchiv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sc := scope(r)
-	sc.Reason = truncate("Import Basalt-Archiv ("+hdr.Filename+")", maxReasonLen)
+	sc.Reason = truncate("Import Grisma-Archiv ("+hdr.Filename+")", maxReasonLen)
 	res, err := s.archivEinspielen(r, sc, &a, probelauf, einspielOptionen{})
 	if !s.archivFehlerMelden(w, r, err) {
 		return
 	}
-	s.log.Info("security", "event", "import_basalt", "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
+	s.log.Info("security", "event", "import_grisma", "sub", sc.ActorSub, "tenant", sc.TenantID, "probelauf", probelauf,
 		"datei", hdr.Filename, "bytes", len(data), "request_id", middleware.GetReqID(r.Context()))
 	writeJSON(w, http.StatusOK, res)
 }
@@ -1470,7 +1470,7 @@ func pruefpunkteGesamt(a Archiv) int {
 // herkunftsVermerk appends where an approval or check was taken over from:
 // the names in an archive are not those of this instance's users.
 func (im *archivImporter) herkunftsVermerk(text string, max int) string {
-	v := fmt.Sprintf(" [Übernommen aus Basalt-Archiv am %s durch %s]", time.Now().Format("02.01.2006"), cmpOr(im.sc.ActorName, im.user))
+	v := fmt.Sprintf(" [Übernommen aus Grisma-Archiv am %s durch %s]", time.Now().Format("02.01.2006"), cmpOr(im.sc.ActorName, im.user))
 	return truncateRunes(strings.TrimSpace(text), max-utf8.RuneCountInString(v)) + v
 }
 
@@ -1547,7 +1547,7 @@ func (im *archivImporter) katalogAnlegen(ak ArchivKatalog, tenant pgtype.Text) (
 	if ak.Typ == "gefaehrdungen" {
 		return db.Katalog{}, archivFehler{"ungültiger eigener Katalog " + ak.Kuerzel}
 	}
-	return katalogSchreiben(im.r.Context(), im.q, im.sc.TenantID, ak, tenant, "Basalt-Archiv")
+	return katalogSchreiben(im.r.Context(), im.q, im.sc.TenantID, ak, tenant, "Grisma-Archiv")
 }
 
 // katalogSchreiben creates an own catalog with groups and requirements

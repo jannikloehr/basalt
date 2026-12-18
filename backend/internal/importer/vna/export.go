@@ -16,10 +16,10 @@ import (
 // Export of an Informationsverbund as verinice archive (VNA, modernised
 // IT-Grundschutz "bp_*" model). Attribute names, codes and link types follow
 // verinice's type model (SNCA.xml) and the archives verinice writes; every
-// value is encoded with the inverse of the import tables, so Basalt's own
+// value is encoded with the inverse of the import tables, so Grisma's own
 // import reads the export back (round trip test).
 
-// bpTyp: Basalt object type → verinice type. Types without an equivalent in
+// bpTyp: Grisma object type → verinice type. Types without an equivalent in
 // the modernised model (information, building, service provider) and
 // persons (other attribute layout) are not exported.
 var bpTyp = func() map[string]string {
@@ -56,7 +56,7 @@ var erlaubteLinks = func() map[string]bool {
 	return m
 }()
 
-// LinkFuer: verinice link type for a Basalt relation, "" if verinice has
+// LinkFuer: verinice link type for a Grisma relation, "" if verinice has
 // none (e.g. "kommuniziert mit", which belongs to the network plan).
 func LinkFuer(beziehung, quelleTyp, zielTyp string) string {
 	if beziehung == "kommuniziert_mit" || beziehung == "verarbeitet" || beziehung == "verantwortlich_fuer" {
@@ -81,7 +81,7 @@ func EncodeProtectionLevel(wert *int) string {
 	return strconv.Itoa(*wert)
 }
 
-// EncodeDerivation gives value_method and method for a Basalt method
+// EncodeDerivation gives value_method and method for a Grisma method
 // (inverse of ParseDerivation).
 func EncodeDerivation(methode string) (valueMethod, method string) {
 	switch methode {
@@ -106,7 +106,7 @@ func EncodeImplementationStatus(status string) string {
 	return ""
 }
 
-// EncodeQualifier: requirement level (Basalt Sicherheitsniveau or the
+// EncodeQualifier: requirement level (Grisma Sicherheitsniveau or the
 // Kompendium category B/S/H) → verinice qualifier.
 func EncodeQualifier(niveau string) string {
 	switch strings.ToLower(strings.TrimSpace(niveau)) {
@@ -158,7 +158,7 @@ type ExportBaustein struct {
 
 type ExportObjekt struct {
 	ID           uuid.UUID
-	Typ          string // Basalt type
+	Typ          string // Grisma type
 	Kuerzel      string
 	Name         string
 	Beschreibung string
@@ -420,7 +420,7 @@ func WriteVNA(w io.Writer, v ExportVerbund, sourceID string) ([]string, error) {
 	if err := enc.Encode(req); err != nil {
 		return nil, fmt.Errorf("vna: write XML: %w", err)
 	}
-	readme := "This file belongs to a verinice archive, written by Basalt.\n\nverinice.xml  data of the information domain (modernised IT-Grundschutz)\n"
+	readme := "This file belongs to a verinice archive, written by Grisma.\n\nverinice.xml  data of the information domain (modernised IT-Grundschutz)\n"
 	if len(hinweise) > 0 {
 		readme += "\nNicht exportiert:\n- " + strings.Join(hinweise, "\n- ") + "\n"
 	}

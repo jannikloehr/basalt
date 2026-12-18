@@ -16,8 +16,8 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
-	"github.com/jannikloehr/basalt/backend/migrations"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/migrations"
 )
 
 type Store struct {
@@ -137,7 +137,7 @@ func (s *Store) Instanzweit(ctx context.Context, sc Scope, fn func(q db.Querier)
 	})
 }
 
-// migrationLock is the advisory lock key held while migrating ("basalt-m").
+// migrationLock is the advisory lock key held while migrating ("grisma-m").
 const migrationLock int64 = 0x62617361_6c742d6d
 
 // Migrate applies all pending migrations.

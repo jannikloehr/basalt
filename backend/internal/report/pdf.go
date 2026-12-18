@@ -24,7 +24,7 @@ var templates embed.FS
 //go:embed fonts/ibm-plex-sans-latin-wght-normal.woff2
 var plexSans []byte
 
-var schriftCSS = template.CSS(`@font-face { font-family: "Basalt Plex"; font-weight: 100 700; font-style: normal; ` +
+var schriftCSS = template.CSS(`@font-face { font-family: "Grisma Plex"; font-weight: 100 700; font-style: normal; ` +
 	`src: url(data:font/woff2;base64,` + base64.StdEncoding.EncodeToString(plexSans) + `) format("woff2"); }`)
 
 var funcs = template.FuncMap{
@@ -152,7 +152,7 @@ func (g *Gotenberg) PDF(ctx context.Context, w io.Writer, d *Dokument) error {
 		"paperWidth": pw, "paperHeight": ph,
 		"marginTop": "0.9", "marginBottom": "0.7", "marginLeft": "0.6", "marginRight": "0.6",
 		"printBackground": "true", "preferCssPageSize": "false",
-		"metadata": fmt.Sprintf(`{"Title":%q,"Creator":"Basalt","Subject":%q}`, d.Titel, d.Verbund),
+		"metadata": fmt.Sprintf(`{"Title":%q,"Creator":"Grisma","Subject":%q}`, d.Titel, d.Verbund),
 	} {
 		if err := mw.WriteField(k, v); err != nil {
 			return err

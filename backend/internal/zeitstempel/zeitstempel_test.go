@@ -12,8 +12,8 @@ import (
 
 	"github.com/digitorus/timestamp"
 
-	"github.com/jannikloehr/basalt/backend/internal/zeitstempel"
-	"github.com/jannikloehr/basalt/backend/internal/zeitstempel/zeitstempeltest"
+	"github.com/jannikloehr/grisma/backend/internal/zeitstempel"
+	"github.com/jannikloehr/grisma/backend/internal/zeitstempel/zeitstempeltest"
 )
 
 func TestStempeln(t *testing.T) {
@@ -87,7 +87,7 @@ func TestEchteTSA(t *testing.T) {
 		t.Skip("GRC_TSA_LIVE_URL not set")
 	}
 	c := &zeitstempel.Client{URL: u, HTTP: &http.Client{Timeout: 20 * time.Second}}
-	daten := zeitstempel.Daten("basalt-test", 1, make([]byte, 32))
+	daten := zeitstempel.Daten("grisma-test", 1, make([]byte, 32))
 	st, err := c.Stempeln(context.Background(), daten)
 	if err != nil {
 		t.Fatal(err)

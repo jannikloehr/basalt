@@ -144,7 +144,7 @@ export function ReportsPage() {
       </Title>
       <SimpleGrid cols={{ base: 1, md: 2 }}>
         <ExportKarte
-          titel={t("Basalt-Archiv")}
+          titel={t("Grisma-Archiv")}
           text="Verlustfreie Sicherung des gesamten Verbunds (Zielobjekte, Abhängigkeiten, Schutzbedarf, Modellierung, Check, Risikoanalyse, eigene Kataloge) – zum Umzug in eine andere Instanz oder zum Wiederherstellen über Import."
           format="basalt"
         />

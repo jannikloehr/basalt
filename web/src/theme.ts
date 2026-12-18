@@ -1,8 +1,8 @@
 import i18n from "i18next";
 import { Badge, createTheme, type MantineColorsTuple } from "@mantine/core";
 
-// Basalt design tokens (2026-12 redesign): a quiet, documentary look –
-// basalt greys, one petrol accent, status colours reserved for status.
+// Grisma design tokens (2026-12 redesign): a quiet, documentary look –
+// grisma greys, one petrol accent, status colours reserved for status.
 // Petrol: links and primary actions. Kept away from green/yellow/red, which
 // carry meaning in an ISMS.
 const petrol: MantineColorsTuple = [
@@ -18,7 +18,7 @@ const petrol: MantineColorsTuple = [
   "#0f2c37",
 ];
 
-// Cool basalt greys for borders, secondary text and sunken surfaces.
+// Cool grisma greys for borders, secondary text and sunken surfaces.
 const stein: MantineColorsTuple = [
   "#f7f8f9",
   "#f0f2f3",
@@ -32,10 +32,10 @@ const stein: MantineColorsTuple = [
   "#1c2329",
 ];
 
-// Basalt: cool blue-grey surfaces for dark mode. dark[0] text, dark[2]
+// Grisma: cool blue-grey surfaces for dark mode. dark[0] text, dark[2]
 // secondary text (6:1 on dark[8]), dark[4] borders, dark[7] surfaces,
 // dark[8] page.
-const basalt: MantineColorsTuple = [
+const grisma: MantineColorsTuple = [
   "#d9dfe4",
   "#b8c1c9",
   "#96a2ad",
@@ -58,16 +58,16 @@ const schliessen = {
 
 export const theme = createTheme({
   primaryColor: "brand",
-  colors: { brand: petrol, gray: stein, dark: basalt },
+  colors: { brand: petrol, gray: stein, dark: grisma },
   primaryShade: { light: 7, dark: 3 },
   black: "#1c2329",
   // The family follows the personal setting (lib/darstellung.ts).
-  fontFamily: "var(--basalt-font)",
+  fontFamily: "var(--grisma-font)",
   // Only for BSI identifiers (SYS.1.1, GP-001): they are codes, not prose.
   fontFamilyMonospace: "'IBM Plex Mono', ui-monospace, monospace",
   headings: {
     // The family follows the personal setting (lib/darstellung.ts).
-    fontFamily: "var(--basalt-font)",
+    fontFamily: "var(--grisma-font)",
     fontWeight: "600",
     sizes: {
       h1: { fontSize: "1.75rem", lineHeight: "1.2" },

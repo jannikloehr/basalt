@@ -98,7 +98,7 @@ function Legende() {
 }
 
 /** Columns: one per area, filled bottom-up by implementation status – the
- * basalt columns of the cockpit. Table as alternative view. */
+ * hexagonal columns of the cockpit. Table as alternative view. */
 function Saeulen({ bereiche }: { bereiche: Cockpit["bereiche"] }) {
   const { t } = useTranslation();
   const [ansicht, setAnsicht] = useState("saeulen");

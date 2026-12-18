@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 func TestEntzugBefehlRealmGruppe(t *testing.T) {

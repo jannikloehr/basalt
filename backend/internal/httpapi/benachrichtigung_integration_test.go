@@ -13,19 +13,19 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
-	basaltmail "github.com/jannikloehr/basalt/backend/internal/mail"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/storetest"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
+	grismamail "github.com/jannikloehr/grisma/backend/internal/mail"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/storetest"
 )
 
 type postfach struct {
 	mu   sync.Mutex
-	alle []basaltmail.Nachricht
+	alle []grismamail.Nachricht
 }
 
-func (p *postfach) Senden(_ context.Context, n basaltmail.Nachricht) error {
+func (p *postfach) Senden(_ context.Context, n grismamail.Nachricht) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.alle = append(p.alle, n)
@@ -33,7 +33,7 @@ func (p *postfach) Senden(_ context.Context, n basaltmail.Nachricht) error {
 }
 
 // warten returns the messages once n have arrived (queue is asynchronous).
-func (p *postfach) warten(t *testing.T, n int) []basaltmail.Nachricht {
+func (p *postfach) warten(t *testing.T, n int) []grismamail.Nachricht {
 	t.Helper()
 	for i := 0; i < 100; i++ {
 		p.mu.Lock()
@@ -47,7 +47,7 @@ func (p *postfach) warten(t *testing.T, n int) []basaltmail.Nachricht {
 	time.Sleep(30 * time.Millisecond) // no extra mails
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return append([]basaltmail.Nachricht(nil), p.alle...)
+	return append([]grismamail.Nachricht(nil), p.alle...)
 }
 
 func TestBenachrichtigungen(t *testing.T) {
@@ -67,11 +67,11 @@ func TestBenachrichtigungen(t *testing.T) {
 	}
 	srv := New(st, st, v, testLogger())
 	fach := &postfach{}
-	srv.Mail = basaltmail.NewPostausgang(fach, testLogger())
+	srv.Mail = grismamail.NewPostausgang(fach, testLogger())
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	srv.Mail.Starten(ctx)
-	srv.Options.AppURL = "https://basalt.example"
+	srv.Options.AppURL = "https://grisma.example"
 	ts := httptest.NewServer(srv.Routes())
 	t.Cleanup(ts.Close)
 	for _, u := range []string{"alice", "eve", "bob"} {
@@ -111,7 +111,7 @@ func TestBenachrichtigungen(t *testing.T) {
 	do(t, ts, "alice", "POST", "/api/v1/verbuende/"+vid+"/umsetzung/zuweisen", `{"benutzer":"alice","eintraege":`+eintraege(anf[2:3])+`}`)
 	m := fach.warten(t, 1)
 	if len(m) != 1 || !strings.Contains(m[0].An, "eve@acme.example") || !strings.Contains(m[0].Text, "2 Anforderung(en)") ||
-		!strings.Contains(m[0].Text, "https://basalt.example/aufgaben") || m[0].Art != "zuweisung" {
+		!strings.Contains(m[0].Text, "https://grisma.example/aufgaben") || m[0].Art != "zuweisung" {
 		t.Fatalf("zuweisung: %+v", m)
 	}
 
@@ -170,7 +170,7 @@ func TestBenachrichtigungen(t *testing.T) {
 		t.Fatal(err)
 	}
 	m = fach.warten(t, 3)
-	var erinnerungen []basaltmail.Nachricht
+	var erinnerungen []grismamail.Nachricht
 	for _, x := range m {
 		if x.Art == "erinnerung" {
 			erinnerungen = append(erinnerungen, x)
@@ -213,7 +213,7 @@ func TestBenachrichtigungen(t *testing.T) {
 		t.Fatal(err)
 	}
 	m = fach.warten(t, vorher+2)
-	var aliceMail, eveMail *basaltmail.Nachricht
+	var aliceMail, eveMail *grismamail.Nachricht
 	for i := vorher; i < len(m); i++ {
 		switch {
 		case strings.Contains(m[i].An, "alice@"):

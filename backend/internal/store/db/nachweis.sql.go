@@ -213,7 +213,7 @@ type ListNachweiseMitInhaltRow struct {
 	Inhalt        []byte      `json:"inhalt"`
 }
 
-// Full export of a Verbund (Basalt archive) including the file contents.
+// Full export of a Verbund (Grisma archive) including the file contents.
 func (q *Queries) ListNachweiseMitInhalt(ctx context.Context, arg ListNachweiseMitInhaltParams) ([]ListNachweiseMitInhaltRow, error) {
 	rows, err := q.db.Query(ctx, listNachweiseMitInhalt, arg.TenantID, arg.VerbundID)
 	if err != nil {

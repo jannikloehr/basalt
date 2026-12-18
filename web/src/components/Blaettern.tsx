@@ -3,7 +3,7 @@ import { Group, Pagination, Select, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
 
 const GROESSEN = ["25", "50", "100", "250"];
-const SPEICHER = "basalt.seitengroesse";
+const SPEICHER = "grisma.seitengroesse";
 
 /** Splits long lists into pages instead of one endless page. `reset`
  * returns to page 1 when filters change. */

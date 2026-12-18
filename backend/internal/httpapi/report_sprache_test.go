@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/report"
 )
 
 func TestReportUebersetzung(t *testing.T) {

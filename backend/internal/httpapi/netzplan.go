@@ -15,8 +15,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/registry"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/registry"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Bereinigter Netzplan (BSI 200-2, Kap. 8.1.3): derived from the
@@ -539,7 +539,7 @@ func (p *NetzplanResponse) drawio(titel string) []byte {
 	boxen, _ := p.boxen()
 	var b strings.Builder
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
-	fmt.Fprintf(&b, `<mxfile host="Basalt"><diagram id="netzplan" name="%s"><mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>`, xmlEsc(titel))
+	fmt.Fprintf(&b, `<mxfile host="Grisma"><diagram id="netzplan" name="%s"><mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/>`, xmlEsc(titel))
 	for _, x := range boxen {
 		parent := "1"
 		if x.parent != "" {
@@ -548,13 +548,13 @@ func (p *NetzplanResponse) drawio(titel string) []byte {
 		// <object> carries Kürzel, name and type as data (draw.io keeps
 		// them as shape properties), so a re-import does not depend on the
 		// label text.
-		fmt.Fprintf(&b, `<object id="n%s" label="%s" basalt_kuerzel="%s" basalt_name="%s" basalt_typ="%s">`,
+		fmt.Fprintf(&b, `<object id="n%s" label="%s" grisma_kuerzel="%s" grisma_name="%s" grisma_typ="%s">`,
 			x.id, xmlAttr(x.label+"\n"+x.sub), xmlAttr(x.kuerzel), xmlAttr(x.name), xmlAttr(x.typ))
 		if x.container {
-			fmt.Fprintf(&b, `<mxCell style="swimlane;whiteSpace=wrap;html=0;startSize=40;rounded=1;fillColor=%s;fontColor=#FFFFFF;swimlaneFillColor=#F7F8FA;strokeColor=%s;basalt=netz;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell></object>`,
+			fmt.Fprintf(&b, `<mxCell style="swimlane;whiteSpace=wrap;html=0;startSize=40;rounded=1;fillColor=%s;fontColor=#FFFFFF;swimlaneFillColor=#F7F8FA;strokeColor=%s;grisma=netz;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell></object>`,
 				x.farbe, x.farbe, parent, x.x, x.y, x.w, x.h)
 		} else {
-			fmt.Fprintf(&b, `<mxCell style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=%s;fontSize=11;basalt=%s;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell></object>`,
+			fmt.Fprintf(&b, `<mxCell style="rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;strokeColor=%s;fontSize=11;grisma=%s;" vertex="1" parent="%s"><mxGeometry x="%.0f" y="%.0f" width="%.0f" height="%.0f" as="geometry"/></mxCell></object>`,
 				x.farbe, xmlAttr(x.typ), parent, x.x, x.y, x.w, x.h)
 		}
 	}

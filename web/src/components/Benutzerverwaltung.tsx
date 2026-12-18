@@ -147,7 +147,7 @@ function PersonAnlegen({
         {mail ? (
           <Checkbox
             label={t(
-              "Einladung per E-Mail (sonst zeigt Basalt ein Startkennwort)",
+              "Einladung per E-Mail (sonst zeigt Grisma ein Startkennwort)",
             )}
             checked={f.einladen}
             onChange={(e) => set("einladen", e.currentTarget.checked)}
@@ -155,7 +155,7 @@ function PersonAnlegen({
         ) : (
           <Text size="xs" c="dimmed">
             {t(
-              "Keycloak verschickt keine E-Mails (kein SMTP eingerichtet) – Basalt zeigt nach dem Anlegen ein Startkennwort.",
+              "Keycloak verschickt keine E-Mails (kein SMTP eingerichtet) – Grisma zeigt nach dem Anlegen ein Startkennwort.",
             )}
           </Text>
         )}
@@ -268,7 +268,7 @@ export function Benutzerverwaltung() {
   const rollenName = (r: string) => t(ROLLEN_NAMEN[r] ?? r);
   // Why an action is not possible for this person ("" = possible).
   const grund = (p: VerwaltetePerson, kontoweit: boolean) => {
-    if (p.dienstkonto) return t("Dienstkonten ändert Basalt nicht");
+    if (p.dienstkonto) return t("Dienstkonten ändert Grisma nicht");
     if (p.ich) return t("Das eigene Konto änderst du hier nicht");
     if (p.privilegiert && !d.ichBetreiber)
       return t(
@@ -310,7 +310,7 @@ export function Benutzerverwaltung() {
     <Stack>
       <Text size="sm" c="dimmed" maw={820}>
         {t(
-          "Hier legst du Personen für diesen Mandanten an und vergibst ihre Rolle. Basalt schreibt das direkt in Keycloak; neue Rechte gelten ab der nächsten Anmeldung der Person. Wer über einen Identity Provider (z. B. Entra ID) kommt, erhält die Rolle meist über dessen Gruppen – siehe Betrieb → Anmeldung.",
+          "Hier legst du Personen für diesen Mandanten an und vergibst ihre Rolle. Grisma schreibt das direkt in Keycloak; neue Rechte gelten ab der nächsten Anmeldung der Person. Wer über einen Identity Provider (z. B. Entra ID) kommt, erhält die Rolle meist über dessen Gruppen – siehe Betrieb → Anmeldung.",
         )}
       </Text>
       {kennwort && (

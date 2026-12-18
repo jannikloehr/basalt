@@ -385,7 +385,7 @@ func tabelleSchreiben(w io.Writer, beispiel [][]string) error {
 	for i, c := range VorlageSpalten {
 		cellName, _ := excelize.CoordinatesToCellName(i+1, 1)
 		_ = f.SetCellStr(sheet, cellName, c.Name)
-		_ = f.AddComment(sheet, excelize.Comment{Cell: cellName, Author: "Basalt", Paragraph: []excelize.RichTextRun{{Text: c.Hinweis}}})
+		_ = f.AddComment(sheet, excelize.Comment{Cell: cellName, Author: "Grisma", Paragraph: []excelize.RichTextRun{{Text: c.Hinweis}}})
 		col, _ := excelize.ColumnNumberToName(i + 1)
 		width := 18.0
 		if c.Key == "text" || c.Key == "erlaeuterung" {

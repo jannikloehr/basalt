@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Comparison of two Basalt archives of the same Verbund (Stand against
+// Comparison of two Grisma archives of the same Verbund (Stand against
 // Stand, or Stand against today). Objects are matched by their ID (the
 // archive keeps the real UUIDs), requirements by catalog short name and
 // identifier, so the comparison also works across catalog updates.

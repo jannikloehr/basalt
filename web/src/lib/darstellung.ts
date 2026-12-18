@@ -48,7 +48,7 @@ export const SCHRIFTEN: {
   },
 ];
 
-const SPEICHER = "basalt-darstellung";
+const SPEICHER = "grisma-darstellung";
 let aktuell: Darstellung = laden();
 const hoerer = new Set<() => void>();
 

@@ -8,7 +8,7 @@ import "embed"
 //go:embed bsi/*.json eu/*.json owasp/*.json
 var FS embed.FS
 
-// Vorlagen are templates shipped with Basalt (Basalt-Archiv with a
+// Vorlagen are templates shipped with Grisma (Grisma-Archiv with a
 // "vorlage" block), offered under "Aus Vorlage". See vorlagen/README.md.
 //
 //go:embed vorlagen

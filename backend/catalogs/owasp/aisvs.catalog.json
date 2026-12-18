@@ -12,7 +12,7 @@
      "value": "e50844b0805be09b6c4b74b6387ace2a2fe93925"
     }
    ],
-   "remarks": "OWASP AISVS (github.com/OWASP/AISVS), CC BY-SA 4.0. Converted for Basalt; level mapping see aisvs_konvertieren.py."
+   "remarks": "OWASP AISVS (github.com/OWASP/AISVS), CC BY-SA 4.0. Converted for Grisma; level mapping see aisvs_konvertieren.py."
   },
   "groups": [
    {

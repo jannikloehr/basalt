@@ -328,10 +328,10 @@ function MandantenRegister({ dienstleister }: { dienstleister: boolean }) {
             )}{" "}
             {automatisch
               ? t(
-                  "Gruppen in Keycloak legt Basalt beim Anlegen automatisch an; das Skript ist die Alternative ohne Service-Account.",
+                  "Gruppen in Keycloak legt Grisma beim Anlegen automatisch an; das Skript ist die Alternative ohne Service-Account.",
                 )
               : t(
-                  "Die Gruppen in Keycloak legt das Skript je Mandant an (kcadm.sh mit Admin-Anmeldung); Basalt selbst braucht dafür keine Keycloak-Rechte.",
+                  "Die Gruppen in Keycloak legt das Skript je Mandant an (kcadm.sh mit Admin-Anmeldung); Grisma selbst braucht dafür keine Keycloak-Rechte.",
                 )}
           </Text>
         )}

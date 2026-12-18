@@ -1,7 +1,7 @@
 # Helm values for the local kind test (deploy/kind/test.sh).
-host: basalt.localtest.me
+host: grisma.localtest.me
 image:
-  registry: basalt.local
+  registry: grisma.local
   tag: kind
   pullPolicy: Never
 oidc:

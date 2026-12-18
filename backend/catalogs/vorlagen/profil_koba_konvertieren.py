@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Converts the IT-Grundschutz-Profil "Basis-Absicherung Kommunalverwaltung"
-(AG koBA, CC BY-SA 3.0 DE) into a Basalt template.
+(AG koBA, CC BY-SA 3.0 DE) into a Grisma template.
 
 Usage:
   curl -o koba.pdf 'https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/Grundschutz/Hilfsmittel/Profile/Basis_Absicherung_Kommunalverwaltung.pdf?__blob=publicationFile'
   pdftotext -layout koba.pdf koba.txt
-  python3 profil_koba_konvertieren.py koba.txt > profil-kommunalverwaltung-basis.basalt.json
+  python3 profil_koba_konvertieren.py koba.txt > profil-kommunalverwaltung-basis.grisma.json
 
 Only the structure is taken over: target objects of the reference
 architecture (chapter 8.1) and which Bausteine apply to them (chapter 9).
@@ -80,7 +80,7 @@ def main(pfad):
                 objekte[o]["beschreibung"] += f"{b.split(' ')[0]}: {auswahl}\n"
     archiv = {
         "format": "basalt-archiv", "version": 1, "erstellt": "2023-11-13T00:00:00Z",
-        "erstelltVon": "profil_koba_konvertieren.py", "anwendung": "Basalt",
+        "erstelltVon": "profil_koba_konvertieren.py", "anwendung": "Grisma",
         "vorlage": {
             "titel": "IT-Grundschutz-Profil Basis-Absicherung Kommunalverwaltung",
             "herausgeber": "Arbeitsgruppe kommunale Basis-Absicherung (AG koBA) der kommunalen Spitzenverbände",
@@ -89,7 +89,7 @@ def main(pfad):
             "hinweis": ("Basis-Absicherung nach IT-Grundschutz-Kompendium Edition 2023. Übernommen sind die Referenzarchitektur "
                         "und die Zuordnung der System-Bausteine; die Prozess-Bausteine gelten für den ganzen Verbund. "
                         "Die Anforderungsauswahl je Baustein steht in der Beschreibung des Zielobjekts, Besonderheiten "
-                        "und Hinweise im Profil selbst. Lizenz: CC BY-SA 3.0 DE, © AG koBA; bearbeitet (nur Struktur) für Basalt."),
+                        "und Hinweise im Profil selbst. Lizenz: CC BY-SA 3.0 DE, © AG koBA; bearbeitet (nur Struktur) für Grisma."),
         },
         "verbund": {"name": "Kommunalverwaltung (Profil Basis-Absicherung)",
                     "beschreibung": "Prozess-Bausteine für den ganzen Verbund: " + ", ".join(b.split(" ")[0] for b in verbund),

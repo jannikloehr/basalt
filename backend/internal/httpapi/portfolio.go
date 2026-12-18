@@ -14,9 +14,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Portfolio: key figures and dates across every tenant of a consultant.
@@ -277,7 +277,7 @@ func (s *Server) getPortfolio(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getPortfolioKalender(w http.ResponseWriter, r *http.Request) {
 	res := s.portfolio(r)
 	w.Header().Set("Content-Type", "text/calendar; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="basalt-termine.ics"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="grisma-termine.ics"`)
 	w.Header().Set("Cache-Control", "no-store")
 	_, _ = w.Write([]byte(ICalendar(res.Termine, time.Now())))
 }
@@ -288,9 +288,9 @@ func ICalendar(ts []PortfolioTermin, jetzt time.Time) string {
 	zeile := func(s string) { b.WriteString(icalFalten(s)) }
 	zeile("BEGIN:VCALENDAR")
 	zeile("VERSION:2.0")
-	zeile("PRODID:-//Basalt//GRC//DE")
+	zeile("PRODID:-//Grisma//GRC//DE")
 	zeile("CALSCALE:GREGORIAN")
-	zeile("X-WR-CALNAME:Basalt-Termine")
+	zeile("X-WR-CALNAME:Grisma-Termine")
 	stamp := jetzt.UTC().Format("20060102T150405Z")
 	for _, t := range ts {
 		von, err := time.Parse(time.DateOnly, t.Datum)

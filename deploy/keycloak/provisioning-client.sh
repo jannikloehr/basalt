@@ -1,13 +1,13 @@
 #!/bin/sh
-# Legt den Service-Account an, mit dem Basalt die Gruppen neuer Mandanten in
+# Legt den Service-Account an, mit dem Grisma die Gruppen neuer Mandanten in
 # Keycloak anlegt (optional, siehe docs/betrieb.md "Keycloak-Gruppen").
 # Vorher mit kcadm.sh als Realm-Administrator anmelden.
 #
 # Rechte (realm-management): query-groups, view-realm, manage-users – für
-# Mandantengruppen und die Benutzerverwaltung in Basalt (Personen anlegen,
+# Mandantengruppen und die Benutzerverwaltung in Grisma (Personen anlegen,
 # Rollen geben, Kennwort und zweiten Faktor zurücksetzen). Mit IDP=1
 # (Standard) zusätzlich manage-identity-providers und view-identity-providers:
-# Basalt bindet dann Entra ID, OIDC- und SAML-Anbieter an (Seite "Betrieb").
+# Grisma bindet dann Entra ID, OIDC- und SAML-Anbieter an (Seite "Betrieb").
 # manage-users ist weitreichend; wer das nicht will, nutzt das Skript je
 # Mandant auf der Seite "Betrieb" und lässt GRC_KEYCLOAK_ADMIN_URL leer.
 set -eu

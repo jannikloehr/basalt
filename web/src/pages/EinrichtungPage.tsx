@@ -48,7 +48,7 @@ export function EinrichtungPage() {
         <Title order={1}>{t("Ersteinrichtung ausstehend")}</Title>
         <Text>
           {t(
-            "Basalt ist noch nicht eingerichtet. Der Betreiber der Instanz (Realm-Rolle grc-admin) legt beim ersten Anmelden fest, ob eine Organisation Basalt selbst betreibt oder ein Dienstleister es für mehrere Kunden betreibt.",
+            "Grisma ist noch nicht eingerichtet. Der Betreiber der Instanz (Realm-Rolle grc-admin) legt beim ersten Anmelden fest, ob eine Organisation Grisma selbst betreibt oder ein Dienstleister es für mehrere Kunden betreibt.",
           )}
         </Text>
       </Stack>
@@ -89,7 +89,7 @@ function Assistent() {
   return (
     <Stack maw={860}>
       <div>
-        <Title order={1}>{t("Basalt einrichten")}</Title>
+        <Title order={1}>{t("Grisma einrichten")}</Title>
         <Text c="dimmed" size="sm">
           {t(
             "Einmalig: Wer betreibt diese Instanz? Davon hängt ab, wie Personen ihrem Mandanten zugeordnet werden.",
@@ -101,7 +101,7 @@ function Assistent() {
           <Radio.Group
             value={betrieb}
             onChange={(v) => setBetrieb(v as Betriebsmodus)}
-            label={t("Wer betreibt Basalt?")}
+            label={t("Wer betreibt Grisma?")}
           >
             <SimpleGrid cols={{ base: 1, sm: 2 }} mt="xs">
               <Radio.Card value="eigenbetrieb" p="md" radius="md">
@@ -114,7 +114,7 @@ function Assistent() {
                     </Group>
                     <Text size="sm">
                       {t(
-                        "Unsere Organisation betreibt Basalt für sich selbst (eigener Server oder eigene Cloud).",
+                        "Unsere Organisation betreibt Grisma für sich selbst (eigener Server oder eigene Cloud).",
                       )}
                     </Text>
                     <List size="sm" spacing={2}>
@@ -145,7 +145,7 @@ function Assistent() {
                     </Group>
                     <Text size="sm">
                       {t(
-                        "Eine Beratung oder ein IT-Dienstleister betreibt Basalt für mehrere Kunden.",
+                        "Eine Beratung oder ein IT-Dienstleister betreibt Grisma für mehrere Kunden.",
                       )}
                     </Text>
                     <List size="sm" spacing={2}>

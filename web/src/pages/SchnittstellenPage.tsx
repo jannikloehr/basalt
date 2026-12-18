@@ -58,7 +58,7 @@ export function SchnittstellenPage() {
         <Title order={1}>{t("Schnittstellen")}</Title>
         <Text c="dimmed" size="sm" maw={720}>
           {t(
-            "Anbindung anderer Systeme an Basalt, z. B. CMDB, Ticketsystem oder eigene Skripte. Sie nutzen dieselbe REST-API wie die Oberfläche.",
+            "Anbindung anderer Systeme an Grisma, z. B. CMDB, Ticketsystem oder eigene Skripte. Sie nutzen dieselbe REST-API wie die Oberfläche.",
           )}{" "}
           <Anchor
             component={Link}
@@ -130,7 +130,7 @@ function ApiTokenKarte() {
             <Stack gap="xs">
               <Text size="sm">
                 {t(
-                  "Er wird nur jetzt angezeigt. Hinterlege ihn im anderen System; Basalt speichert nur eine Prüfsumme.",
+                  "Er wird nur jetzt angezeigt. Hinterlege ihn im anderen System; Grisma speichert nur eine Prüfsumme.",
                 )}
               </Text>
               <Group gap="xs" wrap="nowrap">
@@ -307,7 +307,7 @@ function ApiTokenKarte() {
   );
 }
 
-/** Webhooks: Basalt reports changes to another system. Thin messages:
+/** Webhooks: Grisma reports changes to another system. Thin messages:
  * object type, id, action and Verbund – no contents, no person. */
 function WebhookKarte() {
   const { t } = useTranslation();
@@ -335,7 +335,7 @@ function WebhookKarte() {
         format,
       }),
     onSuccess: (w) => {
-      // The secret only matters for Basalt's signed messages.
+      // The secret only matters for Grisma's signed messages.
       setNeu(w.format === "basalt" ? w : null);
       setName("");
       setUrl("");
@@ -384,7 +384,7 @@ function WebhookKarte() {
         </Group>
         <Text size="sm" c="dimmed" maw={760}>
           {t(
-            "Basalt meldet Änderungen an eine Adresse des anderen Systems: welches Objekt welchen Typs in welchem Informationsverbund angelegt, geändert oder gelöscht wurde. Inhalte und Personen enthält die Meldung nicht; Einzelheiten holt das System mit einem API-Token. Eingeschränkte Informationsverbünde werden nicht gemeldet. Für einen Kanal in Teams, Slack, Mattermost oder Rocket.Chat wähle das passende Format: Die Nachricht nennt dann nur Art und Zahl der Änderungen mit einem Link.",
+            "Grisma meldet Änderungen an eine Adresse des anderen Systems: welches Objekt welchen Typs in welchem Informationsverbund angelegt, geändert oder gelöscht wurde. Inhalte und Personen enthält die Meldung nicht; Einzelheiten holt das System mit einem API-Token. Eingeschränkte Informationsverbünde werden nicht gemeldet. Für einen Kanal in Teams, Slack, Mattermost oder Rocket.Chat wähle das passende Format: Die Nachricht nennt dann nur Art und Zahl der Änderungen mit einem Link.",
           )}
         </Text>
         {neu?.geheimnis && (
@@ -398,7 +398,7 @@ function WebhookKarte() {
             <Stack gap="xs">
               <Text size="sm">
                 {t(
-                  "Mit diesem Geheimnis prüft das andere System die Signatur (Header X-Basalt-Signatur). Es wird nur jetzt angezeigt.",
+                  "Mit diesem Geheimnis prüft das andere System die Signatur (Header X-Grisma-Signatur). Es wird nur jetzt angezeigt.",
                 )}
               </Text>
               <Group gap="xs" wrap="nowrap">
@@ -437,7 +437,7 @@ function WebhookKarte() {
             />
             <TextInput
               label={t("Adresse")}
-              placeholder="https://cmdb.example.org/basalt"
+              placeholder="https://cmdb.example.org/grisma"
               value={url}
               onChange={(e) => setUrl(e.currentTarget.value)}
               maxLength={2000}
@@ -447,7 +447,7 @@ function WebhookKarte() {
             <Select
               label={t("Format")}
               data={[
-                { value: "basalt", label: t("Basalt (JSON, signiert)") },
+                { value: "basalt", label: t("Grisma (JSON, signiert)") },
                 { value: "teams", label: "Microsoft Teams" },
                 { value: "slack", label: t("Slack, Mattermost, Rocket.Chat") },
               ]}

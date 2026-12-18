@@ -39,7 +39,7 @@ paths:
       responses: { "200": { description: OK }, "409": { $ref: "#/components/responses/Problem" } }
   /plattform/mandanten/{id}/keycloak.sh:
     get:
-      summary: kcadm.sh script that creates the Keycloak groups of the tenant (operator; no Keycloak rights for Basalt)
+      summary: kcadm.sh script that creates the Keycloak groups of the tenant (operator; no Keycloak rights for Grisma)
       responses: { "200": { description: Shell script }, "404": { $ref: "#/components/responses/Problem" } }
   /plattform/mandanten/{id}/keycloak:
     post:

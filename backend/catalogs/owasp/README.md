@@ -1,6 +1,6 @@
 # OWASP AISVS
 
-`aisvs.catalog.json` is the **OWASP AI Security Verification Standard (AISVS) 1.01**, converted to OSCAL 1.1.3 for Basalt.
+`aisvs.catalog.json` is the **OWASP AI Security Verification Standard (AISVS) 1.01**, converted to OSCAL 1.1.3 for Grisma.
 
 - **Source:** https://github.com/OWASP/AISVS, folder `1.01/en`, commit `e50844b0805be09b6c4b74b6387ace2a2fe93925`
 - **Licence:** Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), © OWASP Foundation. The converted catalogue is distributed under the same licence.
@@ -8,7 +8,7 @@
 
 ## Mapping
 
-| AISVS | Basalt |
+| AISVS | Grisma |
 |---|---|
 | Chapter C1–C12 | group |
 | Section, e.g. C2.1 | sub-group |

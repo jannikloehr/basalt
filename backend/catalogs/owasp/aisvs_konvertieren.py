@@ -2,7 +2,7 @@
 """Builds aisvs.catalog.json (OSCAL 1.1.3) from the OWASP AISVS sources.
 
 Source: https://github.com/OWASP/AISVS (CC BY-SA 4.0), version 1.01, pinned
-to a commit so the result is reproducible. Mapping to Basalt:
+to a commit so the result is reproducible. Mapping to Grisma:
 
 - chapters C1..C12 -> groups, sections C1.1 ... -> sub-groups
 - each requirement "x.y.z" -> control "AISVS-Cx.y.z" with the full text
@@ -113,7 +113,7 @@ def main():
             "last-modified": "2026-11-08T23:28:41Z",
             "oscal-version": "1.1.3",
             "props": [{"name": "source-commit", "value": COMMIT}],
-            "remarks": "OWASP AISVS (github.com/OWASP/AISVS), CC BY-SA 4.0. Converted for Basalt; level mapping see aisvs_konvertieren.py.",
+            "remarks": "OWASP AISVS (github.com/OWASP/AISVS), CC BY-SA 4.0. Converted for Grisma; level mapping see aisvs_konvertieren.py.",
         },
         "groups": gruppen,
     }}

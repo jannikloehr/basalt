@@ -2,7 +2,7 @@
   <img src="web/public/favicon.svg" width="88" alt="">
 </p>
 
-<h1 align="center">Basalt</h1>
+<h1 align="center">Grisma</h1>
 
 <p align="center">
   <strong>Open-Source-ISMS für BSI IT-Grundschutz</strong><br>
@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/jannikloehr/basalt/actions/workflows/ci.yml"><img src="https://github.com/jannikloehr/basalt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/jannikloehr/basalt/releases"><img src="https://img.shields.io/github/v/release/jannikloehr/basalt?label=Version" alt="Version"></a>
+  <a href="https://github.com/jannikloehr/grisma/actions/workflows/ci.yml"><img src="https://github.com/jannikloehr/grisma/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/jannikloehr/grisma/releases"><img src="https://img.shields.io/github/v/release/jannikloehr/grisma?label=Version" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-AGPL--3.0-blue" alt="Lizenz AGPL-3.0"></a>
   <img src="https://img.shields.io/badge/Kubernetes-Helm-326ce5" alt="Kubernetes mit Helm">
 </p>
@@ -26,11 +26,11 @@
 
 ---
 
-Basalt führt durch das Vorgehen nach **BSI-Standard 200-2**: Zielobjekte erfassen, Schutzbedarf vererben, Bausteine automatisch modellieren, den IT-Grundschutz-Check erheben und die Risikoanalyse nach **200-3** durchführen. Jede Änderung ist nachvollziehbar und hash-verkettet protokolliert. Basalt läuft mandantenfähig auf Kubernetes, die Anmeldung übernimmt Keycloak.
+Grisma führt durch das Vorgehen nach **BSI-Standard 200-2**: Zielobjekte erfassen, Schutzbedarf vererben, Bausteine automatisch modellieren, den IT-Grundschutz-Check erheben und die Risikoanalyse nach **200-3** durchführen. Jede Änderung ist nachvollziehbar und hash-verkettet protokolliert. Grisma läuft mandantenfähig auf Kubernetes, die Anmeldung übernimmt Keycloak.
 
 ![Cockpit mit Umsetzungsgrad, Risiken und fälligen Maßnahmen](docs/bilder/cockpit.png)
 
-## Was Basalt kann
+## Was Grisma kann
 
 **IT-Grundschutz von Anfang bis Ende**
 - Strukturanalyse mit Abhängigkeitsgraph, bereinigtem Netzplan und Import aus CMDB, draw.io und Visio
@@ -70,13 +70,13 @@ Basalt führt durch das Vorgehen nach **BSI-Standard 200-2**: Zielobjekte erfass
 Voraussetzung: Docker mit Compose.
 
 ```sh
-git clone https://github.com/jannikloehr/basalt.git && cd basalt
+git clone https://github.com/jannikloehr/grisma.git && cd grisma
 docker compose -f deploy/compose/docker-compose.yml up --build
 ```
 
 | Dienst | Adresse | Zugang |
 |---|---|---|
-| Basalt | http://localhost:8081 | zuerst `olga` / `Olga-Dev-2026!` (Betreiberin) mit dem Einrichtungscode `dev-einrichtung`, danach z. B. `alice` / `Alice-Dev-2026!` (ISB) oder `bob` / `Bob-Dev-2026!` (Lesen) |
+| Grisma | http://localhost:8081 | zuerst `olga` / `Olga-Dev-2026!` (Betreiberin) mit dem Einrichtungscode `dev-einrichtung`, danach z. B. `alice` / `Alice-Dev-2026!` (ISB) oder `bob` / `Bob-Dev-2026!` (Lesen) |
 | Keycloak | http://localhost:8180 | `admin` / `admin` |
 | API | http://localhost:8080 | Bearer-Token |
 
@@ -87,8 +87,8 @@ Beim ersten Anmelden richtet Keycloak einen zweiten Faktor ein (TOTP-App). Die Z
 Das Helm-Chart läuft auf jedem konformen Cluster ab Kubernetes 1.29 und setzt keine anbieterspezifischen Dienste voraus.
 
 ```sh
-helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool \
-  --set host=basalt.example.com \
+helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool \
+  --set host=grisma.example.com \
   --set oidc.issuer=https://sso.example.com/realms/grc \
   --set api.trustedProxies=10.0.0.0/8 \
   --set database.existingSecret=grc-db-app \
@@ -119,7 +119,7 @@ Einzelheiten: [Handbuch, Kataloge und Gefährdungen](docs/handbuch/11-kataloge-g
 
 | Für | Inhalt |
 |---|---|
-| Anwenderinnen und Anwender | [Benutzerhandbuch](docs/README.md), auch direkt in Basalt unter *Hilfe*; [Rollen](docs/rollen.md); [English user guide](docs/en/user-guide.md) |
+| Anwenderinnen und Anwender | [Benutzerhandbuch](docs/README.md), auch direkt in Grisma unter *Hilfe*; [Rollen](docs/rollen.md); [English user guide](docs/en/user-guide.md) |
 | Betrieb | [Kubernetes](docs/kubernetes.md), [AKS](docs/aks.md), [Betriebshandbuch](docs/betrieb.md), [Löschkonzept](docs/loeschkonzept.md), [Messwerte](docs/performance.md) |
 | Sicherheit | [Sicherheitskonzept](docs/security/README.md), [Schwachstellen melden](SECURITY.md) |
 | Integration | [API-Vertrag](api/openapi.yaml), [Schnittstellen](docs/handbuch/16-schnittstellen.md), [MCP](docs/mcp.md) |
@@ -175,8 +175,8 @@ Fehlerberichte, Vorschläge und Pull Requests sind willkommen: [CONTRIBUTING.md]
 
 ## Name
 
-„Basalt“ ist ein Arbeitstitel. Technische Bezeichner (Go-Modul, Binary `grc`, Variablen `GRC_*`, Realm `grc`) bleiben bis zur endgültigen Namenswahl unverändert.
+„Grisma“ ist ein Arbeitstitel. Technische Bezeichner (Go-Modul, Binary `grc`, Variablen `GRC_*`, Realm `grc`) bleiben bis zur endgültigen Namenswahl unverändert.
 
 ## Lizenz
 
-Der Programmcode steht unter der [GNU Affero General Public License 3.0](LICENSE). Mitgelieferte Inhalte Dritter (Grundschutz++ und OWASP AISVS unter CC BY-SA 4.0, ein Grundschutz-Profil unter CC BY-SA 3.0 DE, Schriften, Bibliotheken) stehen unter ihren eigenen Lizenzen: [NOTICE.md](NOTICE.md). Inhalte des IT-Grundschutz-Kompendiums unterliegen den [Nutzungsbedingungen des BSI](https://www.bsi.bund.de/DE/Service/Nutzungsbedingungen/Nutzungsbedingungen_node.html). Basalt ist kein Produkt des BSI und wird vom BSI weder geprüft noch empfohlen.
+Der Programmcode steht unter der [GNU Affero General Public License 3.0](LICENSE). Mitgelieferte Inhalte Dritter (Grundschutz++ und OWASP AISVS unter CC BY-SA 4.0, ein Grundschutz-Profil unter CC BY-SA 3.0 DE, Schriften, Bibliotheken) stehen unter ihren eigenen Lizenzen: [NOTICE.md](NOTICE.md). Inhalte des IT-Grundschutz-Kompendiums unterliegen den [Nutzungsbedingungen des BSI](https://www.bsi.bund.de/DE/Service/Nutzungsbedingungen/Nutzungsbedingungen_node.html). Grisma ist kein Produkt des BSI und wird vom BSI weder geprüft noch empfohlen.

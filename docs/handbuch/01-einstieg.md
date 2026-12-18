@@ -2,7 +2,7 @@
 
 ## Anmeldung
 
-Basalt meldet dich über den Identity Provider deiner Organisation an (Keycloak, OpenID Connect). Rollen bestimmen, was du siehst und ändern darfst:
+Grisma meldet dich über den Identity Provider deiner Organisation an (Keycloak, OpenID Connect). Rollen bestimmen, was du siehst und ändern darfst:
 
 | Rolle | Darf |
 |---|---|
@@ -12,16 +12,16 @@ Basalt meldet dich über den Identity Provider deiner Organisation an (Keycloak,
 | ISB (`isb`) | alles im Mandanten inkl. Import, Kataloge, Löschen |
 | Administration (`grc-admin`) | wie ISB, zusätzlich Mandanteneinstellungen |
 
-Für Änderungen mit den Rollen ISB und Administration verlangt Basalt in der Regel eine Anmeldung mit zweitem Faktor.
+Für Änderungen mit den Rollen ISB und Administration verlangt Grisma in der Regel eine Anmeldung mit zweitem Faktor.
 
 ## Ersteinrichtung
 
-Beim allerersten Start meldet sich der Betreiber (Realm-Rolle `grc-admin`) an und beantwortet eine Frage: **Wer betreibt Basalt?**
+Beim allerersten Start meldet sich der Betreiber (Realm-Rolle `grc-admin`) an und beantwortet eine Frage: **Wer betreibt Grisma?**
 
-- **Eigenbetrieb**: Ihre Organisation betreibt Basalt selbst. Es gibt einen Mandanten, alle Personen Ihres Identity Providers gehören dazu. Externe Berater bekommen bei Ihnen ein Konto.
-- **Dienstleister**: Eine Beratung betreibt Basalt für mehrere Kunden. Jeder Kunde ist ein eigener, strikt getrennter Mandant; Kunden legt der Betreiber unter **Betrieb** an.
+- **Eigenbetrieb**: Ihre Organisation betreibt Grisma selbst. Es gibt einen Mandanten, alle Personen Ihres Identity Providers gehören dazu. Externe Berater bekommen bei Ihnen ein Konto.
+- **Dienstleister**: Eine Beratung betreibt Grisma für mehrere Kunden. Jeder Kunde ist ein eigener, strikt getrennter Mandant; Kunden legt der Betreiber unter **Betrieb** an.
 
-Zur Bestätigung fragt der Assistent den Einrichtungscode ab, den die IT bei der Installation erhalten hat. Bis dahin zeigt Basalt allen anderen nur den Hinweis, dass die Einrichtung aussteht. Das Modell lässt sich später unter **Betrieb** umstellen, z. B. wenn ein Dienstleister den Betrieb übernimmt.
+Zur Bestätigung fragt der Assistent den Einrichtungscode ab, den die IT bei der Installation erhalten hat. Bis dahin zeigt Grisma allen anderen nur den Hinweis, dass die Einrichtung aussteht. Das Modell lässt sich später unter **Betrieb** umstellen, z. B. wenn ein Dienstleister den Betrieb übernimmt.
 
 ## Aufbau der Oberfläche
 
@@ -47,7 +47,7 @@ Mit **Cmd/Ctrl+K** oder dem Suchfeld oben in der Navigation findest du jede Funk
 
 ## Hilfe
 
-**Hilfe** unten in der Navigation öffnet dieses Handbuch in Basalt, mit Suche über alle Kapitel. Es gehört immer zur installierten Version.
+**Hilfe** unten in der Navigation öffnet dieses Handbuch in Grisma, mit Suche über alle Kapitel. Es gehört immer zur installierten Version.
 
 ## Sprache
 
@@ -73,7 +73,7 @@ Benutzermenü → **Darstellung & Barrierefreiheit**. Alle Einstellungen gelten 
 
 *Einstellungen → E-Mail-Benachrichtigungen* (wenn der Betrieb den Mailversand eingerichtet hat). Du bekommst eine Mail, wenn dir jemand eine Anforderung zuweist oder dich in einem Kommentar mit @Name erwähnt, und auf Wunsch täglich oder wöchentlich eine Erinnerung an überfällige und in den nächsten 14 Tagen fällige Aufgaben – als ISB oder Administration auch an ein fälliges Access Review und an befristete Zugänge zu Informationsverbünden, die in den nächsten 14 Tagen enden. Endet dein eigener befristeter Zugriff, steht das ebenfalls in der Erinnerung. ISB, Administration und Auditoren erinnert sie außerdem an Audits, die in den nächsten 14 Tagen beginnen, auch an TISAX-Assessments. Jede Art lässt sich einzeln abschalten. Die Adresse kommt aus deinem Konto; mit *Testnachricht senden* prüfst du, ob Mails ankommen.
 
-**Kalender abonnieren** (*Einstellungen*): Basalt erzeugt eine geheime Adresse für Outlook, Apple oder Google Kalender. Das Abo enthält deine zugewiesenen Anforderungen mit Termin, als ISB, Administration oder Auditor auch Audits, und zwar nur aus Informationsverbünden, die du sehen darfst. Die Adresse wird einmal angezeigt. Eine neue Adresse ersetzt die alte, *Abo widerrufen* beendet es. Nach 30 Tagen ohne Anmeldung liefert die Adresse nichts mehr.
+**Kalender abonnieren** (*Einstellungen*): Grisma erzeugt eine geheime Adresse für Outlook, Apple oder Google Kalender. Das Abo enthält deine zugewiesenen Anforderungen mit Termin, als ISB, Administration oder Auditor auch Audits, und zwar nur aus Informationsverbünden, die du sehen darfst. Die Adresse wird einmal angezeigt. Eine neue Adresse ersetzt die alte, *Abo widerrufen* beendet es. Nach 30 Tagen ohne Anmeldung liefert die Adresse nichts mehr.
 
 ## Cockpit anpassen
 

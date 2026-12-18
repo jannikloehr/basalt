@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Follow-up of audit findings (ISO/IEC 27001 10.2): a deviation, or a note
@@ -352,7 +352,7 @@ func (s *Server) feststellungMelden(r *http.Request, f db.AuditPruefpunkt) {
 	if l := s.appLink("/aufgaben"); l != "" {
 		text += "\n\nMeine Aufgaben: " + l
 	}
-	s.benachrichtigen(context.WithoutCancel(r.Context()), p.TenantID, f.ZugewiesenAn, "zuweisung", "Neue Feststellung in Basalt: "+verbund, text)
+	s.benachrichtigen(context.WithoutCancel(r.Context()), p.TenantID, f.ZugewiesenAn, "zuweisung", "Neue Feststellung in Grisma: "+verbund, text)
 }
 
 // nachverfolgungZelle: follow-up state of a finding for the reports.

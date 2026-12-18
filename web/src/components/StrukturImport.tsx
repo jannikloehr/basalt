@@ -89,7 +89,7 @@ export function StrukturImport({
         </Code>
         <Text size="xs" c="dimmed">
           {t(
-            "Vorhandene Zielobjekte werden über CMDB-ID, Kürzel oder Name und Typ erkannt und aktualisiert; leere Zellen ändern nichts. Basalt löscht nichts: Was in der Datei fehlt, wird nur aufgeführt.",
+            "Vorhandene Zielobjekte werden über CMDB-ID, Kürzel oder Name und Typ erkannt und aktualisiert; leere Zellen ändern nichts. Grisma löscht nichts: Was in der Datei fehlt, wird nur aufgeführt.",
           )}
         </Text>
         <FileInput
@@ -129,7 +129,7 @@ export function StrukturImport({
               <Alert color="gray" title={t("Nicht mehr in der Datei")}>
                 <Text size="sm" mb={4}>
                   {t(
-                    "Diese Zielobjekte stammen aus einem früheren Import, fehlen aber jetzt. Basalt löscht sie nicht – bitte prüfen.",
+                    "Diese Zielobjekte stammen aus einem früheren Import, fehlen aber jetzt. Grisma löscht sie nicht – bitte prüfen.",
                   )}
                 </Text>
                 <Text size="sm">{vorschau.nichtInDatei.join(", ")}</Text>

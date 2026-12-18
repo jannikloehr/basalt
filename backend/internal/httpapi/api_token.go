@@ -17,9 +17,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // API tokens for integrations: a secret bound to one tenant and one role
@@ -29,7 +29,7 @@ import (
 // role that must sign in with a second factor. Only the SHA-256 is stored.
 
 const (
-	// apiTokenPraefix marks Basalt tokens, so they never reach the JWT
+	// apiTokenPraefix marks Grisma tokens, so they never reach the JWT
 	// check (and JWTs never reach the token lookup).
 	apiTokenPraefix = "bas_"
 	apiTokenLaenge  = len(apiTokenPraefix) + 43 // 32 random bytes, base64url
@@ -180,7 +180,7 @@ func (s *Server) deleteApiToken(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// mitApiToken authenticates requests carrying a Basalt API token and hands
+// mitApiToken authenticates requests carrying a Grisma API token and hands
 // all others to sonst (the sign-in token check).
 func (s *Server) mitApiToken(next, sonst http.Handler) http.Handler {
 	begrenzt := httprate.Limit(apiTokenJeMinute, time.Minute,

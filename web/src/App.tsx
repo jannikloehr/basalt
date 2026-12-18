@@ -84,7 +84,7 @@ export function App() {
         <Stack>
           <Text size="sm">
             {t(
-              "Für Änderungen mit deiner Rolle braucht Basalt eine Anmeldung mit zweitem Faktor. Deine aktuelle Sitzung enthält keinen – etwa weil du den zweiten Faktor gerade erst eingerichtet hast. Melde dich neu an; dabei fragt die Anmeldung den Code ab.",
+              "Für Änderungen mit deiner Rolle braucht Grisma eine Anmeldung mit zweitem Faktor. Deine aktuelle Sitzung enthält keinen – etwa weil du den zweiten Faktor gerade erst eingerichtet hast. Melde dich neu an; dabei fragt die Anmeldung den Code ab.",
             )}
           </Text>
           <Group justify="flex-end">

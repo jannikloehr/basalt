@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/jannikloehr/basalt/backend/internal/risiko"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/risiko"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // OSCAL System Security Plan (1.1.3) of a Verbund: target objects become
@@ -138,7 +138,7 @@ func oscalSSP(a *Archiv, d *VerbundDaten) ([]byte, error) {
 		"metadata": map[string]any{
 			"title": "System Security Plan – " + a.Verbund.Name, "last-modified": a.Erstellt.Format(time.RFC3339),
 			"version": a.Erstellt.Format("2006-01-02"), "oscal-version": "1.1.3",
-			"props": []oProp{{Name: "erstellt-mit", NS: oscalNS, Value: "Basalt"}},
+			"props": []oProp{{Name: "erstellt-mit", NS: oscalNS, Value: "Grisma"}},
 		},
 		"import-profile": map[string]string{"href": "#" + uuidV5(vid, "profile")},
 		"system-characteristics": map[string]any{

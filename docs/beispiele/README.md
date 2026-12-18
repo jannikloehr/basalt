@@ -1,16 +1,16 @@
 # Beispieldateien
 
-Vorlagen zum Anpassen. Jede Datei wird in den Tests importiert (`backend/internal/httpapi/beispiele_integration_test.go`), sie bleibt also mit dem Import von Basalt verträglich. Die Beispiele enthalten keine Inhalte des BSI oder anderer Herausgeber.
+Vorlagen zum Anpassen. Jede Datei wird in den Tests importiert (`backend/internal/httpapi/beispiele_integration_test.go`), sie bleibt also mit dem Import von Grisma verträglich. Die Beispiele enthalten keine Inhalte des BSI oder anderer Herausgeber.
 
 | Datei | Import über | Wofür |
 |---|---|---|
 | [eigener-katalog-ki.oscal.json](eigener-katalog-ki.oscal.json) | *Kataloge → Katalog importieren* | eigener Anforderungskatalog mit eigenen Gefährdungen (wie A5) |
 | [gefaehrdungen-ki.oscal.json](gefaehrdungen-ki.oscal.json) | *Kataloge → Katalog importieren*, Typ „Gefährdungsliste“ | eigenständige Gefährdungsliste |
-| [musterverbund-handwerk.basalt.json](musterverbund-handwerk.basalt.json) | *Import → Basalt-Archiv* | Musterverbund als Ausgangspunkt für einen Kunden |
+| [musterverbund-handwerk.grisma.json](musterverbund-handwerk.grisma.json) | *Import → Grisma-Archiv* | Musterverbund als Ausgangspunkt für einen Kunden |
 
 ## Eigener Katalog (OSCAL)
 
-Aufbau nach OSCAL 1.1 (`catalog` → `groups` → `controls`). Basalt liest:
+Aufbau nach OSCAL 1.1 (`catalog` → `groups` → `controls`). Grisma liest:
 
 - **Gruppe = Baustein.** `id` ist die Kennung (`KI.1`), `title` der Titel. Modelliert wird der Baustein über die Zielobjekt-Kategorie „KI.1 KI-Betrieb“, die du am Zielobjekt wählst.
 - **Control = Anforderung.** `id` ist die Kennung (`KI.1.A1`), `title` der Titel, der Teil `statement` der Anforderungstext, `guidance` die Erläuterung.
@@ -33,15 +33,15 @@ Der Import zeigt erst einen Probelauf (Anzahl Anforderungen, Bausteine, Gefährd
 
 Wie oben, aber nur Gruppen mit `"class": "threat"`. Beim Import den Typ **Gefährdungsliste** wählen. Alternativ als CSV mit den Spalten `Kennung;Titel;Text`.
 
-## Musterverbund (Basalt-Archiv)
+## Musterverbund (Grisma-Archiv)
 
-Das Format, das *Export → Basalt-Archiv* erzeugt. Für eine eigene Vorlage am einfachsten einen Verbund in Basalt anlegen und exportieren. Von Hand gilt:
+Das Format, das *Export → Grisma-Archiv* erzeugt. Für eine eigene Vorlage am einfachsten einen Verbund in Grisma anlegen und exportieren. Von Hand gilt:
 
-- `kataloge`: mitgelieferte Kataloge mit `"system": true` und ihrem Kürzel (`GSPP`, `NIS2`, `DORA`, `AISVS`); Basalt ordnet die aktuelle Fassung zu. Eigene Kataloge werden vollständig eingebettet (wie im Export).
+- `kataloge`: mitgelieferte Kataloge mit `"system": true` und ihrem Kürzel (`GSPP`, `NIS2`, `DORA`, `AISVS`); Grisma ordnet die aktuelle Fassung zu. Eigene Kataloge werden vollständig eingebettet (wie im Export).
 - `objekte`: `id` ist nur eine Referenz innerhalb der Datei; `typ` aus der Objekttyp-Liste (`geschaeftsprozess`, `information`, `anwendung`, `it_system`, `netz`, `raum`, …); `anzahl` > 1 für gleichartige Objekte.
 - `beziehungen`: `nutzt`, `laeuft_auf`, `angebunden_an`, `befindet_sich_in` usw.; unzulässige Kombinationen werden übersprungen und im Probelauf gemeldet.
 - `schutzbedarf`: Werte 2 = normal, 3 = hoch, 4 = sehr hoch, je Grundwert mit Begründung; vererbt wird nach dem Maximumprinzip.
-- `vorgehensweise`: `basis`, `standard` oder `kern`; ohne IT-Grundschutz-Katalog setzt Basalt „keine“.
+- `vorgehensweise`: `basis`, `standard` oder `kern`; ohne IT-Grundschutz-Katalog setzt Grisma „keine“.
 
 - `vorlage` (optional): `titel`, `herausgeber`, `version`, `quelle`, `hinweis`. Mit diesem Block wird die Datei beim Import zur gekennzeichneten Vorlage und erscheint unter *Aus Vorlage* zuerst.
 

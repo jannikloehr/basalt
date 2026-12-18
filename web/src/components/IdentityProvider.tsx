@@ -365,7 +365,7 @@ function Zuordnungen({
       </Group>
       <Text size="xs" c="dimmed">
         {t(
-          "Die Zuordnung gilt bei jeder Anmeldung neu: Wer beim Anbieter nicht mehr in der Gruppe ist, verliert die Rolle in Basalt. Administration, ISB und Beratung nur über einen Gruppen-Wert, nicht für alle Personen eines Anbieters.",
+          "Die Zuordnung gilt bei jeder Anmeldung neu: Wer beim Anbieter nicht mehr in der Gruppe ist, verliert die Rolle in Grisma. Administration, ISB und Beratung nur über einen Gruppen-Wert, nicht für alle Personen eines Anbieters.",
         )}
       </Text>
     </Stack>
@@ -457,7 +457,7 @@ export function IdentityProviderKarte({
                       multiline
                       maw={320}
                       label={t(
-                        "Ohne den Ablauf post-broker-mfa fragt Keycloak nach dieser Anmeldung keinen zweiten Faktor ab; Basalt weist Änderungen von Administration, ISB und Beratung dann ab. Abhilfe: deploy/keycloak/post-broker-mfa.sh und den Anbieter neu verbinden.",
+                        "Ohne den Ablauf post-broker-mfa fragt Keycloak nach dieser Anmeldung keinen zweiten Faktor ab; Grisma weist Änderungen von Administration, ISB und Beratung dann ab. Abhilfe: deploy/keycloak/post-broker-mfa.sh und den Anbieter neu verbinden.",
                       )}
                     >
                       <Badge size="xs" color="orange">

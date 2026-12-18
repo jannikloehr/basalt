@@ -30,7 +30,7 @@ const datum = (d: string | null) =>
   d ? new Date(d + "T00:00:00").toLocaleDateString(locale()) : "–";
 
 /** TISAX label of the Verbund: level, objectives, validity (three years
- * from the assessment); Basalt reminds 90 days before it expires. */
+ * from the assessment); Grisma reminds 90 days before it expires. */
 export function TisaxLabelKarte({
   vid,
   label,
@@ -80,7 +80,7 @@ export function TisaxLabelKarte({
           ) : (
             <Text size="sm" c="dimmed" maw={640}>
               {t(
-                "Noch kein Label erfasst. Mit Assessment-Datum und Gültigkeit erinnert Basalt 90 Tage vor dem Ablauf an das Re-Assessment (Erinnerungsmail, Kalender, Portfolio).",
+                "Noch kein Label erfasst. Mit Assessment-Datum und Gültigkeit erinnert Grisma 90 Tage vor dem Ablauf an das Re-Assessment (Erinnerungsmail, Kalender, Portfolio).",
               )}
             </Text>
           )}

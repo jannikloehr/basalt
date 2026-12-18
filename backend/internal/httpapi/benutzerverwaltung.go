@@ -12,9 +12,9 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Person management of a tenant (Personen → Benutzer verwalten): create
@@ -59,7 +59,7 @@ type VerwaltetePerson struct {
 	NurHier   bool `json:"nurHier"`
 	Betreiber bool `json:"betreiber"`
 	Ich       bool `json:"ich"`
-	// Eigen: created in Basalt by this tenant (account-wide actions
+	// Eigen: created in Grisma by this tenant (account-wide actions
 	// allowed when it belongs to this tenant alone).
 	Eigen bool `json:"eigen"`
 	// Privilegiert: rights to administer the realm, or a service account –
@@ -80,10 +80,10 @@ var (
 	errSchonMitglied  = errors.New("Die Person gehört schon zu diesem Mandanten – ändere ihre Rolle")
 	errKeinMitglied   = errors.New("Die Person gehört nicht zu diesem Mandanten")
 	errBetreiberKonto = errors.New("Konten des Betriebs (Realm-Rolle grc-admin) ändert nur der Betrieb")
-	errDienstkonto    = errors.New("Dienstkonten ändert Basalt nicht")
+	errDienstkonto    = errors.New("Dienstkonten ändert Grisma nicht")
 	errNichtEigen     = errors.New("Kennwort, zweiten Faktor und Sperre ändert ihr nur bei Konten, die ihr hier angelegt habt und die nur zu diesem Mandanten gehören – sonst der Betrieb")
 	errKontoVorhanden = errors.New("Ein Konto mit diesem Benutzernamen oder dieser E-Mail gibt es schon – bestehende Konten ordnet der Betrieb einem Mandanten zu")
-	errRestrolle      = errors.New("Die Person hat hier noch eine Rolle über eine Gruppe oder Realm-Rolle, die Basalt nicht ändert – das passt der Betrieb in Keycloak an")
+	errRestrolle      = errors.New("Die Person hat hier noch eine Rolle über eine Gruppe oder Realm-Rolle, die Grisma nicht ändert – das passt der Betrieb in Keycloak an")
 )
 
 // zuweisbareRollen: the tenant roles this person may give.
@@ -182,7 +182,7 @@ func (s *Server) getBenutzerverwaltung(w http.ResponseWriter, r *http.Request) {
 	kc := s.Options.Keycloak
 	out := BenutzerverwaltungStatus{Betrieb: p.Betrieb, Rollen: zuweisbareRollen(p), Personen: []VerwaltetePerson{}, IchBetreiber: p.Betreiber}
 	if kc == nil {
-		out.Hinweis = "Basalt hat keinen Zugang zur Keycloak-Verwaltung (Helm: betrieb.keycloakProvisioning). Personen legt der Betrieb dann in Keycloak an."
+		out.Hinweis = "Grisma hat keinen Zugang zur Keycloak-Verwaltung (Helm: betrieb.keycloakProvisioning). Personen legt der Betrieb dann in Keycloak an."
 		writeJSON(w, http.StatusOK, out)
 		return
 	}
@@ -246,7 +246,7 @@ func (s *Server) keycloakFehler(w http.ResponseWriter, r *http.Request, err erro
 
 // rolleSetzen makes rolle the only role of the account in this tenant
 // ("" removes it from the tenant) and checks the result: a role that comes
-// from somewhere Basalt does not change (a group outside the tenant groups,
+// from somewhere Grisma does not change (a group outside the tenant groups,
 // a composite role) is reported instead of silently left in place.
 // abmelden ends the sessions (on a change or removal, not when adding).
 func (s *Server) rolleSetzen(r *http.Request, p auth.Principal, x *keycloak.Person, rolle string, abmelden bool) error {
@@ -527,7 +527,7 @@ func (s *Server) verwaltetePersonLaden(w http.ResponseWriter, r *http.Request, k
 	return x, v, true
 }
 
-// rollenFehler: a role Basalt cannot remove (409), else Keycloak.
+// rollenFehler: a role Grisma cannot remove (409), else Keycloak.
 func (s *Server) rollenFehler(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, errRestrolle) {
 		writeProblem(w, http.StatusConflict, err.Error())

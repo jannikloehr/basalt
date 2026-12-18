@@ -46,7 +46,7 @@ So wendest du ihn an:
 ## Katalog-Updates
 
 Es gibt zwei Wege zu einer neuen Katalogversion:
-- Eine neue Basalt-Version bringt z. B. eine neue Ausgabe von Grundschutz++ mit.
+- Eine neue Grisma-Version bringt z. B. eine neue Ausgabe von Grundschutz++ mit.
 - Du importierst einen eigenen Katalog mit gleichem Kürzel und neuer Version erneut.
 
 Die neue Version gilt dann als „aktuell“. Bestehende Informationsverbünde bleiben auf ihrer bisherigen Version, bis du sie umstellst. So ändert sich nichts unbemerkt.
@@ -56,7 +56,7 @@ Gibt es für einen Katalog eines Verbunds eine neuere Version, erscheint ein Hin
 - **Geändert:** Anforderungen mit neuem Titel, Text oder Modalverb, zu denen der Verbund schon etwas dokumentiert hat. Ihre Umsetzung wird übernommen und mit „bitte prüfen“ markiert.
 - **Entfallen:** Anforderungen ohne Nachfolger, zu denen der Verbund etwas dokumentiert hat. Die Dokumentation bleibt gespeichert, erscheint aber nicht mehr im Check.
 
-Beim Umstellen (Bearbeitungsrecht nötig) übernimmt Basalt über die Kennung:
+Beim Umstellen (Bearbeitungsrecht nötig) übernimmt Grisma über die Kennung:
 - Umsetzung, Zuständigkeit und Nachweise
 - Ausnahmen der Modellierung
 - TISAX-Bewertungen

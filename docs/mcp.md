@@ -1,10 +1,10 @@
 # MCP-Schnittstelle (Model Context Protocol)
 
-Basalt stellt unter `/api/v1/mcp` einen MCP-Server bereit (Streamable HTTP, zustandslos, JSON-Antworten). KI-Assistenten wie Claude können damit die ISMS-Daten **des angemeldeten Mandanten lesen** – etwa um den Stand des IT-Grundschutz-Checks zusammenzufassen, offene MUSS-Anforderungen zu finden oder Risiken zu erläutern.
+Grisma stellt unter `/api/v1/mcp` einen MCP-Server bereit (Streamable HTTP, zustandslos, JSON-Antworten). KI-Assistenten wie Claude können damit die ISMS-Daten **des angemeldeten Mandanten lesen** – etwa um den Stand des IT-Grundschutz-Checks zusammenzufassen, offene MUSS-Anforderungen zu finden oder Risiken zu erläutern.
 
 ## Sicherheit
 
-- **Gleiche Anmeldung wie die API:** Jeder Aufruf braucht ein gültiges OIDC-Zugriffstoken (Keycloak) oder einen API-Token von Basalt (*Verwaltung → Schnittstellen*, siehe [Handbuch Kapitel 16](handbuch/16-schnittstellen.md)) im Header `Authorization: Bearer …`. Ohne Token antwortet der Server mit 401.
+- **Gleiche Anmeldung wie die API:** Jeder Aufruf braucht ein gültiges OIDC-Zugriffstoken (Keycloak) oder einen API-Token von Grisma (*Verwaltung → Schnittstellen*, siehe [Handbuch Kapitel 16](handbuch/16-schnittstellen.md)) im Header `Authorization: Bearer …`. Ohne Token antwortet der Server mit 401.
 - **Rollen:** alle Lese-Rollen (`reader`, `auditor`, `editor`, `isb`, `grc-admin`).
 - **Mandantentrennung:** Je Anfrage wird ein eigener MCP-Server erzeugt, der an den Aufrufer gebunden ist; jede Abfrage läuft in dessen Mandanten mit Row-Level-Security. Ein Werkzeug kann keine Daten eines anderen Mandanten sehen (getestet).
 - **Nur lesend:** Alle Werkzeuge sind als `readOnlyHint` markiert und ändern nichts. Deshalb gilt die MFA-Pflicht für Änderungen hier nicht. Ein künftiges schreibendes Werkzeug muss MFA selbst prüfen.
@@ -30,8 +30,8 @@ Basalt stellt unter `/api/v1/mcp` einen MCP-Server bereit (Streamable HTTP, zust
 Am einfachsten ist ein API-Token mit der Rolle *Lesen* (*Verwaltung → Schnittstellen*); er sieht keine eingeschränkten Informationsverbünde. Alternativ holt man ein Zugriffstoken über einen Keycloak-Client des Realms (eigener öffentlicher Client mit kurzer Token-Laufzeit, z. B. per Device-Flow); dann gelten die Rechte der Person. Beispiel für Claude Code:
 
 ```sh
-claude mcp add --transport http basalt https://basalt.example.org/api/v1/mcp \
-  --header "Authorization: Bearer $BASALT_TOKEN"
+claude mcp add --transport http grisma https://grisma.example.org/api/v1/mcp \
+  --header "Authorization: Bearer $GRISMA_TOKEN"
 ```
 
 Andere MCP-Clients werden analog mit der URL und dem Header konfiguriert. Tokens nie in Repositories oder geteilte Konfigurationen schreiben.

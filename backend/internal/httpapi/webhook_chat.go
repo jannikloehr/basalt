@@ -10,8 +10,8 @@ import (
 )
 
 // Chat webhooks (Slack and compatible, Microsoft Teams Workflows): a short
-// German summary instead of Basalt's JSON. Like the JSON it names only the
-// kinds and numbers of changes and links to Basalt – no names, no contents
+// German summary instead of Grisma's JSON. Like the JSON it names only the
+// kinds and numbers of changes and links to Grisma – no names, no contents
 // and not who changed what: a chat channel has its own audience.
 
 var chatTypName = map[string][2]string{ // singular, plural
@@ -37,11 +37,11 @@ var chatTypName = map[string][2]string{ // singular, plural
 
 var chatAktion = map[string]string{"create": "neu", "update": "geändert", "delete": "gelöscht", "restore": "wiederhergestellt"}
 
-// chatText summarises a delivery, e.g. "Basalt: 4 Änderungen in einem
+// chatText summarises a delivery, e.g. "Grisma: 4 Änderungen in einem
 // Informationsverbund – Zielobjekte: 2 neu, 1 geändert; Risiko: 1 geändert".
 func (s *Server) chatText(msg WebhookNachricht) string {
 	if msg.Typ == "ping" {
-		return "Basalt: Testnachricht – dieser Kanal erhält ab jetzt Hinweise auf Änderungen."
+		return "Grisma: Testnachricht – dieser Kanal erhält ab jetzt Hinweise auf Änderungen."
 	}
 	type zaehler struct {
 		typ    string
@@ -80,7 +80,7 @@ func (s *Server) chatText(msg WebhookNachricht) string {
 	}
 	wo := "einem Informationsverbund"
 	if len(verbuende) == 0 {
-		wo = "Basalt"
+		wo = "Grisma"
 	}
 	if len(verbuende) > 1 {
 		wo = fmt.Sprintf("%d Informationsverbünden", len(verbuende))
@@ -91,8 +91,8 @@ func (s *Server) chatText(msg WebhookNachricht) string {
 		wort = "Änderung"
 	}
 	text := fmt.Sprintf("%d %s in %s – %s", n, wort, wo, strings.Join(teile, "; "))
-	if wo != "Basalt" {
-		text = "Basalt: " + text
+	if wo != "Grisma" {
+		text = "Grisma: " + text
 	}
 	link := s.appLink("/")
 	if len(verbuende) == 1 {

@@ -1,6 +1,6 @@
 # Betriebshandbuch
 
-Was der Betreiber einer Basalt-Installation einrichten muss. Die Anwendung erzwingt sichere Voreinstellungen, Infrastruktur und Identity Provider liegen aber in der Hand des Betreibers.
+Was der Betreiber einer Grisma-Installation einrichten muss. Die Anwendung erzwingt sichere Voreinstellungen, Infrastruktur und Identity Provider liegen aber in der Hand des Betreibers.
 
 ## Datenbank (PostgreSQL ≥ 15)
 
@@ -30,21 +30,21 @@ CREATE DATABASE grc OWNER grc_owner;
 
 Die Vorlage `deploy/keycloak/grc-realm.json` enthält die gehärtete Realm-Konfiguration. Zusätzlich richtet der Betreiber ein:
 
-- **MFA:** Die Vorlage bringt den Browser-Flow `browser-mfa` mit: Wer die Realm-Rolle `mfa-pflicht` trägt (Teilrolle von `grc-admin`, `isb` und `berater`), meldet sich nur mit zweitem Faktor (TOTP, SHA-256) an. Bei eigener Föderation prüfen, dass die Rolle über das Gruppen-Mapping ankommt; Basalt weist Änderungen dieser Rollen ohne zweiten Faktor zusätzlich ab (`GRC_MFA_PFLICHT`).
-- **Föderation:** Entra ID, OIDC- und SAML-Anbieter bindet der Betrieb in Basalt an (*Betrieb → Anmeldung über Identity Provider*, mit Gruppenzuordnung auf Rollen); AD/LDAP als User Federation direkt in Keycloak. Nach einer Anmeldung über einen Anbieter verlangt der Ablauf `post-broker-mfa` für Rollen mit `mfa-pflicht` einen zweiten Faktor – neue Realms aus der Vorlage haben ihn, bestehende ergänzt `deploy/keycloak/post-broker-mfa.sh`.
+- **MFA:** Die Vorlage bringt den Browser-Flow `browser-mfa` mit: Wer die Realm-Rolle `mfa-pflicht` trägt (Teilrolle von `grc-admin`, `isb` und `berater`), meldet sich nur mit zweitem Faktor (TOTP, SHA-256) an. Bei eigener Föderation prüfen, dass die Rolle über das Gruppen-Mapping ankommt; Grisma weist Änderungen dieser Rollen ohne zweiten Faktor zusätzlich ab (`GRC_MFA_PFLICHT`).
+- **Föderation:** Entra ID, OIDC- und SAML-Anbieter bindet der Betrieb in Grisma an (*Betrieb → Anmeldung über Identity Provider*, mit Gruppenzuordnung auf Rollen); AD/LDAP als User Federation direkt in Keycloak. Nach einer Anmeldung über einen Anbieter verlangt der Ablauf `post-broker-mfa` für Rollen mit `mfa-pflicht` einen zweiten Faktor – neue Realms aus der Vorlage haben ihn, bestehende ergänzt `deploy/keycloak/post-broker-mfa.sh`.
 - **Redirect-URIs** des Clients `grc-web` auf die echte Domain setzen (exakt, ohne Wildcards).
 - **Events** an das SIEM weiterleiten (Event Listener) und die Admin-Konsole nur aus dem Admin-Netz erreichbar machen.
 - **Keycloak selbst** härten: Produktionsmodus, TLS, eigene Datenbank, regelmäßige Updates.
-- **Anmeldeseite im Basalt-Design** (optional): Das Login-Theme `basalt` (`deploy/keycloak/themes/basalt`, Ableitung von Keycloaks `keycloak.v2`, nur CSS und Texte, deshalb update-fest) zeigt Logo, Claim und die Basalt-Farben, deutsch und englisch. Installation entweder als Verzeichnis unter `/opt/keycloak/themes/basalt` oder als JAR: `sh deploy/keycloak/theme-jar.sh` erzeugt `basalt-keycloak-theme.jar` für `/opt/keycloak/providers/` (danach `kc.sh build`, beim Keycloak-Operator über ein eigenes Image oder ein Volume). Die Realm-Vorlage wählt das Theme bereits aus (`loginTheme`); fehlt es, nimmt Keycloak das Standard-Theme und meldet das im Log. Für einen bestehenden Realm: *Realm-Einstellungen → Themes → Login-Theme: basalt*.
+- **Anmeldeseite im Grisma-Design** (optional): Das Login-Theme `grisma` (`deploy/keycloak/themes/grisma`, Ableitung von Keycloaks `keycloak.v2`, nur CSS und Texte, deshalb update-fest) zeigt Logo, Claim und die Grisma-Farben, deutsch und englisch. Installation entweder als Verzeichnis unter `/opt/keycloak/themes/grisma` oder als JAR: `sh deploy/keycloak/theme-jar.sh` erzeugt `grisma-keycloak-theme.jar` für `/opt/keycloak/providers/` (danach `kc.sh build`, beim Keycloak-Operator über ein eigenes Image oder ein Volume). Die Realm-Vorlage wählt das Theme bereits aus (`loginTheme`); fehlt es, nimmt Keycloak das Standard-Theme und meldet das im Log. Für einen bestehenden Realm: *Realm-Einstellungen → Themes → Login-Theme: grisma*.
 
 ## Ersteinrichtung und Betriebsmodell
 
-Beim ersten Start legt der Betreiber fest, wer Basalt betreibt:
+Beim ersten Start legt der Betreiber fest, wer Grisma betreibt:
 
 | Betriebsmodell | Wann | Mandanten | Zugehörigkeit |
 |---|---|---|---|
-| **Eigenbetrieb** | Die Organisation betreibt Basalt selbst (eigener Server, eigene Cloud) | genau einer | alle Personen des Identity Providers, Rollen als Realm-Rollen |
-| **Dienstleister** | Eine Beratung oder ein IT-Dienstleister betreibt Basalt für mehrere Kunden | je Kunde einer, im Register | Gruppen `/tenants/<kennung>` und Rollen-Untergruppen (siehe `docs/rollen.md`) |
+| **Eigenbetrieb** | Die Organisation betreibt Grisma selbst (eigener Server, eigene Cloud) | genau einer | alle Personen des Identity Providers, Rollen als Realm-Rollen |
+| **Dienstleister** | Eine Beratung oder ein IT-Dienstleister betreibt Grisma für mehrere Kunden | je Kunde einer, im Register | Gruppen `/tenants/<kennung>` und Rollen-Untergruppen (siehe `docs/rollen.md`) |
 
 Zwei Wege:
 
@@ -63,12 +63,12 @@ Unter **Betrieb** verwaltet der Betreiber danach:
 
 Jeder Kunde braucht in Keycloak die Gruppe `/tenants/<kennung>` mit den Rollen-Untergruppen `grc-admin`, `isb`, `editor`, `berater`, `auditor`, `reader`; `grc-admin`, `isb` und `berater` tragen die Realm-Rolle `mfa-pflicht`. Zwei Wege:
 
-- **Skript (Standard, ohne Rechte für Basalt):** Auf der Seite **Betrieb** je Mandant `keycloak-<kennung>.sh` herunterladen und mit einer Admin-Sitzung von `kcadm.sh` ausführen (`REALM=…` und `KCADM=…` optional). Das Skript ist idempotent.
-- **Automatisch:** Basalt legt die Gruppen beim Anlegen des Mandanten selbst an (und auf Knopfdruck nachträglich). Dafür einen Service-Account mit `deploy/keycloak/provisioning-client.sh` anlegen und `GRC_KEYCLOAK_ADMIN_URL`, `GRC_KEYCLOAK_CLIENT_ID`, `GRC_KEYCLOAK_CLIENT_SECRET` setzen (Helm: `betrieb.keycloakProvisioning`). Der Account braucht `query-groups`, `view-realm` und `manage-users` aus `realm-management`, für die Anbindung von Identity Providers aus Basalt zusätzlich `manage-identity-providers` und `view-identity-providers` (Standard des Skripts; `IDP=0` lässt sie weg). Das Skript legt ihn ohne „Full scope allowed“ an, sodass nur diese Rollen im Token stehen. Mit dem Account verwalten Administration und ISB die Personen ihres Mandanten in Basalt (*Personen & Rechte → Benutzer verwalten*), der Betrieb die Identity Provider (*Betrieb*). **Abwägung:** `manage-users` erlaubt auch Benutzer- und Rollenänderungen im Realm; wird der API-Server kompromittiert, reicht das bis in Keycloak. Wer das nicht will, bleibt beim Skript oder schränkt den Account mit den feingranularen Admin-Berechtigungen von Keycloak (v2) auf Gruppen ein. HTTPS ist Pflicht, außer mit `GRC_OIDC_ALLOW_INSECURE_JWKS` im Cluster.
+- **Skript (Standard, ohne Rechte für Grisma):** Auf der Seite **Betrieb** je Mandant `keycloak-<kennung>.sh` herunterladen und mit einer Admin-Sitzung von `kcadm.sh` ausführen (`REALM=…` und `KCADM=…` optional). Das Skript ist idempotent.
+- **Automatisch:** Grisma legt die Gruppen beim Anlegen des Mandanten selbst an (und auf Knopfdruck nachträglich). Dafür einen Service-Account mit `deploy/keycloak/provisioning-client.sh` anlegen und `GRC_KEYCLOAK_ADMIN_URL`, `GRC_KEYCLOAK_CLIENT_ID`, `GRC_KEYCLOAK_CLIENT_SECRET` setzen (Helm: `betrieb.keycloakProvisioning`). Der Account braucht `query-groups`, `view-realm` und `manage-users` aus `realm-management`, für die Anbindung von Identity Providers aus Grisma zusätzlich `manage-identity-providers` und `view-identity-providers` (Standard des Skripts; `IDP=0` lässt sie weg). Das Skript legt ihn ohne „Full scope allowed“ an, sodass nur diese Rollen im Token stehen. Mit dem Account verwalten Administration und ISB die Personen ihres Mandanten in Grisma (*Personen & Rechte → Benutzer verwalten*), der Betrieb die Identity Provider (*Betrieb*). **Abwägung:** `manage-users` erlaubt auch Benutzer- und Rollenänderungen im Realm; wird der API-Server kompromittiert, reicht das bis in Keycloak. Wer das nicht will, bleibt beim Skript oder schränkt den Account mit den feingranularen Admin-Berechtigungen von Keycloak (v2) auf Gruppen ein. HTTPS ist Pflicht, außer mit `GRC_OIDC_ALLOW_INSECURE_JWKS` im Cluster.
 
 **Ab Keycloak 26.8.2** nimmt die Admin-API nur Tokens an, die über den eingebauten Client-Scope `kc-admin-api` ausgestellt wurden (sonst 401). Das Skript ordnet den Scope dem Service-Account als Standard-Scope zu; bei einem bereits angelegten Account das Skript erneut ausführen oder den Scope in der Admin-Konsole unter *Clients → grc-provisioning → Client scopes* hinzufügen.
 
-Angelegte Gruppen protokolliert Basalt als Sicherheitsereignis `keycloak_gruppen_angelegt`. Personen ordnet der Betreiber weiterhin in Keycloak (oder im angebundenen Verzeichnis) zu.
+Angelegte Gruppen protokolliert Grisma als Sicherheitsereignis `keycloak_gruppen_angelegt`. Personen ordnet der Betreiber weiterhin in Keycloak (oder im angebundenen Verzeichnis) zu.
 
 Der Betreiber braucht keine Mitgliedschaft in einem Kunden-Mandanten, um das Register zu pflegen; Kundendaten sieht er nur über eine solche Mitgliedschaft. Änderungen protokolliert der Server als Sicherheitsereignisse `einrichtung_abgeschlossen`, `einrichtung_code_falsch`, `mandant_angelegt`, `mandant_geaendert` und `betrieb_geaendert`. Andere Replikas übernehmen Änderungen am Register nach spätestens 15 Sekunden.
 
@@ -98,14 +98,14 @@ Das Helm-Chart setzt diese Matrix als NetworkPolicies um (`networkPolicy.*`). Di
 
 ## E-Mail-Benachrichtigungen
 
-Optional. Basalt verschickt Text-Mails bei Zuweisungen, bei @Erwähnungen in Kommentaren und als Erinnerung an überfällige oder bald fällige Aufgaben sowie an ein fälliges Access Review. Jede Person stellt unter *Einstellungen → E-Mail-Benachrichtigungen* ein, was sie bekommt (Standard: Zuweisung und Erwähnung an, Erinnerung wöchentlich), und kann sich eine Testnachricht schicken.
+Optional. Grisma verschickt Text-Mails bei Zuweisungen, bei @Erwähnungen in Kommentaren und als Erinnerung an überfällige oder bald fällige Aufgaben sowie an ein fälliges Access Review. Jede Person stellt unter *Einstellungen → E-Mail-Benachrichtigungen* ein, was sie bekommt (Standard: Zuweisung und Erwähnung an, Erinnerung wöchentlich), und kann sich eine Testnachricht schicken.
 
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `GRC_SMTP_HOST` | leer (aus) | SMTP-Relay der Organisation |
 | `GRC_SMTP_PORT` | 587 | |
 | `GRC_SMTP_TLS` | `starttls` | `starttls`, `tls` (implizit, meist Port 465) oder `none` (nur Entwicklung; Sicherheitsereignis `relaxed_config`) |
-| `GRC_SMTP_FROM` | – (Pflicht) | Absender, z. B. `Basalt <basalt@example.org>` |
+| `GRC_SMTP_FROM` | – (Pflicht) | Absender, z. B. `Grisma <grisma@example.org>` |
 | `GRC_SMTP_USER`, `GRC_SMTP_PASSWORD` bzw. `GRC_SMTP_PASSWORD_FILE` | leer | Anmeldung am Relay (PLAIN, nur über TLS) |
 | `GRC_APP_URL` | leer | öffentliche Adresse der Oberfläche für Links in Mails (Helm setzt `https://<host>`) |
 | `GRC_ERINNERUNG_INTERVALL` | `1h` | wie oft Erinnerungen geprüft werden |
@@ -131,7 +131,7 @@ Helm: `mail.host`, `mail.from`, `mail.port`, `mail.tls`, `mail.user`, `mail.exis
 
 ## Kalender-Abo
 
-Kalender-Apps rufen `GET /api/v1/kalender/<geheimnis>.ics` ohne Anmeldung ab; die Adresse selbst authentifiziert. Basalt speichert nur den SHA-256 des Geheimnisses, schwärzt es im eigenen Log und begrenzt Abrufe auf 60 je Minute und IP. **Der Ingress-Controller protokolliert die volle URL:** dort den Pfad `/api/v1/kalender/` maskieren oder die Zugriffslogs entsprechend schützen. Abos enden 30 Tage nach der letzten Anmeldung der Person; beim Offboarding entfernt das Löschen des Mandanten sie mit.
+Kalender-Apps rufen `GET /api/v1/kalender/<geheimnis>.ics` ohne Anmeldung ab; die Adresse selbst authentifiziert. Grisma speichert nur den SHA-256 des Geheimnisses, schwärzt es im eigenen Log und begrenzt Abrufe auf 60 je Minute und IP. **Der Ingress-Controller protokolliert die volle URL:** dort den Pfad `/api/v1/kalender/` maskieren oder die Zugriffslogs entsprechend schützen. Abos enden 30 Tage nach der letzten Anmeldung der Person; beim Offboarding entfernt das Löschen des Mandanten sie mit.
 
 ## Backup und Wiederherstellung
 
@@ -167,20 +167,20 @@ Zusätzlich zum SIEM kann ein Zeitstempeldienst (Time Stamp Authority, TSA) jede
 |---|---|---|
 | `GRC_TSA_URL` | `api.timestamp.url` | Adresse des Dienstes; leer schaltet ab. http genügt, die Antwort ist signiert. |
 | `GRC_TSA_INTERVAL` | `api.timestamp.interval` | Abstand der Runden (Standard `24h`, mindestens `1m`). Je Runde wird jeder Mandant gestempelt, dessen Kopf sich bewegt hat. |
-| `GRC_TSA_CA` | `api.timestamp.caSecret` (Schlüssel `ca.pem`) | Wurzelzertifikate des Dienstes. Ohne sie prüft Basalt nur die Signatur mit dem mitgelieferten Zertifikat („Zertifikat nicht gegen CA geprüft“). |
+| `GRC_TSA_CA` | `api.timestamp.caSecret` (Schlüssel `ca.pem`) | Wurzelzertifikate des Dienstes. Ohne sie prüft Grisma nur die Signatur mit dem mitgelieferten Zertifikat („Zertifikat nicht gegen CA geprüft“). |
 | `GRC_TSA_USER`, `GRC_TSA_PASSWORD` | `api.timestamp.credentialsSecret` (`username`, `password`) | für Dienste mit Konto (Basic Auth) |
 
 Für Prüfungen in Deutschland ist ein **qualifizierter Zeitstempeldienst nach eIDAS** (z. B. von einem Vertrauensdiensteanbieter der EU-Vertrauensliste) der stärkste Nachweis; zum Ausprobieren genügen freie Dienste wie `https://freetsa.org/tsr` oder `http://timestamp.digicert.com`. An den Dienst geht nur ein SHA-256-Hash, keine Inhalte.
 
 Bei mehreren Repliken fragt nur eine den Dienst an (Advisory Lock). Ist der Dienst nicht erreichbar, steht `audit time stamp failed` im Log, und die nächste Runde versucht es erneut. Jeder gespeicherte Stempel erscheint als Sicherheitsereignis `audit_zeitstempel`.
 
-**Prüfen ohne Basalt:** Im Änderungsprotokoll unter *Alle Zeitstempel* je Stempel *Antwort* (`.tsr`) und *Daten* (`.txt`) herunterladen. Die Daten sind der Text `basalt-audit-v1|<Mandant>|<Ereignis-ID>|<Hash hex>`.
+**Prüfen ohne Grisma:** Im Änderungsprotokoll unter *Alle Zeitstempel* je Stempel *Antwort* (`.tsr`) und *Daten* (`.txt`) herunterladen. Die Daten sind der Text `basalt-audit-v1|<Mandant>|<Ereignis-ID>|<Hash hex>`.
 
 ```sh
-openssl ts -verify -in basalt-zeitstempel-123.tsr -data basalt-zeitstempel-123.txt -CAfile tsa-ca.pem
+openssl ts -verify -in grisma-zeitstempel-123.tsr -data grisma-zeitstempel-123.txt -CAfile tsa-ca.pem
 ```
 
-Basalt vergleicht jeden Stempel zusätzlich mit der Kette, wie sie heute in der Datenbank steht: **bestätigt** (gleicher Hash an derselben Stelle), **Kette weicht ab** oder **Eintrag fehlt** (Manipulation), **archiviert** (mit `grc audit-archiv` ausgelagert; der Stempel bestätigt dann die Archivdatei). Stempel bleiben bei der Archivierung erhalten; das Offboarding eines Mandanten löscht sie mit.
+Grisma vergleicht jeden Stempel zusätzlich mit der Kette, wie sie heute in der Datenbank steht: **bestätigt** (gleicher Hash an derselben Stelle), **Kette weicht ab** oder **Eintrag fehlt** (Manipulation), **archiviert** (mit `grc audit-archiv` ausgelagert; der Stempel bestätigt dann die Archivdatei). Stempel bleiben bei der Archivierung erhalten; das Offboarding eines Mandanten löscht sie mit.
 
 ## Zwei-Faktor-Anmeldung
 

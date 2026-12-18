@@ -1,7 +1,7 @@
 #!/bin/sh
 # Baut die Images aus dem Arbeitsstand in einer Azure Container Registry
 # (az acr build, ohne lokales Docker): deploy/aks/acr-build.sh <acr> <tag>
-# Beispiel: deploy/aks/acr-build.sh basaltdevjl01 dev-$(git rev-parse --short HEAD)
+# Beispiel: deploy/aks/acr-build.sh grismadevjl01 dev-$(git rev-parse --short HEAD)
 #
 # ACR-Tasks bauen ohne BuildKit: kein zweiter Build-Kontext und kein
 # COPY --chmod. Für das Web-Image legt das Skript deshalb das Handbuch in

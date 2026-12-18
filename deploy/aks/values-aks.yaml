@@ -1,11 +1,11 @@
 # Example values for Azure Kubernetes Service (docs/aks.md). Replace the
 # example.org names and the address ranges with those of your setup.
-host: basalt.example.org
+host: grisma.example.org
 
 image:
   # Images mirrored to the Azure Container Registry attached to the cluster
   # (az aks update --attach-acr): no pull secret needed.
-  registry: basaltacr.azurecr.io/jannikloehr
+  registry: grismaacr.azurecr.io/jannikloehr
   # Pin the release digests (from the release notes):
   # apiDigest: sha256:…
   # webDigest: sha256:…
@@ -37,14 +37,14 @@ gateway:
   enabled: true
   create: true
   className: approuting-istio
-  tlsSecretName: basalt-tls
+  tlsSecretName: grisma-tls
 
 networkPolicy:
   enabled: true                # needs a policy engine: Azure CNI powered by Cilium or Calico
   # The gateway proxy runs in the namespace of the Gateway (here: the
   # release namespace).
   ingressNamespaceSelector:
-    kubernetes.io/metadata.name: basalt
+    kubernetes.io/metadata.name: grisma
   # Delegated subnet of the Flexible Server (private access).
   database:
     - ipBlock: { cidr: 10.20.1.0/24 }

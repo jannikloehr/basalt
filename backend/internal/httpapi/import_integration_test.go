@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 const testVNA = `<?xml version="1.0" encoding="UTF-8"?>
@@ -175,7 +175,7 @@ func TestImportVNA(t *testing.T) {
 	if u, ok := m.Umsetzung["verbund:"+findAnf(m, "ISMS.1.A1")]; !ok || u.Beschreibung != "Leitlinie unterschrieben" {
 		t.Errorf("umsetzung detail: %+v", u)
 	}
-	// Modelled in verinice on the business process, not by Basalt's rules:
+	// Modelled in verinice on the business process, not by Grisma's rules:
 	// kept as manual addition.
 	if res.Verbuende[0].Hinzugefuegt != 1 {
 		t.Errorf("hinzugefuegt: %d", res.Verbuende[0].Hinzugefuegt)

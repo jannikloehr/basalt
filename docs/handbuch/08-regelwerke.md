@@ -6,7 +6,7 @@ Erscheint, sobald dem Verbund ein ISO-27001-Katalog zugeordnet ist. Je Control a
 
 ## TISAX (VDA ISA)
 
-Den lizenzierten ISA-Fragebogen (Excel) importierst du unter *Import → Eigene Bausteine / Kataloge* mit dem Typ `tisax` und wählst ihn für den Verbund aus. Danach erscheint **TISAX (ISA)**: Reifegrad 0–5 je Kontrolle, Ziel 3 (etabliert). Vorschläge kommen aus dem IT-Grundschutz-Check über die ISO-27001-Verweise des ISA. Report: „ISA-Ergebnis“. Der ISA selbst wird nicht mit Basalt ausgeliefert.
+Den lizenzierten ISA-Fragebogen (Excel) importierst du unter *Import → Eigene Bausteine / Kataloge* mit dem Typ `tisax` und wählst ihn für den Verbund aus. Danach erscheint **TISAX (ISA)**: Reifegrad 0–5 je Kontrolle, Ziel 3 (etabliert). Vorschläge kommen aus dem IT-Grundschutz-Check über die ISO-27001-Verweise des ISA. Report: „ISA-Ergebnis“. Der ISA selbst wird nicht mit Grisma ausgeliefert.
 
 **TISAX-Label:** Oben auf der Seite erfasst du das Label des Verbunds (ein Assessment-Scope): Scope-ID, Assessment-Level (AL2/AL3), Assessment-Ziele, Datum des Assessments und Gültigkeit. Ohne eigene Angabe gilt das Label drei Jahre ab dem Assessment. Ab 90 Tagen vor dem Ablauf erscheint es in der Erinnerungsmail für ISB, Administration und Auditoren, im Portfolio (ab 180 Tagen) und im Kalender-Abo, damit das Re-Assessment rechtzeitig geplant wird. Das Assessment selbst planst du unter *Audits* (Art „TISAX-Assessment“).
 

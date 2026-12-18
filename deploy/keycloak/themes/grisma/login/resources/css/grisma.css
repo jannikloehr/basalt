@@ -1,27 +1,27 @@
-/* Basalt login: quiet basalt greys and one petrol accent, as the web app.
-   Wide screens: the basalt field (columns seen from above) with mark and
+/* Grisma login: quiet grisma greys and one petrol accent, as the web app.
+   Wide screens: the grisma field (columns seen from above) with mark and
    claim on the left, the form on the right. Narrow screens: a petrol band
    with the mark, the form card on it. Only CSS and texts – no Keycloak
    templates are replaced, so updates of Keycloak keep working. */
 :root {
-    --basalt-petrol: #2a6577;
-    --basalt-petrol-dunkel: #1f4e5f;
-    --basalt-band: #173d4b;
-    --basalt-flaeche: #eef1f3;
-    --basalt-text-hell: #f4f8f9;
-    --basalt-claim: #a7c5ce;
+    --grisma-petrol: #2a6577;
+    --grisma-petrol-dunkel: #1f4e5f;
+    --grisma-band: #173d4b;
+    --grisma-flaeche: #eef1f3;
+    --grisma-text-hell: #f4f8f9;
+    --grisma-claim: #a7c5ce;
     --keycloak-bg-logo-url: none;
     --keycloak-card-top-color: transparent;
-    --pf-v5-global--primary-color--100: var(--basalt-petrol);
-    --pf-v5-global--primary-color--200: var(--basalt-petrol-dunkel);
-    --pf-v5-global--link--Color: var(--basalt-petrol);
-    --pf-v5-global--link--Color--hover: var(--basalt-petrol-dunkel);
-    --pf-v5-global--active-color--100: var(--basalt-petrol);
+    --pf-v5-global--primary-color--100: var(--grisma-petrol);
+    --pf-v5-global--primary-color--200: var(--grisma-petrol-dunkel);
+    --pf-v5-global--link--Color: var(--grisma-petrol);
+    --pf-v5-global--link--Color--hover: var(--grisma-petrol-dunkel);
+    --pf-v5-global--active-color--100: var(--grisma-petrol);
 }
 
 .login-pf body {
-    background: linear-gradient(var(--basalt-band) 0, var(--basalt-band) 22rem, var(--basalt-flaeche) 22rem) no-repeat;
-    background-color: var(--basalt-flaeche);
+    background: linear-gradient(var(--grisma-band) 0, var(--grisma-band) 22rem, var(--grisma-flaeche) 22rem) no-repeat;
+    background-color: var(--grisma-flaeche);
 }
 
 /* Brand: mark, name, claim. */
@@ -32,7 +32,7 @@
     gap: 0.4rem;
     text-transform: none;
     letter-spacing: 0;
-    color: var(--basalt-text-hell) !important;
+    color: var(--grisma-text-hell) !important;
     text-align: center;
 }
 #kc-header-wrapper::before {
@@ -40,19 +40,19 @@
     width: 64px;
     height: 58px;
     margin-bottom: 0.4rem;
-    background: url("../img/basalt-mark.svg") no-repeat center / contain;
+    background: url("../img/grisma-mark.svg") no-repeat center / contain;
 }
-#kc-header-wrapper .basalt-name {
+#kc-header-wrapper .grisma-name {
     display: block;
     font-size: 30px;
     font-weight: 700;
     letter-spacing: 0.01em;
 }
-#kc-header-wrapper .basalt-claim {
+#kc-header-wrapper .grisma-claim {
     display: block;
     font-size: 14px;
     font-weight: 400;
-    color: var(--basalt-claim);
+    color: var(--grisma-claim);
     letter-spacing: 0.02em;
 }
 
@@ -69,10 +69,10 @@
 }
 
 .pf-v5-c-button.pf-m-primary {
-    --pf-v5-c-button--m-primary--BackgroundColor: var(--basalt-petrol);
-    --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--basalt-petrol-dunkel);
-    --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--basalt-petrol-dunkel);
-    --pf-v5-c-button--m-primary--active--BackgroundColor: var(--basalt-petrol-dunkel);
+    --pf-v5-c-button--m-primary--BackgroundColor: var(--grisma-petrol);
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--grisma-petrol-dunkel);
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--grisma-petrol-dunkel);
+    --pf-v5-c-button--m-primary--active--BackgroundColor: var(--grisma-petrol-dunkel);
     border-radius: 6px;
     font-weight: 600;
 }
@@ -81,14 +81,14 @@
     --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--pf-v5-global--primary-color--100);
 }
 :focus-visible {
-    outline: 2px solid var(--basalt-petrol);
+    outline: 2px solid var(--grisma-petrol);
     outline-offset: 2px;
 }
 
-/* Wide screens: split layout with the basalt field. */
+/* Wide screens: split layout with the grisma field. */
 @media (min-width: 64rem) {
     .login-pf body {
-        background: var(--basalt-flaeche);
+        background: var(--grisma-flaeche);
     }
     .pf-v5-c-login {
         padding: 0 !important;
@@ -116,7 +116,7 @@
         margin: 0;
         background:
             linear-gradient(110deg, rgba(15, 44, 55, 0.92) 0%, rgba(15, 44, 55, 0.55) 55%, rgba(15, 44, 55, 0.25) 100%),
-            url("../img/basalt-feld.svg") center / cover no-repeat;
+            url("../img/grisma-feld.svg") center / cover no-repeat;
     }
     #kc-header-wrapper {
         align-items: flex-start;
@@ -128,11 +128,11 @@
         height: 80px;
         margin-bottom: 1rem;
     }
-    #kc-header-wrapper .basalt-name {
+    #kc-header-wrapper .grisma-name {
         font-size: 48px;
         line-height: 1.05;
     }
-    #kc-header-wrapper .basalt-claim {
+    #kc-header-wrapper .grisma-claim {
         font-size: 17px;
         line-height: 1.4;
         max-width: 22rem;
@@ -150,8 +150,8 @@
 
 /* Dark mode (keycloak.v2 follows the system setting). */
 .pf-v5-theme-dark {
-    --basalt-band: #0f2c37;
-    --basalt-flaeche: #12171c;
+    --grisma-band: #0f2c37;
+    --grisma-flaeche: #12171c;
     --pf-v5-global--primary-color--100: #78a5b3;
     --pf-v5-global--primary-color--200: #a7c5ce;
     --pf-v5-global--active-color--100: #78a5b3;

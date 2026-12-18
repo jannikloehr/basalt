@@ -77,16 +77,16 @@ func TestZeilenKomprimiert(t *testing.T) {
 	}
 }
 
-// Shapes grouped inside a network belong to it; Basalt's own export keeps
+// Shapes grouped inside a network belong to it; Grisma's own export keeps
 // name and Kürzel as data, also when they do not look like a Kürzel.
 func TestZeilenGruppeUndEigeneDaten(t *testing.T) {
 	data := []byte(`<mxfile><diagram name="Netz"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
 <mxCell id="lan" value="LAN" style="swimlane;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell>
 <mxCell id="grp" value="" style="group;" vertex="1" connectable="0" parent="lan"><mxGeometry as="geometry"/></mxCell>
 <mxCell id="s1" value="srv-a" style="shape=mxgraph.networks.server;" vertex="1" parent="grp"><mxGeometry as="geometry"/></mxCell>
-<object id="n11111111-2222-3333-4444-555555555555" label="FREI-1 Kasse Filiale" basalt_kuerzel="FREI-1" basalt_name="Kasse Filiale" basalt_typ="anwendung"><mxCell style="rounded=1;basalt=anwendung;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
-<object id="n11111111-2222-3333-4444-666666666666" label="SRV-1 Exchange&#xa;IT-System" basalt_kuerzel="SRV-1" basalt_name="Mailserver" basalt_typ="it_system"><mxCell style="rounded=1;basalt=it_system;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
-<object id="kopie7" label="SRV-2 Backup" basalt_kuerzel="SRV-1" basalt_name="Mailserver" basalt_typ="it_system"><mxCell style="rounded=1;basalt=it_system;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
+<object id="n11111111-2222-3333-4444-555555555555" label="FREI-1 Kasse Filiale" grisma_kuerzel="FREI-1" grisma_name="Kasse Filiale" grisma_typ="anwendung"><mxCell style="rounded=1;grisma=anwendung;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
+<object id="n11111111-2222-3333-4444-666666666666" label="SRV-1 Exchange&#xa;IT-System" grisma_kuerzel="SRV-1" grisma_name="Mailserver" grisma_typ="it_system"><mxCell style="rounded=1;grisma=it_system;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
+<object id="kopie7" label="SRV-2 Backup" grisma_kuerzel="SRV-1" grisma_name="Mailserver" grisma_typ="it_system"><mxCell style="rounded=1;grisma=it_system;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
 </root></mxGraphModel></diagram></mxfile>`)
 	rows, _, err := Zeilen(data, 100)
 	if err != nil {
@@ -109,5 +109,24 @@ func TestZeilenGruppeUndEigeneDaten(t *testing.T) {
 	// A copy of an exported shape is a new object, not the original.
 	if r := byName["SRV-2 Backup"]; r == nil || r[0] != "" || r[1] != "" {
 		t.Errorf("copy: %q", rows)
+	}
+}
+
+// Exports written before the rename to Grisma carry basalt_* attributes
+// and "basalt=<typ>" in the style; they must still import as own data.
+func TestZeilenAlterExport(t *testing.T) {
+	in := `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<object id="n11111111-2222-3333-4444-555555555555" label="FREI-1 Kasse Filiale" basalt_kuerzel="FREI-1" basalt_name="Kasse Filiale" basalt_typ="anwendung"><mxCell style="rounded=1;basalt=anwendung;" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell></object>
+</root></mxGraphModel>`
+	rows, _, err := Zeilen([]byte(in), 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("rows: %v", rows)
+	}
+	r := rows[1]
+	if r[0] != "11111111-2222-3333-4444-555555555555" || r[1] != "FREI-1" || r[2] != "Kasse Filiale" || r[3] != "anwendung" {
+		t.Errorf("row: %q", r)
 	}
 }

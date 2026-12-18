@@ -8,7 +8,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 // An own catalog survives OSCAL export and import, also with identifiers

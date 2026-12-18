@@ -130,7 +130,7 @@ WHERE p.tenant_id = @tenant_id AND p.audit_id = @audit_id AND p.verfolgung <> 'g
   AND (p.ergebnis IN ('nebenabweichung', 'hauptabweichung') OR (p.ergebnis = 'hinweis' AND p.massnahme <> ''));
 
 -- name: InsertAuditPruefpunktArchiv :one
--- Checkpoint with result and follow-up from a Basalt archive: the table
+-- Checkpoint with result and follow-up from a Grisma archive: the table
 -- constraints check the finding (text for deviations, four-eyes check of
 -- effectiveness) exactly like the follow-up in the application.
 INSERT INTO audit_pruefpunkt (tenant_id, audit_id, verbund_id, zielobjekt_id, anforderung_id, stichprobe, ergebnis, feststellung,

@@ -115,7 +115,7 @@ export function HilfePage() {
         <Title order={1}>{t("Hilfe")}</Title>
         <Text c="dimmed" size="sm">
           {t(
-            "Benutzerhandbuch von Basalt – von der Ersteinrichtung bis zu Audits. Die Inhalte gelten für diese Version.",
+            "Benutzerhandbuch von Grisma – von der Ersteinrichtung bis zu Audits. Die Inhalte gelten für diese Version.",
           )}
         </Text>
       </div>

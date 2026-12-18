@@ -101,7 +101,7 @@
   "Anlass": "Occasion",
   "Archiv": "Archive",
   "Ausgangsstand": "Baseline",
-  "Basalt-Archiv, als eigener Verbund importierbar": "Basalt archive, importable as an information domain of its own",
+  "Grisma-Archiv, als eigener Verbund importierbar": "Grisma archive, importable as an information domain of its own",
   "Den Verbund zu einem Zeitpunkt festhalten, z. B. vor dem Zertifizierungsaudit, und später vergleichen: was sich an Struktur, Schutzbedarf, Umsetzung und Risiken geändert hat.": "Freeze the information domain at a point in time, e.g. before the certification audit, and compare later: what changed in structure, protection requirements, implementation and risks.",
   "Den Verbund zum Audit festhalten, um ihn später vergleichen zu können": "Freeze the information domain for this audit to compare it later",
   "Die {{n}} neuesten; ältere im Vergleich auswählbar.": "The {{n}} newest; older ones can be selected in the comparison.",

@@ -178,7 +178,7 @@ type Querier interface {
 	// Groups that follow the identity provider, with the person's membership.
 	IdpGruppen(ctx context.Context, arg IdpGruppenParams) ([]IdpGruppenRow, error)
 	InsertAuditPruefpunkt(ctx context.Context, arg InsertAuditPruefpunktParams) error
-	// Checkpoint with result and follow-up from a Basalt archive: the table
+	// Checkpoint with result and follow-up from a Grisma archive: the table
 	// constraints check the finding (text for deviations, four-eyes check of
 	// effectiveness) exactly like the follow-up in the application.
 	InsertAuditPruefpunktArchiv(ctx context.Context, arg InsertAuditPruefpunktArchivParams) (uuid.UUID, error)
@@ -187,7 +187,7 @@ type Querier interface {
 	InsertEigeneMapping(ctx context.Context, arg InsertEigeneMappingParams) error
 	InsertGruppenMitglied(ctx context.Context, arg InsertGruppenMitgliedParams) error
 	InsertKommentar(ctx context.Context, arg InsertKommentarParams) (Kommentar, error)
-	// Comment from a Basalt archive: author name and dates as recorded; no
+	// Comment from a Grisma archive: author name and dates as recorded; no
 	// author username and no mentions (another instance has other people, a
 	// mention would put it on someone's task list).
 	InsertKommentarArchiv(ctx context.Context, arg InsertKommentarArchivParams) (uuid.UUID, error)
@@ -265,7 +265,7 @@ type Querier interface {
 	ListKeycloakKonten(ctx context.Context, tenantID string) ([]string, error)
 	// Comments on one object (root comments and their replies).
 	ListKommentare(ctx context.Context, arg ListKommentareParams) ([]Kommentar, error)
-	// All comments of a Verbund for the Basalt archive, roots before replies.
+	// All comments of a Verbund for the Grisma archive, roots before replies.
 	ListKommentareVerbund(ctx context.Context, arg ListKommentareVerbundParams) ([]Kommentar, error)
 	ListMailEmpfaenger(ctx context.Context, tenantID string) ([]ListMailEmpfaengerRow, error)
 	ListMandantRegister(ctx context.Context) ([]Mandant, error)
@@ -278,7 +278,7 @@ type Querier interface {
 	// Requirements of the given catalogs with the data the modelling rules need.
 	ListModellierungsAnforderungen(ctx context.Context, katalogIds []uuid.UUID) ([]ListModellierungsAnforderungenRow, error)
 	ListNachweise(ctx context.Context, arg ListNachweiseParams) ([]ListNachweiseRow, error)
-	// Full export of a Verbund (Basalt archive) including the file contents.
+	// Full export of a Verbund (Grisma archive) including the file contents.
 	ListNachweiseMitInhalt(ctx context.Context, arg ListNachweiseMitInhaltParams) ([]ListNachweiseMitInhaltRow, error)
 	ListRisiken(ctx context.Context, arg ListRisikenParams) ([]Risiko, error)
 	ListRisikoObjekte(ctx context.Context, arg ListRisikoObjekteParams) ([]RisikoObjekt, error)
@@ -341,7 +341,7 @@ type Querier interface {
 	RestoreVerbundUpdate(ctx context.Context, arg RestoreVerbundUpdateParams) (Informationsverbund, error)
 	RestoreZielobjektInsert(ctx context.Context, arg RestoreZielobjektInsertParams) (Zielobjekt, error)
 	RestoreZielobjektUpdate(ctx context.Context, arg RestoreZielobjektUpdateParams) (Zielobjekt, error)
-	// Approval from a Basalt archive with its original date and the person who
+	// Approval from a Grisma archive with its original date and the person who
 	// last changed the risk (four-eyes check in the importer). Only meta
 	// columns change, so the trigger keeps the approval.
 	RisikoFreigabeArchiv(ctx context.Context, arg RisikoFreigabeArchivParams) error

@@ -58,7 +58,7 @@ type Principal struct {
 	Name     string `json:"name"`
 	Email    string `json:"email"`
 	// EmailVerified: the identity provider confirmed the address; only
-	// then Basalt sends notifications to it.
+	// then Grisma sends notifications to it.
 	EmailVerified bool     `json:"emailVerified"`
 	TenantID      string   `json:"tenantId"` // active tenant ("" = several, none selected)
 	Roles         []string `json:"roles"`    // roles in the active tenant
@@ -78,7 +78,7 @@ type Principal struct {
 	// AMR lists the authentication methods of the session (RFC 8176),
 	// e.g. "pwd", "otp".
 	AMR []string `json:"amr"`
-	// APIToken: an integration authenticated with a Basalt API token, not
+	// APIToken: an integration authenticated with a Grisma API token, not
 	// a person (no personal settings, no directory entry).
 	APIToken bool `json:"apiToken,omitempty"`
 }

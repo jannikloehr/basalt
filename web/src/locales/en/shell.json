@@ -81,7 +81,7 @@
   "Ohne Befund:": "No findings:",
   "{{n}} mit Befund": "{{n}} with findings",
   "{{n}} weitere anzeigen": "Show {{n}} more",
-  "Benutzerhandbuch von Basalt – von der Ersteinrichtung bis zu Audits. Die Inhalte gelten für diese Version.": "Basalt user handbook – from the initial setup to audits. The content applies to this version.",
+  "Benutzerhandbuch von Grisma – von der Ersteinrichtung bis zu Audits. Die Inhalte gelten für diese Version.": "Grisma user handbook – from the initial setup to audits. The content applies to this version.",
   "Das Handbuch ist in diesem Build nicht enthalten.": "The handbook is not included in this build.",
   "Hilfe": "Help",
   "Im Handbuch suchen": "Search the handbook",
@@ -92,6 +92,6 @@
   "besonders gut unterscheidbare Zeichen": "especially distinguishable characters",
   "Standard": "Default",
   "Anmeldung mit zweitem Faktor nötig": "Sign-in with a second factor required",
-  "Für Änderungen mit deiner Rolle braucht Basalt eine Anmeldung mit zweitem Faktor. Deine aktuelle Sitzung enthält keinen – etwa weil du den zweiten Faktor gerade erst eingerichtet hast. Melde dich neu an; dabei fragt die Anmeldung den Code ab.": "Changes with your role require a sign-in with a second factor. Your current session has none – for example because you have only just set up the second factor. Sign in again; the sign-in will ask for the code.",
+  "Für Änderungen mit deiner Rolle braucht Grisma eine Anmeldung mit zweitem Faktor. Deine aktuelle Sitzung enthält keinen – etwa weil du den zweiten Faktor gerade erst eingerichtet hast. Melde dich neu an; dabei fragt die Anmeldung den Code ab.": "Changes with your role require a sign-in with a second factor. Your current session has none – for example because you have only just set up the second factor. Sign in again; the sign-in will ask for the code.",
   "Neu anmelden": "Sign in again"
 }

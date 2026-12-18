@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jannikloehr/basalt/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store"
 )
 
 func TestMandantenOffboarding(t *testing.T) {

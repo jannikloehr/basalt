@@ -2,13 +2,14 @@
 // Visio (.vsdx, see visio.go) into
 // the rows of the structure import: shapes become target objects, containers
 // (swimlanes, groups) networks, shapes inside a container are connected to
-// that network, lines between systems "communicate with". Basalt's own
+// that network, lines between systems "communicate with". Grisma's own
 // draw.io export carries object id and type, so an exported plan comes back
 // exactly; for other drawings the type is derived from the shape.
 package drawio
 
 import (
 	"bytes"
+	"cmp"
 	"compress/flate"
 	"encoding/base64"
 	"encoding/xml"
@@ -23,7 +24,7 @@ import (
 )
 
 // Kopf: columns of the structure import produced here.
-var Kopf = []string{"Basalt-ID", "Kürzel", "Name", "Typ", "Netz", "Kommuniziert mit"}
+var Kopf = []string{"Grisma-ID", "Kürzel", "Name", "Typ", "Netz", "Kommuniziert mit"}
 
 type cell struct {
 	ID     string `xml:"id,attr"`
@@ -35,7 +36,7 @@ type cell struct {
 	Parent string `xml:"parent,attr"`
 	Source string `xml:"source,attr"`
 	Target string `xml:"target,attr"`
-	// From Basalt's own export (<object basalt_…>).
+	// From Grisma's own export (<object grisma_…>).
 	bKuerzel, bName, bTyp string
 }
 
@@ -43,10 +44,14 @@ type cell struct {
 type object struct {
 	ID       string `xml:"id,attr"`
 	Label    string `xml:"label,attr"`
-	BKuerzel string `xml:"basalt_kuerzel,attr"`
-	BName    string `xml:"basalt_name,attr"`
-	BTyp     string `xml:"basalt_typ,attr"`
-	Cell     cell   `xml:"mxCell"`
+	BKuerzel string `xml:"grisma_kuerzel,attr"`
+	BName    string `xml:"grisma_name,attr"`
+	BTyp     string `xml:"grisma_typ,attr"`
+	// Exports written before the rename to Grisma (version 1.5 and older).
+	AltKuerzel string `xml:"basalt_kuerzel,attr"`
+	AltName    string `xml:"basalt_name,attr"`
+	AltTyp     string `xml:"basalt_typ,attr"`
+	Cell       cell   `xml:"mxCell"`
 }
 
 type model struct {
@@ -107,9 +112,15 @@ func styleWert(style, key string) string {
 	return ""
 }
 
+// eigenerTyp is the object type Grisma's own export writes into the style
+// ("grisma=<typ>"; before the rename "basalt=<typ>").
+func eigenerTyp(style string) string {
+	return cmp.Or(styleWert(style, "grisma"), styleWert(style, "basalt"))
+}
+
 // typAusForm derives the object type from the shape and label.
 func typAusForm(style, label string, container bool) (typ string, geraten bool) {
-	if t := styleWert(style, "basalt"); t != "" {
+	if t := eigenerTyp(style); t != "" {
 		return t, false
 	}
 	if container {
@@ -208,7 +219,7 @@ func Zeilen(data []byte, maxZeilen int) ([][]string, []string, error) {
 	for _, o := range append(m.Objects, m.User...) {
 		c := o.Cell
 		c.ID, c.Label = o.ID, o.Label
-		c.bKuerzel, c.bName, c.bTyp = o.BKuerzel, o.BName, o.BTyp
+		c.bKuerzel, c.bName, c.bTyp = cmp.Or(o.BKuerzel, o.AltKuerzel), cmp.Or(o.BName, o.AltName), cmp.Or(o.BTyp, o.AltTyp)
 		cells = append(cells, c)
 	}
 	return ausZellen(cells, maxZeilen, hinweise)
@@ -233,7 +244,7 @@ func ausZellen(cells []cell, maxZeilen int, hinweise []string) ([][]string, []st
 			strings.HasPrefix(st, "group") || kinder[c.ID] > 0
 	}
 	type zeile struct {
-		basaltID, kuerzel, name, typ string
+		grismaID, kuerzel, name, typ string
 		netze, komm                  []string
 	}
 	zeilen := map[string]*zeile{}
@@ -253,24 +264,24 @@ func ausZellen(cells []cell, maxZeilen int, hinweise []string) ([][]string, []st
 			continue
 		}
 		z := &zeile{name: zeilenText[0]}
-		eigen := c.bName != "" || styleWert(c.Style, "basalt") != ""
+		eigen := c.bName != "" || eigenerTyp(c.Style) != ""
 		if id, ok := strings.CutPrefix(c.ID, "n"); ok && len(id) == 36 && eigen {
-			z.basaltID = id // Basalt's own export
+			z.grismaID = id // Grisma's own export
 		}
 		var g bool
-		// A shape of Basalt's export: its data hold Kürzel and name, as long
+		// A shape of Grisma's export: its data hold Kürzel and name, as long
 		// as the label still starts with them (draw.io may turn the line
 		// break into a space). A renamed label wins. Copies of a shape get a
 		// new id and are read from their label like any other shape.
 		bezeichnung := strings.TrimSpace(c.bKuerzel + " " + c.bName)
 		switch {
-		case z.basaltID == "":
+		case z.grismaID == "":
 		case c.bName != "" && (z.name == bezeichnung || strings.HasPrefix(z.name, bezeichnung+" ")):
 			z.name, z.kuerzel = c.bName, c.bKuerzel
 		case c.bKuerzel != "" && strings.HasPrefix(z.name, c.bKuerzel+" "):
 			z.kuerzel, z.name = c.bKuerzel, strings.TrimSpace(strings.TrimPrefix(z.name, c.bKuerzel+" "))
 		default:
-			// Older Basalt export: "<Kürzel> <Name>" in the first line.
+			// Older Grisma export: "<Kürzel> <Name>" in the first line.
 			if k, rest, ok := strings.Cut(z.name, " "); ok && reKuerzel.MatchString(k) {
 				z.kuerzel, z.name = k, strings.TrimSpace(rest)
 			}
@@ -290,8 +301,8 @@ func ausZellen(cells []cell, maxZeilen int, hinweise []string) ([][]string, []st
 		return nil, nil, fmt.Errorf("höchstens %d Formen je Zeichnung", maxZeilen)
 	}
 	ref := func(z *zeile) string {
-		if z.basaltID != "" {
-			return z.basaltID
+		if z.grismaID != "" {
+			return z.grismaID
 		}
 		return z.name
 	}
@@ -329,9 +340,9 @@ func ausZellen(cells []cell, maxZeilen int, hinweise []string) ([][]string, []st
 			verworfen++
 			continue
 		}
-		// Basalt's own export: a dashed line is a further network
+		// Grisma's own export: a dashed line is a further network
 		// connection, a solid one communication.
-		eigen := q.basaltID != "" && z.basaltID != ""
+		eigen := q.grismaID != "" && z.grismaID != ""
 		gestrichelt := styleWert(c.Style, "dashed") == "1"
 		switch {
 		case eigen && !gestrichelt:
@@ -357,7 +368,7 @@ func ausZellen(cells []cell, maxZeilen int, hinweise []string) ([][]string, []st
 	})
 	for _, id := range reihenfolge {
 		z := zeilen[id]
-		rows = append(rows, []string{z.basaltID, z.kuerzel, z.name, z.typ, strings.Join(z.netze, "\n"), strings.Join(z.komm, "\n")})
+		rows = append(rows, []string{z.grismaID, z.kuerzel, z.name, z.typ, strings.Join(z.netze, "\n"), strings.Join(z.komm, "\n")})
 	}
 	return rows, hinweise, nil
 }

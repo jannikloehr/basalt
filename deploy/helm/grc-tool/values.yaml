@@ -70,7 +70,7 @@ api:
     caSecret: ""           # Secret with key ca.pem: roots of the TSA certificate
     credentialsSecret: ""  # Secret with keys username/password, if the TSA needs an account
     port: 443              # egress port to the TSA (NetworkPolicy)
-  # Webhooks (Verwaltung → Schnittstellen): Basalt calls receivers set up by
+  # Webhooks (Verwaltung → Schnittstellen): Grisma calls receivers set up by
   # ISB/administration. With networkPolicy.enabled, egress needs the
   # receivers' ports here (empty = webhooks cannot be delivered).
   webhooks:
@@ -86,7 +86,7 @@ api:
   # Further OTEL_* settings (headers, TLS) via the collector or a sidecar.
   tracing:
     endpoint: ""            # e.g. http://otel-collector.observability:4318
-    serviceName: basalt-api
+    serviceName: grisma-api
     sampleRatio: "0.1"      # share of traces started here (parent decision wins)
   metrics:
     enabled: false
@@ -103,14 +103,14 @@ mail:
   host: ""
   port: 587
   tls: starttls        # starttls | tls (implicit, usually port 465)
-  from: ""             # e.g. "Basalt <basalt@example.org>"
+  from: ""             # e.g. "Grisma <grisma@example.org>"
   user: ""
   existingSecret: ""   # Secret with key "password"; empty = no SMTP auth
   reminderInterval: 1h # how often reminders are checked (each person gets at most one per day/week)
 
 # Deployment model (docs/betrieb.md, "Ersteinrichtung"):
-#   eigenbetrieb   the organisation runs Basalt for itself (one tenant)
-#   dienstleister  a consultancy runs Basalt for several clients
+#   eigenbetrieb   the organisation runs Grisma for itself (one tenant)
+#   dienstleister  a consultancy runs Grisma for several clients
 # Empty: the operator (realm role grc-admin) chooses it in the web app on
 # first sign-in, confirmed with the setup code from the Secret
 # <release>-einrichtung (kubectl get secret … -o jsonpath='{.data.code}' | base64 -d).
@@ -121,7 +121,7 @@ betrieb:
   mandant: ""
   mandantName: ""
   # Optional: a Keycloak service account (deploy/keycloak/provisioning-client.sh)
-  # for the groups of new tenants, person management in Basalt (create
+  # for the groups of new tenants, person management in Grisma (create
   # accounts, roles, reset password and second factor) and connecting
   # identity providers (Entra ID, OIDC, SAML). Needs realm-management
   # manage-users (and manage-identity-providers for identity providers);
@@ -181,7 +181,7 @@ gateway:
   # Listener TLS options, e.g. the AKS integration with Azure Key Vault
   # (set tlsSecretName to "" then; docs/aks.md):
   #   kubernetes.azure.com/tls-cert-keyvault-uri: https://<vault>.vault.azure.net/certificates/<cert>
-  #   kubernetes.azure.com/tls-cert-service-account: basalt-gateway-tls
+  #   kubernetes.azure.com/tls-cert-service-account: grisma-gateway-tls
   tlsOptions: {}
   # spec.infrastructure of the created Gateway: annotations and a
   # parametersRef for the generated Service. On AKS e.g. an IP allowlist

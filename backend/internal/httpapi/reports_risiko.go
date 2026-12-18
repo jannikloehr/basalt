@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/risiko"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/risiko"
 )
 
 var kategorieTon = []report.Ton{report.TonGrau, report.TonGruen, report.TonGelb, report.TonOrange, report.TonRot}

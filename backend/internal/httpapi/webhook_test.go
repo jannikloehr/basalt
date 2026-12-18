@@ -57,7 +57,7 @@ func TestWebhookZiele(t *testing.T) {
 			t.Errorf("%s zugelassen", u)
 		}
 	}
-	if m := s.pruefeWebhookURL("https://cmdb.example.org/basalt?x=1"); m != "" {
+	if m := s.pruefeWebhookURL("https://cmdb.example.org/grisma?x=1"); m != "" {
 		t.Errorf("gültige Adresse abgelehnt: %s", m)
 	}
 }

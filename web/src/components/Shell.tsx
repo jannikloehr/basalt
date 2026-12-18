@@ -99,7 +99,7 @@ const PlattformPage = lazy(
   ),
 );
 import { useApi, useMe } from "../lib/context";
-import { BasaltMark } from "./BasaltMark";
+import { GrismaMark } from "./GrismaMark";
 import { FunktionsSuche } from "./FunktionsSuche";
 import { DarstellungDialog } from "./DarstellungDialog";
 import { lazy, Suspense, useState } from "react";
@@ -678,11 +678,11 @@ export function Shell() {
             <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
               <Group gap={10}>
                 <div className="app-brand">
-                  <BasaltMark />
+                  <GrismaMark />
                 </div>
                 <div>
                   <Text fw={700} size="md" lh={1.1}>
-                    Basalt
+                    Grisma
                   </Text>
                   <Text size="xs" c="dimmed" lh={1.1} visibleFrom="sm">
                     <MandantName />

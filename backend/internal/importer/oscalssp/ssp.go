@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
+	"github.com/jannikloehr/grisma/backend/internal/importer/vna"
 )
 
 type prop struct {
@@ -54,7 +54,7 @@ type doc struct {
 	} `json:"system-security-plan"`
 }
 
-// Component types → Basalt object types (a Basalt prop takes precedence).
+// Component types → Grisma object types (a Grisma prop takes precedence).
 var typen = map[string]string{
 	"software": "anwendung", "hardware": "it_system", "network": "netz", "service": "dienstleister",
 	"physical": "raum", "process-procedure": "geschaeftsprozess", "system": "information", "interconnection": "netz",
@@ -130,7 +130,7 @@ func Parse(data []byte) (*vna.Plan, error) {
 			continue
 		}
 		for _, bc := range ir.ByComponents {
-			st := propVal(bc.Props, "umsetzungsstatus") // Basalt's own export
+			st := propVal(bc.Props, "umsetzungsstatus") // Grisma's own export
 			if st == "" && bc.ImplementationStatus != nil {
 				st = status[bc.ImplementationStatus.State]
 			}

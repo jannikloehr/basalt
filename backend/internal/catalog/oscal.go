@@ -64,11 +64,11 @@ type oscalProp struct {
 	Value string `json:"value"`
 }
 
-// basaltKennung is the identifier a Basalt export carries where it is no
+// grismaKennung is the identifier a Grisma export carries where it is no
 // OSCAL token (e.g. "1.2.3"); "" otherwise.
-func basaltKennung(props []oscalProp) string {
+func grismaKennung(props []oscalProp) string {
 	for _, p := range props {
-		if p.Name == "kennung" && p.NS == BasaltNS && strings.TrimSpace(p.Value) != "" {
+		if p.Name == "kennung" && p.NS == GrismaNS && strings.TrimSpace(p.Value) != "" {
 			return strings.TrimSpace(p.Value)
 		}
 	}
@@ -204,7 +204,7 @@ func ParseCatalog(r io.Reader) (*Catalog, error) {
 // cat.Gefaehrdungen. Groups left without content are dropped (nil).
 func convertGroup(g oscalGroup, cat *Catalog, gefaehrdungen bool) *Group {
 	gefaehrdungen = gefaehrdungen || istGefaehrdung(g.Class)
-	out := &Group{Kennung: cmpOr(basaltKennung(g.Props), g.ID), Titel: g.Title}
+	out := &Group{Kennung: cmpOr(grismaKennung(g.Props), g.ID), Titel: g.Title}
 	for _, sg := range g.Groups {
 		if cg := convertGroup(sg, cat, gefaehrdungen); cg != nil {
 			out.Groups = append(out.Groups, cg)
@@ -226,7 +226,7 @@ func convertGroup(g oscalGroup, cat *Catalog, gefaehrdungen bool) *Group {
 func convertCtrl(ct oscalCtrl, cat *Catalog) *Requirement {
 	cat.Requirements++
 	r := &Requirement{
-		Kennung: cmpOr(basaltKennung(ct.Props), ct.ID), Klasse: ct.Class, Titel: ct.Title, Params: ct.Params,
+		Kennung: cmpOr(grismaKennung(ct.Props), ct.ID), Klasse: ct.Class, Titel: ct.Title, Params: ct.Params,
 		Relevanz: map[string]int{}, Props: map[string]string{},
 	}
 	params := map[string]string{}
@@ -247,7 +247,7 @@ func convertCtrl(ct oscalCtrl, cat *Catalog) *Requirement {
 		})
 	}
 	for _, p := range ct.Props {
-		if p.NS == BasaltNS {
+		if p.NS == GrismaNS {
 			continue
 		}
 		switch p.Name {

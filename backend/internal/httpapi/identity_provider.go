@@ -9,13 +9,13 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
 )
 
 // Identity providers (Betrieb → Anmeldung): the operator connects Entra ID,
 // another OpenID Connect provider or a SAML IdP to the Keycloak realm and
-// maps its groups to Basalt roles. People then sign in with their company
+// maps its groups to Grisma roles. People then sign in with their company
 // account; Keycloak creates their account at the first sign-in.
 
 type IdPStatus struct {
@@ -47,7 +47,7 @@ func (s *Server) idpFehler(w http.ResponseWriter, r *http.Request, err error) {
 func (s *Server) getIdentityProvider(w http.ResponseWriter, r *http.Request) {
 	out := IdPStatus{Betrieb: principal(r).Betrieb, Liste: []keycloak.IdP{}, Prefix: s.Options.TenantGroupPrefix}
 	if s.Options.Keycloak == nil {
-		out.Hinweis = "Basalt hat keinen Zugang zur Keycloak-Verwaltung (Helm: betrieb.keycloakProvisioning). Identity Provider richtet der Betrieb dann in Keycloak ein."
+		out.Hinweis = "Grisma hat keinen Zugang zur Keycloak-Verwaltung (Helm: betrieb.keycloakProvisioning). Identity Provider richtet der Betrieb dann in Keycloak ein."
 		writeJSON(w, http.StatusOK, out)
 		return
 	}
@@ -194,7 +194,7 @@ func (s *Server) postIdPZuordnung(w http.ResponseWriter, r *http.Request) {
 	}
 	// Mapper names are unique per IdP.
 	ziel := cmpOr(z.Gruppe, z.Rolle)
-	z.Name = truncateRunes("basalt "+cmpOr(in.Wert, "alle")+" → "+ziel, 200)
+	z.Name = truncateRunes("grisma "+cmpOr(in.Wert, "alle")+" → "+ziel, 200)
 	alias := chi.URLParam(r, "alias")
 	if err := s.Options.Keycloak.ZuordnungAnlegen(r.Context(), alias, z); err != nil {
 		switch {

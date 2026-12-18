@@ -10,7 +10,7 @@ import (
 
 func ip(n int) *int { return &n }
 
-// Every Basalt value survives encode → parse.
+// Every Grisma value survives encode → parse.
 func TestEncodeParse(t *testing.T) {
 	for _, w := range []int{1, 2, 3, 4} {
 		if l, err := ParseProtectionLevel(EncodeProtectionLevel(ip(w))); err != nil || int(l) != w {
@@ -68,7 +68,7 @@ func TestExportRundreise(t *testing.T) {
 		},
 	}
 	var b bytes.Buffer
-	hinweise, err := WriteVNA(&b, v, "basalt:test")
+	hinweise, err := WriteVNA(&b, v, "grisma:test")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,15 +11,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Personen & Rechte: who may do what in the selected tenant, and where each
-// right comes from (Keycloak or Basalt) – the basis of the access review.
+// right comes from (Keycloak or Grisma) – the basis of the access review.
 //
-//	Keycloak (identity provider)          Basalt (this database)
+//	Keycloak (identity provider)          Grisma (this database)
 //	  realm role isb ─────────┐            app group "NIS2-Team" ──┐
 //	  /tenants/acme/editor ───┼─► role     Verbund access list ────┼─► Verbünde
 //	  IdP group /teams/… ─────┘            (person or group)        ┘
@@ -54,7 +54,7 @@ type PersonRecht struct {
 	Gegenstand string `json:"gegenstand"` // "ISB", "Gruppe NIS2-Team", "Verbund Werk 1"
 	Detail     string `json:"detail"`     // "bearbeiten · NIS2"
 	Herkunft   string `json:"herkunft"`   // where it is granted
-	Verwaltung string `json:"verwaltung"` // keycloak | basalt
+	Verwaltung string `json:"verwaltung"` // keycloak | grisma
 	Schluessel string `json:"schluessel"` // stable key (access review)
 }
 
@@ -150,7 +150,7 @@ func (s *Server) personenErmitteln(r *http.Request) (*PersonenAntwort, error) {
 			}
 			for _, m := range ms {
 				gruppenMitglieder[g.ID] = append(gruppenMitglieder[g.ID], m.Username)
-				pr := PersonRecht{Art: "gruppe", Gegenstand: "Gruppe " + g.Name, Herkunft: "Basalt: Mitglied von Hand eingetragen",
+				pr := PersonRecht{Art: "gruppe", Gegenstand: "Gruppe " + g.Name, Herkunft: "Grisma: Mitglied von Hand eingetragen",
 					Verwaltung: "basalt", Schluessel: "gruppe:" + g.ID.String()}
 				if m.Quelle == "idp" {
 					pr.Herkunft, pr.Verwaltung = "Identity Provider: "+g.IdpGruppe, "keycloak"
@@ -179,7 +179,7 @@ func (s *Server) personenErmitteln(r *http.Request) (*PersonenAntwort, error) {
 				}
 				person(b.Username, b.Name)
 				recht(b.Username, PersonRecht{Art: "verbund", Gegenstand: "Verbund " + v.Name, Detail: zugriffText(b.Zugriff, b.Regelwerke) + bisText(b.GueltigBis),
-					Herkunft: "Basalt: Zugriff des Verbunds", Verwaltung: "basalt", Schluessel: "verbund:" + v.ID.String()})
+					Herkunft: "Grisma: Zugriff des Verbunds", Verwaltung: "basalt", Schluessel: "verbund:" + v.ID.String()})
 			}
 			gbs, err := q.ListVerbundGruppenBerechtigungen(ctx, db.ListVerbundGruppenBerechtigungenParams{TenantID: sc.TenantID, VerbundID: v.ID})
 			if err != nil {
@@ -228,7 +228,7 @@ func (s *Server) personenErmitteln(r *http.Request) (*PersonenAntwort, error) {
 		res.Personen = []Person{}
 	}
 	if !live {
-		res.Hinweise = append(res.Hinweise, "Ohne Keycloak-Anbindung zeigt Basalt nur Personen, die sich schon angemeldet haben, mit den Rollen ihrer letzten Anmeldung. Konten, die nie angemeldet waren, fehlen.")
+		res.Hinweise = append(res.Hinweise, "Ohne Keycloak-Anbindung zeigt Grisma nur Personen, die sich schon angemeldet haben, mit den Rollen ihrer letzten Anmeldung. Konten, die nie angemeldet waren, fehlen.")
 	}
 	return res, nil
 }

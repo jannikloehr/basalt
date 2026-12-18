@@ -15,10 +15,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	basaltmail "github.com/jannikloehr/basalt/backend/internal/mail"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	grismamail "github.com/jannikloehr/grisma/backend/internal/mail"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // E-mail notifications (optional: GRC_SMTP_HOST). Each person decides in
@@ -84,7 +84,7 @@ func (s *Server) appLink(pfad string) string {
 	return strings.TrimRight(s.Options.AppURL, "/") + pfad
 }
 
-const mailFuss = "\n\n—\nDiese Nachricht hat Basalt automatisch verschickt. Welche E-Mails du bekommst, stellst du unter Einstellungen → E-Mail-Benachrichtigungen ein."
+const mailFuss = "\n\n—\nDiese Nachricht hat Grisma automatisch verschickt. Welche E-Mails du bekommst, stellst du unter Einstellungen → E-Mail-Benachrichtigungen ein."
 
 // benachrichtigen queues a mail to a person of the tenant if they have an
 // address and want this kind of message.
@@ -108,7 +108,7 @@ func (s *Server) benachrichtigen(ctx context.Context, tenant, username, art, bet
 		return
 	}
 	an := (&mail.Address{Name: emp.Name, Address: emp.Email}).String()
-	s.Mail.Einreihen(basaltmail.Nachricht{An: an, Betreff: betreff, Text: text + mailFuss, Art: art})
+	s.Mail.Einreihen(grismamail.Nachricht{An: an, Betreff: betreff, Text: text + mailFuss, Art: art})
 }
 
 // zuweisungMelden: after an assignment (not to oneself).
@@ -128,7 +128,7 @@ func (s *Server) zuweisungMelden(r *http.Request, vid uuid.UUID, an string, anza
 	if l := s.appLink("/aufgaben"); l != "" {
 		text += "\n\nMeine Aufgaben: " + l
 	}
-	s.benachrichtigen(context.WithoutCancel(r.Context()), p.TenantID, an, "zuweisung", "Neue Aufgabe in Basalt: "+name, text)
+	s.benachrichtigen(context.WithoutCancel(r.Context()), p.TenantID, an, "zuweisung", "Neue Aufgabe in Grisma: "+name, text)
 }
 
 // erwaehnungMelden: after a comment that mentions people.
@@ -151,7 +151,7 @@ func (s *Server) erwaehnungMelden(r *http.Request, vid uuid.UUID, erwaehnt []str
 	}
 	for _, u := range erwaehnt {
 		if !strings.EqualFold(u, p.Username) && s.erwaehnungFrei(p.TenantID, u, vid) {
-			s.benachrichtigen(context.WithoutCancel(r.Context()), p.TenantID, u, "erwaehnung", wer+" hat dich in Basalt erwähnt", text)
+			s.benachrichtigen(context.WithoutCancel(r.Context()), p.TenantID, u, "erwaehnung", wer+" hat dich in Grisma erwähnt", text)
 		}
 	}
 }
@@ -440,7 +440,7 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 			return nil
 		}
 		an := (&mail.Address{Name: e.Name, Address: e.Email}).String()
-		if !s.Mail.Einreihen(basaltmail.Nachricht{An: an, Betreff: erinnerungsBetreff(inhalt), Text: s.erinnerungsText(e.Name, inhalt) + mailFuss, Art: "erinnerung"}) {
+		if !s.Mail.Einreihen(grismamail.Nachricht{An: an, Betreff: erinnerungsBetreff(inhalt), Text: s.erinnerungsText(e.Name, inhalt) + mailFuss, Art: "erinnerung"}) {
 			// Queue filled up meanwhile: release the period for the next run.
 			if err := s.tx.InTenant(ctx, sys, func(q db.Querier) error {
 				return q.MailVersandFreigeben(ctx, db.MailVersandFreigebenParams{TenantID: tenant, Username: e.Username, Art: "erinnerung", Periode: periode})
@@ -455,21 +455,21 @@ func (s *Server) erinnerungPerson(ctx context.Context, tenant string, e db.ListM
 func erinnerungsBetreff(i ErinnerungsInhalt) string {
 	switch {
 	case len(i.Ueberfaellig) > 0:
-		return fmt.Sprintf("Basalt: %d überfällige Aufgabe(n)", len(i.Ueberfaellig))
+		return fmt.Sprintf("Grisma: %d überfällige Aufgabe(n)", len(i.Ueberfaellig))
 	case len(i.Bald) > 0:
-		return fmt.Sprintf("Basalt: %d Aufgabe(n) bald fällig", len(i.Bald))
+		return fmt.Sprintf("Grisma: %d Aufgabe(n) bald fällig", len(i.Bald))
 	case len(i.Wirksamkeit) > 0:
-		return fmt.Sprintf("Basalt: Wirksamkeit von %d Maßnahme(n) prüfen", len(i.Wirksamkeit))
+		return fmt.Sprintf("Grisma: Wirksamkeit von %d Maßnahme(n) prüfen", len(i.Wirksamkeit))
 	case i.AccessReview == "" && len(i.Audits) > 0 && len(i.Befristungen)+len(i.EigeneBefristungen) == 0:
-		return fmt.Sprintf("Basalt: %d Audit(s) in den nächsten 14 Tagen", len(i.Audits))
+		return fmt.Sprintf("Grisma: %d Audit(s) in den nächsten 14 Tagen", len(i.Audits))
 	case i.AccessReview == "" && len(i.TisaxLabels) > 0 && len(i.Audits)+len(i.Befristungen)+len(i.EigeneBefristungen) == 0:
-		return "Basalt: TISAX-Label läuft ab – Re-Assessment planen"
+		return "Grisma: TISAX-Label läuft ab – Re-Assessment planen"
 	case i.AccessReview == "" && len(i.EigeneBefristungen) > 0 && len(i.Befristungen) == 0:
-		return "Basalt: dein befristeter Zugriff endet bald"
+		return "Grisma: dein befristeter Zugriff endet bald"
 	case i.AccessReview == "":
-		return fmt.Sprintf("Basalt: befristete Zugänge enden bald (%d)", len(i.Befristungen))
+		return fmt.Sprintf("Grisma: befristete Zugänge enden bald (%d)", len(i.Befristungen))
 	default:
-		return "Basalt: Access Review fällig"
+		return "Grisma: Access Review fällig"
 	}
 }
 
@@ -560,8 +560,8 @@ func (s *Server) postTestmail(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, http.StatusUnprocessableEntity, "Für dein Konto ist im Identity Provider keine bestätigte E-Mail-Adresse hinterlegt")
 		return
 	}
-	n := basaltmail.Nachricht{An: (&mail.Address{Name: p.Name, Address: adr}).String(), Betreff: "Basalt: Testnachricht",
-		Text: "Hallo " + cmpOr(p.Name, p.Username) + ",\n\ndiese Testnachricht zeigt, dass Basalt E-Mails zustellen kann." + mailFuss, Art: "test"}
+	n := grismamail.Nachricht{An: (&mail.Address{Name: p.Name, Address: adr}).String(), Betreff: "Grisma: Testnachricht",
+		Text: "Hallo " + cmpOr(p.Name, p.Username) + ",\n\ndiese Testnachricht zeigt, dass Grisma E-Mails zustellen kann." + mailFuss, Art: "test"}
 	if err := s.Mail.SofortSenden(r.Context(), n); err != nil {
 		s.log.Warn("test mail failed", "err", err)
 		writeProblem(w, http.StatusBadGateway, "Der Mailserver hat die Nachricht nicht angenommen. Details stehen im Log der API.")

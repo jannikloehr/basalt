@@ -1,5 +1,5 @@
 // English titles of the elementary threats (BSI "Threats Catalogue –
-// Elementary Threats"; G 0.47 translated by Basalt). Same as
+// Elementary Threats"; G 0.47 translated by Grisma). Same as
 // backend/internal/risiko ElementareEN; the German titles are authoritative.
 export const ELEMENTARE_EN: Record<string, string> = {
   "G 0.1": "Fire",

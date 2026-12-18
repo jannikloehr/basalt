@@ -1,4 +1,4 @@
-# Basalt installieren
+# Grisma installieren
 
 Diese Seite hilft beim Entscheiden und führt durch die ersten Schritte nach der Installation. Die ausführlichen Anleitungen sind verlinkt.
 
@@ -15,7 +15,7 @@ Die Compose-Umgebung ist nur für Tests und Entwicklung gedacht. Sie verwendet f
 Voraussetzungen: Docker mit Compose v2, etwa 4 GB freier Arbeitsspeicher, die Ports 8080, 8081 und 8180 frei.
 
 ```sh
-git clone https://github.com/jannikloehr/basalt.git && cd basalt
+git clone https://github.com/jannikloehr/grisma.git && cd grisma
 docker compose -f deploy/compose/docker-compose.yml up --build
 ```
 
@@ -35,19 +35,19 @@ E-Mails der Testumgebung landen in Mailpit unter http://localhost:8025. Beenden 
 | Kubernetes | ab 1.29, mit Ingress-Controller oder Gateway API und cert-manager |
 | PostgreSQL | ab 15, mit TLS; zwei Rollen: Schema-Eigentümer für Migrationen, Laufzeitrolle mit minimalen Rechten ([Rollenmodell](docs/betrieb.md#datenbank-postgresql--15)) |
 | Keycloak oder anderer OIDC-Anbieter | Realm aus `deploy/keycloak/grc-realm.json`; mindestens eine Person mit der Rolle `grc-admin` |
-| DNS und Zertifikate | je ein Name für Basalt und für Keycloak |
+| DNS und Zertifikate | je ein Name für Grisma und für Keycloak |
 | SMTP (optional) | für Erinnerungen und Benachrichtigungen |
 
-Persistent Volumes, Objektspeicher oder ein Message Broker sind nicht nötig: Basalt speichert alles in PostgreSQL.
+Persistent Volumes, Objektspeicher oder ein Message Broker sind nicht nötig: Grisma speichert alles in PostgreSQL.
 
 ### Installieren
 
 ```sh
-kubectl create namespace basalt
+kubectl create namespace grisma
 # Secrets grc-db-app, grc-db-owner und grc-db-ca anlegen (siehe docs/kubernetes.md, Schritt 1)
-helm install basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
-  -n basalt -f basalt-values.yaml
-kubectl -n basalt rollout status deploy/basalt-grc-api
+helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
+  -n grisma -f grisma-values.yaml
+kubectl -n grisma rollout status deploy/grisma-grc-api
 ```
 
 Eine vollständige Werte-Datei mit Erläuterungen steht in [docs/kubernetes.md, Schritt 4](docs/kubernetes.md#4-werte-datei). Pflicht sind `host`, `oidc.issuer`, die drei Datenbank-Secrets und `api.trustedProxies` (Adressbereich der Ingress- oder Gateway-Pods).
@@ -58,7 +58,7 @@ Vor der Installation kannst du die Signaturen von Images und Chart mit cosign pr
 
 1. **Ersteinrichtung.** Den Einrichtungscode auslesen und mit der `grc-admin`-Person anmelden:
    ```sh
-   kubectl -n basalt get secret basalt-grc-einrichtung -o jsonpath='{.data.code}' | base64 -d
+   kubectl -n grisma get secret grisma-grc-einrichtung -o jsonpath='{.data.code}' | base64 -d
    ```
    Der Assistent fragt nach dem Betriebsmodell: *Eigenbetrieb* für eine Organisation, *Dienstleister* für mehrere Mandanten ([Einzelheiten](docs/betrieb.md#ersteinrichtung-und-betriebsmodell)).
 2. **Kataloge.** Grundschutz++, NIS2 und DORA sind bereits da. Das IT-Grundschutz-Kompendium und die Kreuzreferenztabellen beim BSI herunterladen und unter *Kataloge* importieren.
@@ -69,8 +69,8 @@ Vor der Installation kannst du die Signaturen von Images und Chart mit cosign pr
 ## Updates
 
 ```sh
-helm upgrade basalt oci://ghcr.io/jannikloehr/charts/grc-tool --version <neue Version> \
-  -n basalt -f basalt-values.yaml
+helm upgrade grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version <neue Version> \
+  -n grisma -f grisma-values.yaml
 ```
 
 Migrationen laufen automatisch im Init-Container und sind rückwärtsverträglich. Vorher ein Backup anlegen und den [CHANGELOG](CHANGELOG.md) lesen.
@@ -92,7 +92,7 @@ Weitere Hinweise zu Betrieb, Monitoring und Wartung: [Betriebshandbuch](docs/bet
 ## Deinstallieren
 
 ```sh
-helm uninstall basalt -n basalt
+helm uninstall grisma -n grisma
 ```
 
 Die Datenbank bleibt dabei unverändert. Einen einzelnen Mandanten löschst du vollständig mit `grc mandant-offboarding` ([Löschkonzept](docs/loeschkonzept.md)).

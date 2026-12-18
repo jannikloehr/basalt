@@ -16,10 +16,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/keycloak"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/keycloak"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // InstanzRunner runs fn in a transaction without tenant, for the
@@ -547,7 +547,7 @@ func (s *Server) mandantImRegister(w http.ResponseWriter, r *http.Request) (stri
 }
 
 // keycloakSkript returns a kcadm.sh script that creates the groups of a
-// tenant. Basalt needs no Keycloak credentials for it.
+// tenant. Grisma needs no Keycloak credentials for it.
 func (s *Server) keycloakSkript(w http.ResponseWriter, r *http.Request) {
 	id, ok := s.mandantImRegister(w, r)
 	if !ok {

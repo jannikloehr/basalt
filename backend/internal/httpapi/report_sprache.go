@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/risiko"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/risiko"
 )
 
 // Reports are built in German and translated as a whole before rendering:

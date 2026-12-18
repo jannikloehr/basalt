@@ -16,8 +16,8 @@ import (
 // OSCAL export of own catalogs (OSCAL 1.1.3 catalog model). The props are
 // the ones ParseCatalog reads, so a catalog survives export and import.
 
-// BasaltNS marks props only Basalt interprets.
-const BasaltNS = "urn:basalt:oscal"
+// GrismaNS marks props only Grisma interprets.
+const GrismaNS = "urn:basalt:oscal"
 
 // oscalToken is the OSCAL token type used for ids and prop names.
 var oscalToken = regexp.MustCompile(`^(\p{L}|_)(\p{L}|\p{N}|[.\-_])*$`)
@@ -92,7 +92,7 @@ var relevanzEN = map[string]string{"vertraulichkeit": "confidentiality", "integr
 func WriteOSCAL(w io.Writer, k ExportKatalog, jetzt time.Time) error {
 	ids := map[string]bool{}
 	// id gives an OSCAL token for a Kennung; where the Kennung is not one
-	// (e.g. "1.2.3"), it travels in a Basalt prop.
+	// (e.g. "1.2.3"), it travels in a Grisma prop.
 	id := func(kennung string) (string, []exProp) {
 		t := kennung
 		if !oscalToken.MatchString(t) {
@@ -114,7 +114,7 @@ func WriteOSCAL(w io.Writer, k ExportKatalog, jetzt time.Time) error {
 		if t == kennung {
 			return t, nil
 		}
-		return t, []exProp{{Name: "kennung", NS: BasaltNS, Value: kennung}}
+		return t, []exProp{{Name: "kennung", NS: GrismaNS, Value: kennung}}
 	}
 
 	gruppen := map[string]*exGroup{}
@@ -202,7 +202,7 @@ func WriteOSCAL(w io.Writer, k ExportKatalog, jetzt time.Time) error {
 		}
 	}
 
-	ns := uuid.NewSHA1(uuid.NameSpaceURL, []byte(BasaltNS+":"+k.Namespace+":"+k.Titel+":"+k.Version))
+	ns := uuid.NewSHA1(uuid.NameSpaceURL, []byte(GrismaNS+":"+k.Namespace+":"+k.Titel+":"+k.Version))
 	doc := map[string]any{"catalog": map[string]any{
 		"uuid": ns.String(),
 		"metadata": map[string]any{

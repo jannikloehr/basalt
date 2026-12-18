@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Basalt into a local kind cluster the way an operator would
+# Installs Grisma into a local kind cluster the way an operator would
 # (CloudNativePG with TLS, Keycloak, ingress-nginx, Calico for
 # NetworkPolicies) and checks that it works. Needs docker, kind, kubectl,
 # helm, curl, openssl, jq. Usage: deploy/kind/test.sh [--keep]
@@ -9,7 +9,7 @@ KEEP=${1:-}
 CALICO=v3.29.3
 INGRESS=controller-v1.12.1
 CNPG=1.25.1
-NS=basalt
+NS=grisma
 
 schritt() { printf '\n== %s\n' "$*"; }
 warten() { kubectl wait "$@" --timeout=300s; }
@@ -24,8 +24,8 @@ pods_bereit() {
 fehler() { echo "FEHLER: $*" >&2; exit 1; }
 
 schritt "Cluster"
-kind get clusters | grep -qx basalt || kind create cluster --config deploy/kind/kind-config.yaml
-kubectl config use-context kind-basalt >/dev/null
+kind get clusters | grep -qx grisma || kind create cluster --config deploy/kind/kind-config.yaml
+kubectl config use-context kind-grisma >/dev/null
 
 schritt "Calico (NetworkPolicies)"
 kubectl apply -f "https://raw.githubusercontent.com/projectcalico/calico/${CALICO}/manifests/calico.yaml" >/dev/null
@@ -61,29 +61,29 @@ $KC set-password -r grc --username betrieb --new-password Kind-Test-Pw-2026!x 2>
 $KC add-roles -r grc --uusername betrieb --rolename grc-admin
 
 schritt "Images (lokal gebaut)"
-docker build -q --build-context docs=docs -t basalt.local/api:kind backend >/dev/null
-docker build -q --build-context docs=docs -t basalt.local/web:kind web >/dev/null
-kind load docker-image basalt.local/api:kind basalt.local/web:kind --name basalt
+docker build -q --build-context docs=docs -t grisma.local/api:kind backend >/dev/null
+docker build -q --build-context docs=docs -t grisma.local/web:kind web >/dev/null
+kind load docker-image grisma.local/api:kind grisma.local/web:kind --name grisma
 
-schritt "Basalt per Helm"
-openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=basalt.localtest.me" \
-  -keyout /tmp/basalt-kind.key -out /tmp/basalt-kind.crt 2>/dev/null
-kubectl -n "$NS" create secret tls basalt-tls --cert=/tmp/basalt-kind.crt --key=/tmp/basalt-kind.key --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+schritt "Grisma per Helm"
+openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=grisma.localtest.me" \
+  -keyout /tmp/grisma-kind.key -out /tmp/grisma-kind.crt 2>/dev/null
+kubectl -n "$NS" create secret tls grisma-tls --cert=/tmp/grisma-kind.crt --key=/tmp/grisma-kind.key --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 ERSTINSTALLATION=true
-helm status basalt -n "$NS" >/dev/null 2>&1 && ERSTINSTALLATION=false
-helm upgrade --install basalt deploy/helm/grc-tool -n "$NS" -f deploy/kind/values-kind.yaml --set ingress.tlsSecretName=basalt-tls --wait --timeout 10m
+helm status grisma -n "$NS" >/dev/null 2>&1 && ERSTINSTALLATION=false
+helm upgrade --install grisma deploy/helm/grc-tool -n "$NS" -f deploy/kind/values-kind.yaml --set ingress.tlsSecretName=grisma-tls --wait --timeout 10m
 if [ "$ERSTINSTALLATION" = false ]; then
   # Same image tag: restart so the freshly loaded images run.
-  kubectl -n "$NS" rollout restart deploy/basalt-grc-api deploy/basalt-grc-web >/dev/null
-  kubectl -n "$NS" rollout status deploy/basalt-grc-api --timeout=300s
+  kubectl -n "$NS" rollout restart deploy/grisma-grc-api deploy/grisma-grc-web >/dev/null
+  kubectl -n "$NS" rollout status deploy/grisma-grc-api --timeout=300s
 fi
 
 schritt "Prüfungen"
-API=https://basalt.localtest.me:8443/api/v1
+API=https://grisma.localtest.me:8443/api/v1
 # 1. Both API pods ready; the migration ran once successfully, the second
 #    replica found nothing to do (advisory lock).
 kubectl -n "$NS" get pods
-[ "$(kubectl -n "$NS" get deploy basalt-grc-api -o jsonpath='{.status.readyReplicas}')" = 2 ] || fehler "API nicht bereit"
+[ "$(kubectl -n "$NS" get deploy grisma-grc-api -o jsonpath='{.status.readyReplicas}')" = 2 ] || fehler "API nicht bereit"
 NEUSTARTS=$(kubectl -n "$NS" get pods -l app.kubernetes.io/component=api -o jsonpath='{range .items[*]}{.status.initContainerStatuses[0].restartCount}{" "}{end}')
 # Pods still terminating after a rerun's restart are listed too.
 [ -z "$(tr -d ' 0' <<<"$NEUSTARTS")" ] || fehler "Init-Container (Migration) neu gestartet: $NEUSTARTS"
@@ -94,19 +94,19 @@ if [ "$ERSTINSTALLATION" = true ]; then
   grep -q "catalog up to date" <<<"$MIGRATION" || fehler "zweite Replik hat Kataloge erneut importiert"
 fi
 # 2. Web over TLS, API without token: 401.
-curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' https://basalt.localtest.me:8443/ | grep -q 200 || fehler "Web nicht erreichbar"
-curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' "$API/me" | grep -q 401 || fehler "API ohne Token nicht 401"
+curl -s --cacert /tmp/grisma-kind.crt -o /dev/null -w '%{http_code}' https://grisma.localtest.me:8443/ | grep -q 200 || fehler "Web nicht erreichbar"
+curl -s --cacert /tmp/grisma-kind.crt -o /dev/null -w '%{http_code}' "$API/me" | grep -q 401 || fehler "API ohne Token nicht 401"
 # 3. With a token from Keycloak: signed in, setup pending (409).
 TOKEN=$(curl -s -d grant_type=password -d client_id=grc-web -d username=betrieb -d password=Kind-Test-Pw-2026!x \
   http://sso.localtest.me:8088/realms/grc/protocol/openid-connect/token | jq -r .access_token)
 [ -n "$TOKEN" ] && [ "$TOKEN" != null ] || fehler "kein Token von Keycloak"
-curl -s --cacert /tmp/basalt-kind.crt -H "Authorization: Bearer $TOKEN" "$API/me" | jq -e '.username == "betrieb"' >/dev/null || fehler "/me mit Token"
-curl -s --cacert /tmp/basalt-kind.crt -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$API/verbuende" | grep -q 409 || fehler "Ersteinrichtung nicht ausstehend"
+curl -s --cacert /tmp/grisma-kind.crt -H "Authorization: Bearer $TOKEN" "$API/me" | jq -e '.username == "betrieb"' >/dev/null || fehler "/me mit Token"
+curl -s --cacert /tmp/grisma-kind.crt -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$API/verbuende" | grep -q 409 || fehler "Ersteinrichtung nicht ausstehend"
 # 4. NetworkPolicies are enforced: Gotenberg must not reach anything.
-if kubectl -n "$NS" exec deploy/basalt-grc-gotenberg -- timeout 5 bash -c 'echo > /dev/tcp/keycloak.keycloak.svc/8080' 2>/dev/null; then
+if kubectl -n "$NS" exec deploy/grisma-grc-gotenberg -- timeout 5 bash -c 'echo > /dev/tcp/keycloak.keycloak.svc/8080' 2>/dev/null; then
   fehler "Gotenberg erreicht Keycloak – NetworkPolicy greift nicht"
 fi
 echo
 echo "OK: Installation, Migration, TLS zur Datenbank, OIDC und NetworkPolicies funktionieren."
-echo "Browser: https://basalt.localtest.me:8443 (selbst signiert), Anmeldung betrieb / Kind-Test-Pw-2026!x"
-[ "$KEEP" = --keep ] || { schritt "Aufräumen"; kind delete cluster --name basalt; }
+echo "Browser: https://grisma.localtest.me:8443 (selbst signiert), Anmeldung betrieb / Kind-Test-Pw-2026!x"
+[ "$KEEP" = --keep ] || { schritt "Aufräumen"; kind delete cluster --name grisma; }

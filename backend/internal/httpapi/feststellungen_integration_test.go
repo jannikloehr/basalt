@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
 // Follow-up of audit findings: assignment, implementation with cause,
@@ -26,7 +26,7 @@ func TestFeststellungVerfolgung(t *testing.T) {
 	code, body = do(t, ts, "alice", "GET", "/api/v1/audit-vorhaben/"+audit.ID.String(), "")
 	p := mustJSON[AuditDetail](t, code, 200, body).Pruefpunkte[0]
 	pp := "/api/v1/audit-pruefpunkte/" + p.ID.String()
-	// People known to Basalt (directory entry at the first request).
+	// People known to Grisma (directory entry at the first request).
 	do(t, ts, "eve", "GET", "/api/v1/me", "")
 	do(t, ts, "bob", "GET", "/api/v1/me", "")
 

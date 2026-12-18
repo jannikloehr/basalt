@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
 )
 
-// A Verbund exported for verinice is read back by Basalt's VNA import with
+// A Verbund exported for verinice is read back by Grisma's VNA import with
 // its objects, relations and implementation status.
 func TestVnaExport(t *testing.T) {
 	ts, tdb := newDBServer(t)

@@ -2,7 +2,7 @@
 
 ## Bedarf
 
-Basalt schlägt vor, welche Zielobjekte eine Risikoanalyse brauchen: hoher oder sehr hoher Schutzbedarf, kein passender Baustein bzw. keine Anforderung, oder besondere Einsatzbedingungen. Du kannst die Entscheidung je Objekt begründet übersteuern („erforderlich“ / „nicht erforderlich“).
+Grisma schlägt vor, welche Zielobjekte eine Risikoanalyse brauchen: hoher oder sehr hoher Schutzbedarf, kein passender Baustein bzw. keine Anforderung, oder besondere Einsatzbedingungen. Du kannst die Entscheidung je Objekt begründet übersteuern („erforderlich“ / „nicht erforderlich“).
 
 ## Gefährdungsübersicht
 

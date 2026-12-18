@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
-	"github.com/jannikloehr/basalt/backend/internal/report"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/report"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Access Review: a snapshot of "Personen & Rechte" in which every right is
@@ -25,10 +25,10 @@ import (
 //
 //	offen ──(all entries decided)──► abgeschlossen ──(+ interval)──► next review due
 //
-// Revoking a right Basalt manages (Verbund access of a person, manual group
+// Revoking a right Grisma manages (Verbund access of a person, manual group
 // membership) takes effect at once ("erledigt"). Rights in Keycloak are
 // "angefordert": the review lists the kcadm command for the Keycloak
-// administration; Basalt has no realm-wide write access.
+// administration; Grisma has no realm-wide write access.
 
 // reviewRollen conduct reviews; auditors read them (independence).
 var reviewRollen = []string{auth.RoleAdmin, auth.RoleISB}
@@ -409,7 +409,7 @@ func (s *Server) entscheideAccessReview(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
-// entziehen revokes a right Basalt manages; Keycloak rights are requested.
+// entziehen revokes a right Grisma manages; Keycloak rights are requested.
 func entziehen(r *http.Request, q db.Querier, tenant string, e db.AccessReviewEintrag) (string, error) {
 	if e.Verwaltung != "basalt" {
 		return "angefordert", nil

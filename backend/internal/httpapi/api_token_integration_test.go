@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/jannikloehr/basalt/backend/internal/auth"
+	"github.com/jannikloehr/grisma/backend/internal/auth"
 )
 
 // API tokens: ISB/administration create and revoke them; a token acts in

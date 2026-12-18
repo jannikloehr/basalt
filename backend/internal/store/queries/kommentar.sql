@@ -64,12 +64,12 @@ FROM anforderung a JOIN anforderung n ON n.kennung = a.kennung AND n.katalog_id 
 WHERE a.id = u.anforderung_id AND a.katalog_id = @alt_katalog AND u.tenant_id = @tenant_id AND u.verbund_id = @verbund_id;
 
 -- name: ListKommentareVerbund :many
--- All comments of a Verbund for the Basalt archive, roots before replies.
+-- All comments of a Verbund for the Grisma archive, roots before replies.
 SELECT * FROM kommentar WHERE tenant_id = @tenant_id AND verbund_id = @verbund_id
 ORDER BY (antwort_auf IS NOT NULL), created_at, id;
 
 -- name: InsertKommentarArchiv :one
--- Comment from a Basalt archive: author name and dates as recorded; no
+-- Comment from a Grisma archive: author name and dates as recorded; no
 -- author username and no mentions (another instance has other people, a
 -- mention would put it on someone's task list).
 INSERT INTO kommentar (tenant_id, verbund_id, objekt, zielobjekt_id, anforderung_id, risiko_id, pruefpunkt_id,

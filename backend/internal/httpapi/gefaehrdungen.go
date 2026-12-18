@@ -3,8 +3,8 @@ package httpapi
 import (
 	"net/http"
 
-	"github.com/jannikloehr/basalt/backend/internal/risiko"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/risiko"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 // Gefährdungen are not a requirement catalog: the elementary threats of the

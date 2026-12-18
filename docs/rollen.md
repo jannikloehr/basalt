@@ -1,6 +1,6 @@
 # Rollen
 
-Basalt kennt sechs Rollen. Du vergibst sie in Keycloak als Realm-Rollen. Eine Person kann mehrere Rollen haben; dann gelten alle Rechte zusammen. Der Server prüft jede Anfrage, die Oberfläche blendet nur aus, was nicht erlaubt ist.
+Grisma kennt sechs Rollen. Du vergibst sie in Keycloak als Realm-Rollen. Eine Person kann mehrere Rollen haben; dann gelten alle Rechte zusammen. Der Server prüft jede Anfrage, die Oberfläche blendet nur aus, was nicht erlaubt ist.
 
 | Recht | ISB | Bearbeitung | Berater | Auditor | Lesen | Administration |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
@@ -23,9 +23,9 @@ Keycloak-Namen: `isb`, `editor`, `berater`, `auditor`, `reader`, `grc-admin`.
 |---|---|---|
 | Konto, Passwort, zweiter Faktor | Keycloak | Keycloak-Administration |
 | **Rolle** im Mandanten | Keycloak: Gruppe `/tenants/<Mandant>/<Rolle>` (empfohlen) oder Realm-Rolle | Keycloak-Administration |
-| Personengruppen (z. B. „TISAX-Team“) | Basalt: *Verwaltung → Gruppen* (von Hand oder aus einer IdP-Gruppe) | ISB, Administration |
-| Zugriff auf einen Informationsverbund | Basalt: *Stammdaten → Zugriff* des Verbunds | ISB, Administration |
-| Überblick „wer darf was“ und Access Reviews | Basalt: *Verwaltung → Personen & Rechte* | lesen: ISB, Administration, Auditor; prüfen: ISB, Administration |
+| Personengruppen (z. B. „TISAX-Team“) | Grisma: *Verwaltung → Gruppen* (von Hand oder aus einer IdP-Gruppe) | ISB, Administration |
+| Zugriff auf einen Informationsverbund | Grisma: *Stammdaten → Zugriff* des Verbunds | ISB, Administration |
+| Überblick „wer darf was“ und Access Reviews | Grisma: *Verwaltung → Personen & Rechte* | lesen: ISB, Administration, Auditor; prüfen: ISB, Administration |
 
 **Administration und Betrieb sind zwei Dinge.** Die Realm-Rolle `grc-admin` macht eine Person zur Administration *ihrer* Mandanten. Wer sie als Realm-Rolle hat, ist zugleich **Betreiber** der ganzen Instanz (Ersteinrichtung, Mandantenregister unter *Betrieb*). Für Kunden-Admins deshalb nur die Untergruppe `/tenants/<Mandant>/grc-admin` vergeben, nie die Realm-Rolle.
 
@@ -69,13 +69,13 @@ Jeder Eintrag im Zugriff eines Verbunds (Person oder Gruppe) lässt sich auf Reg
 
 - Wer nur „TISAX“ hat, sieht im Check, in „Meine Aufgaben“, in den Reports und über MCP nur Anforderungen aus TISAX-Katalogen. Die Seiten anderer Regelwerke (SoA, BCM, Risikoanalyse nach 200-3, Methodik-Check) sind gesperrt. Strukturanalyse, Schutzbedarf und Netzplan bleiben sichtbar, weil alle Regelwerke auf ihnen aufbauen.
 - Mehrere Einträge einer Person, direkt und über Gruppen, zählen zusammen. „bearbeiten“ gilt nur für die Regelwerke des Eintrags mit „bearbeiten“: „lesen: alles“ plus „bearbeiten: NIS2“ heißt alles sehen, nur NIS2 dokumentieren.
-- Den vollständigen Export eines Verbunds (Basalt-Archiv, OSCAL) bekommt nur, wer ohne Einschränkung auf Regelwerke zugreift.
+- Den vollständigen Export eines Verbunds (Grisma-Archiv, OSCAL) bekommt nur, wer ohne Einschränkung auf Regelwerke zugreift.
 - Die Datenbank setzt die Regelwerke für die Modultabellen (SoA, TISAX-Bewertung, BIA, BCM-Ressourcen) über Zeilenrechte durch, die API zusätzlich für Anforderungen und Umsetzung je Katalog.
 - ISB, Administration und Auditoren sehen alle Verbünde und alle Regelwerke ihres Mandanten.
 
 ## Mehrere Mandanten (Beratungen)
 
-Mehrere Mandanten gibt es nur im Betriebsmodell **Dienstleister** (siehe Betriebshandbuch, „Ersteinrichtung“). Im **Eigenbetrieb** betreibt eine Organisation Basalt für sich: Es gibt genau einen Mandanten, alle Personen des Identity Providers gehören mit ihren Realm-Rollen dazu, Gruppen `/tenants/…` sind nicht nötig. Externe Berater bekommen dort ein Konto, etwa mit der Rolle Berater.
+Mehrere Mandanten gibt es nur im Betriebsmodell **Dienstleister** (siehe Betriebshandbuch, „Ersteinrichtung“). Im **Eigenbetrieb** betreibt eine Organisation Grisma für sich: Es gibt genau einen Mandanten, alle Personen des Identity Providers gehören mit ihren Realm-Rollen dazu, Gruppen `/tenants/…` sind nicht nötig. Externe Berater bekommen dort ein Konto, etwa mit der Rolle Berater.
 
 Im Dienstleister-Betrieb zählen nur Mandanten, die der Betreiber unter **Betrieb** registriert und aktiv geschaltet hat. Gruppen unbekannter oder deaktivierter Mandanten verleihen nichts; ein Tippfehler im Identity Provider legt also keinen Mandanten an.
 
@@ -96,6 +96,6 @@ Technisch wählt der Header `X-Mandant` den Mandanten einer Anfrage. Ohne Header
 
 ## Personen & Rechte und Access Reviews
 
-*Verwaltung → Personen & Rechte* zeigt je Person alle Rollen, Gruppen und Verbund-Zugriffe des Mandanten mit ihrer Herkunft (Keycloak oder Basalt). Mit eingerichtetem Keycloak-Service-Account (`GRC_KEYCLOAK_ADMIN_URL`, siehe Betriebshandbuch) liest Basalt die Konten live aus Keycloak – auch solche, die sich nie angemeldet haben. Ohne ihn zeigt die Seite den Stand der letzten Anmeldung und sagt das.
+*Verwaltung → Personen & Rechte* zeigt je Person alle Rollen, Gruppen und Verbund-Zugriffe des Mandanten mit ihrer Herkunft (Keycloak oder Grisma). Mit eingerichtetem Keycloak-Service-Account (`GRC_KEYCLOAK_ADMIN_URL`, siehe Betriebshandbuch) liest Grisma die Konten live aus Keycloak – auch solche, die sich nie angemeldet haben. Ohne ihn zeigt die Seite den Stand der letzten Anmeldung und sagt das.
 
-Ein **Access Review** friert diese Rechte ein. ISB oder Administration bestätigen oder entziehen jedes Recht; eigene Rechte prüft eine andere Person. Rechte, die Basalt verwaltet (Verbund-Zugriff einer Person, von Hand gepflegte Gruppenmitgliedschaft), entzieht Basalt sofort. Rechte in Keycloak werden als „Entzug angefordert“ vermerkt, mit dem passenden `kcadm.sh`-Befehl. Abgeschlossene Reviews bestimmen mit ihrem Intervall die nächste Fälligkeit; sie erscheint im Cockpit, in der Mandanten-Übersicht und im iCal-Export. Der CSV-Export dient als Nachweis der regelmäßigen Überprüfung von Zugangsrechten.
+Ein **Access Review** friert diese Rechte ein. ISB oder Administration bestätigen oder entziehen jedes Recht; eigene Rechte prüft eine andere Person. Rechte, die Grisma verwaltet (Verbund-Zugriff einer Person, von Hand gepflegte Gruppenmitgliedschaft), entzieht Grisma sofort. Rechte in Keycloak werden als „Entzug angefordert“ vermerkt, mit dem passenden `kcadm.sh`-Befehl. Abgeschlossene Reviews bestimmen mit ihrem Intervall die nächste Fälligkeit; sie erscheint im Cockpit, in der Mandanten-Übersicht und im iCal-Export. Der CSV-Export dient als Nachweis der regelmäßigen Überprüfung von Zugangsrechten.

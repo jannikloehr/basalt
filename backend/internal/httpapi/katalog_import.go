@@ -20,10 +20,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
-	"github.com/jannikloehr/basalt/backend/internal/modellierung"
-	"github.com/jannikloehr/basalt/backend/internal/registry"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/modellierung"
+	"github.com/jannikloehr/grisma/backend/internal/registry"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 const maxKatalogDatei = 32 << 20
@@ -61,7 +61,7 @@ func (s *Server) getKatalogVorlage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="basalt-vorlage-eigene-bausteine.xlsx"`)
+	w.Header().Set("Content-Disposition", `attachment; filename="grisma-vorlage-eigene-bausteine.xlsx"`)
 	_, _ = w.Write(b.Bytes())
 }
 

@@ -978,7 +978,7 @@ function MeldungModal({
       <Stack>
         <Text size="sm" c="dimmed">
           {t(
-            "Basalt übermittelt nichts. Prüfe den Entwurf, übertrage ihn in das Meldeportal und halte hier fest, wann und unter welchem Aktenzeichen gemeldet wurde.",
+            "Grisma übermittelt nichts. Prüfe den Entwurf, übertrage ihn in das Meldeportal und halte hier fest, wann und unter welchem Aktenzeichen gemeldet wurde.",
           )}
         </Text>
         {entwurf.error && <Fehler kompakt error={entwurf.error} />}
@@ -992,7 +992,7 @@ function MeldungModal({
           onChange={(e) => setInhalt(e.currentTarget.value)}
           styles={{
             input: {
-              fontFamily: "var(--basalt-mono, monospace)",
+              fontFamily: "var(--grisma-mono, monospace)",
               fontSize: 13,
             },
           }}

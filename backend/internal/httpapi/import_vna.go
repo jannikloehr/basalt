@@ -20,13 +20,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/jannikloehr/basalt/backend/internal/catalog"
-	"github.com/jannikloehr/basalt/backend/internal/importer/oscalssp"
-	"github.com/jannikloehr/basalt/backend/internal/importer/veo"
-	"github.com/jannikloehr/basalt/backend/internal/importer/vna"
-	"github.com/jannikloehr/basalt/backend/internal/registry"
-	"github.com/jannikloehr/basalt/backend/internal/store"
-	"github.com/jannikloehr/basalt/backend/internal/store/db"
+	"github.com/jannikloehr/grisma/backend/internal/catalog"
+	"github.com/jannikloehr/grisma/backend/internal/importer/oscalssp"
+	"github.com/jannikloehr/grisma/backend/internal/importer/veo"
+	"github.com/jannikloehr/grisma/backend/internal/importer/vna"
+	"github.com/jannikloehr/grisma/backend/internal/registry"
+	"github.com/jannikloehr/grisma/backend/internal/store"
+	"github.com/jannikloehr/grisma/backend/internal/store/db"
 )
 
 const maxVNA = 64 << 20
@@ -573,7 +573,7 @@ func (imp *vnaImporter) eigenerKatalog(pv vna.PlanVerbund, v db.Informationsverb
 }
 
 // modellierungUebernehmen keeps the modelling decided in verinice: every
-// requirement modelled there that Basalt's rules do not assign (e.g. "erhöht"
+// requirement modelled there that Grisma's rules do not assign (e.g. "erhöht"
 // requirements without a recorded protection requirement) is added as a
 // justified manual addition, so no imported implementation status is hidden.
 func (imp *vnaImporter) modellierungUebernehmen(vid uuid.UUID, out *ImportVerbund) error {

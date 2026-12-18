@@ -129,7 +129,7 @@ func XLSX(w io.Writer, d *Dokument) error {
 		}
 	}
 	f.SetActiveSheet(0)
-	_ = f.SetDocProps(&excelize.DocProperties{Title: d.Titel, Creator: "Basalt", Subject: d.Verbund})
+	_ = f.SetDocProps(&excelize.DocProperties{Title: d.Titel, Creator: "Grisma", Subject: d.Verbund})
 	var buf bytes.Buffer
 	if err := f.Write(&buf); err != nil {
 		return err

@@ -131,17 +131,17 @@ Gibt nur Struktur und Zählwerte aus, keine Inhalte. Damit können Nutzer ihre E
 
 ## Gefährdungen und Risikoanalyse
 
-Gefährdungen hängen in verinice unter den Zielobjekten, in Gruppen wie „Gefährdungen“ oder „KI-Gefährdungen (A5.bd)“. Basalt übernimmt sie so:
+Gefährdungen hängen in verinice unter den Zielobjekten, in Gruppen wie „Gefährdungen“ oder „KI-Gefährdungen (A5.bd)“. Grisma übernimmt sie so:
 
 - **Eigene Gefährdungen**, also alle außer den elementaren G 0.1–G 0.47 (z. B. `KI-G 0.1` oder `KI-G.03`), werden je Verbund zu einer Gefährdungsliste. Die Liste gehört zum Katalog „Eigene Bausteine aus verinice“ und wird mit ihm gelöscht. Als Titel dient `bp_threat_name`. Als Text dient `bp_threat_desc`, ersatzweise der Inhalt des Objektbrowsers als Klartext.
-- **Kennungen** werden bereinigt: verinice exportiert teils „G 0.18 –“, Basalt speichert „G 0.18“.
+- **Kennungen** werden bereinigt: verinice exportiert teils „G 0.18 –“, Grisma speichert „G 0.18“.
 - **Jede eigene Gefährdung an einem Objekt** wird ein Eintrag der Risikoanalyse dieses Objekts. Das Objekt wird für die Risikoanalyse vorgemerkt, mit der Begründung „Zusätzliche Gefährdungen aus verinice“.
 - **Bewertungen** werden übernommen:
   - Häufigkeit und Auswirkung „ohne zusätzliche Maßnahmen“; fehlen sie, die Werte „ohne Maßnahmen“.
   - Als Restrisiko die Werte „mit zusätzlichen Maßnahmen“.
   - Die Behandlung (Vermeidung, Reduktion, Transfer, Übernahme) mit Begründung.
   - Stufen über 4 aus einer eigenen Risikomatrix in verinice werden mit Hinweis ausgelassen.
-- **Elementare Gefährdungen ohne Bewertung** werden nicht als Eintrag angelegt, Basalt leitet sie ohnehin aus der Modellierung ab.
+- **Elementare Gefährdungen ohne Bewertung** werden nicht als Eintrag angelegt, Grisma leitet sie ohnehin aus der Modellierung ab.
 
 Ein Eintrag ohne Einstufung und ohne Entscheidung erscheint in der Gefährdungsübersicht, zählt aber nicht als bewertet.
 
@@ -157,8 +157,8 @@ Ein Eintrag ohne Einstufung und ohne Entscheidung erscheint in der Gefährdungs�
 
 Bausteine eigener Kataloge übernimmt der Import aus der tiefsten Anforderungsgruppe mit Kennung (z. B. `A5.bd.2.1` unter „A5“ → `A5.bd.2`); der Export legt sie ohne die übergeordneten Gruppen direkt unter das Zielobjekt.
 
-**Prozess-Bausteine nach dem Import:** Basalt wendet alle Prozess-Bausteine des Kompendiums (ISMS, ORP, CON, OPS, DER) auf den Informationsverbund an, bis sie mit Begründung als nicht relevant ausgeschlossen werden (BSI 200-2). Was in verinice nicht modelliert war, erscheint deshalb nach dem Import als offen, und der Methodik-Check fordert eine Entscheidung. Erst danach entspricht ein erneuter Export dem verinice-Stand; ORP.1, ORP.2, ORP.3, ORP.5 und ISMS.1 bleiben immer modelliert.
+**Prozess-Bausteine nach dem Import:** Grisma wendet alle Prozess-Bausteine des Kompendiums (ISMS, ORP, CON, OPS, DER) auf den Informationsverbund an, bis sie mit Begründung als nicht relevant ausgeschlossen werden (BSI 200-2). Was in verinice nicht modelliert war, erscheint deshalb nach dem Import als offen, und der Methodik-Check fordert eine Entscheidung. Erst danach entspricht ein erneuter Export dem verinice-Stand; ORP.1, ORP.2, ORP.3, ORP.5 und ISMS.1 bleiben immer modelliert.
 
-Nicht exportiert werden Informationen, Gebäude, Dienstleister und Personen (kein bzw. anderes Gegenstück im modernisierten Modell), „kommuniziert mit“ und die Risikoanalyse; die `readme.txt` im Archiv zählt auf, was fehlt. Die Kennungen sind die von Basalt (`sourceId` „basalt:<Verbund>“): Ein erneuter Import desselben Verbunds aktualisiert die Objekte in verinice, statt sie zu verdoppeln.
+Nicht exportiert werden Informationen, Gebäude, Dienstleister und Personen (kein bzw. anderes Gegenstück im modernisierten Modell), „kommuniziert mit“ und die Risikoanalyse; die `readme.txt` im Archiv zählt auf, was fehlt. Die Kennungen sind die von Grisma (`sourceId` „grisma:<Verbund>“): Ein erneuter Import desselben Verbunds aktualisiert die Objekte in verinice, statt sie zu verdoppeln.
 
-Geprüft: Die Datei ist gültig gegen die Schemas aus einem verinice-Export (sync.xsd, data.xsd, mapping.xsd); alle Attribut- und Verknüpfungsnamen stammen aus dem verinice-Typmodell (SNCA); Basalts eigener VNA-Import liest den Export wieder ein (Test). verinice importiert den Export. Eine Rundreise mit einem echten verinice-Verbund (11 Zielobjekte, 76 Bausteine, eigene Kataloge A5, AIC4, KI-Kriterienkatalog und ZTNA) ergab für jedes Zielobjekt dieselben Bausteine, Anforderungen und Umsetzungsstände; am Verbund kamen nur die Prozess-Bausteine hinzu, die in verinice nicht modelliert waren (siehe oben).
+Geprüft: Die Datei ist gültig gegen die Schemas aus einem verinice-Export (sync.xsd, data.xsd, mapping.xsd); alle Attribut- und Verknüpfungsnamen stammen aus dem verinice-Typmodell (SNCA); Grismas eigener VNA-Import liest den Export wieder ein (Test). verinice importiert den Export. Eine Rundreise mit einem echten verinice-Verbund (11 Zielobjekte, 76 Bausteine, eigene Kataloge A5, AIC4, KI-Kriterienkatalog und ZTNA) ergab für jedes Zielobjekt dieselben Bausteine, Anforderungen und Umsetzungsstände; am Verbund kamen nur die Prozess-Bausteine hinzu, die in verinice nicht modelliert waren (siehe oben).
