@@ -52,7 +52,7 @@ func TestAccessReview(t *testing.T) {
 			rechte[p.Username] = append(rechte[p.Username], r.Art+":"+r.Gegenstand+":"+r.Verwaltung)
 		}
 	}
-	for u, want := range map[string]string{"eve": "verbund:Verbund Werk 1:grisma", "bob": "gruppe:Gruppe Leser Werk:grisma", "alice": "rolle:ISB:keycloak"} {
+	for u, want := range map[string]string{"eve": "verbund:Verbund Werk 1:basalt", "bob": "gruppe:Gruppe Leser Werk:basalt", "alice": "rolle:ISB:keycloak"} {
 		if !strings.Contains(strings.Join(rechte[u], "|"), want) {
 			t.Errorf("%s: %v, want %s", u, rechte[u], want)
 		}
