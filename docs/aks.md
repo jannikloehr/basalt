@@ -37,7 +37,7 @@ Die Images lassen sich direkt aus GHCR ziehen. Wer sie lieber aus der eigenen AC
 
 ```sh
 for img in api web; do
-  az acr import -n $ACR --source ghcr.io/jannikloehr/$img:1.5.1 --image jannikloehr/$img:1.5.1
+  az acr import -n $ACR --source ghcr.io/jannikloehr/$img:1.6.0 --image jannikloehr/$img:1.6.0
 done
 ```
 
@@ -124,7 +124,7 @@ Den Port (30000–32767) wählst du frei; er muss im Cluster unbenutzt sein. Gem
 ## 6. Installieren und prüfen
 
 ```sh
-helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
+helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.6.0 \
   -n grisma -f values-aks.yaml
 kubectl -n grisma wait --for=condition=programmed gateway/grisma-grc --timeout=300s
 kubectl -n grisma get gateway grisma-grc -o jsonpath='{.status.addresses[0].value}'   # öffentliche IP → DNS-Eintrag

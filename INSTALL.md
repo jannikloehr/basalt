@@ -45,7 +45,7 @@ Persistent Volumes, Objektspeicher oder ein Message Broker sind nicht nötig: Gr
 ```sh
 kubectl create namespace grisma
 # Secrets grc-db-app, grc-db-owner und grc-db-ca anlegen (siehe docs/kubernetes.md, Schritt 1)
-helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
+helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.6.0 \
   -n grisma -f grisma-values.yaml
 kubectl -n grisma rollout status deploy/grisma-grc-api
 ```

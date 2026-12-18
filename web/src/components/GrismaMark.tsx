@@ -1,32 +1,10 @@
-/** Brand mark: three hexagonal columns (hexagonal prisms) of different height
- * (same drawing as favicon, app icon and login theme). */
+import { useId } from "react";
+
+/** Brand mark: a shield made of four blocks (Bausteine), in the current
+ * text colour with four shades (same drawing as favicon, app icon and
+ * login theme). */
 export function GrismaMark({ size = 28 }: { size?: number }) {
-  // Each column: a flattened hexagon as top face and a front face below it.
-  // Each column: hexagonal top face and three visible side faces, shaded
-  // as on the favicon and the login page (current text colour).
-  const saeule = (x: number, top: number) => (
-    <g key={x}>
-      <path
-        d={`M${x} ${top + 1.5} L${x + 2.5} ${top} L${x + 5.5} ${top} L${x + 8} ${top + 1.5} L${x + 5.5} ${top + 3} L${x + 2.5} ${top + 3} Z`}
-        fill="currentColor"
-        opacity="0.45"
-      />
-      <path
-        d={`M${x} ${top + 1.5} L${x + 2.5} ${top + 3} L${x + 2.5} 30 L${x} 30 Z`}
-        fill="currentColor"
-        opacity="0.8"
-      />
-      <path
-        d={`M${x + 2.5} ${top + 3} L${x + 5.5} ${top + 3} L${x + 5.5} 30 L${x + 2.5} 30 Z`}
-        fill="currentColor"
-      />
-      <path
-        d={`M${x + 5.5} ${top + 3} L${x + 8} ${top + 1.5} L${x + 8} 30 L${x + 5.5} 30 Z`}
-        fill="currentColor"
-        opacity="0.6"
-      />
-    </g>
-  );
+  const clip = useId();
   return (
     <svg
       width={size}
@@ -35,9 +13,17 @@ export function GrismaMark({ size = 28 }: { size?: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      {saeule(2, 10)}
-      {saeule(12, 3)}
-      {saeule(22, 14)}
+      <defs>
+        <clipPath id={clip}>
+          <path d="M16 2L28 6V15C28 22.5 22.8 27.6 16 30C9.2 27.6 4 22.5 4 15V6Z" />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`} fill="currentColor">
+        <path d="M0 0H15V13.5H0Z" opacity="0.8" />
+        <path d="M17 0H32V13.5H17Z" opacity="0.45" />
+        <path d="M0 15.5H15V32H0Z" />
+        <path d="M17 15.5H32V32H17Z" opacity="0.6" />
+      </g>
     </svg>
   );
 }

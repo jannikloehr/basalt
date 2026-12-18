@@ -12,7 +12,7 @@ body:
     attributes:
       label: Version
       description: Steht in Grisma unter Hilfe oder im Image-Tag.
-      placeholder: "1.5.1"
+      placeholder: "1.6.0"
     validations: { required: true }
   - type: dropdown
     id: betrieb

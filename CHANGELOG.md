@@ -2,18 +2,19 @@
 
 Alle wesentlichen Änderungen an Grisma (bis Version 1.5.1: Basalt). Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.6.0] – 2026-12-18
 
 ### Geändert
 
-- **Neuer Name: Grisma** (vorher Basalt), weil es auf GitHub schon ein bekannteres Projekt namens Basalt gibt. Oberfläche, E-Mails, Berichte, Dokumentation, Helm-Chart-Texte und Login-Theme heißen jetzt Grisma; der Go-Modulpfad ist `github.com/jannikloehr/grisma`.
+- **Neuer Name: Grisma** (vorher Basalt), weil es auf GitHub schon ein bekannteres Projekt namens Basalt gibt. Oberfläche, E-Mails, Berichte, Dokumentation, Helm-Chart-Texte und Login-Theme heißen jetzt Grisma, das GitHub-Repository `jannikloehr/grisma` (alte Links leiten weiter); der Go-Modulpfad ist `github.com/jannikloehr/grisma`.
+- Neues Logo: ein Schild aus vier Bausteinen statt der Basaltsäulen (Favicon, App-Icons, Login-Seite mit Baustein-Hintergrund).
 - Bestehende Daten und Exporte bleiben gültig: Archive (`basalt-archiv`), OSCAL-Namensräume (`urn:basalt:…`), die Daten der Audit-Zeitstempel (`basalt-audit-v1|…`, sonst ließen sich ausgestellte Zeitstempel nicht mehr prüfen), API-Werte wie `format=basalt` und `/import/basalt` sowie Kalender-UIDs behalten ihre Kennungen. draw.io- und Struktur-Importe lesen weiterhin `basalt_*`-Attribute und die Spalte „Basalt-ID“.
 - Webhooks senden `X-Grisma-Signatur` und `X-Grisma-Zustellung`; die alten Header `X-Basalt-*` kommen mit gleichem Wert noch mit und entfallen in 2.0.
 
 ### Beim Update beachten
 
 - **Login-Theme:** Es heißt jetzt `grisma` (Verzeichnis `deploy/keycloak/themes/grisma`, JAR über `deploy/keycloak/theme-jar.sh`). In bestehenden Realms unter *Realm-Einstellungen → Themes* auf `grisma` umstellen; bis dahin zeigt Keycloak das Standard-Theme.
-- **Helm:** Geänderte Standardwerte (z. B. `serviceName: grisma-api`, OTel-Dienstname `grisma-api`) ändern beim `helm upgrade` Namen von Ressourcen und Metriken; wer die alten Namen behalten will, setzt sie in den eigenen Values.
+- **Helm:** Die Installationsbeispiele nutzen jetzt Release und Namespace `grisma`. Bestehende Installationen behalten beim `helm upgrade` ihren bisherigen Release-Namen und Namespace (z. B. `helm upgrade basalt … -n basalt`); ein neuer Name würde eine zweite Installation anlegen. Geänderte Standardwerte (z. B. `serviceName: grisma-api`, OTel-Dienstname `grisma-api`) ändern beim `helm upgrade` Namen von Ressourcen und Metriken; wer die alten Namen behalten will, setzt sie in den eigenen Values.
 - Die Oberfläche merkt sich gewählten Mandanten und Seitengröße unter neuen Schlüsseln; beides einmal neu wählen.
 
 ## [1.5.1] – 2026-12-16

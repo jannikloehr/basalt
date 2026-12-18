@@ -103,7 +103,7 @@ Die NetworkPolicies erlauben standardmäßig nur den Verkehr, den Grisma braucht
 ## 5. Installieren
 
 ```sh
-helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.5.1 \
+helm install grisma oci://ghcr.io/jannikloehr/charts/grc-tool --version 1.6.0 \
   -n grisma -f grisma-values.yaml
 kubectl -n grisma rollout status deploy/grisma-grc-api
 ```
